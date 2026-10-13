@@ -240,7 +240,7 @@ export const findPostDetails = async ({
 
   const boutContext = boutContexts.get(postId) ?? null;
   const detailBoutContext =
-    boutContext?.role === 'BOUT'
+    boutContext?.role === 'BOUT' || boutContext?.role === 'MISSION'
       ? {
           ...boutContext,
           rewardInfo: await readPostDetailRewardInfo(prisma, boutContext, now),

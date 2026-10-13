@@ -20,21 +20,23 @@ function render(context: PostBoutContext, language = 'ko') {
   );
 }
 
-it('shows a localized reward conditions dialog trigger for the exact current Bout round', () => {
-  const context = withPostDetailReward(
-    createPostCardFixture('bout', 'NOTE'),
-  ).boutContext!;
-  for (const [language, label] of [
-    ['ko', '보상 조건'],
-    ['en', 'Reward details'],
-    ['ja', '報酬条件'],
-  ]) {
-    const html = render(context, language);
-    assert.match(html, /data-slot="post-reward-conditions"/);
-    assert.match(html, /aria-haspopup="dialog"/);
-    assert.ok(html.includes(label));
-    assert.match(html, /underline/);
-    assert.doesNotMatch(html, /<a\b|1,000 R|editor\.reward/);
+it('shows a localized outline reward guide for the exact Bout or Mission round', () => {
+  for (const role of ['bout', 'mission'] as const) {
+    const context = withPostDetailReward(
+      createPostCardFixture(role, 'NOTE'),
+    ).boutContext!;
+    for (const [language, label] of [
+      ['ko', '보상 안내'],
+      ['en', 'Reward guide'],
+      ['ja', '報酬ガイド'],
+    ]) {
+      const html = render(context, language);
+      assert.match(html, /data-slot="post-reward-conditions"/);
+      assert.match(html, /aria-haspopup="dialog"/);
+      assert.ok(html.includes(label));
+      assert.match(html, /lucide-info/);
+      assert.doesNotMatch(html, /<a\b|1,000 R|600 R|editor\.reward|underline/);
+    }
   }
 });
 

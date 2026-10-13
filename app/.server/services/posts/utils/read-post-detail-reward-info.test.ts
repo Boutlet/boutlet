@@ -139,7 +139,7 @@ test('Bout detail exposes the exact displayed reward with only the compose publi
   assert.equal(f.calls[0].select.activePolicyVersion.select.policyHash, undefined);
 });
 
-test('no-context, no-round, no-season, Mission and Signal details never query reward conditions', async () => {
+test('missing context, round, season or Mission target and Signal details never query reward conditions', async () => {
   for (const source of [
     null,
     context({ round: null }),
@@ -150,6 +150,40 @@ test('no-context, no-round, no-season, Mission and Signal details never query re
     const f = reader(round());
     assert.equal(await readPostDetailRewardInfo(f as never, source, now), null);
     assert.equal(f.calls.length, 0);
+  }
+});
+
+test('Mission details expose their exact public reward without inheriting the parent Bout reward', async () => {
+  const source = context({
+    role: 'MISSION',
+    mission: { id: 'mission', title: 'Mission content', description: null, post: null },
+  });
+  const value = round();
+  value.missionId = 'mission';
+  value.activePolicyVersion.missionIdSnapshot = 'mission';
+  const f = reader(value);
+  const info = await readPostDetailRewardInfo(f as never, source, now);
+  assert.deepEqual(info?.target, {
+    kind: 'MISSION',
+    id: 'mission',
+    title: 'Mission content',
+  });
+  assert.equal(info?.id, source.round!.id);
+  assert.equal(f.calls[0].where.missionId, 'mission');
+  assert.equal(f.calls[0].where.boutId, source.topic.id);
+  assert.equal(await read(round(), source), null);
+  for (const mutate of [
+    (r: any) => (r.missionId = 'another-mission'),
+    (r: any) => (r.activePolicyVersion.missionIdSnapshot = null),
+    (r: any) => (r.activePolicyVersion.missionIdSnapshot = 'another-mission'),
+    (r: any) => (r.activePolicyVersion.publishedAt = null),
+    (r: any) => (r.budgetUnits = new Prisma.Decimal('1000000001')),
+  ]) {
+    const mismatch = round();
+    mismatch.missionId = 'mission';
+    mismatch.activePolicyVersion.missionIdSnapshot = 'mission';
+    mutate(mismatch);
+    assert.equal(await read(mismatch, source), null);
   }
 });
 

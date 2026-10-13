@@ -10,7 +10,8 @@ export function getPostDetailRewardInfo(
 ): SignalComposeRewardInfo | null {
   if (
     !context ||
-    context.role !== 'BOUT' ||
+    (context.role !== 'BOUT' && context.role !== 'MISSION') ||
+    (context.role === 'MISSION' && !context.mission?.id) ||
     !context.round ||
     !getPostBoutBountyAmount(context) ||
     !['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED', 'CLOSED'].includes(
@@ -22,15 +23,16 @@ export function getPostDetailRewardInfo(
   if (
     !isSignalComposeReward(reward, {
       boutId: context.topic.id,
-      missionId: null,
+      missionId: context.role === 'MISSION' ? context.mission!.id : null,
     })
   )
     return null;
   const bounty = reward.bounty!;
   const round = context.round;
   return bounty.id === round.id &&
-    bounty.target.kind === 'BOUT' &&
-    bounty.target.id === context.topic.id &&
+    bounty.target.kind === context.role &&
+    bounty.target.id ===
+      (context.role === 'MISSION' ? context.mission!.id : context.topic.id) &&
     bounty.budget.budgetUnits === round.budgetUnits &&
     bounty.budget.maxAwardUnits === round.maxAwardUnits &&
     bounty.budget.unitSymbol === round.unitSymbol &&

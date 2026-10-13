@@ -23,6 +23,7 @@ import {
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
+import { PostRewardConditions } from './components/post-reward-conditions';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
@@ -127,7 +128,11 @@ export default function PostItem({
       />
       {!isRoleDetail && <PostBoutContextSection post={post} />}
       {composeTarget && (
-        <div data-slot="post-detail-participation" data-no-post-open className="pt-8">
+        <div
+          data-slot="post-detail-participation"
+          data-no-post-open
+          className="flex flex-wrap items-center gap-3 pt-8"
+        >
           <Button
             nativeButton={false}
             render={<Link to={signalComposePath(composeTarget)} />}
@@ -138,6 +143,7 @@ export default function PostItem({
             <SignalIcon aria-hidden="true" />
             {ui('editor.writeContribution')}
           </Button>
+          {post.boutContext && <PostRewardConditions context={post.boutContext} />}
         </div>
       )}
       <PostItemViewActions

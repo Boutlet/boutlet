@@ -263,7 +263,7 @@
   "signalEvidenceRequired": "Include your contribution and links or material that support it in the post body.",
   "signalRefreshContext": "Check participation again",
   "signalRefreshing": "Checking participation status.",
-  "rewardConditions": "Reward details",
+  "rewardConditions": "Reward guide",
   "rewardBudgetAmount": "Total reward budget: {{amount}}",
   "rewardChangedNotice": "Reward details have changed.",
   "rewardRoundLabel": "Linked reward round",

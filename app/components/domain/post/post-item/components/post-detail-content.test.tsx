@@ -206,7 +206,7 @@ it('keeps a representative ARTICLE title when its document has no title block', 
   assert.equal(html.split(post.title!).length - 1, 1);
 });
 
-it('preserves reward conditions next to the amount and participation after the full body before activity', () => {
+it('groups the reward guide with participation after the body and keeps it out of the header', () => {
   for (const role of ['bout', 'mission'] as const) {
     const post = withPostDetailReward(createPostCardFixture(role, 'ARTICLE'));
     const html = render(post);
@@ -215,6 +215,7 @@ it('preserves reward conditions next to the amount and participation after the f
       'post-bout-badges',
       'data-slot="post-document"',
       'data-slot="post-detail-participation"',
+      'data-slot="post-reward-conditions"',
       'data-post-actions-size="lg"',
     ].map((value) => html.indexOf(value));
     assert.ok(
@@ -228,14 +229,13 @@ it('preserves reward conditions next to the amount and participation after the f
         ? /href="\/compose\/signal\?boutId=bui-topic"/
         : /href="\/compose\/signal\?boutId=bui-topic&amp;missionId=bui-mission"/,
     );
-    if (role === 'bout') {
-      assert.match(html, /data-slot="post-reward-conditions"/);
-      assert.ok(
-        html.indexOf('post-bout-bounty-amount') < html.indexOf('post-reward-conditions'),
-      );
-      assert.ok(
-        html.indexOf('post-reward-conditions') < html.indexOf('post-bout-header-actions'),
-      );
-    }
+    const header = html.slice(0, html.indexOf('data-slot="post-document"'));
+    assert.doesNotMatch(header, /post-reward-conditions|보상 안내/);
+    assert.equal((html.match(/data-slot="post-reward-conditions"/g) ?? []).length, 1);
+    const participation = html.slice(
+      html.indexOf('data-slot="post-detail-participation"'),
+      html.indexOf('data-post-actions-size="lg"'),
+    );
+    assert.ok(participation.indexOf('참여글 작성') < participation.indexOf('보상 안내'));
   }
 });

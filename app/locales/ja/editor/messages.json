@@ -263,7 +263,7 @@
   "signalEvidenceRequired": "投稿本文に参加内容と、それを確認できるリンクや資料を記載してください。",
   "signalRefreshContext": "参加状況を再確認",
   "signalRefreshing": "参加状況を確認しています。",
-  "rewardConditions": "報酬条件",
+  "rewardConditions": "報酬ガイド",
   "rewardBudgetAmount": "報酬総予算: {{amount}}",
   "rewardChangedNotice": "報酬募集の情報が変更されました。",
   "rewardRoundLabel": "対象の報酬募集",

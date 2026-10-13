@@ -232,18 +232,26 @@ export function buildSignalComposeRewardInfo(
 const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'];
 const PUBLIC_SEASON_STATUSES = ['ACTIVE', 'REVIEWING', 'FINALIZED', 'ARCHIVED'];
 
-/** Read the exact already-visible Bout round, without selecting a replacement reward. */
+/** Read the exact already-visible Bout or Mission round, without selecting a replacement reward. */
 export async function readPostDetailRewardInfo(
   reader: Pick<PrismaClient, 'bounty'>,
   context: PostBoutContext | null,
   now: Date = new Date(),
 ): Promise<SignalComposeRewardInfo | null> {
-  if (context?.role !== 'BOUT' || !context.round || !context.season) return null;
+  if (
+    !context ||
+    (context.role !== 'BOUT' && context.role !== 'MISSION') ||
+    !context.round ||
+    !context.season ||
+    (context.role === 'MISSION' && !context.mission?.id)
+  )
+    return null;
+  const missionId = context.role === 'MISSION' ? context.mission!.id : null;
   const round = await reader.bounty.findUnique({
     where: {
       id: context.round.id,
       boutId: context.topic.id,
-      missionId: null,
+      missionId,
       seasonId: context.season.id,
       status: { in: ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] },
       opensAt: { lte: now },
@@ -270,7 +278,7 @@ export async function readPostDetailRewardInfo(
   if (
     round.id !== context.round.id ||
     round.boutId !== context.topic.id ||
-    round.missionId !== null ||
+    round.missionId !== missionId ||
     round.seasonId !== context.season.id ||
     !PUBLIC_ROUND_STATUSES.includes(round.status) ||
     round.opensAt > now ||
@@ -286,7 +294,7 @@ export async function readPostDetailRewardInfo(
     policy.id !== round.activePolicyVersionId ||
     policy.bountyId !== round.id ||
     policy.seasonId !== round.seasonId ||
-    policy.missionIdSnapshot !== null ||
+    policy.missionIdSnapshot !== missionId ||
     policy.seasonPolicyVersion.id !== policy.seasonPolicyVersionId ||
     policy.seasonPolicyVersion.seasonId !== round.seasonId ||
     !policy.seasonPolicyVersion.publishedAt ||
@@ -299,8 +307,8 @@ export async function readPostDetailRewardInfo(
   )
     return null;
   return buildSignalComposeRewardInfo(round, {
-    kind: 'BOUT',
-    id: context.topic.id,
-    title: context.topic.title,
+    kind: context.role,
+    id: missionId ?? context.topic.id,
+    title: missionId ? context.mission!.title : context.topic.title,
   });
 }

@@ -112,12 +112,12 @@ it('shows the Bout or Mission role icon beside its label and the total budget, n
 
 it('keeps the reward dialog trigger separate from the source navigation link', () => {
   const html = reference();
-  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>보상 조건<\/button>/);
+  assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>보상 안내<\/button>/);
   const anchors = html.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
   assert.equal(anchors.length, 1);
   assert.match(anchors[0], /href="\/posts\/reference-post"/);
   assert.match(anchors[0], /A fixed representative post/);
-  assert.doesNotMatch(anchors[0], /<button\b|보상 조건/);
+  assert.doesNotMatch(anchors[0], /<button\b|보상 안내/);
 });
 
 it('does not expose stale amounts or a conditions trigger for NONE or CHANGED recruitment', () => {
@@ -126,7 +126,7 @@ it('does not expose stale amounts or a conditions trigger for NONE or CHANGED re
     const html = reference(quote, { status, bounty });
     assert.doesNotMatch(
       html,
-      /signal-reference-reward|1,000 R|aria-haspopup="dialog"|>보상 조건<\/button>/,
+      /signal-reference-reward|1,000 R|aria-haspopup="dialog"|>보상 안내<\/button>/,
     );
     assert.match(html, /href="\/posts\/reference-post"/);
     if (status === 'CHANGED')
@@ -154,7 +154,7 @@ it('omits source target details for a Mission reward tied to the referenced Miss
     { ...bounty, target: { kind: 'MISSION', id: 'mission', title: 'Fixed Mission' } },
     'MISSION',
   );
-  assert.match(html, /Published reward round/);
+  assert.match(html, /1,000 R|125 R/);
   assert.doesNotMatch(
     html,
     /보상 대상|Fixed Mission|Fixed parent Bout|열린 보상 모집이 없어/,
@@ -171,12 +171,12 @@ it('preserves the parent-round fallback notice without restoring the removed tar
   assert.doesNotMatch(details(bounty, 'BOUT'), /열린 보상 모집이 없어/);
 });
 
-it('keeps budget above the collapsed season, recruitment and terms sections', () => {
+it('summarizes budget, personal cap and submission deadline before the collapsed detail sections', () => {
   const html = details();
   for (const expected of [
     '총 보상예산',
     '1,000 R',
-    '개인 최대 보상',
+    '1인 최대 보상',
     '125 R',
     'Season 0',
     '모집 정보',
@@ -200,7 +200,15 @@ it('keeps budget above the collapsed season, recruitment and terms sections', ()
   assert.match(triggers[1], /모집 정보/);
   assert.match(triggers[2], /시즌 약관/);
   for (const trigger of triggers) assert.match(trigger, /aria-expanded="false"/);
-  assert.ok(html.indexOf('1,000 R') < html.indexOf('data-slot="accordion"'));
+  const accordionStart = html.indexOf('data-slot="accordion"');
+  const summary = html.slice(0, accordionStart);
+  const deadline = `dateTime="${bounty.submissionsCloseAt}"`;
+  assert.ok(summary.includes('1,000 R'));
+  assert.ok(summary.includes('125 R'));
+  assert.ok(summary.includes('제출 마감'));
+  assert.ok(summary.includes(deadline));
+  assert.ok(summary.indexOf('125 R') < summary.indexOf(deadline));
+  assert.ok(!html.slice(accordionStart).includes(deadline));
   assert.ok(html.indexOf('300 R') < html.indexOf('모집 정보'));
   assert.equal((html.match(/300 R/g) ?? []).length, 1);
   assert.equal((html.match(/data-slot="accordion-panel"/g) ?? []).length, 3);
@@ -254,12 +262,16 @@ it('renders semantic local date labels without exposing raw ISO or a UTC-only ex
     assert.ok(html.includes(`dateTime="${date}"`));
     assert.ok(!html.includes(`>${date}<`), 'the visible value is formatted');
   }
-  assert.match(html, /날짜와 시간은 기기의 시간대\(UTC\) 기준입니다\./);
+  const hint = '날짜와 시간은 기기의 시간대(UTC) 기준입니다.';
+  assert.equal(html.split(hint).length - 1, 1);
+  assert.ok(html.indexOf(hint) > html.lastIndexOf('data-slot="accordion-panel"'));
 });
 
 it('removes prose disclaimers, target, eligibility, evidence and score sections regardless of supplied policy values', () => {
   const html = details();
   for (const removed of [
+    bounty.title,
+    bounty.description!,
     '표시 금액은 예산과 한도이며 개인에게 확정된 보상이 아닙니다.',
     '이 안내를 확인하는 것만으로 동의가 처리되지는 않습니다.',
     '보상 대상',
@@ -306,16 +318,16 @@ it('omits optional season cap, terms accordion, appeal and testnet notices when 
 
 it('localizes role, trigger, recruitment and terms in Korean, English and Japanese', () => {
   for (const [language, role, trigger, budgetLabel, recruitmentLabel, termsLabel] of [
-    ['ko', '함께 알아보기', '보상 조건', '총 보상예산', '모집 정보', '시즌 약관'],
+    ['ko', '함께 알아보기', '보상 안내', '총 보상예산', '모집 정보', '시즌 약관'],
     [
       'en',
       'Discover',
-      'Reward details',
+      'Reward guide',
       'Total reward budget',
       'Recruitment details',
       'Season terms',
     ],
-    ['ja', 'みんなで探る', '報酬条件', '報酬総予算', '募集情報', 'シーズン規約'],
+    ['ja', 'みんなで探る', '報酬ガイド', '報酬総予算', '募集情報', 'シーズン規約'],
   ]) {
     const card = reference(quote, { status: 'AVAILABLE', bounty }, language);
     const dialog = details(bounty, 'BOUT', language);

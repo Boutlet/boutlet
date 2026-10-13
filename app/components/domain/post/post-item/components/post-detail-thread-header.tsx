@@ -7,7 +7,6 @@ import { getPostBoutQuote } from '~/lib/posts/post-bout-presentation';
 
 import { PostFeedHeader } from './post-feed-header';
 import { PostQuotePreview } from './post-quote-preview';
-import { PostRewardConditions } from './post-reward-conditions';
 
 /** A source connects to the role badge; speaker attribution and the body stay full-width. */
 export function PostDetailThreadHeader({
@@ -48,11 +47,6 @@ export function PostDetailThreadHeader({
           language={language}
           snapshotAt={snapshotAt}
           actions={actions}
-          roleAccessory={
-            post.boutContext ? (
-              <PostRewardConditions context={post.boutContext} />
-            ) : undefined
-          }
         />
       </div>
     </div>

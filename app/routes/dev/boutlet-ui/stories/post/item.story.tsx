@@ -73,7 +73,7 @@ export function PostItemStory() {
   return (
     <StorySection
       title="포스트 아이템과 상세"
-      description="피드 카드와 Bout·Mission·Signal의 표준 스레드 상세를 확인합니다. 상세에서는 상단 인용 카드의 연결선이 현재 포스트 배지에 닿고, 화자는 배지 아래에 표시합니다. 인용이 없으면 연결선을 생략하며 본문은 항상 전체 폭을 사용합니다. 카드 종류·화자 표시·인용 유무를 조합하고, Bout·Mission의 참여글 작성과 이어가기, Bout의 보상 조건도 확인할 수 있습니다."
+      description="피드 카드와 Bout·Mission·Signal의 표준 스레드 상세를 확인합니다. 상세에서는 상단 인용 카드의 연결선이 현재 포스트 배지에 닿고, 화자는 배지 아래에 표시합니다. 인용이 없으면 연결선을 생략하며 본문은 항상 전체 폭을 사용합니다. 카드 종류·화자 표시·인용 유무를 조합하고, Bout·Mission의 참여글 작성 옆 보상 안내와 이어가기, 보상 요약 다이얼로그도 확인할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<'feed' | 'article'>

@@ -142,10 +142,10 @@ it('hydrates each public detail role with the feed context after masking and pas
     const result = await f.load('viewer');
     assert.deepEqual(
       result.post?.boutContext,
-      variant === 'bout' ? { ...context, rewardInfo: null } : context,
+      variant !== 'signal' ? { ...context, rewardInfo: null } : context,
     );
-    assert.equal(f.rewardCalls.length, variant === 'bout' ? 1 : 0);
-    if (variant === 'bout') {
+    assert.equal(f.rewardCalls.length, variant !== 'signal' ? 1 : 0);
+    if (variant !== 'signal') {
       assert.equal(f.rewardCalls[0].reader, f.prisma);
       assert.equal(f.rewardCalls[0].context, context);
       assert.equal(f.rewardCalls[0].now, f.contextCalls[0].options.now);

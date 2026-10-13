@@ -29,6 +29,34 @@ it('accepts the exact displayed Bout round with public conditions, including clo
   }
 });
 
+it('accepts only the current Mission reward without inheriting a Bout reward', () => {
+  const base = context();
+  const source: PostBoutContext = {
+    ...base,
+    role: 'MISSION',
+    mission: { id: 'mission', title: 'Mission', description: null, post: null },
+    rewardInfo: {
+      ...base.rewardInfo!,
+      target: { kind: 'MISSION', id: 'mission', title: 'Mission' },
+    },
+  };
+  assert.equal(getPostDetailRewardInfo(source), source.rewardInfo);
+  for (const candidate of [
+    { ...source, mission: null },
+    { ...source, mission: { ...source.mission!, id: '' } },
+    { ...source, rewardInfo: base.rewardInfo },
+    {
+      ...source,
+      rewardInfo: {
+        ...source.rewardInfo!,
+        target: { kind: 'MISSION' as const, id: 'other-mission', title: 'Other' },
+      },
+    },
+    { ...source, round: { ...source.round!, id: 'replacement-round' } },
+  ])
+    assert.equal(getPostDetailRewardInfo(candidate), null);
+});
+
 it('rejects missing, stale, mistargeted and malformed detail reward data', () => {
   const source = context();
   const bounty = source.rewardInfo!;

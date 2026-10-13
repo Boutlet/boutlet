@@ -326,7 +326,13 @@ export function handlePostStoryNavigation(
 /** Detail workshop data; no draft/private policy or mutation endpoint is used. */
 export function withPostDetailReward(post: SafePost): SafePost {
   const context = post.boutContext;
-  if (context?.role !== 'BOUT' || !context.round) return post;
+  if (
+    !context ||
+    (context.role !== 'BOUT' && context.role !== 'MISSION') ||
+    (context.role === 'MISSION' && !context.mission) ||
+    !context.round
+  )
+    return post;
   const round = context.round;
   const rewardInfo: SignalComposeRewardInfo = {
     id: round.id,
@@ -340,13 +346,16 @@ export function withPostDetailReward(post: SafePost): SafePost {
       submissionsEndAt: '2026-10-25T00:00:00.000Z',
       reviewsEndAt: '2026-10-31T00:00:00.000Z',
     },
-    target: { kind: 'BOUT', id: context.topic.id, title: context.topic.title },
+    target:
+      context.role === 'MISSION'
+        ? { kind: 'MISSION', id: context.mission!.id, title: context.mission!.title }
+        : { kind: 'BOUT', id: context.topic.id, title: context.topic.title },
     budget: {
       budgetUnits: round.budgetUnits,
       maxAwardUnits: round.maxAwardUnits!,
       unitSymbol: round.unitSymbol,
       unitDecimals: round.unitDecimals,
-      displayBudget: '1,000 R',
+      displayBudget: context.role === 'MISSION' ? '600 R' : '1,000 R',
       displayMaxAward: '120 R',
       displaySeasonParticipantCap: '300 R',
     },

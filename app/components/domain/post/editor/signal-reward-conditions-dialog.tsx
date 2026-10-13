@@ -46,7 +46,7 @@ export function SignalRewardConditionsDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       {children}
       <DialogContent
-        size="lg"
+        size="md"
         initialFocus={() => titleRef.current}
         className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100dvh-3rem)]"
       >
@@ -98,38 +98,38 @@ export function SignalRewardDetails({
   };
   return (
     <div className="space-y-5" data-slot="signal-reward-details">
-      <div className="space-y-2">
-        <h2 className="text-base font-semibold wrap-anywhere">{bounty.title}</h2>
-        {bounty.description && bounty.description.trim() !== bounty.title.trim() && (
-          <p className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-            {bounty.description}
-          </p>
-        )}
-        {bounty.awardEnvironment === 'TESTNET' && (
-          <p className="text-xs text-muted-foreground">{ui('editor.rewardTestnet')}</p>
-        )}
-      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft p-4">
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">
+            {ui('editor.rewardTotalBudget')}
+          </dt>
+          <dd className="mt-1 text-xl font-semibold wrap-anywhere">
+            {bounty.budget.displayBudget}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{ui('editor.rewardMaxAward')}</dt>
+          <dd className="mt-1 text-xl font-semibold wrap-anywhere">
+            {bounty.budget.displayMaxAward}
+          </dd>
+        </div>
+        <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-subtle pt-3 text-sm">
+          <dt className="text-muted-foreground">{ui('editor.rewardSubmissionsEnd')}</dt>
+          <dd className="min-w-0 wrap-anywhere">
+            <time dateTime={bounty.submissionsCloseAt}>
+              {dates.format(bounty.submissionsCloseAt)}
+            </time>
+          </dd>
+        </div>
+      </dl>
+      {bounty.awardEnvironment === 'TESTNET' && (
+        <p className="text-xs text-muted-foreground">{ui('editor.rewardTestnet')}</p>
+      )}
       {referenceKind === 'MISSION' && bounty.target.kind === 'BOUT' && (
         <p className="rounded-lg bg-neutral-soft px-3 py-2 text-sm text-muted-foreground">
           {ui('editor.rewardParentBout')}
         </p>
       )}
-      <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-border-subtle p-3">
-          <dt className="text-xs text-muted-foreground">
-            {ui('editor.rewardTotalBudget')}
-          </dt>
-          <dd className="mt-1 text-lg font-semibold wrap-anywhere">
-            {bounty.budget.displayBudget}
-          </dd>
-        </div>
-        <div className="rounded-xl border border-border-subtle p-3">
-          <dt className="text-xs text-muted-foreground">{ui('editor.rewardMaxAward')}</dt>
-          <dd className="mt-1 text-lg font-semibold wrap-anywhere">
-            {bounty.budget.displayMaxAward}
-          </dd>
-        </div>
-      </dl>
       <Accordion multiple>
         <AccordionItem value="season" className="data-open:bg-transparent">
           <AccordionHeader>
@@ -176,11 +176,6 @@ export function SignalRewardDetails({
                   </DetailRow>
                 )}
               </dl>
-              {bounty.season && (
-                <p className="mt-3 text-xs text-muted-foreground">
-                  {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
-                </p>
-              )}
             </AccordionContent>
           </AccordionPanel>
         </AccordionItem>
@@ -196,11 +191,6 @@ export function SignalRewardDetails({
                 <DetailRow label={ui('editor.rewardOpensAt')}>
                   <time dateTime={bounty.opensAt}>{dates.format(bounty.opensAt)}</time>
                 </DetailRow>
-                <DetailRow label={ui('editor.rewardSubmissionsEnd')}>
-                  <time dateTime={bounty.submissionsCloseAt}>
-                    {dates.format(bounty.submissionsCloseAt)}
-                  </time>
-                </DetailRow>
                 <DetailRow label={ui('editor.rewardReviewsEnd')}>
                   <time dateTime={bounty.reviewsCloseAt}>
                     {dates.format(bounty.reviewsCloseAt)}
@@ -212,9 +202,6 @@ export function SignalRewardDetails({
                   </DetailRow>
                 )}
               </dl>
-              <p className="text-xs text-muted-foreground">
-                {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
-              </p>
             </AccordionContent>
           </AccordionPanel>
         </AccordionItem>
@@ -236,6 +223,9 @@ export function SignalRewardDetails({
           </AccordionItem>
         )}
       </Accordion>
+      <p className="text-xs text-muted-foreground">
+        {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
+      </p>
     </div>
   );
 }
