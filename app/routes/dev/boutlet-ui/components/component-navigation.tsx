@@ -21,7 +21,8 @@ export function ComponentNavigation() {
 
       <Accordion
         multiple
-        defaultValue={componentCatalog.map((group) => group.id)}
+        keepMounted
+        defaultValue={[]}
         className="overflow-visible border-0 bg-transparent shadow-none"
       >
         {componentCatalog.map((group) => (
