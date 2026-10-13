@@ -83,6 +83,10 @@ export function PostThreadMenu({
               }
             }}
           >
+            <MenuLinkItem render={<Link to={signalComposePath(target)} />}>
+              <SignalIcon /> {ui('editor.writeContribution')}
+            </MenuLinkItem>
+            <MenuSeparator />
             <dl
               data-slot="post-thread-count"
               className="px-2.5 py-2 text-xs text-muted-foreground"
@@ -92,10 +96,6 @@ export function PostThreadMenu({
                 <dd className="tabular-nums">{count.toLocaleString(language)}</dd>
               </div>
             </dl>
-            <MenuSeparator />
-            <MenuLinkItem render={<Link to={signalComposePath(target)} />}>
-              <SignalIcon /> {ui('editor.writeContribution')}
-            </MenuLinkItem>
           </MenuPopup>
         </MenuPositioner>
       </MenuPortal>
