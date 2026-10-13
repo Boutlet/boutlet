@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
+import { SignalIcon } from '~/components/icons';
+import { Button } from '~/components/ui/primitives/button';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import {
+  getSignalComposeTarget,
+  signalComposePath,
+} from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
@@ -54,6 +60,7 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
+  const composeTarget = isFeed ? null : getSignalComposeTarget(post);
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
     paywallsByKey: {
       ...resources.lockedPaywallsByPostId[post.id],
@@ -108,6 +115,20 @@ export default function PostItem({
         }
       />
       {isFeed && <PostBoutContextSection post={post} />}
+      {composeTarget && (
+        <div data-slot="post-detail-participation" data-no-post-open className="pt-2">
+          <Button
+            nativeButton={false}
+            render={<Link to={signalComposePath(composeTarget)} />}
+            appearance="outline"
+            tone="brand"
+            size="lg"
+          >
+            <SignalIcon aria-hidden="true" />
+            {ui('editor.writeContribution')}
+          </Button>
+        </div>
+      )}
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}
         scope={scope}
