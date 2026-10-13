@@ -274,7 +274,7 @@ it('renders semantic local date labels without exposing raw ISO or a UTC-only ex
     assert.ok(html.includes(`dateTime="${date}"`));
     assert.ok(!html.includes(`>${date}<`), 'the visible value is formatted');
   }
-  const hint = '날짜와 시간은 기기의 시간대(UTC) 기준입니다.';
+  const hint = '시간대 기준: UTC';
   assert.equal(html.split(hint).length - 1, 1);
   assert.ok(html.indexOf(hint) > html.lastIndexOf('data-slot="accordion-panel"'));
 });

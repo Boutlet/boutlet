@@ -322,5 +322,5 @@
   "rewardEvidenceExperiment": "実験記録",
   "rewardEvidenceOnchain": "オンチェーン記録",
   "rewardRecruitmentInfo": "募集情報",
-  "rewardDatesLocal": "日時は端末のタイムゾーン（{{timeZone}}）で表示しています。"
+  "rewardDatesLocal": "タイムゾーン：{{timeZone}}"
 }

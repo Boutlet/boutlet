@@ -322,5 +322,5 @@
   "rewardEvidenceExperiment": "실험 기록",
   "rewardEvidenceOnchain": "온체인 기록",
   "rewardRecruitmentInfo": "모집 정보",
-  "rewardDatesLocal": "날짜와 시간은 기기의 시간대({{timeZone}}) 기준입니다."
+  "rewardDatesLocal": "시간대 기준: {{timeZone}}"
 }
