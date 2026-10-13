@@ -73,14 +73,14 @@ export function PostItemStory() {
   return (
     <StorySection
       title="포스트 아이템과 상세"
-      description="피드 카드와 상단 스레드형 상세를 확인합니다. Mission·Signal 상세는 인용 카드에서 화자 또는 미션 아이콘으로 연결됩니다. 화자의 이름 위에는 역할 배지, 우측에는 더보기를 표시하며, 본문은 전체 폭을 사용합니다. 화자가 없는 Mission은 원형 아이콘과 텍스트로 표시합니다. Bout·Mission의 이어가기는 북마크 왼쪽에 표시됩니다."
+      description="피드 카드와 하단 인용형 상세를 확인합니다. 상세도 카드와 같이 역할 배지·화자·본문·인용 순서로 표시하며, 본문은 전체 폭을 사용합니다. Bout·Mission의 참여글 작성 버튼과 보상 조건, 북마크 왼쪽 이어가기를 확인할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<'feed' | 'article'>
           label="표시 화면"
           options={[
             { value: 'feed', label: '피드 카드' },
-            { value: 'article', label: '포스트 상세 · 상단 스레드' },
+            { value: 'article', label: '포스트 상세 · 하단 인용' },
           ]}
           value={presentation}
           onValueChange={setPresentation}

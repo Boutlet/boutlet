@@ -399,22 +399,23 @@ it('localizes quoted roles before the author and keeps ordinary originals and so
   }
 });
 
-it('leaves ordinary cards unchanged and adds the source above full role detail content', () => {
+it('leaves ordinary cards unchanged and shows the source after full role detail content', () => {
   for (const type of ['ARTICLE', 'NOTE'] as const) {
     const ordinary = render({ ...post, type });
     assert.equal(render({ ...post, type, boutContext: null }), ordinary);
     assert.doesNotMatch(ordinary, /post-bout-|함께 알아보기/);
     const detailed = render({ ...post, type, boutContext: context }, 'ko', 'article');
-    assert.match(detailed, /data-slot="post-detail-thread"/);
+    assert.match(detailed, /data-slot="post-bout-context"/);
+    assert.doesNotMatch(detailed, /post-detail-thread/);
     assert.ok(
-      detailed.indexOf('Quoted source title') < detailed.indexOf('Current note body'),
+      detailed.indexOf('Current note body') < detailed.indexOf('Quoted source title'),
     );
     assert.equal(quoteCount(detailed), 1);
     assert.match(detailed, /Current note body/);
   }
 });
 
-it('applies publication policy while keeping detail actions in the visible author or hidden role row', () => {
+it('applies publication policy with card-style role actions in feed and detail', () => {
   for (const type of ['NOTE', 'ARTICLE'] as const)
     for (const presentation of ['feed', 'article'] as const)
       for (const role of ['BOUT', 'MISSION'] as const)
@@ -458,7 +459,7 @@ it('applies publication policy while keeping detail actions in the visible autho
               ),
             );
           } else {
-            assert.match(html, /data-slot="post-detail-header"/);
+            assert.match(html, /data-slot="post-feed-header"/);
             assert.doesNotMatch(html, /<time|post-bout-published-at/);
             assert.match(html, /post-bout-header-actions/);
           }
@@ -483,9 +484,9 @@ it('applies publication policy while keeping detail actions in the visible autho
               user.indexOf('post-bout-header-actions') < user.indexOf('post-item-header'),
             );
           } else {
-            assert.match(
-              user,
-              role === 'BOUT' ? /post-bout-header-actions/ : /post-detail-author-actions/,
+            assert.match(user, /post-bout-header-actions/);
+            assert.ok(
+              user.indexOf('post-bout-header-actions') < user.indexOf('post-item-header'),
             );
             assert.match(user, /date[Tt]ime="2026-10-11T03:00:00Z"/);
           }

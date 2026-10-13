@@ -20,7 +20,7 @@ export function PostBoutBadges({
   actions?: ReactNode;
   /** Public reward conditions or other role controls adjacent to the amount. */
   roleAccessory?: ReactNode;
-  /** Thread rails already identify the role, so their header needs only a label. */
+  /** Compact metadata rows can opt into a plain role label. */
   presentation?: 'badge' | 'text';
 }) {
   const ui = useUiTranslation();

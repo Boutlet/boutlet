@@ -15,7 +15,7 @@ import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
 import { PostBoutContextSection } from './components/post-bout-context';
-import { PostDetailThreadContent } from './components/post-detail-thread';
+import { PostFeedHeader } from './components/post-feed-header';
 import {
   PostItemContent,
   type PostItemContentProps,
@@ -23,6 +23,7 @@ import {
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
 import { PostPinnedLabel } from './components/post-pinned-label';
+import { PostRewardConditions } from './components/post-reward-conditions';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
@@ -69,7 +70,9 @@ export default function PostItem({
     now: seoSnapshotAt,
   });
   const navigation = usePostItemNavigation(post.id, isFeed, postPath);
-  const Content = isFeed ? PostItemContent : PostDetailThreadContent;
+  const headerActions = (
+    <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
+  );
   return (
     // The detail link provides keyboard access; delegation covers the remaining card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -95,7 +98,7 @@ export default function PostItem({
         </Link>
       )}
       {pinned && <PostPinnedLabel />}
-      <Content
+      <PostItemContent
         post={post}
         language={language}
         seoSnapshotAt={snapshotAt}
@@ -110,11 +113,20 @@ export default function PostItem({
             ? { viewerId: scope.viewerId, surface: isFeed ? 'feed' : 'detail' }
             : undefined
         }
-        headerActions={
-          <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
+        headerActions={headerActions}
+        header={
+          !isFeed && post.boutContext ? (
+            <PostFeedHeader
+              post={post}
+              language={uiLanguage}
+              snapshotAt={snapshotAt}
+              actions={headerActions}
+              roleAccessory={<PostRewardConditions context={post.boutContext} />}
+            />
+          ) : undefined
         }
       />
-      {isFeed && <PostBoutContextSection post={post} />}
+      <PostBoutContextSection post={post} />
       {composeTarget && (
         <div data-slot="post-detail-participation" data-no-post-open className="pt-2">
           <Button

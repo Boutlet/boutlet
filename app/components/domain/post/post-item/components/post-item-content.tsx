@@ -33,7 +33,7 @@ export type PostItemContentProps = {
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
   headerActions?: ReactNode;
-  /** A role detail may supply a header whose avatar lives in its thread rail. */
+  /** Details can reuse the role card header without changing the document renderer. */
   header?: ReactNode;
   readTracking?: PostReadTracking;
   /** Response snapshot also used by the detail page's JSON-LD. */
