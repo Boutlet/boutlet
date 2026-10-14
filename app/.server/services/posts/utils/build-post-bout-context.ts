@@ -9,9 +9,8 @@ import type {
   PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
 
-import { buildBlockedAuthorFilter } from './build-blocked-author-filter';
-import { buildChannelPostAccessFilter } from './build-channel-post-access-filter';
 import { buildConnectedPostCounts } from './build-connected-post-counts';
+import { buildConnectedPostPolicy } from './build-connected-post-where';
 import { readPublishedPostBoutBountyBudget } from './post-bout-budget';
 import { selectPostBoutRoundIds } from './select-post-bout-rounds';
 
@@ -30,8 +29,6 @@ type SourcePost = {
   paywalls?: Array<{ structure?: unknown }>;
 };
 
-const PUBLIC_BOUT_STATUSES = ['OPEN', 'ARCHIVED'] as const;
-const PUBLIC_MISSION_STATUSES = ['OPEN', 'CLOSED'] as const;
 const PUBLIC_SEASON_STATUSES = ['ACTIVE', 'REVIEWING', 'FINALIZED', 'ARCHIVED'] as const;
 const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] as const;
 const MAX_REFERENCES = 3;
@@ -86,27 +83,6 @@ const missionSelect = {
   description: true,
   lang: true,
 } as const satisfies Prisma.MissionSelect;
-const publicBoutWhere = {
-  status: { in: [...PUBLIC_BOUT_STATUSES] },
-  publishedAt: { not: null },
-  redactedAt: null,
-  OR: [
-    { channelId: null },
-    {
-      channel: {
-        status: 'ACTIVE',
-        visibility: 'PUBLIC',
-        linkOnly: false,
-        deletedAt: null,
-      },
-    },
-  ],
-} satisfies Prisma.BoutWhereInput;
-const publicMissionWhere = {
-  status: { in: [...PUBLIC_MISSION_STATUSES] },
-  publishedAt: { not: null },
-  redactedAt: null,
-} satisfies Prisma.MissionWhereInput;
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -489,43 +465,8 @@ export async function buildPostBoutContexts(
       !lockedPaywallPostIds.has(post.id),
   );
   if (!sourcePosts.length) return contexts;
-  const accessiblePostWhere = {
-    status: 'PUBLISHED',
-    publishedAt: { not: null, lte: now },
-    deletedAt: null,
-    visibility: 'PUBLIC',
-    accessMode: 'FREE',
-    document: { isNot: null },
-    paywalls: { none: { status: 'ACTIVE' } },
-    author: { isActive: true, deletedAt: null },
-    AND: [
-      buildBlockedAuthorFilter(userId),
-      buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
-      {
-        OR: [
-          { channelId: null },
-          {
-            channel: {
-              status: 'ACTIVE',
-              visibility: 'PUBLIC',
-              linkOnly: false,
-              deletedAt: null,
-            },
-          },
-        ],
-      },
-    ],
-  } satisfies Prisma.PostWhereInput;
-  const visibleBoutWhere = {
-    ...publicBoutWhere,
-    publishedAt: { not: null, lte: now },
-    AND: [{ OR: [{ rootPostId: null }, { rootPost: accessiblePostWhere }] }],
-  } satisfies Prisma.BoutWhereInput;
-  const visibleMissionWhere = {
-    ...publicMissionWhere,
-    publishedAt: { not: null, lte: now },
-    AND: [{ OR: [{ postId: null }, { post: accessiblePostWhere }] }],
-  } satisfies Prisma.MissionWhereInput;
+  const { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere } =
+    buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
   const displayBoutSelect = {
     ...boutSelect,
     seasons: {

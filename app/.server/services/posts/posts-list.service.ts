@@ -29,6 +29,11 @@ import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
+import {
+  buildConnectedPostPolicy,
+  buildDirectConnectedPostWhere,
+  type ConnectedPostType,
+} from './utils/build-connected-post-where';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import { buildPostBoutContexts } from './utils/build-post-bout-context';
 import {
@@ -50,6 +55,7 @@ import {
   postCurationPoolSummarySelect,
   publicPostScalarSelect,
 } from './utils/post-response-select';
+import { readConnectedPostTarget } from './utils/read-connected-post-target';
 import { selectEngagementPostIds } from './utils/select-engagement-posts';
 import {
   getEngagementWindowDays,
@@ -81,6 +87,8 @@ export const postPreviewSelect = {
 } as const;
 
 interface SearchPostsListArgs {
+  connectedToPostId?: string;
+  connectedPostType?: ConnectedPostType;
   userId?: string; // 조회하는 유저의 ID
   channelId?: string;
   channelSlug?: string;
@@ -114,6 +122,8 @@ interface SearchPostsListArgs {
 }
 
 export const searchPostsList = async ({
+  connectedToPostId,
+  connectedPostType,
   userId,
   channelId,
   channelSlug,
@@ -135,6 +145,20 @@ export const searchPostsList = async ({
   signal,
   additionalWhere,
 }: SearchPostsListArgs) => {
+  if (connectedPostType !== undefined && !connectedToPostId) {
+    throw new InvalidException('connectedPostType requires connectedToPostId');
+  }
+  if (
+    connectedToPostId &&
+    (connectedToPostId.length > 32 ||
+      !connectedToPostId.trim() ||
+      !['all', 'mission', 'signal', 'quote'].includes(connectedPostType ?? 'all') ||
+      !['asc', 'desc'].includes(orderBy) ||
+      onlyPinned ||
+      onlyBookmarked)
+  ) {
+    throw new InvalidException('Invalid connected post filters');
+  }
   let orderByValue: any;
   switch (orderBy) {
     case OrderBy.LATEST_BOOKMARK:
@@ -192,6 +216,24 @@ export const searchPostsList = async ({
       'channelSlugs cannot be used with channelId or channelSlug',
     );
   }
+
+  const accessibleChannelIds = userId
+    ? (
+        await prisma.channelMember.findMany({
+          where: { userId, status: ChannelMemberStatus.ACTIVE },
+          select: { channelId: true },
+        })
+      ).map((membership) => membership.channelId)
+    : undefined;
+
+  const now = new Date();
+  const connectedPolicy = buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
+  const connectedTarget = connectedToPostId
+    ? await readConnectedPostTarget(prisma, connectedToPostId, connectedPolicy)
+    : null;
+  const connectedWhere = connectedTarget
+    ? buildDirectConnectedPostWhere(connectedTarget, connectedPolicy, connectedPostType)
+    : null;
 
   // 채널 검증
   let resolvedChannelIds: string[] | undefined;
@@ -308,21 +350,12 @@ export const searchPostsList = async ({
     );
   }
 
-  const accessibleChannelIds = userId
-    ? (
-        await prisma.channelMember.findMany({
-          where: { userId, status: ChannelMemberStatus.ACTIVE },
-          select: { channelId: true },
-        })
-      ).map((membership) => membership.channelId)
-    : undefined;
-
   const publishedAtSince = recentDays
     ? new Date(Date.now() - recentDays * DAY)
     : undefined;
 
   const postWhere = {
-    type: { not: PostType.PORTFOLIO },
+    ...(!connectedWhere && { type: { not: PostType.PORTFOLIO } }),
     status: PostStatus.PUBLISHED,
     publishedAt: publishedAtSince
       ? {
@@ -333,6 +366,7 @@ export const searchPostsList = async ({
       : { not: null },
     AND: [
       ...(additionalWhere ? [additionalWhere] : []),
+      ...(connectedWhere ? [connectedWhere] : []),
       buildBlockedAuthorFilter(userId, excludeBlockedUsers),
       buildChannelPostAccessFilter({ userId, accessibleChannelIds }),
       ...(bannedChannelSlugs?.length
@@ -644,6 +678,12 @@ export const searchPostsList = async ({
     });
   }
 
+  if (connectedWhere) {
+    result.totalCount = await prisma.post.count({
+      where: postWhere as Prisma.PostWhereInput,
+    });
+  }
+
   const filteredItems = filterAccessiblePaywallsForPosts(result.items as any, userId).map(
     (post) => maskPremiumPostDocumentIfLocked(post as any),
   );
@@ -659,6 +699,7 @@ export const searchPostsList = async ({
     buildPostReactionSummaries(prisma, postIds, userId),
   ]);
   const boutContexts = await buildPostBoutContexts(prisma, filteredItems, {
+    now,
     userId,
     accessibleChannelIds,
     lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),

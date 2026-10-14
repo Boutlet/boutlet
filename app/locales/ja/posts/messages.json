@@ -206,5 +206,18 @@
   "boutBountyPlannedBudget": "公開済みの報酬予算: {{amount}}（募集開始前）",
   "continueThread": "スレッドを続ける",
   "connectedPosts": "つながった投稿",
-  "connectedPostCount": "つながった投稿 {{count}}件"
+  "connectedPostCount": "つながった投稿 {{count}}件",
+  "viewConnectedPosts": "つながっている投稿を見る",
+  "connectionSourcePost": "元の投稿",
+  "connectionsDescription": "この投稿につながる参加リクエスト、参加投稿、引用を見てみましょう。",
+  "connectionsAll": "すべて",
+  "connectionsQuotes": "引用",
+  "connectionsFilterLabel": "つながっている投稿の種類",
+  "connectionsSortLabel": "つながっている投稿の並び順",
+  "connectionsLatest": "新しい順",
+  "connectionsOldest": "古い順",
+  "connectionsEmpty": "まだつながっている投稿はありません。",
+  "connectionsEmptyPrompt": "最初の参加投稿で、話をつなげてみましょう。",
+  "connectionsFilteredEmpty": "この種類の投稿はまだありません。",
+  "connectionsUnavailable": "元の投稿を表示できないため、つながっている投稿を開けません。"
 }

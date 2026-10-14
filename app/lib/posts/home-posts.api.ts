@@ -13,6 +13,7 @@ import {
   type HomePostsScope,
   isSameHomePostsScope,
 } from './home-posts.types';
+import { PostConnectionsUnavailableError } from './post-connections';
 import type { PostListFilters } from './post-list';
 
 export class ListScopeChangedError extends Error {
@@ -93,6 +94,12 @@ export async function fetchPostListPage(
     requestOptions(scope, signal),
   );
   signal.throwIfAborted();
+  if (
+    filters.connectedToPostId &&
+    !response.ok &&
+    [403, 404].includes(response.status ?? 0)
+  )
+    throw new PostConnectionsUnavailableError();
   const { result, meta } = readResponse(response, scope);
   return toHomePostsPage(result, meta.fetchedAt);
 }

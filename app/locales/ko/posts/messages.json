@@ -206,5 +206,18 @@
   "boutBountyPlannedBudget": "공개한 보상예산: {{amount}} (모집 시작 전)",
   "continueThread": "이어가기",
   "connectedPosts": "연결된 포스트",
-  "connectedPostCount": "연결된 포스트 {{count}}개"
+  "connectedPostCount": "연결된 포스트 {{count}}개",
+  "viewConnectedPosts": "연결된 포스트 보기",
+  "connectionSourcePost": "원본 포스트",
+  "connectionsDescription": "이 포스트와 연결된 참여 요청, 참여글과 인용을 함께 살펴보세요.",
+  "connectionsAll": "전체",
+  "connectionsQuotes": "인용",
+  "connectionsFilterLabel": "연결된 포스트 유형",
+  "connectionsSortLabel": "연결된 포스트 정렬",
+  "connectionsLatest": "최신순",
+  "connectionsOldest": "오래된순",
+  "connectionsEmpty": "아직 연결된 포스트가 없어요.",
+  "connectionsEmptyPrompt": "첫 참여글로 이야기를 이어가 보세요.",
+  "connectionsFilteredEmpty": "이 유형의 연결된 포스트가 아직 없어요.",
+  "connectionsUnavailable": "원본 포스트를 볼 수 없어 연결 목록을 열 수 없습니다."
 }

@@ -1,10 +1,17 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
-export type ConnectedPostTarget = {
-  postId: string;
-  boutId: string;
-  missionId: string | null;
-};
+import {
+  buildAccessibleConnectedPostWhere,
+  buildConnectedPostTypeWhere,
+  buildExplicitConnectedPostWhere,
+  buildLegacyConnectedMissionWhere,
+  buildLegacyConnectedSignalWhere,
+  buildVisibleConnectedSignalWhere,
+  type ConnectedPostPolicy,
+  type ConnectedPostTarget,
+} from './build-connected-post-where';
+
+export type { ConnectedPostTarget } from './build-connected-post-where';
 
 export type ConnectedPostCounts = {
   connectedPostCount: number;
@@ -24,15 +31,7 @@ type Reader = Pick<PrismaClient, 'post' | 'mission' | 'signal'>;
 export async function buildConnectedPostCounts(
   reader: Reader,
   targets: ConnectedPostTarget[],
-  {
-    accessiblePostWhere,
-    visibleBoutWhere,
-    visibleMissionWhere,
-  }: {
-    accessiblePostWhere: Prisma.PostWhereInput;
-    visibleBoutWhere: Prisma.BoutWhereInput;
-    visibleMissionWhere: Prisma.MissionWhereInput;
-  },
+  { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere }: ConnectedPostPolicy,
 ): Promise<Map<string, ConnectedPostCounts>> {
   const uniqueTargets = [
     ...new Map(targets.map((target) => [target.postId, target])).values(),
@@ -45,35 +44,14 @@ export async function buildConnectedPostCounts(
   );
   if (!uniqueTargets.length) return counts;
   const boutTargets = uniqueTargets.filter((target) => target.missionId == null);
-  const visibleSignalWhere = {
-    status: 'ACTIVE',
-    bout: visibleBoutWhere,
-    OR: [{ missionId: null }, { mission: visibleMissionWhere }],
-  } satisfies Prisma.SignalWhereInput;
-  // A published Post must not reveal an unpublished or redacted V2 attachment.
-  const visibleRoleWhere = {
-    AND: [
-      { OR: [{ boutRoot: { is: null } }, { boutRoot: { is: visibleBoutWhere } }] },
-      {
-        OR: [
-          { mission: { is: null } },
-          { mission: { is: { AND: [visibleMissionWhere, { bout: visibleBoutWhere }] } } },
-        ],
-      },
-      { OR: [{ signal: { is: null } }, { signal: { is: visibleSignalWhere } }] },
-    ],
-  } satisfies Prisma.PostWhereInput;
-  const accessibleQuoteWhere = {
-    AND: [accessiblePostWhere, visibleRoleWhere],
-  } satisfies Prisma.PostWhereInput;
+  const policy = { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere };
+  const visibleSignalWhere = buildVisibleConnectedSignalWhere(policy);
+  const accessibleQuoteWhere = buildAccessibleConnectedPostWhere(policy);
   const explicitQuoteWhere = {
     AND: [
       accessibleQuoteWhere,
       {
-        OR: uniqueTargets.map(({ postId }) => ({
-          originalPostId: postId,
-          id: { not: postId },
-        })),
+        OR: uniqueTargets.map(buildExplicitConnectedPostWhere),
       },
     ],
   } satisfies Prisma.PostWhereInput;
@@ -86,8 +64,8 @@ export async function buildConnectedPostCounts(
   const [explicit, explicitMissions, explicitSignals, missions, signals] =
     await Promise.all([
       explicitCount(),
-      explicitCount({ mission: { isNot: null }, signal: { is: null } }),
-      explicitCount({ signal: { isNot: null } }),
+      explicitCount(buildConnectedPostTypeWhere('mission')),
+      explicitCount(buildConnectedPostTypeWhere('signal')),
       boutTargets.length
         ? reader.mission.groupBy({
             by: ['boutId'],
@@ -96,18 +74,10 @@ export async function buildConnectedPostCounts(
               bout: visibleBoutWhere,
               AND: [
                 {
-                  OR: boutTargets.map(({ boutId, postId }) => ({
-                    boutId,
-                    postId: { not: postId },
-                  })),
+                  OR: boutTargets.map(buildLegacyConnectedMissionWhere),
                 },
                 {
-                  post: {
-                    AND: [
-                      accessibleQuoteWhere,
-                      { originalPostId: null, signal: { is: null } },
-                    ],
-                  },
+                  post: accessibleQuoteWhere,
                 },
               ],
             },
@@ -120,13 +90,9 @@ export async function buildConnectedPostCounts(
           ...visibleSignalWhere,
           AND: [
             {
-              OR: uniqueTargets.map(({ boutId, missionId, postId }) => ({
-                boutId,
-                missionId,
-                postId: { not: postId },
-              })),
+              OR: uniqueTargets.map(buildLegacyConnectedSignalWhere),
             },
-            { post: { AND: [accessibleQuoteWhere, { originalPostId: null }] } },
+            { post: accessibleQuoteWhere },
           ],
         },
         _count: { _all: true },

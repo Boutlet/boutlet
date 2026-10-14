@@ -324,6 +324,8 @@ export type PublishPostInput = {
 
 /** postsListSchema querystring */
 export type PostsListArgs = {
+  connectedToPostId?: string;
+  connectedPostType?: 'all' | 'mission' | 'signal' | 'quote';
   excludeBlockedUsers?: boolean;
   authorId?: string;
   channelId?: string;

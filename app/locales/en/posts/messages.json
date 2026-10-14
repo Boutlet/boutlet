@@ -206,5 +206,18 @@
   "boutBountyPlannedBudget": "Announced reward budget: {{amount}} (recruitment has not opened)",
   "continueThread": "Continue thread",
   "connectedPosts": "Connected posts",
-  "connectedPostCount": "{{count}} connected posts"
+  "connectedPostCount": "{{count}} connected posts",
+  "viewConnectedPosts": "View connected posts",
+  "connectionSourcePost": "Original post",
+  "connectionsDescription": "Explore requests, contributions, and quotes connected to this post.",
+  "connectionsAll": "All",
+  "connectionsQuotes": "Quotes",
+  "connectionsFilterLabel": "Connected post type",
+  "connectionsSortLabel": "Sort connected posts",
+  "connectionsLatest": "Newest first",
+  "connectionsOldest": "Oldest first",
+  "connectionsEmpty": "No connected posts yet.",
+  "connectionsEmptyPrompt": "Write the first contribution to continue the conversation.",
+  "connectionsFilteredEmpty": "No connected posts of this type yet.",
+  "connectionsUnavailable": "The original post is unavailable, so its connected posts cannot be displayed."
 }

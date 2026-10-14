@@ -5,6 +5,11 @@ import {
   buildConnectedPostCounts,
   type ConnectedPostTarget,
 } from './build-connected-post-counts';
+import {
+  buildConnectedPostPolicy,
+  buildDirectConnectedPostWhere,
+} from './build-connected-post-where';
+import { readConnectedPostTarget } from './read-connected-post-target';
 
 const now = new Date('2026-10-13T00:00:00Z');
 const accessiblePostWhere = {
@@ -77,6 +82,7 @@ function fixture() {
       accessMode: 'FREE',
       document: {},
       paywalls: [],
+      authorId: 'author',
       author: { isActive: true, deletedAt: null, blocked: false },
       channelId: null,
       boutRoot: null,
@@ -149,7 +155,7 @@ function fixture() {
     mission: { groupBy: groupBy('mission', missions) },
     signal: { groupBy: groupBy('signal', signals) },
   } as unknown as Parameters<typeof buildConnectedPostCounts>[0];
-  return { reader, calls, post, mission, signal, bouts };
+  return { reader, calls, post, mission, signal, bouts, posts };
 }
 
 const boutA: ConnectedPostTarget = { postId: 'a-root', boutId: 'a', missionId: null };
@@ -369,4 +375,185 @@ test('role-specific aggregates use the same accessible publication policy as tot
   assert.ok(
     f.calls.every(({ args }) => JSON.stringify(args.where).includes('PUBLISHED')),
   );
+});
+
+test('connected list and total/type counts share exact direct incoming relationships', async () => {
+  const f = fixture();
+  f.post('ordinary', 'a-root');
+  f.post('quoted-bout', 'a-root', { boutRoot: f.bouts[1] });
+  f.mission('foreign', 'b', f.post('explicit-mission', 'a-root'));
+  const parent = f.mission('m-a', 'a', f.post('a-mission'));
+  f.signal('direct', 'a', f.post('direct-bout-signal'));
+  f.signal('child', 'a', f.post('mission-child'), parent);
+  f.signal('redirected', 'a', f.post('redirected-signal', 'a-root'), parent);
+  const malformed = f.post('multi-role');
+  f.mission('secondary-role', 'a', malformed);
+  f.signal('winning-role', 'a', malformed, parent);
+  f.post('grandchild', 'ordinary');
+  f.mission('other-target', 'a', f.post('other-target', 'elsewhere'));
+  f.post('self', 'self');
+  const targets = [boutA, missionA, { postId: 'self', boutId: 'b', missionId: null }];
+  const counts = await buildConnectedPostCounts(f.reader, targets, policy);
+  for (const target of targets) {
+    const selected = (type: 'all' | 'mission' | 'signal' | 'quote') =>
+      f.posts.filter((post) =>
+        matches(post, buildDirectConnectedPostWhere(target, policy, type)),
+      );
+    const total = counts.get(target.postId)!;
+    assert.equal(selected('all').length, total.connectedPostCount);
+    assert.equal(selected('mission').length, total.connectedMissionCount);
+    assert.equal(selected('signal').length, total.connectedSignalCount);
+    assert.equal(
+      selected('quote').length + selected('mission').length + selected('signal').length,
+      total.connectedPostCount,
+    );
+    assert.equal(
+      new Set(selected('all').map((post) => post.id)).size,
+      total.connectedPostCount,
+    );
+  }
+  assert.deepEqual(
+    f.posts
+      .filter((post) => matches(post, buildDirectConnectedPostWhere(boutA, policy)))
+      .map((post) => post.id),
+    [
+      'ordinary',
+      'quoted-bout',
+      'explicit-mission',
+      'a-mission',
+      'direct-bout-signal',
+      'redirected-signal',
+    ],
+  );
+  assert.deepEqual(
+    f.posts
+      .filter((post) => matches(post, buildDirectConnectedPostWhere(missionA, policy)))
+      .map((post) => post.id),
+    ['mission-child', 'multi-role'],
+  );
+});
+
+test('connected list and count omit the same unavailable posts and hidden parents', async () => {
+  const f = fixture();
+  const realPolicy = buildConnectedPostPolicy({ userId: 'viewer', now });
+  f.post('visible', 'a-root');
+  for (const [name, changes] of [
+    ['draft', { status: 'DRAFT' }],
+    ['deleted', { deletedAt: now }],
+    ['future', { publishedAt: new Date(now.getTime() + 1) }],
+    ['private', { visibility: 'PRIVATE' }],
+    ['premium', { accessMode: 'PREMIUM' }],
+    ['paywall', { paywalls: [{ status: 'ACTIVE' }] }],
+    [
+      'blocked',
+      {
+        author: { isActive: true, deletedAt: null, blockedBy: [{ blockerId: 'viewer' }] },
+      },
+    ],
+    ['inactive-author', { author: { isActive: false, deletedAt: null } }],
+    ['missing-document', { document: null }],
+    [
+      'private-channel',
+      {
+        channelId: 'channel',
+        channel: {
+          status: 'ACTIVE',
+          visibility: 'PRIVATE',
+          linkOnly: false,
+          deletedAt: null,
+        },
+      },
+    ],
+    [
+      'link-only-channel',
+      {
+        channelId: 'channel',
+        channel: {
+          status: 'ACTIVE',
+          visibility: 'PUBLIC',
+          linkOnly: true,
+          deletedAt: null,
+        },
+      },
+    ],
+    [
+      'inactive-channel',
+      {
+        channelId: 'channel',
+        channel: {
+          status: 'ARCHIVED',
+          visibility: 'PUBLIC',
+          linkOnly: false,
+          deletedAt: null,
+        },
+      },
+    ],
+  ] as const)
+    f.post(name, 'a-root', changes);
+  f.mission('hidden', 'a', f.post('hidden-mission', 'a-root'), { status: 'DRAFT' });
+  const hiddenParent = f.mission('hidden-parent', 'a', f.post('hidden-parent'), {
+    redactedAt: now,
+  });
+  f.signal(
+    'under-hidden-parent',
+    'a',
+    f.post('under-hidden-parent', 'a-root'),
+    hiddenParent,
+  );
+  f.signal('redacted', 'a', f.post('redacted-signal', 'a-root'), null, {
+    status: 'REDACTED',
+  });
+  const list = f.posts.filter((post) =>
+    matches(post, buildDirectConnectedPostWhere(boutA, realPolicy)),
+  );
+  assert.deepEqual(
+    list.map((post) => post.id),
+    ['visible'],
+  );
+  assert.equal(
+    (await buildConnectedPostCounts(f.reader, [boutA], realPolicy)).get('a-root')!
+      .connectedPostCount,
+    list.length,
+  );
+});
+
+test('source lookup rechecks public access and only permits readable Bout and Mission posts', async () => {
+  const f = fixture();
+  const source = f.post('a-root', null, { boutRoot: f.bouts[0] });
+  f.mission('m-a', 'a', f.post('a-mission'));
+  f.post('ordinary');
+  f.signal('not-a-source', 'a', f.post('signal'));
+  const realPolicy = buildConnectedPostPolicy({ userId: 'viewer', now });
+  const reader = {
+    post: {
+      findFirst: async ({ where }: any) =>
+        f.posts.find((post) => matches(post, where)) ?? null,
+    },
+  } as any;
+  assert.deepEqual(await readConnectedPostTarget(reader, 'a-root', realPolicy), boutA);
+  assert.deepEqual(
+    await readConnectedPostTarget(reader, 'a-mission', realPolicy),
+    missionA,
+  );
+  for (const id of ['missing', 'ordinary', 'signal'])
+    await assert.rejects(readConnectedPostTarget(reader, id, realPolicy), {
+      status: 404,
+    });
+  for (const changes of [
+    { status: 'DRAFT' },
+    { deletedAt: now },
+    { visibility: 'PRIVATE' },
+    { accessMode: 'PREMIUM' },
+    { paywalls: [{ status: 'ACTIVE' }] },
+    { author: { isActive: true, deletedAt: null, blockedBy: [{ blockerId: 'viewer' }] } },
+    { boutRoot: { ...f.bouts[0], status: 'DRAFT' } },
+    { publishedAt: new Date(now.getTime() + 1) },
+  ]) {
+    const previous = { ...source };
+    Object.assign(source, changes);
+    await assert.rejects(readConnectedPostTarget(reader, 'a-root', realPolicy), {
+      status: 404,
+    });
+    Object.assign(source, previous);
+  }
 });

@@ -28,7 +28,8 @@ type PostItemActionsProps = {
     | 'reactions'
     | 'reactionSummary'
     | 'boutContext'
-  >;
+  > &
+    Partial<Pick<SafePost, 'id'>>;
   language: string;
   reactionControl?: ReactNode;
   bookmarkControl?: ReactNode;

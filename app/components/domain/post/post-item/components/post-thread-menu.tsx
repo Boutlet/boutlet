@@ -20,6 +20,7 @@ import {
   getSignalComposeTarget,
   signalComposePath,
 } from '~/lib/posts/compose/signal-compose';
+import { connectedPostsPath } from '~/lib/posts/post-connections';
 
 import { postActionClassName } from './post-reaction-button';
 
@@ -28,7 +29,7 @@ export function PostThreadMenu({
   post,
   language,
 }: {
-  post: Pick<SafePost, 'boutContext'>;
+  post: Pick<SafePost, 'boutContext'> & Partial<Pick<SafePost, 'id'>>;
   language: string;
 }) {
   const ui = useUiTranslation();
@@ -37,6 +38,11 @@ export function PostThreadMenu({
   const trigger = useRef<HTMLButtonElement>(null);
   if (!target) return null;
 
+  const postId =
+    post.id ??
+    (post.boutContext?.role === 'MISSION'
+      ? post.boutContext.mission?.post?.id
+      : post.boutContext?.topic.post?.id);
   const count = normalizeCount(post.boutContext?.connectedPostCount);
   const label = ui('posts.continueThread');
   const countLabel = ui('posts.connectedPostCount', {
@@ -86,16 +92,18 @@ export function PostThreadMenu({
             <MenuLinkItem render={<Link to={signalComposePath(target)} />}>
               <SignalIcon /> {ui('editor.writeContribution')}
             </MenuLinkItem>
-            <MenuSeparator />
-            <dl
-              data-slot="post-thread-count"
-              className="px-2.5 py-2 text-xs text-muted-foreground"
-            >
-              <div className="flex items-center justify-between gap-5">
-                <dt>{ui('posts.connectedPosts')}</dt>
-                <dd className="tabular-nums">{count.toLocaleString(language)}</dd>
-              </div>
-            </dl>
+            {postId && (
+              <>
+                <MenuSeparator />
+                <MenuLinkItem render={<Link to={connectedPostsPath(postId)} />}>
+                  <ThreadIcon />
+                  <span>{ui('posts.viewConnectedPosts')}</span>
+                  <span className="ml-auto pl-4 text-xs text-muted-foreground tabular-nums">
+                    {count.toLocaleString(language)}
+                  </span>
+                </MenuLinkItem>
+              </>
+            )}
           </MenuPopup>
         </MenuPositioner>
       </MenuPortal>
