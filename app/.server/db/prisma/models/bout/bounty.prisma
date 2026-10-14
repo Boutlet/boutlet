@@ -291,6 +291,7 @@ model BountySubmissionVersion {
   @@unique([id, signalRevisionId, boutId], map: "submission_version_discovery_key")
   @@unique([id, signalRevisionId], map: "submission_version_review_key")
   @@unique([id, signalRevisionId, predictionEventId, beneficiaryActorId], map: "submission_event_revision_identity_key")
+  @@index([boutId, submittedAt, id], map: "bounty_submission_versions_similarity_scan_idx")
   @@map("bounty_submission_versions")
 }
 
