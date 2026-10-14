@@ -340,5 +340,14 @@
   "quoteActionFailed": "We could not save or publish your quote post. Please try again.",
   "quoteEmptyContent": "Write something in your quote post.",
   "quoteFreeContentRequired": "Quote posts must be free, public content.",
-  "quoteComposeUnavailable": "Quote posting is not available yet. Please try again shortly."
+  "quoteComposeUnavailable": "Quote posting is not available yet. Please try again shortly.",
+  "signalResubmitAction": "Save and resubmit",
+  "signalResubmitHint": "Saving changes does not update your evaluation submission. Use “Save and resubmit” before the deadline to submit a new version.",
+  "signalResubmitSuccess": "Your updated contribution was submitted as a new version.",
+  "signalResubmitUnchanged": "Your content matches the existing submission, so no new version was created.",
+  "signalResubmitConflict": "The post or submission changed elsewhere. Keep a copy of your writing, then reopen the editor.",
+  "signalResubmitClosed": "Submissions have closed. Your saved post is kept, and the evaluation submission is unchanged.",
+  "signalResubmitUnavailable": "This contribution cannot be resubmitted right now. Saving the post will keep the existing evaluation submission.",
+  "signalResubmitFailed": "We could not resubmit your contribution. Your saved changes are kept. Please try again.",
+  "signalResubmitContextFailed": "We could not load the resubmission details."
 }

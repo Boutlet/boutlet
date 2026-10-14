@@ -340,5 +340,14 @@
   "quoteActionFailed": "引用投稿を保存または公開できませんでした。もう一度お試しください。",
   "quoteEmptyContent": "引用投稿の本文を入力してください。",
   "quoteFreeContentRequired": "引用投稿は無料の公開コンテンツとして作成してください。",
-  "quoteComposeUnavailable": "引用投稿機能を準備中です。しばらくしてからもう一度お試しください。"
+  "quoteComposeUnavailable": "引用投稿機能を準備中です。しばらくしてからもう一度お試しください。",
+  "signalResubmitAction": "保存して再提出",
+  "signalResubmitHint": "内容を保存するだけでは審査用の提出内容は更新されません。締め切り前に「保存して再提出」で新しいバージョンを提出してください。",
+  "signalResubmitSuccess": "更新した参加投稿を新しいバージョンとして提出しました。",
+  "signalResubmitUnchanged": "提出済みの内容と同じため、既存の提出を維持しました。",
+  "signalResubmitConflict": "別の場所で投稿または提出バージョンが変更されました。入力内容を控えてから編集画面を開き直してください。",
+  "signalResubmitClosed": "提出は締め切られました。保存した投稿は保持され、審査用の提出内容は変更されていません。",
+  "signalResubmitUnavailable": "現在、この参加投稿は再提出できません。投稿を保存しても既存の審査用の提出内容は維持されます。",
+  "signalResubmitFailed": "再提出できませんでした。保存した変更は保持されています。もう一度お試しください。",
+  "signalResubmitContextFailed": "再提出の情報を読み込めませんでした。"
 }

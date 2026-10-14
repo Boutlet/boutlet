@@ -340,5 +340,14 @@
   "quoteActionFailed": "인용글을 저장하거나 게시하지 못했습니다. 다시 시도해 주세요.",
   "quoteEmptyContent": "인용글 내용을 작성해 주세요.",
   "quoteFreeContentRequired": "인용글은 무료 공개 콘텐츠로 작성해야 합니다.",
-  "quoteComposeUnavailable": "인용글 작성 기능을 준비 중입니다. 잠시 후 다시 시도해 주세요."
+  "quoteComposeUnavailable": "인용글 작성 기능을 준비 중입니다. 잠시 후 다시 시도해 주세요.",
+  "signalResubmitAction": "수정 후 재제출",
+  "signalResubmitHint": "내용 저장만으로는 평가용 제출이 변경되지 않습니다. 마감 전에 “수정 후 재제출”을 눌러 새 버전을 제출해 주세요.",
+  "signalResubmitSuccess": "수정한 참여글을 새 버전으로 제출했습니다.",
+  "signalResubmitUnchanged": "이미 제출한 내용과 같아 기존 제출을 유지했습니다.",
+  "signalResubmitConflict": "다른 곳에서 포스트 또는 제출 버전이 변경되었습니다. 작성한 내용을 보관한 뒤 편집기를 다시 열어 주세요.",
+  "signalResubmitClosed": "제출이 마감되었습니다. 저장한 포스트는 유지되며 평가용 제출은 변경되지 않았습니다.",
+  "signalResubmitUnavailable": "현재는 평가용 참여글을 재제출할 수 없습니다. 포스트 내용을 저장해도 기존 제출은 유지됩니다.",
+  "signalResubmitFailed": "재제출하지 못했습니다. 저장한 내용은 유지됩니다. 다시 시도해 주세요.",
+  "signalResubmitContextFailed": "참여글 재제출 정보를 불러오지 못했습니다."
 }

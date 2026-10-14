@@ -22,6 +22,15 @@ enum BountySubmissionStatus {
   WITHDRAWN
 }
 
+enum EvaluationTaskStatus {
+  QUEUED
+  RUNNING
+  RETRY_WAIT
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
 enum EvaluationRunStatus {
   QUEUED
   RUNNING
@@ -142,6 +151,8 @@ model BountyPolicyVersion {
   rubric                     Json                  @db.JsonB
   eligibilityRules           Json                  @db.JsonB
   deliverableSnapshot        Json?                 @db.JsonB
+  // Published evaluation context; never read a mutable post as the scoring policy.
+  evaluationContextSnapshot  Json?                 @db.JsonB
   // 모집 OPEN 전에 고정. Mission의 최신 활성 집합이 바뀌어도 이 모집/기존 제출은 바뀌지 않는다.
   missionIdSnapshot          String?               @db.VarChar(32)
   missionContextBounty       Bounty?               @relation("BountyPolicyMissionContext", fields: [bountyId, missionIdSnapshot], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
@@ -266,6 +277,7 @@ model BountySubmissionVersion {
   eventRevision         SignalRevision?        @relation("SubmissionEventRevision", fields: [signalRevisionId, predictionEventId, beneficiaryActorId], references: [id, predictionEventId, responsibleActorIdSnapshot], onDelete: Restrict, onUpdate: Restrict)
   eventCommitment       EventChoiceCommitment? @relation("SubmissionEventCommitment", fields: [eventCommitmentId, predictionEventId, beneficiaryActorId], references: [id, predictionEventId, responsibleActorId], onDelete: Restrict, onUpdate: Restrict)
 
+  evaluationTask               EvaluationTask?
   evaluations                  EvaluationRun[]
   decisions                    EvaluationDecision[]
   choiceContextDecisions       EvaluationDecision[]          @relation("EvaluationChoiceSubmissionVersion")
@@ -282,11 +294,48 @@ model BountySubmissionVersion {
   @@map("bounty_submission_versions")
 }
 
+/// Durable automatic evaluation ownership. BullMQ only wakes discovery/execution.
+model EvaluationTask {
+  id                  String                  @id @default(cuid()) @db.VarChar(32)
+  submissionVersionId String                  @unique @db.VarChar(32)
+  submissionVersion   BountySubmissionVersion @relation(fields: [submissionVersionId], references: [id], onDelete: Restrict)
+  status              EvaluationTaskStatus    @default(QUEUED)
+  attemptCount        Int                     @default(0)
+  maxAttempts         Int                     @default(3)
+  nextAttemptAt       DateTime                @default(now()) @db.Timestamptz
+  leaseToken          String?                 @db.VarChar(64)
+  leaseExpiresAt      DateTime?               @db.Timestamptz
+  // Frozen before the first provider call; retry uses the same input and contract.
+  inputSnapshot       Json?                   @db.JsonB
+  inputHash           String?                 @db.VarChar(64)
+  executionSnapshot   Json?                   @db.JsonB
+  successRunId        String?                 @unique @db.VarChar(32)
+  successRun          EvaluationRun?          @relation("EvaluationTaskSuccess", fields: [successRunId, submissionVersionId], references: [id, submissionVersionId], onDelete: Restrict)
+  lastErrorCode       String?                 @db.VarChar(100)
+  startedAt           DateTime?               @db.Timestamptz
+  completedAt         DateTime?               @db.Timestamptz
+  createdAt           DateTime                @default(now()) @db.Timestamptz
+  updatedAt           DateTime                @updatedAt @db.Timestamptz
+  runs                EvaluationRun[]         @relation("EvaluationTaskRuns")
+
+  @@unique([id, submissionVersionId])
+  @@unique([successRunId, submissionVersionId])
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseExpiresAt])
+  @@map("evaluation_tasks")
+}
+
 /// LLM은 보조 평가. 원문의 프롬프트 지침을 무시하며 최종 결정/지급 권한을 주지 않는다.
 model EvaluationRun {
   id                   String                   @id @default(cuid()) @db.VarChar(32)
   submissionVersionId  String                   @db.VarChar(32)
   submissionVersion    BountySubmissionVersion  @relation(fields: [submissionVersionId], references: [id], onDelete: Restrict)
+  taskId               String?                  @db.VarChar(32)
+  task                 EvaluationTask?          @relation("EvaluationTaskRuns", fields: [taskId, submissionVersionId], references: [id, submissionVersionId], onDelete: Restrict)
+  attempt              Int?
+  usageMetadata        Json?                    @db.JsonB
+  responseMetadata     Json?                    @db.JsonB
+  successfulTask       EvaluationTask?          @relation("EvaluationTaskSuccess")
   idempotencyKey       String                   @db.VarChar(160)
   status               EvaluationRunStatus      @default(QUEUED)
   provider             String                   @db.VarChar(80)
@@ -328,6 +377,8 @@ model EvaluationRun {
 
   decisions EvaluationDecision[]
 
+  @@unique([taskId, attempt])
+  @@unique([submissionVersionId], map: "evaluation_runs_one_success_per_version", where: raw("\"status\" = 'SUCCEEDED'"))
   @@unique([submissionVersionId, idempotencyKey])
   @@unique([id, submissionVersionId])
   @@index([status, createdAt])

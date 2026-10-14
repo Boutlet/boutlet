@@ -47,6 +47,7 @@ export function useComposeDraft({
   );
   return {
     ...state,
+    getSnapshot: controller.getSnapshot,
     update: controller.update,
     updateFromEditor: controller.updateFromEditor,
     flush: controller.flush,
