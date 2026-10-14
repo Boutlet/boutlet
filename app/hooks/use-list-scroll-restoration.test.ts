@@ -520,3 +520,135 @@ test('user input cancels pending resize restoration and keeps the user-selected 
     app.unmount();
   }
 });
+
+test('same-count data refresh keeps the current anchor after items reorder', () => {
+  const app = harness();
+  const content = app.rows();
+  const options = listOptions({ dataRevision: 'original-order' });
+  const page = { key: 'list-entry', pathname: '/markets', options };
+  app.mount(page, content);
+  app.scroll(1_850);
+  assert.equal(app.snapshot(page.key, options)?.anchorId, 'asset-9');
+  assert.equal(app.snapshot(page.key, options)?.anchorOffset, -50);
+
+  content.items[9].offset = 2_200;
+  content.items[11].offset = 1_800;
+  const refreshed = { ...options, dataRevision: 'refreshed-order' };
+  app.update({ ...page, options: refreshed });
+
+  assert.equal(app.root.scrollTop, 2_250);
+  assert.equal(app.snapshot(page.key, refreshed)?.anchorId, 'asset-9');
+  assert.equal(app.snapshot(page.key, refreshed)?.anchorOffset, -50);
+  assert.equal(app.observers.filter((observer) => observer.active).length, 0);
+  assert.equal(app.timers.size, 0, 'a data refresh does not restart route restoration');
+  app.unmount();
+});
+
+test('unchanged data revision does not reset or realign a list on an unrelated render', () => {
+  const app = harness();
+  const content = app.rows();
+  const options = listOptions({ dataRevision: 'same-order' });
+  const page = { key: 'list-entry', pathname: '/markets', options };
+  app.mount(page, content);
+  app.scroll(1_800);
+  content.items[9].offset = 2_200;
+
+  app.update({ ...page, options: { ...options } });
+  assert.equal(app.root.scrollTop, 1_800);
+  app.unmount();
+});
+
+test('same-count refresh falls back to the saved pixel position when the anchor disappears', () => {
+  const app = harness();
+  const content = app.rows();
+  const options = listOptions({ dataRevision: 'original-order' });
+  const page = { key: 'list-entry', pathname: '/markets', options };
+  app.mount(page, content);
+  app.scroll(1_850);
+  content.items[9].id = 'replacement-post';
+
+  app.update({ ...page, options: { ...options, dataRevision: 'replacement-order' } });
+  assert.equal(app.root.scrollTop, 1_850);
+  assert.equal(app.snapshot(page.key, options)?.anchorId, 'replacement-post');
+  app.unmount();
+});
+
+test('same-count refresh uses the virtual offset for an unmounted anchor', () => {
+  const app = harness();
+  const content = app.rows();
+  let anchorOffset = 1_800;
+  const options = listOptions({
+    dataRevision: 'original-order',
+    virtualizerRef: {
+      current: { getItemOffset: (id) => (id === 'asset-9' ? anchorOffset : null) },
+    },
+  });
+  const page = { key: 'list-entry', pathname: '/markets', options };
+  app.mount(page, content);
+  app.scroll(1_850);
+  content.items[9].id = 'replacement-post';
+  anchorOffset = 2_200;
+
+  app.update({ ...page, options: { ...options, dataRevision: 'refreshed-order' } });
+  assert.equal(app.root.scrollTop, 2_250);
+  app.unmount();
+});
+
+test('data revision changes keep the original anchor throughout the POP restoration window', () => {
+  const app = harness();
+  const options = listOptions({ dataRevision: 'original-order' });
+  app.mount({ key: 'list-origin', pathname: '/markets', options }, app.rows());
+  app.scroll(1_850);
+  app.mount(
+    { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+    app.detail(),
+  );
+  const content = app.rows();
+  const page = {
+    key: 'list-origin',
+    pathname: '/markets',
+    navigationType: 'POP' as const,
+    options,
+  };
+  app.mount(page, content);
+  content.items[9].offset = 2_200;
+  content.items[11].offset = 1_800;
+  app.update({ ...page, options: { ...options, dataRevision: 'refreshed-order' } });
+  app.flushFrames();
+  assert.equal(app.root.scrollTop, 2_250);
+  assert.equal(app.timers.size, 1, 'the existing restoration window is not restarted');
+  app.finishRestoreWindow();
+  assert.equal(app.snapshot(page.key, options)?.anchorId, 'asset-9');
+  app.unmount();
+});
+
+test('a refresh after user input retains the new current anchor instead of resuming an old restore', () => {
+  const app = harness();
+  const options = listOptions({ dataRevision: 'original-order' });
+  app.mount({ key: 'list-origin', pathname: '/markets', options }, app.rows());
+  app.scroll(1_800);
+  app.mount(
+    { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+    app.detail(),
+  );
+  const content = app.rows();
+  const page = {
+    key: 'list-origin',
+    pathname: '/markets',
+    navigationType: 'POP' as const,
+    options,
+  };
+  app.mount(page, content);
+  app.root.emit('wheel');
+  app.scroll(2_650);
+  content.items[13].offset = 3_000;
+  content.items[15].offset = 2_600;
+  app.update({ ...page, options: { ...options, dataRevision: 'refreshed-order' } });
+  app.resize();
+  app.flushFrames();
+  app.finishRestoreWindow();
+  assert.equal(app.root.scrollTop, 3_050);
+  assert.equal(app.snapshot(page.key, options)?.anchorId, 'asset-13');
+  assert.equal(app.observers.filter((observer) => observer.active).length, 0);
+  app.unmount();
+});

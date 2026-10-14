@@ -156,6 +156,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
           <HomePostsList
             scope={scope}
             filters={filters}
+            initialPage={loaderData.posts}
             reload={reload}
             layout={layout}
           />

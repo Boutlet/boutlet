@@ -116,6 +116,8 @@ export default function UserPostsPage({ loaderData }: Route.ComponentProps) {
               scope={scope}
               filters={filters}
               pinnedFilters={pinnedFilters}
+              initialPage={posts}
+              initialPinnedPage={pins}
               layout={layout}
               reload={reload}
               label={ui('profile.postsInValue_a3e8c', { p0: author.displayName })}

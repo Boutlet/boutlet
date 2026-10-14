@@ -19,6 +19,7 @@ import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
+import { usePostListRefresh } from '~/hooks/use-post-list-refresh';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiText, useUiTranslation } from '~/lib/i18n';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
@@ -33,6 +34,7 @@ import {
   type PostListFilters,
   postListKey,
 } from '~/lib/posts/post-list';
+import type { PostListInitialPage } from '~/lib/posts/post-list-refresh';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
@@ -134,12 +136,16 @@ function PostFeedListContent({
   layout,
   filters = HOME_POSTS_QUERY,
   pinnedFilters,
+  initialPage,
+  initialPinnedPage,
   label = uiText('posts.posts_7f99f', {}, scope.language),
   emptyMessage = uiText('posts.noPostsToShowYet_9f63b', {}, scope.language),
   allowPin = true,
 }: {
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
+  initialPage?: PostListInitialPage;
+  initialPinnedPage?: PostListInitialPage;
   label?: string;
   emptyMessage?: ReactNode;
   allowPin?: boolean;
@@ -153,13 +159,16 @@ function PostFeedListContent({
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const query = useInfiniteQuery({
     ...postListOptions(client, scope, filters),
-    refetchOnMount: !!filters.onlyBookmarked,
+    // The activation hook uses head fetchedAt, not entity/resource updates.
+    staleTime: Infinity,
   });
   const pins = useInfiniteQuery({
     ...postListOptions(client, scope, pinnedFilters ?? filters),
     enabled: !!pinnedFilters,
-    refetchOnMount: !!pinnedFilters,
+    staleTime: Infinity,
   });
+  usePostListRefresh(scope, filters, initialPage);
+  usePostListRefresh(scope, pinnedFilters ?? filters, initialPinnedPage, !!pinnedFilters);
   const pinnedItems = useMemo(
     () => (pinnedFilters && pins.data ? uniqueListItems(pins.data) : []),
     [pinnedFilters, pins.data],
@@ -187,6 +196,7 @@ function PostFeedListContent({
     queryKey: postListKey(scope, filters),
     ready: Boolean(query.data),
     itemCount: items.length,
+    dataRevision: hashKey(items.map((post) => post.id)),
     scopeKey: hashKey([scope.viewerId]),
     viewKey: layout,
     virtualizerRef,
@@ -372,6 +382,8 @@ function getPostKey(post: SafePost) {
 export default function PostFeedList(props: {
   filters?: PostListFilters;
   pinnedFilters?: PostListFilters;
+  initialPage?: PostListInitialPage;
+  initialPinnedPage?: PostListInitialPage;
   label?: string;
   emptyMessage?: ReactNode;
   allowPin?: boolean;

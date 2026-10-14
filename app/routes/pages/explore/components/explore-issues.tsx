@@ -1,5 +1,4 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
@@ -10,6 +9,7 @@ import {
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
+import { usePostListRefresh } from '~/hooks/use-post-list-refresh';
 import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
 import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -111,16 +111,10 @@ export function ExploreIssues({
     ...postListOptions(client, scope, filters),
     initialData: { pages: [page], pageParams: [null] },
     initialDataUpdatedAt: page.fetchedAt,
+    staleTime: Infinity,
   });
-  const refreshedSource = useRef<number | null>(null);
-  const { dataUpdatedAt, refetch } = query;
-
-  useEffect(() => {
-    if (refreshedSource.current === page.fetchedAt) return;
-    refreshedSource.current = page.fetchedAt;
-    // Revalidate existing caches without overwriting pending optimistic mutations.
-    if (dataUpdatedAt < page.fetchedAt) void refetch({ cancelRefetch: false });
-  }, [page.fetchedAt, dataUpdatedAt, refetch]);
+  usePostListRefresh(scope, filters, page);
+  const { refetch } = query;
 
   const scopeChanged = query.error instanceof ListScopeChangedError;
   const items = scopeChanged

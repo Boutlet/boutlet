@@ -33,6 +33,8 @@ type ListScrollOptions = {
   scopeKey: string;
   ready: boolean;
   itemCount: number;
+  /** Ordered item identity; retain the visible anchor on same-count refreshes. */
+  dataRevision?: string;
   /** Keep view geometry separate while sharing the same list data cache. */
   viewKey?: string;
   virtualizerRef?: RefObject<ListVirtualScrollAdapter | null>;
@@ -48,15 +50,16 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
   scopeKey,
   ready,
   itemCount,
+  dataRevision,
   viewKey,
   virtualizerRef,
   restoreEntryKey,
   preserveScrollOnSearchChange = false,
 }: ListScrollOptions) {
   const listRef = useRef<T>(null);
-  const controllerRef = useRef<{ refresh: (ready: boolean, count: number) => void }>(
-    null,
-  );
+  const controllerRef = useRef<{
+    refresh: (ready: boolean, count: number, dataRevision?: string) => void;
+  }>(null);
   const previousScopeRef = useRef<string>(null);
   const previousEntryRef = useRef<{
     entryKey: string;
@@ -103,6 +106,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     let initialized = false;
     let interacted = false;
     let previousCount = 0;
+    let previousDataRevision: string | undefined;
     let restoreTarget: ListScrollSnapshot | undefined;
     let resizeObserver: ResizeObserver | undefined;
     let subscribedVirtualizer: ListVirtualScrollAdapter | null = null;
@@ -220,7 +224,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     // The old page can already be gone by cleanup. Save during scroll, never read its
     // replacement's geometry from cleanup and overwrite this history entry.
     controllerRef.current = {
-      refresh(isReady, count) {
+      refresh(isReady, count, revision) {
         subscribeToVirtualizer();
         if (!isReady || !listRef.current?.isConnected || !ownsScroll()) return;
         if (!initialized) {
@@ -233,12 +237,17 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
           }
         } else if (restoreTarget) {
           align(restoreTarget);
-        } else if (count !== previousCount && lastSnapshot && rootEl.scrollTop > 0) {
-          // Insertions/removals above the viewport retain the current visible item.
+        } else if (
+          (count !== previousCount || revision !== previousDataRevision) &&
+          lastSnapshot &&
+          rootEl.scrollTop > 0
+        ) {
+          // Insertions, removals and reorders retain the current visible item.
           align(lastSnapshot);
           remember();
         }
         previousCount = count;
+        previousDataRevision = revision;
       },
     };
 
@@ -274,8 +283,8 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
   ]);
 
   useLayoutEffect(() => {
-    controllerRef.current?.refresh(ready, itemCount);
-  }, [itemCount, navigationType, ready, rootEl, scopeKey, snapshotKey]);
+    controllerRef.current?.refresh(ready, itemCount, dataRevision);
+  }, [dataRevision, itemCount, navigationType, ready, rootEl, scopeKey, snapshotKey]);
 
   return listRef;
 }

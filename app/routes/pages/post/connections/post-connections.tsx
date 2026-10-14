@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft } from 'lucide-react';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -205,13 +205,6 @@ function ConnectionsFeed({
     initialDataUpdatedAt: posts.fetchedAt,
     enabled: false,
   });
-  const refreshedSource = useRef<number | null>(null);
-  const { dataUpdatedAt, refetch } = query;
-  useEffect(() => {
-    if (refreshedSource.current === posts.fetchedAt) return;
-    refreshedSource.current = posts.fetchedAt;
-    if (dataUpdatedAt < posts.fetchedAt) void refetch({ cancelRefetch: false });
-  }, [posts, dataUpdatedAt, refetch]);
   // Source access can change after SSR; discard the entire page, including its
   // cached source preview, when a subsequent list request loses access.
   if (query.error instanceof PostConnectionsUnavailableError) throw query.error;
@@ -221,6 +214,7 @@ function ConnectionsFeed({
     <PostFeedList
       scope={scope}
       filters={filters}
+      initialPage={posts}
       layout={layout}
       reload={reload}
       allowPin={false}

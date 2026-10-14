@@ -17,6 +17,7 @@ import {
   type HomePostsScope,
 } from './home-posts.types';
 import { type PostListFilters, postListKey } from './post-list';
+import { consumePostListBootstrap } from './post-list-refresh';
 
 type Resources = HomePostsPage['resources'];
 
@@ -25,11 +26,16 @@ export function postListOptions(
   scope: HomePostsScope,
   filters: PostListFilters = HOME_POSTS_QUERY,
 ) {
+  const queryKey = postListKey(scope, filters);
   return createInfiniteListOptions<SafePost, Resources>({
-    queryKey: postListKey(scope, filters),
+    queryKey,
     fetchPage: async ({ cursor, signal }) => {
       const generation = getListSession(client).generation;
-      const page = await fetchPostListPage(scope, cursor, signal, filters);
+      const streamed =
+        cursor === null
+          ? await consumePostListBootstrap(client, queryKey, signal)
+          : undefined;
+      const page = streamed ?? (await fetchPostListPage(scope, cursor, signal, filters));
       if (!isListGenerationCurrent(client, generation)) throw new ListScopeChangedError();
       return page;
     },

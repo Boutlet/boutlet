@@ -307,6 +307,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
             <PostFeedList
               scope={scope}
               filters={filters}
+              initialPage={posts}
               layout={layout}
               reload={reload}
               label={ui('channels.postsInValue_a3e8c', { p0: channelName })}

@@ -1,5 +1,4 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
 
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList from '~/components/domain/post/post-feed-list';
@@ -18,26 +17,19 @@ export function ExploreSearchFeed({ data, layout, reload }: ExploreSearchFeedPro
   const ui = useUiTranslation();
   const { scope, query: keyword, filters, posts } = data;
   const client = useQueryClient();
-  const query = useInfiniteQuery({
+  useInfiniteQuery({
     ...postListOptions(client, scope, filters),
     initialData: posts ? { pages: [posts], pageParams: [null] } : undefined,
     initialDataUpdatedAt: posts?.fetchedAt,
     // PostFeedList owns fetching, retries and pagination. This observer seeds SSR data.
     enabled: false,
   });
-  const refreshedSource = useRef<number | null>(null);
-  const { dataUpdatedAt, refetch } = query;
-  useEffect(() => {
-    if (!posts || refreshedSource.current === posts.fetchedAt) return;
-    refreshedSource.current = posts.fetchedAt;
-    // Preserve existing pages and optimistic mutations while refreshing a revisited search.
-    if (dataUpdatedAt < posts.fetchedAt) void refetch({ cancelRefetch: false });
-  }, [posts, dataUpdatedAt, refetch]);
 
   return (
     <PostFeedList
       scope={scope}
       filters={filters}
+      initialPage={posts ?? undefined}
       layout={layout}
       reload={reload}
       label={ui('explore.postSearchResultsForValue_ba60e', { p0: keyword })}

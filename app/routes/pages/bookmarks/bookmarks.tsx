@@ -93,6 +93,7 @@ export default function BookmarksPage({ loaderData }: Route.ComponentProps) {
           <PostFeedList
             scope={scope}
             filters={BOOKMARK_POSTS_FILTER}
+            initialPage={posts}
             layout={layout}
             reload={reload}
             label={ui('shared.bookmarkedPosts_55955')}
