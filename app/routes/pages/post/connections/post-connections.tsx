@@ -20,10 +20,6 @@ import PostFeedList, {
   PostFeedSkeleton,
 } from '~/components/domain/post/post-feed-list';
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
-import {
-  getPostArticlePreview,
-  getPostArticleThumbnail,
-} from '~/components/domain/post/post-item/utils/post-article-preview';
 import { QuoteIcon, SignalIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
@@ -31,10 +27,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { normalizeCount } from '~/lib/numbers/format-count';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
-import {
-  getPostAuthorPresentation,
-  getPostBoutContextPath,
-} from '~/lib/posts/post-bout-presentation';
+import { getPostBoutContextPath } from '~/lib/posts/post-bout-presentation';
 import {
   getPostConnectionsParams,
   PostConnectionsUnavailableError,
@@ -45,6 +38,7 @@ import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import { PostBackToolbar } from '../components/post-back-toolbar';
 import type { Route } from './+types/post-connections';
+import { buildPostConnectionsSourceQuote } from './post-connections-source-quote';
 
 export const handle = { ...pageSeoRouteHandle, mobileHeaderBack: 'post-source' };
 export const meta: Route.MetaFunction = () => [];
@@ -94,7 +88,6 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
     setSearchParams(params, { preventScrollReset: true });
   };
   const sourcePath = getPostBoutContextPath(source);
-  const preview = getPostArticlePreview(source, scope.language);
   const count = normalizeCount(
     source.connectedPostCount ?? source.boutContext?.connectedPostCount,
   );
@@ -143,25 +136,11 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
             {matchesViewer && (
               <PostQuotePreview
                 showRoleIcon
-                quote={{
-                  id: source.id,
-                  kind: source.boutContext?.role ?? 'POST',
-                  authorPresentation: getPostAuthorPresentation(source),
-                  title: preview.title,
-                  previewText: preview.description,
-                  lang: source.lang,
-                  publishedAt: source.publishedAt,
-                  author: source.author
-                    ? {
-                        displayName: source.author.displayName,
-                        handle: source.author.handle ?? '',
-                      }
-                    : null,
-                  thumbnail: getPostArticleThumbnail(
-                    source,
-                    sourcePage.resources.filesById,
-                  ),
-                }}
+                quote={buildPostConnectionsSourceQuote(
+                  source,
+                  scope.language,
+                  sourcePage.resources.filesById,
+                )}
               />
             )}
           </div>
