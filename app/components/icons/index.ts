@@ -25,6 +25,7 @@ export { MoreIcon } from './more-icon';
 export { NotificationIcon } from './notification-icon';
 export { PinIcon } from './pin-icon';
 export { PostIcon } from './post-icon';
+export { QuoteIcon } from './quote-icon';
 export { ReactionIcon } from './reaction-icon';
 export { RewardGuideIcon } from './reward-guide-icon';
 export { SettingsIcon } from './settings-icon';

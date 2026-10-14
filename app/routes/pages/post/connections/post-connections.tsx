@@ -24,7 +24,7 @@ import {
   getPostArticlePreview,
   getPostArticleThumbnail,
 } from '~/components/domain/post/post-item/utils/post-article-preview';
-import { SignalIcon, ThreadIcon } from '~/components/icons';
+import { QuoteIcon, SignalIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -262,7 +262,7 @@ function ConnectionsFeed({
                 appearance="outline"
                 className="mt-2"
               >
-                {continuation.kind === 'signal' ? <SignalIcon /> : <ThreadIcon />}
+                {continuation.kind === 'signal' ? <SignalIcon /> : <QuoteIcon />}
                 {ui(
                   continuation.kind === 'signal'
                     ? 'editor.writeContribution'

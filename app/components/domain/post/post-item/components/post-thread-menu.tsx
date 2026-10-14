@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
-import { SignalIcon, ThreadIcon } from '~/components/icons';
+import { QuoteIcon, SignalIcon, ThreadIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import { Button } from '~/components/ui/primitives/button';
 import {
@@ -86,7 +86,7 @@ export function PostThreadMenu({
             }}
           >
             <MenuLinkItem render={<Link to={path} />}>
-              {kind === 'signal' ? <SignalIcon /> : <ThreadIcon />}
+              {kind === 'signal' ? <SignalIcon /> : <QuoteIcon />}
               {ui(kind === 'signal' ? 'editor.writeContribution' : 'posts.quotePost')}
             </MenuLinkItem>
             {postId && (

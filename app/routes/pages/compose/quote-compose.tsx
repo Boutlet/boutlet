@@ -21,7 +21,7 @@ import {
 import { quoteComposeLoader } from '~/.server/controllers/compose/quote-compose.controller';
 import type { ChannelPreview, UserSessionData } from '~/common/types/data.types';
 import { SignalComposeReference as QuoteComposeReference } from '~/components/domain/post/editor/signal-compose-reference';
-import { ThreadIcon } from '~/components/icons';
+import { QuoteIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
@@ -98,7 +98,7 @@ export default function QuoteComposePage({ loaderData }: Route.ComponentProps) {
       />
       {!user ? (
         <div className="flex flex-col items-center gap-5 py-24 text-center">
-          <ThreadIcon className="size-10 text-muted-foreground" />
+          <QuoteIcon className="size-10 text-muted-foreground" />
           <h1 className="text-xl font-semibold">{ui('editor.writeQuote')}</h1>
           <p className="text-sm text-muted-foreground">
             {ui('editor.logInToWriteAPost_8ca38')}
