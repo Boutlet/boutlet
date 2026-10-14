@@ -26,6 +26,7 @@ import {
   ExternalWalletContext,
 } from '~/hooks/use-web3/use-external-wallet';
 import { useUiTranslation } from '~/lib/i18n';
+import { acquireRecoveryActivity } from '~/lib/native/recovery-activity';
 import { createExternalWalletController } from '~/lib/web3/external-wallet-controller';
 import {
   getMetaMaskInstallUrl,
@@ -97,6 +98,19 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
     controller.subscribe,
     controller.getSnapshot,
     controller.getSnapshot,
+  );
+  useEffect(
+    () =>
+      acquireRecoveryActivity(() => {
+        const connection = controller.getSnapshot();
+        return (
+          connection.open ||
+          connection.busy ||
+          startingConnection.current !== null ||
+          pendingRequests.current.size > 0
+        );
+      }),
+    [controller],
   );
   const walletConnect = connectors.find((item) => item.id === 'walletConnect');
   useEffect(
