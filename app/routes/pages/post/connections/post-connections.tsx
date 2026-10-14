@@ -13,6 +13,7 @@ import {
 } from 'react-router';
 
 import { postConnectionsLoader } from '~/.server/controllers/post/post-connections.controller';
+import { useNativeShell } from '~/components/domain/native-shell-provider';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList, {
   PostFeedError,
@@ -34,7 +35,10 @@ import {
   signalComposePath,
 } from '~/lib/posts/compose/signal-compose';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
-import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
+import {
+  getPostAuthorPresentation,
+  getPostBoutContextPath,
+} from '~/lib/posts/post-bout-presentation';
 import {
   getPostConnectionsParams,
   PostConnectionsUnavailableError,
@@ -42,9 +46,10 @@ import {
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
+import { PostBackToolbar } from '../components/post-back-toolbar';
 import type { Route } from './+types/post-connections';
 
-export const handle = { ...pageSeoRouteHandle, nativeHeaderBack: 'post-source' };
+export const handle = { ...pageSeoRouteHandle, mobileHeaderBack: 'post-source' };
 export const meta: Route.MetaFunction = () => [];
 export const loader = (args: Route.LoaderArgs) => postConnectionsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
@@ -58,6 +63,7 @@ type ConnectionsData = Route.ComponentProps['loaderData'];
 
 export default function PostConnectionsPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
+  const shell = useNativeShell();
   const { scope, source, sourcePage, type, sort } = loaderData;
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
@@ -90,6 +96,7 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
     else params.set('type', value);
     setSearchParams(params, { preventScrollReset: true });
   };
+  const sourcePath = getPostBoutContextPath(source);
   const preview = getPostArticlePreview(source, scope.language);
   const count = normalizeCount(source.boutContext?.connectedPostCount);
   const filters = [
@@ -113,39 +120,50 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
         robots="noindex,follow"
       />
       <header className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
-        <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4">
-          <h1 className="flex items-center gap-3 text-xl font-semibold">
-            {ui('posts.connectedPosts')}
-            {matchesViewer && (
-              <span className="text-base font-normal text-muted-foreground tabular-nums">
-                {count.toLocaleString(scope.language)}
-              </span>
-            )}
-          </h1>
-          {matchesViewer && (
-            <PostQuotePreview
-              showRoleIcon
-              quote={{
-                id: source.id,
-                kind: source.boutContext?.role ?? 'POST',
-                authorPresentation: getPostAuthorPresentation(source),
-                title: preview.title,
-                previewText: preview.description,
-                lang: source.lang,
-                publishedAt: source.publishedAt,
-                author: source.author
-                  ? {
-                      displayName: source.author.displayName,
-                      handle: source.author.handle ?? '',
-                    }
-                  : null,
-                thumbnail: getPostArticleThumbnail(
-                  source,
-                  sourcePage.resources.filesById,
-                ),
-              }}
+        <div className="mx-auto w-full max-w-3xl min-w-0">
+          {!shell.available && (
+            <PostBackToolbar
+              fallbackTo={sourcePath}
+              fallbackLabel={ui('posts.connectionSourcePost')}
+              scrollReveal={false}
+              className="hidden d:block"
             />
           )}
+          {/* Match the detail card's inner gutters, including its mobile edge bleed. */}
+          <div className="space-y-4 px-1 t:px-5">
+            <h1 className="flex items-center gap-3 text-xl font-semibold">
+              {ui('posts.connectedPosts')}
+              {matchesViewer && (
+                <span className="text-base font-normal text-muted-foreground tabular-nums">
+                  {count.toLocaleString(scope.language)}
+                </span>
+              )}
+            </h1>
+            {matchesViewer && (
+              <PostQuotePreview
+                showRoleIcon
+                quote={{
+                  id: source.id,
+                  kind: source.boutContext?.role ?? 'POST',
+                  authorPresentation: getPostAuthorPresentation(source),
+                  title: preview.title,
+                  previewText: preview.description,
+                  lang: source.lang,
+                  publishedAt: source.publishedAt,
+                  author: source.author
+                    ? {
+                        displayName: source.author.displayName,
+                        handle: source.author.handle ?? '',
+                      }
+                    : null,
+                  thumbnail: getPostArticleThumbnail(
+                    source,
+                    sourcePage.resources.filesById,
+                  ),
+                }}
+              />
+            )}
+          </div>
         </div>
       </header>
       <HomeFeedToolbar
@@ -173,7 +191,7 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
           </div>
         }
       />
-      <div className={layout === 'list' ? 'px-4 t:px-0' : undefined}>
+      <div className={layout === 'list' ? 'mx-auto w-full max-w-3xl px-5' : undefined}>
         {!matchesViewer || changingFilters ? (
           <PostFeedSkeleton layout={layout} />
         ) : (

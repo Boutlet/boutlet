@@ -60,7 +60,7 @@ export default function MobileHeader() {
     : null;
   const postSourceMatch = matches.find(
     (match) =>
-      (match.handle as { nativeHeaderBack?: string } | undefined)?.nativeHeaderBack ===
+      (match.handle as { mobileHeaderBack?: string } | undefined)?.mobileHeaderBack ===
       'post-source',
   );
   const source = (
@@ -286,10 +286,12 @@ export default function MobileHeader() {
             <ArrowLeft aria-hidden="true" />
             {ui('markets.allMarkets')}
           </Button>
-        ) : pendingBack ||
+        ) : postSourceMatch ||
+          pendingBack ||
           isPostDetail ||
-          (!postSourceMatch && mode !== 'inline' && backAnchorAbove) ? (
+          (mode !== 'inline' && backAnchorAbove) ? (
           <PostBackButton
+            {...postSourceBack}
             className="shrink-0"
             navigationPending={pendingBack !== null || navigation.state !== 'idle'}
             onNavigationStart={startBackNavigation}

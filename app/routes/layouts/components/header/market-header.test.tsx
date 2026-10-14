@@ -376,7 +376,7 @@ function click(overrides: Record<string, unknown> = {}) {
   };
 }
 
-test('connection lists retain normal browser headers and history-aware native back with shared reveal behavior', () => {
+test('connection lists share history-aware browser and native back with source fallback and reveal behavior', () => {
   for (const nativeShell of [false, true]) {
     for (const desktop of [false, true]) {
       for (const language of ['ko', 'en', 'ja']) {
@@ -390,7 +390,7 @@ test('connection lists retain normal browser headers and history-aware native ba
             matches: [
               {
                 id: 'post-connections',
-                handle: { nativeHeaderBack: 'post-source' },
+                handle: { mobileHeaderBack: 'post-source' },
                 loaderData: { source: { id: 'source/post' } },
               },
             ],
@@ -403,11 +403,8 @@ test('connection lists retain normal browser headers and history-aware native ba
             assert.equal(header.revealEnabled.at(-1), true);
             assert.equal(surface?.props.inert, mode === 'hidden' ? true : undefined);
             const html = renderToStaticMarkup(tree);
-            if (!nativeShell) {
-              assert.match(html, /data-header-logo/);
-              assert.match(html, /href="\/explore"/);
-              assert.doesNotMatch(html, /data-post-source-back|data-post-back/);
-            } else if (historyAvailable) {
+            if (!nativeShell) assert.match(html, /href="\/explore"/);
+            if (historyAvailable) {
               assert.match(html, /data-post-back/);
               assert.doesNotMatch(html, /data-header-logo|data-post-source-back/);
             } else {
@@ -430,18 +427,83 @@ test('post detail keeps history navigation after leaving the connected post list
     matches: [
       {
         id: 'post-connections',
-        handle: { nativeHeaderBack: 'post-source' },
+        handle: { mobileHeaderBack: 'post-source' },
         loaderData: { source: { id: 'source' } },
       },
     ],
   });
-  assert.match(renderToStaticMarkup(header.render()), /data-header-logo/);
+  assert.match(renderToStaticMarkup(header.render()), /data-post-source-back/);
   header.location.pathname = '/posts/source';
   header.location.key = 'source-post-entry';
   header.setMatches([{ id: 'post-detail', handle: { pageSeo: true } }]);
   const html = renderToStaticMarkup(header.render());
   assert.match(html, /data-post-back/);
   assert.doesNotMatch(html, /data-post-source-back/);
+});
+
+test('connection back navigation retains its clicked floating header until the destination commits', () => {
+  for (const nativeShell of [false, true]) {
+    for (const historyAvailable of [false, true]) {
+      const original: Toolbar = {
+        mode: 'visible',
+        animate: false,
+        anchorStyle: { height: 52 },
+        toolbarStyle: { position: 'fixed', top: 0, left: 0, width: 390 },
+      };
+      const header = headerFixture({
+        pathname: '/posts/source/connections',
+        nativeShell,
+        historyAvailable,
+        toolbar: original,
+        matches: [
+          {
+            id: 'post-connections',
+            handle: { mobileHeaderBack: 'post-source' },
+            loaderData: { source: { id: 'source' } },
+          },
+        ],
+      });
+      const backButton = (tree: ReactNode) => {
+        const button = findElement(
+          tree,
+          (child) => child.props.fallbackTo === '/posts/source',
+        );
+        assert.ok(button);
+        return button;
+      };
+      (backButton(header.render()).props.onNavigationStart as () => void)();
+      header.setToolbar({ mode: 'hidden', animate: true, toolbarStyle: { top: -52 } });
+      for (const pending of ['idle', 'loading']) {
+        header.navigation.state = pending;
+        const tree = header.render();
+        const surface = findElement(tree, (child) => child.type === 'header');
+        assert.equal(surface?.props['data-layout-header'], 'visible');
+        assert.deepEqual(surface?.props.style, original.toolbarStyle);
+        assert.equal(backButton(tree).props.navigationPending, true);
+        assert.doesNotMatch(renderToStaticMarkup(tree), /data-header-logo/);
+      }
+      header.navigation.state = 'idle';
+      header.location.pathname = '/';
+      header.location.key = 'home-entry';
+      header.setMatches([]);
+      const committed = renderToStaticMarkup(header.render());
+      assert.match(committed, /data-header-logo/);
+      assert.doesNotMatch(committed, /data-post-back|data-post-source-back/);
+    }
+  }
+});
+
+test('connection errors keep history navigation even without source loader data', () => {
+  for (const nativeShell of [false, true]) {
+    const header = headerFixture({
+      pathname: '/posts/source/connections',
+      nativeShell,
+      matches: [{ id: 'post-connections', handle: { mobileHeaderBack: 'post-source' } }],
+    });
+    const html = renderToStaticMarkup(header.render());
+    assert.match(html, /data-post-back/);
+    assert.doesNotMatch(html, /data-header-logo|data-post-source-back/);
+  }
 });
 
 test('market detail header uses its real route marker and selected venue across neutral and localized URLs', () => {

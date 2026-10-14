@@ -9,18 +9,24 @@ import { PostBackButton } from './post-back-button';
 export function PostBackToolbar({
   to,
   label,
+  fallbackTo,
+  fallbackLabel,
+  scrollReveal = true,
   className,
   headerBack = false,
 }: {
   to?: string;
   label?: string;
+  fallbackTo?: string;
+  fallbackLabel?: string;
+  scrollReveal?: boolean;
   className?: string;
   headerBack?: boolean;
 }) {
   const isDesktop = useDesktopQuery();
   const registerHeaderBackAnchor = useHeaderBackAnchor();
   const { anchorRef, toolbarRef, mode, animate, anchorStyle, toolbarStyle } =
-    useScrollRevealToolbar({ enabled: isDesktop });
+    useScrollRevealToolbar({ enabled: isDesktop && scrollReveal });
 
   const toolbar = (
     <div
@@ -43,7 +49,13 @@ export function PostBackToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <PostBackButton to={to} label={label} className="-ml-3 t:ml-0" />
+        <PostBackButton
+          to={to}
+          label={label}
+          fallbackTo={fallbackTo}
+          fallbackLabel={fallbackLabel}
+          className="-ml-3 t:ml-0"
+        />
       </div>
     </div>
   );
