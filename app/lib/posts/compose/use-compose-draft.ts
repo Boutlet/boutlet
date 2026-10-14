@@ -48,6 +48,7 @@ export function useComposeDraft({
   return {
     ...state,
     update: controller.update,
+    updateFromEditor: controller.updateFromEditor,
     flush: controller.flush,
     publish: controller.publish,
     recover: controller.recover,
