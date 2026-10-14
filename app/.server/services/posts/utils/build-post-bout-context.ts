@@ -402,6 +402,8 @@ export function selectPostQuoteId(
 /** Reusable shallow Post preview; callers must fetch it through the public access filter. */
 export function buildPostQuotePreview(
   post: BoutContextReference & {
+    accessMode?: string;
+    paywalls?: Array<{ description?: string | null; thumbnailFile?: unknown }>;
     publishedAt?: unknown;
     thumbnailFile?: unknown;
     author:
@@ -424,7 +426,12 @@ export function buildPostQuotePreview(
     ...(publicationOrigin ? { publicationOrigin } : {}),
     id: post.id,
     title: post.title,
-    previewText: post.previewText,
+    // PREMIUM previewText may be derived from the gated document. Only the
+    // independently authored public paywall teaser is safe for a quote.
+    previewText:
+      post.accessMode === 'PREMIUM'
+        ? (post.paywalls?.[0]?.description ?? null)
+        : post.previewText,
     lang: post.lang,
     publishedAt: isoDate(post.publishedAt),
     author: post.author
@@ -434,7 +441,11 @@ export function buildPostQuotePreview(
           avatarUrl: quoteAvatarUrl(post.author.currentAvatar),
         }
       : null,
-    thumbnail: projectQuoteThumbnail(post.thumbnailFile),
+    thumbnail: projectQuoteThumbnail(
+      post.accessMode === 'PREMIUM'
+        ? post.paywalls?.[0]?.thumbnailFile
+        : post.thumbnailFile,
+    ),
   };
 }
 

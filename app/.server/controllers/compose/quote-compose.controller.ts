@@ -7,6 +7,32 @@ import { withControllerErrorLog } from '~/.server/services/logs/error-log.servic
 import { isQuoteComposeContext } from '~/lib/api/compose/quote-compose.api';
 
 const headers = { 'Cache-Control': 'private, no-store', Vary: 'Cookie' };
+const safeErrorCodes = new Set([
+  'quote-compose-target-unavailable',
+  'quote-source-unavailable',
+  'quote-compose-channel-unavailable',
+  'quote-compose-private-channel-required',
+  'quote-compose-private-channel-unwritable',
+  'quote-compose-conflict',
+  'quote-compose-idempotency-mismatch',
+  'quote-compose-draft-not-found',
+  'quote-compose-published-post-unavailable',
+  'quote-compose-invalid-context',
+]);
+/** Do not expose arbitrary upstream error text or private source metadata. */
+export async function quoteComposeFailure(response: Response): Promise<Response> {
+  const status = response.status >= 500 ? 503 : response.status;
+  let code = status >= 500 ? 'quote-compose-unavailable' : 'quote-compose-action-failed';
+  try {
+    const body = await response.json();
+    const message = body?.error?.message ?? body?.message;
+    if (status < 500 && typeof message === 'string' && safeErrorCodes.has(message))
+      code = message;
+  } catch {
+    // The status still produces an appropriate localized fallback.
+  }
+  return new Response(code, { status, headers });
+}
 /** Fixed trusted origin; request host, return URLs and user input never select upstream. */
 export function quoteComposeApiEndpoint(environment: NodeJS.ProcessEnv): URL {
   const production = ['production', 'staging'].includes(environment.NODE_ENV ?? '');
@@ -60,11 +86,7 @@ export const quoteComposeLoader = withControllerErrorLog(
       headers: { Cookie: cookieHeader, Accept: 'application/json' },
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]),
     });
-    if (!response.ok)
-      throw new Response('Quote editor unavailable', {
-        status: response.status >= 500 ? 503 : response.status,
-        headers,
-      });
+    if (!response.ok) throw await quoteComposeFailure(response);
     const result: unknown = await response.json();
     if (
       !isQuoteComposeContext(result) ||
@@ -77,16 +99,27 @@ export const quoteComposeLoader = withControllerErrorLog(
         status: 502,
         headers,
       });
-    const channel = query.has('channelSlug')
-      ? query.get('channelSlug')
-        ? await findWritableComposeChannel(
-            query.get('channelSlug')!,
-            viewer.id,
-            request.signal,
-            true,
-          )
-        : null
-      : result.initialChannel;
+    if (
+      result.requiredChannelId &&
+      query.has('channelSlug') &&
+      query.get('channelSlug') !== result.initialChannel?.slug
+    )
+      throw new Response('quote-compose-private-channel-required', {
+        status: 403,
+        headers,
+      });
+    const channel = result.requiredChannelId
+      ? result.initialChannel
+      : query.has('channelSlug')
+        ? query.get('channelSlug')
+          ? await findWritableComposeChannel(
+              query.get('channelSlug')!,
+              viewer.id,
+              request.signal,
+              true,
+            )
+          : null
+        : result.initialChannel;
     request.signal.throwIfAborted();
     return data({ viewerId: viewer.id, context: result, channel }, { headers });
   },

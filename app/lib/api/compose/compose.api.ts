@@ -66,7 +66,11 @@ async function request(
         : response.status === 429
           ? uiText('editor.tooManyRequestsPleaseTryAgainShortly_000d4')
           : typeof message === 'string' && message.trim()
-            ? message
+            ? message === 'quote-compose-private-channel-required'
+              ? uiText('editor.quotePrivateChannelRequired')
+              : message === 'quote-compose-private-channel-unwritable'
+                ? uiText('editor.quotePrivateChannelUnwritable')
+                : message
             : fallback,
       response.status,
     );

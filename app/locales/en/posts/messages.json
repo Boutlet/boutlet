@@ -221,5 +221,6 @@
   "connectionsFilteredEmpty": "No connected posts of this type yet.",
   "connectionsUnavailable": "The original post is unavailable, so its connected posts cannot be displayed.",
   "quotePost": "Quote post",
-  "quoteContext": "Quoted post"
+  "quoteContext": "Quoted post",
+  "quoteContentUnavailable": "You cannot view the quoted content because you do not have access, or the original post is no longer available."
 }

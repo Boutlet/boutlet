@@ -3,11 +3,9 @@ import type { Prisma, PrismaClient } from '@prisma/client';
 import type { PostBoutContext, PostQuote } from '~/common/types/post-bout-context.types';
 
 import { buildConnectedPostCounts } from './build-connected-post-counts';
-import {
-  buildAccessibleConnectedPostWhere,
-  buildConnectedPostPolicy,
-} from './build-connected-post-where';
+import { buildAccessibleConnectedPostWhere } from './build-connected-post-where';
 import { buildPostQuotePreview, publicQuoteFileSelect } from './build-post-bout-context';
+import { buildQuotePostPolicy } from './build-quote-post-policy';
 
 type SourcePost = {
   id: string;
@@ -27,7 +25,6 @@ export async function buildPostQuoteContexts(
   {
     userId,
     accessibleChannelIds,
-    lockedPaywallPostIds = new Set<string>(),
     now = new Date(),
   }: {
     userId?: string;
@@ -38,15 +35,10 @@ export async function buildPostQuoteContexts(
 ): Promise<Map<string, PostQuoteContext>> {
   const result = new Map<string, PostQuoteContext>();
   const sources = posts.filter(
-    (post) =>
-      !post.deletedAt &&
-      post.visibility === 'PUBLIC' &&
-      post.accessMode === 'FREE' &&
-      post.document != null &&
-      !lockedPaywallPostIds.has(post.id),
+    (post) => !post.deletedAt && ['PUBLIC', 'PRIVATE'].includes(post.visibility ?? ''),
   );
   if (!sources.length) return result;
-  const policy = buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
+  const policy = buildQuotePostPolicy({ userId, accessibleChannelIds, now });
   const ids = [
     ...new Set(
       sources.flatMap((post) => [
@@ -63,6 +55,16 @@ export async function buildPostQuoteContexts(
       id: true,
       title: true,
       previewText: true,
+      accessMode: true,
+      paywalls: {
+        where: { scope: 'POST', status: { not: 'DELETED' } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: 1,
+        select: {
+          description: true,
+          thumbnailFile: { select: publicQuoteFileSelect },
+        },
+      },
       lang: true,
       publishedAt: true,
       boutRoot: { select: { publicationOrigin: true } },
@@ -100,7 +102,7 @@ export async function buildPostQuoteContexts(
     if (!visibleById.has(source.id)) continue;
     const context = boutContexts.get(source.id);
     let quote = context?.quote ?? null;
-    if (!context && source.originalPostId && source.originalPostId !== source.id) {
+    if (source.originalPostId && source.originalPostId !== source.id) {
       const original = visibleById.get(source.originalPostId);
       if (original) {
         const kind = original.signal
@@ -119,6 +121,21 @@ export async function buildPostQuoteContexts(
                 ? original.boutRoot!.publicationOrigin
                 : undefined,
         });
+      } else {
+        // Keep the relationship visible without revealing the inaccessible
+        // source's role, text, author, timestamp or media (including old quotes).
+        quote = {
+          id: source.originalPostId,
+          kind: 'POST',
+          accessStatus: 'UNAVAILABLE',
+          authorPresentation: 'NONE',
+          title: null,
+          previewText: null,
+          lang: '',
+          publishedAt: null,
+          author: null,
+          thumbnail: null,
+        };
       }
     }
     result.set(source.id, {

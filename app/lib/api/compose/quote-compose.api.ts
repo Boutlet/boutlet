@@ -15,6 +15,9 @@ export type QuoteComposeContext = {
   quotePostId: string;
   quote: PostQuote;
   initialChannel: ChannelPreview | null;
+  /** Private sources can only be quoted back into their own channel. */
+  requiredChannelId?: string | null;
+  destinationFallback?: 'SOURCE_CHANNEL_UNWRITABLE' | 'DRAFT_CHANNEL_UNWRITABLE' | null;
   bundle: DraftBundleResult;
   slot: { id?: string; revision: number; postId: string | null };
 };
@@ -40,8 +43,17 @@ export function isQuoteComposeContext(value: unknown): value is QuoteComposeCont
     !record(value.quote)
   )
     return false;
+  if (
+    value.destinationFallback !== undefined &&
+    value.destinationFallback !== null &&
+    !['SOURCE_CHANNEL_UNWRITABLE', 'DRAFT_CHANNEL_UNWRITABLE'].includes(
+      String(value.destinationFallback),
+    )
+  )
+    return false;
   const quote = value.quote;
   if (
+    (quote.accessStatus !== undefined && quote.accessStatus !== 'AVAILABLE') ||
     quote.id !== value.quotePostId ||
     !['POST', 'BOUT', 'MISSION', 'SIGNAL'].includes(String(quote.kind)) ||
     typeof quote.lang !== 'string' ||
@@ -77,13 +89,24 @@ export function isQuoteComposeContext(value: unknown): value is QuoteComposeCont
   )
     return false;
   if (
+    value.requiredChannelId !== undefined &&
+    value.requiredChannelId !== null &&
+    !id(value.requiredChannelId)
+  )
+    return false;
+  const requiredChannelId = value.requiredChannelId ?? null;
+  if (
     value.initialChannel !== null &&
     (!record(value.initialChannel) ||
       !id(value.initialChannel.id) ||
       typeof value.initialChannel.slug !== 'string' ||
-      value.initialChannel.visibility !== 'PUBLIC')
+      (requiredChannelId
+        ? value.initialChannel.visibility !== 'PRIVATE' ||
+          value.initialChannel.id !== requiredChannelId
+        : value.initialChannel.visibility !== 'PUBLIC'))
   )
     return false;
+  if (requiredChannelId && value.initialChannel === null) return false;
   return true;
 }
 
@@ -105,6 +128,10 @@ export function quoteComposeError(code: unknown): string {
       return uiText('editor.quoteDraftConflict');
     case 'quote-compose-channel-unavailable':
       return uiText('editor.quoteChannelUnavailable');
+    case 'quote-compose-private-channel-required':
+      return uiText('editor.quotePrivateChannelRequired');
+    case 'quote-compose-private-channel-unwritable':
+      return uiText('editor.quotePrivateChannelUnwritable');
     case 'quote-compose-target-unavailable':
     case 'quote-source-unavailable':
       return uiText('editor.quoteTargetUnavailable');
@@ -122,6 +149,32 @@ export function quoteComposeError(code: unknown): string {
     default:
       return uiText('editor.quoteActionFailed');
   }
+}
+
+/** Route failures distinguish source access, destination access and draft conflicts. */
+export function quoteComposeRouteErrorKey(status: number, code: unknown) {
+  if (status >= 500) return 'editor.quoteComposeUnavailable' as const;
+  if (status === 401) return 'editor.pleaseLogInAndTryAgain_52c3a' as const;
+  switch (code) {
+    case 'quote-compose-target-unavailable':
+    case 'quote-source-unavailable':
+      return 'editor.quoteTargetUnavailable' as const;
+    case 'quote-compose-channel-unavailable':
+      return 'editor.quoteChannelUnavailable' as const;
+    case 'quote-compose-private-channel-required':
+      return 'editor.quotePrivateChannelRequired' as const;
+    case 'quote-compose-private-channel-unwritable':
+      return 'editor.quotePrivateChannelUnwritable' as const;
+    case 'quote-compose-conflict':
+    case 'quote-compose-idempotency-mismatch':
+    case 'quote-compose-draft-not-found':
+    case 'quote-compose-published-post-unavailable':
+      return 'editor.quoteDraftConflict' as const;
+  }
+  if (status === 404) return 'editor.quoteTargetUnavailable' as const;
+  if (status === 403) return 'editor.quoteChannelUnavailable' as const;
+  if (status === 409) return 'editor.quoteDraftConflict' as const;
+  return 'editor.quoteActionFailed' as const;
 }
 async function request(path: string, body: unknown, signal?: AbortSignal) {
   signal?.throwIfAborted();
@@ -168,11 +221,22 @@ function slotRevision(result: Record<string, unknown>, previous: number): number
 export function createQuoteComposePersistence(
   quotePostId: string,
   initialRevision: number,
-): ComposeDraftDependencies {
+  requiredChannelId: string | null = null,
+): ComposeDraftDependencies & {
+  setRequiredChannelId: (channelId: string | null) => void;
+} {
   let revision = initialRevision;
   const keys = new Map<string, string>();
+  const assertDestination = (channelId: string | null | undefined) => {
+    if (requiredChannelId && channelId !== requiredChannelId)
+      throw new QuoteComposeRequestError('quote-compose-private-channel-required', 403);
+  };
   return {
+    setRequiredChannelId(channelId) {
+      requiredChannelId = channelId;
+    },
     async save(input, signal) {
+      assertDestination(input.channelId);
       const { accessMode: _access, ...content } = input;
       const result = await request(
         'draft',
@@ -204,6 +268,7 @@ export function createQuoteComposePersistence(
       return result as unknown as UpsertPostContentResult;
     },
     async publish(postId, channelId, signal) {
+      assertDestination(channelId);
       const action = `${postId}:${revision}`;
       let key = keys.get(action);
       if (!key) {

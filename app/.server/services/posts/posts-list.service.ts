@@ -30,7 +30,6 @@ import {
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
 import {
-  buildConnectedPostPolicy,
   buildDirectConnectedPostWhere,
   type ConnectedPostType,
 } from './utils/build-connected-post-where';
@@ -45,6 +44,7 @@ import {
 } from './utils/build-post-paywall-bundle';
 import { buildPostQuoteContexts } from './utils/build-post-quote-context';
 import { buildPostReactionSummaries } from './utils/build-post-reaction-summaries';
+import { buildQuotePostPolicy } from './utils/build-quote-post-policy';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
 import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
@@ -228,7 +228,7 @@ export const searchPostsList = async ({
     : undefined;
 
   const now = new Date();
-  const connectedPolicy = buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
+  const connectedPolicy = buildQuotePostPolicy({ userId, accessibleChannelIds, now });
   const connectedTarget = connectedToPostId
     ? await readConnectedPostTarget(prisma, connectedToPostId, connectedPolicy)
     : null;

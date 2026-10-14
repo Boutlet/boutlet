@@ -6,6 +6,8 @@ import { ComposeDraftController } from '~/lib/posts/compose/compose-draft-contro
 import {
   createQuoteComposePersistence,
   isQuoteComposeContext,
+  QuoteComposeRequestError,
+  quoteComposeRouteErrorKey,
 } from './quote-compose.api';
 const bundle = {
   filesById: {},
@@ -13,6 +15,38 @@ const bundle = {
   paywallsByKey: {},
   attachments: [],
 };
+
+it('distinguishes unreadable sources, destination permissions, conflicts and temporary outages', () => {
+  assert.equal(
+    quoteComposeRouteErrorKey(404, 'quote-compose-target-unavailable'),
+    'editor.quoteTargetUnavailable',
+  );
+  assert.equal(
+    quoteComposeRouteErrorKey(403, 'quote-compose-channel-unavailable'),
+    'editor.quoteChannelUnavailable',
+  );
+  assert.equal(
+    quoteComposeRouteErrorKey(409, 'quote-compose-conflict'),
+    'editor.quoteDraftConflict',
+  );
+  assert.equal(
+    quoteComposeRouteErrorKey(503, 'quote-compose-target-unavailable'),
+    'editor.quoteComposeUnavailable',
+  );
+  assert.equal(
+    quoteComposeRouteErrorKey(401, undefined),
+    'editor.pleaseLogInAndTryAgain_52c3a',
+  );
+  assert.equal(quoteComposeRouteErrorKey(400, 'anything'), 'editor.quoteActionFailed');
+  assert.equal(
+    quoteComposeRouteErrorKey(403, 'quote-compose-private-channel-required'),
+    'editor.quotePrivateChannelRequired',
+  );
+  assert.equal(
+    quoteComposeRouteErrorKey(403, 'quote-compose-private-channel-unwritable'),
+    'editor.quotePrivateChannelUnwritable',
+  );
+});
 function saved(revision: number, postId = 'draft') {
   return {
     ...bundle,
@@ -163,4 +197,100 @@ it('does not save or publish an aborted editor session', async (t) => {
     name: 'AbortError',
   });
   assert.equal(fetch.mock.calls.length, 0);
+});
+
+it('validates private compose contexts only with the exact locked source channel', () => {
+  const context = {
+    quotePostId: 'source',
+    quote: {
+      kind: 'POST',
+      id: 'source',
+      accessStatus: 'AVAILABLE',
+      lang: 'KO',
+      title: null,
+      previewText: 'Public teaser',
+      publishedAt: null,
+      author: null,
+      thumbnail: null,
+    },
+    requiredChannelId: 'private',
+    initialChannel: { id: 'private', slug: 'private-group', visibility: 'PRIVATE' },
+    bundle: { ...bundle, draft: null },
+    slot: { revision: 0, postId: null },
+  };
+  assert.equal(isQuoteComposeContext(context), true);
+  for (const invalid of [
+    { ...context, requiredChannelId: null },
+    { ...context, requiredChannelId: 'other' },
+    { ...context, requiredChannelId: 'invalid/id' },
+    { ...context, initialChannel: null },
+    { ...context, initialChannel: { ...context.initialChannel, visibility: 'PUBLIC' } },
+    { ...context, quote: { ...context.quote, accessStatus: 'UNAVAILABLE' } },
+    { ...context, quote: { ...context.quote, accessStatus: 'unknown' } },
+  ])
+    assert.equal(isQuoteComposeContext(invalid), false);
+});
+
+it('does not send private quotes to profiles or other channels and preserves the required destination', async (t) => {
+  const requests: any[] = [];
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const input = JSON.parse(String(init?.body));
+    requests.push(input);
+    return Response.json(
+      String(url).endsWith('/publish')
+        ? { ...bundle, post: { id: 'draft' } }
+        : saved(input.expectedRevision + 1),
+    );
+  });
+  const adapter = createQuoteComposePersistence('source', 0, 'private');
+  const isLockedError = (error: unknown) =>
+    error instanceof QuoteComposeRequestError &&
+    error.code === 'quote-compose-private-channel-required';
+  for (const channelId of [undefined, 'other']) {
+    await assert.rejects(adapter.save({ channelId, editorDocument: [] }), isLockedError);
+    await assert.rejects(adapter.publish('draft', channelId), isLockedError);
+  }
+  assert.equal(fetch.mock.calls.length, 0);
+  await adapter.save({ channelId: 'private', editorDocument: [] });
+  await adapter.publish('draft', 'private');
+  assert.deepEqual(
+    requests.map((x) => x.channelId),
+    ['private', 'private'],
+  );
+});
+
+it('rechecks refreshed visibility constraints without resetting draft revision or publication retry keys', async (t) => {
+  const requests: any[] = [];
+  let publicationAttempts = 0;
+  const fetch = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const input = JSON.parse(String(init?.body));
+    requests.push(input);
+    if (String(url).endsWith('/publish')) {
+      publicationAttempts++;
+      return publicationAttempts === 1
+        ? Response.json({ message: 'quote-compose-conflict' }, { status: 409 })
+        : Response.json({ ...bundle, post: { id: 'draft' } });
+    }
+    return Response.json(saved(input.expectedRevision + 1));
+  });
+  const adapter = createQuoteComposePersistence('source', 4);
+  await adapter.save({ channelId: undefined, editorDocument: [] });
+  adapter.setRequiredChannelId('private');
+  await assert.rejects(adapter.save({ editorDocument: [] }), QuoteComposeRequestError);
+  await assert.rejects(adapter.publish('draft', undefined), QuoteComposeRequestError);
+  assert.equal(fetch.mock.calls.length, 1);
+  await adapter.save({ channelId: 'private', editorDocument: [] });
+  await assert.rejects(adapter.publish('draft', 'private'), QuoteComposeRequestError);
+  adapter.setRequiredChannelId(null);
+  // The uncertain publication keeps its retry identity when the lock is removed.
+  await adapter.publish('draft', 'private');
+  assert.equal(requests[0].expectedRevision, 4);
+  assert.equal(requests[1].expectedRevision, 5);
+  assert.equal(requests[2].expectedRevision, 6);
+  assert.equal(requests[3].expectedRevision, 6);
+  assert.equal(requests[2].idempotencyKey, requests[3].idempotencyKey);
+  assert.equal(requests[3].channelId, 'private');
+  await adapter.save({ channelId: undefined, editorDocument: [] });
+  assert.equal(requests[4].expectedRevision, 6);
+  assert.equal(requests[4].channelId, null);
 });

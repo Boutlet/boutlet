@@ -240,7 +240,9 @@ export const findPostDetails = async ({
       : new Map();
 
   const quoteContexts =
-    publicIndexable && new Date(post.publishedAt).getTime() <= now.getTime()
+    post.status === PostStatus.PUBLISHED &&
+    post.publishedAt &&
+    new Date(post.publishedAt).getTime() <= now.getTime()
       ? await buildPostQuoteContexts(prisma, [filteredPost as any], boutContexts, {
           userId,
           now,

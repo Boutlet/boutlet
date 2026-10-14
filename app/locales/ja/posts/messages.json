@@ -221,5 +221,6 @@
   "connectionsFilteredEmpty": "この種類の投稿はまだありません。",
   "connectionsUnavailable": "元の投稿を表示できないため、つながっている投稿を開けません。",
   "quotePost": "引用する",
-  "quoteContext": "引用した投稿"
+  "quoteContext": "引用した投稿",
+  "quoteContentUnavailable": "アクセス権限がないか、元の投稿が利用できなくなったため、引用内容を表示できません。"
 }

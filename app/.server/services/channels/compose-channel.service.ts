@@ -17,7 +17,7 @@ export async function findWritableComposeChannel(
       slug,
       status: 'ACTIVE',
       deletedAt: null,
-      ...(publicOnly && { visibility: 'PUBLIC' }),
+      ...(publicOnly && { visibility: 'PUBLIC', linkOnly: false }),
     },
     select: {
       id: true,

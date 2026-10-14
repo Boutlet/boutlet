@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -28,6 +29,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import {
   createQuoteComposePersistence,
   type QuoteComposeContext,
+  quoteComposeRouteErrorKey,
 } from '~/lib/api/compose/quote-compose.api';
 import { uiText, useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
@@ -136,13 +138,19 @@ function QuoteSession({
     createQuoteComposePersistence(
       initialContext.quotePostId,
       initialContext.slot.revision,
+      initialContext.requiredChannelId ?? null,
     ),
   );
+  // Refresh source privacy before editor autosaves, without resetting draft/retry state.
+  useLayoutEffect(() => {
+    persistence.setRequiredChannelId(initialContext.requiredChannelId ?? null);
+  }, [initialContext.requiredChannelId, persistence]);
   const location = useLocation();
   const navigation = useNavigation();
   const navigate = useNavigate();
   const changeChannel = useCallback(
     (channel: ChannelPreview | null) => {
+      if (initialContext.requiredChannelId) return;
       // Explicit empty value means profile; absence means restore the context destination.
       const search = composeChannelSearch(location.search, channel?.slug ?? null);
       const params = new URLSearchParams(search);
@@ -152,7 +160,7 @@ function QuoteSession({
         { replace: true, preventScrollReset: true, state: location.state },
       );
     },
-    [location, navigate],
+    [initialContext.requiredChannelId, location, navigate],
   );
   const channelPending =
     !!navigation.location && isComposeChannelNavigation(location, navigation.location);
@@ -163,17 +171,36 @@ function QuoteSession({
       initialBundle={session.bundle}
       sessionKey={`${viewer.id}:quote:${initialContext.quotePostId}:${session.sequence}`}
       composeChannel={{
-        value: selection,
+        value: initialContext.requiredChannelId
+          ? initialContext.initialChannel
+          : selection,
         onChange: changeChannel,
         pending: channelPending,
+        readOnly: !!initialContext.requiredChannelId,
       }}
       persistence={persistence}
       publicChannelsOnly
       reference={
-        <QuoteComposeReference
-          quote={initialContext.quote}
-          reward={{ status: 'NONE', bounty: null }}
-        />
+        <div className="space-y-3">
+          <QuoteComposeReference
+            quote={initialContext.quote}
+            reward={{ status: 'NONE', bounty: null }}
+          />
+          {initialContext.requiredChannelId && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {ui('editor.quotePrivateChannelOnly')}
+            </p>
+          )}
+          {!selection && initialContext.destinationFallback && (
+            <p role="status" className="text-sm text-muted-foreground">
+              {ui(
+                initialContext.destinationFallback === 'DRAFT_CHANNEL_UNWRITABLE'
+                  ? 'editor.quoteDraftProfileFallback'
+                  : 'editor.quoteSourceProfileFallback',
+              )}
+            </p>
+          )}
+        </div>
       }
       publishLabel={ui('editor.publishQuote')}
       publishSuccessLabel={ui('editor.quotePublished')}
@@ -208,17 +235,19 @@ export function ErrorBoundary() {
   const ui = useUiTranslation();
   const error = useRouteError();
   const revalidator = useRevalidator();
-  const unavailable =
-    isRouteErrorResponse(error) && [400, 403, 404, 409].includes(error.status);
+  const routeError = isRouteErrorResponse(error);
+  const errorKey = routeError
+    ? quoteComposeRouteErrorKey(error.status, error.data)
+    : 'editor.weCouldnTLoadTheEditor_fdefe';
   return (
     <div role="alert" className="mx-auto max-w-3xl space-y-4 py-16 text-center">
-      <h1 className="text-xl font-semibold">
-        {unavailable
-          ? ui('editor.quoteTargetUnavailable')
-          : ui('editor.weCouldnTLoadTheEditor_fdefe')}
-      </h1>
+      <h1 className="text-xl font-semibold">{ui(errorKey)}</h1>
       <p className="text-sm text-muted-foreground">
-        {ui('editor.yourDraftIsSafePleaseTryAgainShortly_b6c82')}
+        {ui(
+          errorKey === 'editor.quoteTargetUnavailable'
+            ? 'editor.quoteTargetUnavailableHelp'
+            : 'editor.yourDraftIsSafePleaseTryAgainShortly_b6c82',
+        )}
       </p>
       <Button
         loading={revalidator.state !== 'idle'}

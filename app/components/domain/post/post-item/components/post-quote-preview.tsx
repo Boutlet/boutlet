@@ -28,6 +28,25 @@ export function PostQuotePreview({
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const [failedImage, setFailedImage] = useState<string | null>(null);
+  const className =
+    'block min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border-subtle bg-neutral-soft/40 p-3 text-left';
+  // Never render inaccessible metadata, even if a stale payload still contains it.
+  if (quote.accessStatus === 'UNAVAILABLE')
+    return (
+      <div
+        data-slot="post-bout-quote"
+        data-quote-access="unavailable"
+        data-no-post-open
+        className={className}
+      >
+        <p className="text-xs font-medium text-muted-foreground">
+          {ui('posts.quoteContext')}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {ui('posts.quoteContentUnavailable')}
+        </p>
+      </div>
+    );
   const roleLabel =
     quote.kind === 'BOUT'
       ? ui('posts.boutRoleTopic')
@@ -53,8 +72,6 @@ export function PostQuotePreview({
       ? quote.publishedAt
       : null;
   const thumbnail = quote.thumbnail;
-  const className =
-    'block min-w-0 space-y-2.5 overflow-hidden rounded-xl border border-border-subtle bg-neutral-soft/40 p-3 text-left';
   const identity = (
     <>
       {roleLabel && (

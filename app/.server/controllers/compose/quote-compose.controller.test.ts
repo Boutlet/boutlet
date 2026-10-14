@@ -174,3 +174,95 @@ it('does not read upstream for malformed source identifiers or missing signed se
   );
   assert.equal(fetch.mock.calls.length, 0);
 });
+
+it('preserves only safe upstream error codes and does not expose private error details', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(
+      { error: { message: 'quote-compose-target-unavailable' } },
+      { status: 404 },
+    ),
+  );
+  const f = fixture();
+  try {
+    await f.run();
+    assert.fail('Expected route error');
+  } catch (error) {
+    assert.ok(error instanceof Response);
+    assert.equal(error.status, 404);
+    assert.equal(await error.text(), 'quote-compose-target-unavailable');
+  }
+  for (const status of [403, 503]) {
+    fetch.mock.mockImplementation(async () =>
+      Response.json({ message: 'private title or internal details' }, { status }),
+    );
+    try {
+      await f.run();
+      assert.fail('Expected route error');
+    } catch (error) {
+      assert.ok(error instanceof Response);
+      assert.equal(error.status, status);
+      assert.equal(
+        await error.text(),
+        status === 503 ? 'quote-compose-unavailable' : 'quote-compose-action-failed',
+      );
+    }
+  }
+});
+
+it('restores a server-selected profile fallback without requesting the source as a posting destination', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      ...contextResult,
+      destinationFallback: 'SOURCE_CHANNEL_UNWRITABLE',
+    }),
+  );
+  const f = fixture();
+  const result = await f.run();
+  assert.equal(result.data.channel, null);
+  assert.equal(result.data.context.destinationFallback, 'SOURCE_CHANNEL_UNWRITABLE');
+  assert.equal(f.channelCalls.length, 0);
+});
+
+it('locks private quotes to the trusted original channel without a general channel lookup', async (t) => {
+  const initialChannel = { id: 'private', slug: 'private-group', visibility: 'PRIVATE' };
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ ...contextResult, requiredChannelId: 'private', initialChannel }),
+  );
+  const f = fixture();
+  for (const query of [
+    '?quotePostId=parent',
+    '?quotePostId=parent&channelSlug=private-group',
+  ]) {
+    const result = await f.run(query);
+    assert.equal(result.data.channel.id, 'private');
+  }
+  for (const query of [
+    '?quotePostId=parent&channelSlug=',
+    '?quotePostId=parent&channelSlug=other-public',
+    '?quotePostId=parent&channelSlug=other-private',
+  ]) {
+    try {
+      await f.run(query);
+      assert.fail('Expected locked private destination error');
+    } catch (error) {
+      assert.ok(error instanceof Response);
+      assert.equal(error.status, 403);
+      assert.equal(await error.text(), 'quote-compose-private-channel-required');
+    }
+  }
+  assert.equal(f.channelCalls.length, 0);
+});
+
+it('preserves private quote permission failures without exposing upstream details', async () => {
+  const f = fixture();
+  for (const code of [
+    'quote-compose-private-channel-required',
+    'quote-compose-private-channel-unwritable',
+  ]) {
+    const response = await f.quoteComposeFailure(
+      Response.json({ error: { message: code, sourceTitle: 'Secret' } }, { status: 403 }),
+    );
+    assert.equal(response.status, 403);
+    assert.equal(await response.text(), code);
+  }
+});

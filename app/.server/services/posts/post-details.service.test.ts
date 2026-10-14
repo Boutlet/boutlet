@@ -14,12 +14,14 @@ function fixture({
   context = null,
   lockedPostIds = [],
   restricted = false,
+  restrictedHasAccess = false,
   quoteContext,
 }: {
   postOverrides?: Record<string, unknown>;
   context?: PostBoutContext | null;
   lockedPostIds?: string[];
   restricted?: boolean;
+  restrictedHasAccess?: boolean;
   quoteContext?: { quote: PostBoutContext['quote']; connectedPostCount: number };
 } = {}) {
   const post = {
@@ -49,6 +51,12 @@ function fixture({
     options: { userId?: string; lockedPaywallPostIds: Set<string>; now: Date };
   }> = [];
   const rewardCalls: Array<{ reader: unknown; context: PostBoutContext; now: Date }> = [];
+  const quoteCalls: Array<{
+    reader: unknown;
+    posts: Array<Record<string, unknown>>;
+    boutContexts: Map<string, PostBoutContext>;
+    options: { userId?: string; lockedPaywallPostIds: Set<string>; now: Date };
+  }> = [];
   const prisma = {
     post: { findUnique: async () => post },
     postPaywall: {
@@ -59,14 +67,22 @@ function fixture({
     buildAccessiblePostPaywallWhereInput: () => ({}),
     buildLockedPostPaywallWhereInput: () => ({}),
     isPubliclyAccessibleChannelPost: () => !restricted,
-    canAccessRestrictedChannelPost: async () => false,
+    canAccessRestrictedChannelPost: async ({ userId }: { userId?: string }) =>
+      !!userId && restrictedHasAccess,
     filterAccessiblePaywallsForPost: (entry: unknown) => entry,
     maskPremiumPostDocumentIfLocked: (entry: Record<string, unknown>) => ({
       ...entry,
       document: { structure: { version: 1, blocks: [{ id: 'public-body' }] } },
     }),
-    buildPostQuoteContexts: async () =>
-      new Map(quoteContext ? [['current-post', quoteContext]] : []),
+    buildPostQuoteContexts: async (
+      reader: unknown,
+      posts: Array<Record<string, unknown>>,
+      boutContexts: Map<string, PostBoutContext>,
+      options: { userId?: string; lockedPaywallPostIds: Set<string>; now: Date },
+    ) => {
+      quoteCalls.push({ reader, posts, boutContexts, options });
+      return new Map(quoteContext ? [['current-post', quoteContext]] : []);
+    },
     buildPostBoutContexts: async (
       reader: unknown,
       posts: Array<Record<string, unknown>>,
@@ -134,6 +150,7 @@ function fixture({
     calls,
     contextCalls,
     rewardCalls,
+    quoteCalls,
     load: (userId?: string) =>
       module.exports.findPostDetails({ postId: 'current-post', userId }),
   };
@@ -213,6 +230,7 @@ it('does not hydrate relationships or sign resources before restricted-channel p
   assert.equal(result.post, null);
   assert.equal(f.contextCalls.length, 0);
   assert.equal(f.rewardCalls.length, 0);
+  assert.equal(f.quoteCalls.length, 0);
   assert.deepEqual(f.calls, []);
 });
 
@@ -239,4 +257,91 @@ it('serializes ordinary quote metadata beside a null Bout context for public det
   const hidden = await unpublished.load('viewer');
   assert.equal(hidden.post?.quote, null);
   assert.equal(hidden.post?.connectedPostCount, 0);
+});
+
+it('hydrates quotes for authorized private-channel readers even when the outer post is not public-indexable', async () => {
+  const quote = {
+    kind: 'POST' as const,
+    accessStatus: 'AVAILABLE' as const,
+    id: 'same-channel-source',
+    title: 'Private source title',
+    previewText: 'Private source preview',
+    lang: 'KO',
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    author: null,
+    thumbnail: null,
+  };
+  const f = fixture({
+    restricted: true,
+    restrictedHasAccess: true,
+    postOverrides: {
+      channel: {
+        id: 'private-channel',
+        slug: 'private-group',
+        name: 'Private group',
+        visibility: 'PRIVATE',
+        status: 'ACTIVE',
+        linkOnly: false,
+        deletedAt: null,
+      },
+    },
+    quoteContext: { quote, connectedPostCount: 0 },
+  });
+  const result = await f.load('private-reader');
+  assert.equal(result.post?.publicIndexable, false);
+  assert.deepEqual(result.post?.quote, quote);
+  assert.equal(f.contextCalls.length, 0);
+  assert.equal(f.quoteCalls.length, 1);
+  assert.equal(f.quoteCalls[0].reader, f.prisma);
+  assert.equal(f.quoteCalls[0].options.userId, 'private-reader');
+  assert.deepEqual(f.quoteCalls[0].posts[0].document, {
+    structure: { version: 1, blocks: [{ id: 'public-body' }] },
+  });
+});
+
+it('retains a redacted quote placeholder when a viewer can read the public outer post but not its source', async () => {
+  const quote = {
+    kind: 'POST' as const,
+    accessStatus: 'UNAVAILABLE' as const,
+    id: 'restricted-source',
+    title: null,
+    previewText: null,
+    lang: '',
+    publishedAt: null,
+    author: null,
+    thumbnail: null,
+  };
+  const f = fixture({ quoteContext: { quote, connectedPostCount: 0 } });
+  const result = await f.load('outer-only-reader');
+  assert.equal(result.post?.publicIndexable, true);
+  assert.deepEqual(result.post?.quote, quote);
+  assert.equal(f.quoteCalls.length, 1);
+  assert.equal(f.quoteCalls[0].options.userId, 'outer-only-reader');
+});
+
+it('does not hydrate supplied quote metadata when the outer private post itself is unreadable', async () => {
+  const f = fixture({
+    restricted: true,
+    restrictedHasAccess: false,
+    quoteContext: {
+      quote: {
+        kind: 'POST',
+        accessStatus: 'AVAILABLE',
+        id: 'restricted-source',
+        title: 'Secret source title',
+        previewText: 'Secret source preview',
+        lang: 'KO',
+        publishedAt: null,
+        author: null,
+        thumbnail: null,
+      },
+      connectedPostCount: 1,
+    },
+  });
+  const result = await f.load('denied-reader');
+  assert.equal(result.post, null);
+  assert.equal(f.quoteCalls.length, 0);
+  assert.equal(f.contextCalls.length, 0);
+  assert.equal(f.rewardCalls.length, 0);
+  assert.deepEqual(f.calls, []);
 });

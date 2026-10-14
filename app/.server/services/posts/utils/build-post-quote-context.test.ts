@@ -3,11 +3,9 @@ import { test } from 'node:test';
 
 import type { PostBoutContext } from '~/common/types/post-bout-context.types';
 
-import {
-  buildAccessibleConnectedPostWhere,
-  buildConnectedPostPolicy,
-} from './build-connected-post-where';
+import { buildAccessibleConnectedPostWhere } from './build-connected-post-where';
 import { buildPostQuoteContexts } from './build-post-quote-context';
+import { buildQuotePostPolicy } from './build-quote-post-policy';
 
 const now = new Date('2026-10-14T00:00:00Z');
 const options = { now, userId: 'viewer', accessibleChannelIds: ['channel'] };
@@ -84,7 +82,7 @@ test('ordinary quote returns the shared shallow preview and direct count without
   });
   assert.deepEqual(
     f.calls[0].args.where.AND[0],
-    buildAccessibleConnectedPostWhere(buildConnectedPostPolicy(options)),
+    buildAccessibleConnectedPostWhere(buildQuotePostPolicy(options)),
   );
   assert.deepEqual(f.calls[0].args.where.AND[1], { id: { in: ['post', 'original'] } });
   assert.equal(f.calls.length, 4);
@@ -108,7 +106,7 @@ test('quoted role is independent of ordinary author and does not recursively exp
   }
 });
 
-test('missing or access-filtered explicit targets yield null, with no fallback; self quotes are also suppressed', async () => {
+test('unreadable targets retain only an unavailable card; self quotes are suppressed', async () => {
   for (const original of ['hidden', 'post']) {
     const f = fixture([preview('post')]);
     const result = await buildPostQuoteContexts(
@@ -117,7 +115,20 @@ test('missing or access-filtered explicit targets yield null, with no fallback; 
       new Map(),
       options,
     );
-    assert.equal(result.get('post')?.quote, null);
+    if (original === 'post') assert.equal(result.get('post')?.quote, null);
+    else
+      assert.deepEqual(result.get('post')?.quote, {
+        id: 'hidden',
+        kind: 'POST',
+        accessStatus: 'UNAVAILABLE',
+        authorPresentation: 'NONE',
+        title: null,
+        previewText: null,
+        lang: '',
+        publishedAt: null,
+        author: null,
+        thumbnail: null,
+      });
   }
   const f = fixture([]);
   assert.equal(
@@ -161,7 +172,7 @@ test('Bout and Mission keep existing quote and count without additional count qu
   }
 });
 
-test('batch size does not add queries and gated source posts do not expose relationships', async () => {
+test('batch size is bounded and masked/private source metadata is revalidated with viewer ACL', async () => {
   const posts = Array.from({ length: 40 }, (_, i) => source(`post-${i}`, 'original'));
   const f = fixture([...posts.map((post) => preview(post.id)), preview('original')]);
   const result = await buildPostQuoteContexts(f.reader, posts, new Map(), options);
@@ -181,12 +192,107 @@ test('batch size does not add queries and gated source posts do not expose relat
       options,
     );
     assert.equal(result.size, 0);
-    assert.equal(gated.calls.length, 0);
+    assert.equal(gated.calls.length, overrides.deletedAt ? 0 : 1);
   }
   const locked = fixture([]);
   await buildPostQuoteContexts(locked.reader, [source('post')], new Map(), {
     ...options,
     lockedPaywallPostIds: new Set(['post']),
   });
-  assert.equal(locked.calls.length, 0);
+  assert.equal(locked.calls.length, 1);
+});
+
+test('premium quote uses only the authored public teaser, not gated body text or its thumbnail', async () => {
+  const original = {
+    ...preview('original'),
+    accessMode: 'PREMIUM',
+    previewText: 'PAID_BODY_SECRET',
+    contentText: 'PAID_CONTENT_SECRET',
+    document: { structure: 'PAID_DOCUMENT_SECRET' },
+    thumbnailFile: { key: 'PAID_THUMBNAIL_SECRET' },
+    paywalls: [{ description: 'Public teaser', thumbnailFile: null }],
+  };
+  const f = fixture([preview('post'), original]);
+  const result = await buildPostQuoteContexts(
+    f.reader,
+    [source('post', 'original')],
+    new Map(),
+    options,
+  );
+  const quote = result.get('post')!.quote!;
+  assert.equal(quote.title, 'Title original');
+  assert.equal(quote.previewText, 'Public teaser');
+  assert.equal(quote.thumbnail, null);
+  assert.doesNotMatch(JSON.stringify(result.get('post')), /PAID_.*SECRET/);
+  const select = f.calls[0].args.select;
+  assert.equal(select.accessMode, true);
+  assert.equal(select.document, undefined);
+  assert.equal(select.contentText, undefined);
+  assert.equal(select.paywalls.select.description, true);
+  assert.equal(select.paywalls.select.structure, undefined);
+  assert.equal(select.paywalls.select.markdown, undefined);
+  original.paywalls = [];
+  assert.equal(
+    (
+      await buildPostQuoteContexts(
+        f.reader,
+        [source('post', 'original')],
+        new Map(),
+        options,
+      )
+    ).get('post')!.quote!.previewText,
+    null,
+  );
+});
+
+test('private channel and locked premium outer posts can display independently readable quote metadata', async () => {
+  for (const overrides of [
+    { visibility: 'PRIVATE' },
+    { accessMode: 'PREMIUM', document: null },
+  ]) {
+    const f = fixture([preview('post'), preview('original')]);
+    const result = await buildPostQuoteContexts(
+      f.reader,
+      [{ ...source('post', 'original'), ...overrides }],
+      new Map(),
+      { ...options, lockedPaywallPostIds: new Set(['post']) },
+    );
+    assert.equal(result.get('post')!.quote!.title, 'Title original');
+    const branches = f.calls[0].args.where.AND[0].AND[0].AND[1].OR;
+    assert.deepEqual(branches[1].OR[1].channel.members.some, {
+      userId: 'viewer',
+      status: 'ACTIVE',
+    });
+  }
+});
+
+test('after source access is revoked, historical quote metadata and stale role fallbacks are redacted', async () => {
+  const posts = [source('post', 'original')];
+  const accessible = fixture([preview('post'), preview('original')]);
+  assert.equal(
+    (await buildPostQuoteContexts(accessible.reader, posts, new Map(), options)).get(
+      'post',
+    )!.quote!.title,
+    'Title original',
+  );
+  const revoked = fixture([preview('post')]);
+  const staleContext = {
+    role: 'SIGNAL',
+    quote: { ...preview('original'), kind: 'POST' },
+  } as unknown as PostBoutContext;
+  const redacted = (
+    await buildPostQuoteContexts(
+      revoked.reader,
+      posts,
+      new Map([['post', staleContext]]),
+      options,
+    )
+  ).get('post')!.quote!;
+  assert.equal(redacted.accessStatus, 'UNAVAILABLE');
+  assert.equal(redacted.title, null);
+  assert.equal(redacted.author, null);
+  assert.equal(redacted.publishedAt, null);
+  assert.equal(redacted.thumbnail, null);
+  assert.equal(redacted.publicationOrigin, undefined);
+  assert.doesNotMatch(JSON.stringify(redacted), /Title original|Writer|writer|Preview/);
 });

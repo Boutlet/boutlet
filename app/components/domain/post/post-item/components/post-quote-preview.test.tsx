@@ -97,3 +97,47 @@ it('uses only the role for platform-prepared and promoted quote attribution even
       assert.doesNotMatch(html, /Source writer|data-slot="avatar"|source\.jpg/);
     }
 });
+
+it('shows an unavailable quote card without metadata, source links or interactive accessories', () => {
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="en">
+      <MemoryRouter>
+        <PostQuotePreview
+          quote={{
+            ...source,
+            accessStatus: 'UNAVAILABLE',
+            kind: 'SIGNAL',
+            thumbnail: { url: '/private-image.jpg' },
+          }}
+          showRoleIcon
+          roleAccessory={<button>Private source action</button>}
+        />
+      </MemoryRouter>
+    </UiLocaleProvider>,
+  );
+  assert.match(html, /data-slot="post-bout-quote"/);
+  assert.match(html, /data-quote-access="unavailable"/);
+  assert.match(html, /data-no-post-open/);
+  assert.match(html, /cannot view the quoted content/);
+  assert.doesNotMatch(
+    html,
+    /Source title|Source summary|Source writer|source\.jpg|private-image|2026-10-11|href=|<img|<time|Private source action|<button|post-bout-quote-role/,
+  );
+});
+
+it('localizes inaccessible quote guidance in Korean and Japanese', () => {
+  for (const [language, message] of [
+    ['ko', '인용 콘텐츠를 확인할 수 없습니다'],
+    ['ja', '引用内容を表示できません'],
+  ] as const) {
+    const html = renderToStaticMarkup(
+      <UiLocaleProvider language={language}>
+        <MemoryRouter>
+          <PostQuotePreview quote={{ ...source, accessStatus: 'UNAVAILABLE' }} />
+        </MemoryRouter>
+      </UiLocaleProvider>,
+    );
+    assert.ok(html.includes(message));
+    assert.doesNotMatch(html, /Source title|Source summary|href=/);
+  }
+});

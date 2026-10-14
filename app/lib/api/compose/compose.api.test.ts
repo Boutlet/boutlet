@@ -106,6 +106,33 @@ it('exposes status for authentication recovery and preserves useful server error
   await assert.rejects(publishComposeDraft('draft', 'channel'), /No channel permission/);
 });
 
+it('localizes private quote restrictions returned by ordinary save and legacy publication', async (t) => {
+  const codes = [
+    'quote-compose-private-channel-required',
+    'quote-compose-private-channel-unwritable',
+  ];
+  let currentCode = codes[0];
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: { message: currentCode } }, { status: 403 }),
+  );
+  for (const code of codes) {
+    currentCode = code;
+    for (const action of [
+      () => saveComposeDraft({ editorDocument: [] }),
+      () => publishComposeDraft('draft', 'channel'),
+    ]) {
+      await assert.rejects(
+        action,
+        (error: unknown) =>
+          error instanceof ComposeRequestError &&
+          error.status === 403 &&
+          error.message.length > 0 &&
+          error.message !== code,
+      );
+    }
+  }
+});
+
 it('rejects a missing or invalid classification instead of replacing the displayed type', async (t) => {
   const fetch = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({
