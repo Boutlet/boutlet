@@ -28,6 +28,7 @@ type PostItemActionsProps = {
     | 'reactions'
     | 'reactionSummary'
     | 'boutContext'
+    | 'connectedPostCount'
   > &
     Partial<Pick<SafePost, 'id'>>;
   language: string;

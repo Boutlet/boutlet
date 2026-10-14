@@ -5,7 +5,7 @@ import { buildChannelPostAccessFilter } from './build-channel-post-access-filter
 
 export type ConnectedPostTarget = {
   postId: string;
-  boutId: string;
+  boutId: string | null;
   missionId: string | null;
 };
 export type ConnectedPostType = 'all' | 'mission' | 'signal' | 'quote';
@@ -170,10 +170,12 @@ export function buildDirectConnectedPostWhere(
       {
         OR: [
           buildExplicitConnectedPostWhere(target),
-          ...(target.missionId === null
+          ...(target.boutId && target.missionId === null
             ? [{ mission: { is: buildLegacyConnectedMissionWhere(target) } }]
             : []),
-          { signal: { is: buildLegacyConnectedSignalWhere(target) } },
+          ...(target.boutId
+            ? [{ signal: { is: buildLegacyConnectedSignalWhere(target) } }]
+            : []),
         ],
       },
       { id: { not: target.postId } },

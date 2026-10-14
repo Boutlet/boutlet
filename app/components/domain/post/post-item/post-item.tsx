@@ -10,6 +10,7 @@ import {
   signalComposePath,
 } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import { getPostBoutQuote } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
@@ -61,7 +62,7 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
-  const isRoleDetail = !isFeed && !!post.boutContext;
+  const isThreadDetail = !isFeed && (!!post.boutContext || !!getPostBoutQuote(post));
   const composeTarget = isFeed ? null : getSignalComposeTarget(post);
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
     paywallsByKey: {
@@ -116,7 +117,7 @@ export default function PostItem({
         }
         headerActions={headerActions}
         header={
-          isRoleDetail ? (
+          isThreadDetail ? (
             <PostDetailThreadHeader
               post={post}
               language={uiLanguage}
@@ -126,7 +127,7 @@ export default function PostItem({
           ) : undefined
         }
       />
-      {!isRoleDetail && <PostBoutContextSection post={post} />}
+      {!isThreadDetail && <PostBoutContextSection post={post} />}
       {composeTarget && (
         <div
           data-slot="post-detail-participation"

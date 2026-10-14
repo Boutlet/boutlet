@@ -792,3 +792,19 @@ it('places an announced budget beside the badge without announcing recruitment o
     assert.doesNotMatch(html, /post-bout-round-status|모집 종료|모집 중/);
   }
 });
+
+it('renders ordinary quote cards in both note and article feeds with no Signal classification', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const) {
+    const html = render({
+      ...post,
+      type,
+      boutContext: null,
+      quote: context.quote,
+      originalPostId: context.quote!.id,
+    });
+    assert.equal((html.match(/data-slot="post-bout-quote"/g) ?? []).length, 1);
+    assert.match(html, /href="\/posts\/quoted-source"/);
+    assert.match(html, /Quoted source title/);
+    assert.doesNotMatch(html, /post-bout-badges|post-detail-thread-line/);
+  }
+});

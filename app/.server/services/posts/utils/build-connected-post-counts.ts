@@ -43,7 +43,8 @@ export async function buildConnectedPostCounts(
     ]),
   );
   if (!uniqueTargets.length) return counts;
-  const boutTargets = uniqueTargets.filter((target) => target.missionId == null);
+  const legacyTargets = uniqueTargets.filter((target) => target.boutId != null);
+  const boutTargets = legacyTargets.filter((target) => target.missionId == null);
   const policy = { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere };
   const visibleSignalWhere = buildVisibleConnectedSignalWhere(policy);
   const accessibleQuoteWhere = buildAccessibleConnectedPostWhere(policy);
@@ -84,19 +85,21 @@ export async function buildConnectedPostCounts(
             _count: { _all: true },
           })
         : Promise.resolve([]),
-      reader.signal.groupBy({
-        by: ['boutId', 'missionId'],
-        where: {
-          ...visibleSignalWhere,
-          AND: [
-            {
-              OR: uniqueTargets.map(buildLegacyConnectedSignalWhere),
+      legacyTargets.length
+        ? reader.signal.groupBy({
+            by: ['boutId', 'missionId'],
+            where: {
+              ...visibleSignalWhere,
+              AND: [
+                {
+                  OR: legacyTargets.map(buildLegacyConnectedSignalWhere),
+                },
+                { post: accessibleQuoteWhere },
+              ],
             },
-            { post: accessibleQuoteWhere },
-          ],
-        },
-        _count: { _all: true },
-      }),
+            _count: { _all: true },
+          })
+        : Promise.resolve([]),
     ]);
   for (const [rows, key] of [
     [explicit, 'connectedPostCount'],
@@ -111,7 +114,7 @@ export async function buildConnectedPostCounts(
   const signalsByTarget = new Map(
     signals.map((row) => [`${row.boutId}:${row.missionId ?? ''}`, row._count._all]),
   );
-  for (const target of uniqueTargets) {
+  for (const target of legacyTargets) {
     const count = counts.get(target.postId)!;
     const missionCount =
       target.missionId == null ? (missionsByBout.get(target.boutId) ?? 0) : 0;

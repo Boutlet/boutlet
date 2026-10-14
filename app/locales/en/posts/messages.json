@@ -219,5 +219,7 @@
   "connectionsEmpty": "No connected posts yet.",
   "connectionsEmptyPrompt": "Write the first contribution to continue the conversation.",
   "connectionsFilteredEmpty": "No connected posts of this type yet.",
-  "connectionsUnavailable": "The original post is unavailable, so its connected posts cannot be displayed."
+  "connectionsUnavailable": "The original post is unavailable, so its connected posts cannot be displayed.",
+  "quotePost": "Quote post",
+  "quoteContext": "Quoted post"
 }

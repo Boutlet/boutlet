@@ -5,11 +5,14 @@ import { it } from 'node:test';
 import * as enums from '@prisma/client';
 import ts from 'typescript';
 
+import * as searchCursor from '~/.server/db/prisma/search/cursor';
 import * as postIndexability from '~/common/utils/post-indexability';
 import * as postLocalization from '~/common/utils/post-localization';
 
 import { sanitizeNotificationTemplateData } from '../notifications/notification-privacy';
 import { serializeListValue, toHomePostsPage } from '../posts/home-posts.dto';
+import * as connectedPostPolicy from '../posts/utils/build-connected-post-where';
+import { buildPostQuoteContexts } from '../posts/utils/build-post-quote-context';
 
 function load(path: string, mocks: Record<string, any>, utils?: Record<string, any>) {
   const { outputText } = ts.transpileModule(
@@ -52,6 +55,8 @@ function fixture() {
   const user = (id: string) => ({
     id,
     kind: 'HUMAN',
+    isActive: true,
+    deletedAt: null,
     role: 'USER',
     email: `${id}@private.test`,
     displayName: id,
@@ -63,6 +68,8 @@ function fixture() {
   const post = {
     id: 'post',
     authorId: 'other',
+    originalPostId: 'quoted',
+    visibility: 'PUBLIC',
     author: user('other'),
     title: 'post',
     status: 'PUBLISHED',
@@ -72,15 +79,24 @@ function fixture() {
     channel: null,
     accessMode: 'FREE',
     thumbnailFile: null,
-    document: null,
+    document: { structure: { version: 1, blocks: [] } },
     paywalls: [],
     reactions: [],
+  };
+  const quoted = {
+    ...post,
+    id: 'quoted',
+    originalPostId: null,
+    author: user('quoted-author'),
   };
   const read = (row: any, args: any) => {
     queries.push(args);
     return project(row, args);
   };
   const prisma = {
+    $transaction: async (operation: any) => operation(prisma),
+    $executeRaw: async () => 0,
+    $queryRaw: async () => [{ now: new Date() }],
     user: {
       findUnique: async (args: any) => read(user(args.where.id ?? 'other'), args),
       findMany: async (args: any) => [read(user('other'), args)],
@@ -88,7 +104,13 @@ function fixture() {
     post: {
       findUnique: async (args: any) => read(post, args),
       findFirst: async (args: any) => read(post, args),
-      findMany: async (args: any) => [read(post, args)],
+      findMany: async (args: any) => {
+        const ids = args.where?.AND?.find((part: any) => part.id?.in)?.id?.in;
+        return (ids ? [post, quoted].filter((row) => ids.includes(row.id)) : [post]).map(
+          (row) => read(row, args),
+        );
+      },
+      groupBy: async () => [],
     },
     userPinnedPost: {
       findMany: async (args: any) => [
@@ -98,6 +120,7 @@ function fixture() {
     channelMember: { findMany: async () => [] },
     postPaywall: { findMany: async () => [] },
     notification: {
+      count: async () => 1,
       findMany: async (args: any) => [
         read(
           {
@@ -119,6 +142,7 @@ function fixture() {
     '@prisma/client': enums,
     '~/common/utils/post-indexability': postIndexability,
     '~/.server/db/prisma/prisma': { prisma },
+    '~/.server/db/prisma/search/cursor': searchCursor,
     '~/.server/db/prisma/search/search': {
       searchPrisma: async (delegate: any, args: any) => ({
         items: await delegate.findMany(args),
@@ -144,6 +168,7 @@ function fixture() {
   mocks['./user.service'] = users;
   mocks['../users/user.service'] = users;
   const utils = {
+    ...connectedPostPolicy,
     buildAccessiblePostPaywallWhereInput: () => ({}),
     buildLockedPostPaywallWhereInput: () => ({}),
     buildBlockedAuthorFilter: () => ({}),
@@ -170,7 +195,11 @@ function fixture() {
       status: true,
       publishedAt: true,
       deletedAt: true,
+      visibility: true,
+      accessMode: true,
+      originalPostId: true,
     },
+    buildPostQuoteContexts,
     buildPostBoutContexts: async () => new Map(),
     buildPostReactionSummaries: async (_db: any, ids: string[]) =>
       new Map(ids.map((id) => [id, { total: 0, byKind: {}, myKinds: [] }])),
@@ -287,4 +316,25 @@ it('notification loaders redact historical template users as well as live relati
   assert.ok(!JSON.stringify(result).includes('email'));
   assert.equal(result.items[0].templateData.actor.id, 'other');
   assert.equal(result.items[0].templateData.resolution.reviewedBy.id, 'reviewer');
+});
+
+it('ordinary quote authors stay public-only through detail and list serialization', async () => {
+  const { mocks, utils, posts } = fixture();
+  const detail = await load(
+    '../posts/post-details.service.ts',
+    mocks,
+    utils,
+  ).findPostDetails({ postId: 'post', userId: 'viewer' });
+  const list = await posts.searchPostsList({ userId: 'viewer' });
+  for (const post of [detail.post, list.items[0]]) {
+    assert.equal(post.boutContext, null);
+    assert.equal(post.quote.kind, 'POST');
+    assert.deepEqual(post.quote.author, {
+      displayName: 'quoted-author',
+      handle: 'quoted-author',
+      avatarUrl: null,
+    });
+    assert.ok(!JSON.stringify(post.quote).includes('email'));
+    assert.ok(!JSON.stringify(post.quote).includes('@private.test'));
+  }
 });

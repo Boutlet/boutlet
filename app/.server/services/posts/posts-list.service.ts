@@ -43,6 +43,7 @@ import {
   collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPosts,
 } from './utils/build-post-paywall-bundle';
+import { buildPostQuoteContexts } from './utils/build-post-quote-context';
 import { buildPostReactionSummaries } from './utils/build-post-reaction-summaries';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPosts } from './utils/collect-link-preview-ids';
@@ -704,6 +705,17 @@ export const searchPostsList = async ({
     accessibleChannelIds,
     lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),
   });
+  const quoteContexts = await buildPostQuoteContexts(
+    prisma,
+    filteredItems,
+    boutContexts,
+    {
+      now,
+      userId,
+      accessibleChannelIds,
+      lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),
+    },
+  );
   const accessibleFileIds = collectAllAccessibleFileIdsFromPosts(filteredItems as any);
   const lockedThumbnailIds = collectLockedThumbnailFileIdsFromPaywalls(lockedPaywalls);
   const fileIds = [...new Set([...accessibleFileIds, ...lockedThumbnailIds])];
@@ -741,6 +753,8 @@ export const searchPostsList = async ({
       return {
         ...post,
         boutContext: boutContexts.get(post.id) ?? null,
+        quote: quoteContexts.get(post.id)?.quote ?? null,
+        connectedPostCount: quoteContexts.get(post.id)?.connectedPostCount ?? 0,
         reactionSummary,
         reactionCount: reactionSummary.total,
         // Older consumers still accept this field; feed clients use the summary.

@@ -322,5 +322,17 @@
   "rewardEvidenceExperiment": "Experiment records",
   "rewardEvidenceOnchain": "Onchain records",
   "rewardRecruitmentInfo": "Recruitment details",
-  "rewardDatesLocal": "Time zone: {{timeZone}}"
+  "rewardDatesLocal": "Time zone: {{timeZone}}",
+  "writeQuote": "Write a quote post",
+  "publishQuote": "Publish quote",
+  "quotePublished": "Your quote post has been published.",
+  "quoteComposeMetaTitle": "Write a quote post · Boutlet",
+  "quoteComposeMetaDescription": "Quote a post and share your thoughts.",
+  "quoteDraftConflict": "This draft was changed in another window. Refresh to continue with the latest draft.",
+  "quoteChannelUnavailable": "You cannot publish a quote post in this channel. Choose another public channel or your profile.",
+  "quoteTargetUnavailable": "The post you want to quote is unavailable or can no longer be accessed.",
+  "quoteActionFailed": "We could not save or publish your quote post. Please try again.",
+  "quoteEmptyContent": "Write something in your quote post.",
+  "quoteFreeContentRequired": "Quote posts must be free, public content.",
+  "quoteComposeUnavailable": "Quote posting is not available yet. Please try again shortly."
 }

@@ -24,16 +24,12 @@ import {
   getPostArticlePreview,
   getPostArticleThumbnail,
 } from '~/components/domain/post/post-item/utils/post-article-preview';
-import { SignalIcon } from '~/components/icons';
+import { SignalIcon, ThreadIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { normalizeCount } from '~/lib/numbers/format-count';
-import {
-  getSignalComposeTarget,
-  signalComposePath,
-} from '~/lib/posts/compose/signal-compose';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
 import {
   getPostAuthorPresentation,
@@ -43,6 +39,7 @@ import {
   getPostConnectionsParams,
   PostConnectionsUnavailableError,
 } from '~/lib/posts/post-connections';
+import { getPostContinuation } from '~/lib/posts/post-continuation';
 import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 
@@ -98,13 +95,17 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
   };
   const sourcePath = getPostBoutContextPath(source);
   const preview = getPostArticlePreview(source, scope.language);
-  const count = normalizeCount(source.boutContext?.connectedPostCount);
+  const count = normalizeCount(
+    source.connectedPostCount ?? source.boutContext?.connectedPostCount,
+  );
   const filters = [
     { value: 'all', label: ui('posts.connectionsAll') },
     ...(source.boutContext?.role === 'BOUT'
       ? [{ value: 'mission', label: ui('posts.boutRoleMission') }]
       : []),
-    { value: 'signal', label: ui('posts.boutRoleSignal') },
+    ...(['BOUT', 'MISSION'].includes(source.boutContext?.role ?? '')
+      ? [{ value: 'signal', label: ui('posts.boutRoleSignal') }]
+      : []),
     { value: 'quote', label: ui('posts.connectionsQuotes') },
   ];
 
@@ -235,7 +236,7 @@ function ConnectionsFeed({
   // Source access can change after SSR; discard the entire page, including its
   // cached source preview, when a subsequent list request loses access.
   if (query.error instanceof PostConnectionsUnavailableError) throw query.error;
-  const target = getSignalComposeTarget(source);
+  const continuation = getPostContinuation(source);
   const emptyAll = type === 'all';
   return (
     <PostFeedList
@@ -250,16 +251,23 @@ function ConnectionsFeed({
           <span>
             {ui(emptyAll ? 'posts.connectionsEmpty' : 'posts.connectionsFilteredEmpty')}
           </span>
-          {emptyAll && target && (
+          {emptyAll && continuation && (
             <>
-              <span>{ui('posts.connectionsEmptyPrompt')}</span>
+              {continuation.kind === 'signal' && (
+                <span>{ui('posts.connectionsEmptyPrompt')}</span>
+              )}
               <Button
-                render={<Link to={signalComposePath(target)} />}
+                render={<Link to={continuation.path} />}
                 nativeButton={false}
                 appearance="outline"
                 className="mt-2"
               >
-                <SignalIcon /> {ui('editor.writeContribution')}
+                {continuation.kind === 'signal' ? <SignalIcon /> : <ThreadIcon />}
+                {ui(
+                  continuation.kind === 'signal'
+                    ? 'editor.writeContribution'
+                    : 'editor.writeQuote',
+                )}
               </Button>
             </>
           )}

@@ -219,5 +219,7 @@
   "connectionsEmpty": "아직 연결된 포스트가 없어요.",
   "connectionsEmptyPrompt": "첫 참여글로 이야기를 이어가 보세요.",
   "connectionsFilteredEmpty": "이 유형의 연결된 포스트가 아직 없어요.",
-  "connectionsUnavailable": "원본 포스트를 볼 수 없어 연결 목록을 열 수 없습니다."
+  "connectionsUnavailable": "원본 포스트를 볼 수 없어 연결 목록을 열 수 없습니다.",
+  "quotePost": "인용하기",
+  "quoteContext": "인용한 포스트"
 }

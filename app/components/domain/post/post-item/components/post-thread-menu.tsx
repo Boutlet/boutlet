@@ -16,34 +16,30 @@ import {
 } from '~/components/ui/primitives/menu';
 import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter, normalizeCount } from '~/lib/numbers/format-count';
-import {
-  getSignalComposeTarget,
-  signalComposePath,
-} from '~/lib/posts/compose/signal-compose';
 import { connectedPostsPath } from '~/lib/posts/post-connections';
+import { getPostContinuation } from '~/lib/posts/post-continuation';
 
 import { postActionClassName } from './post-reaction-button';
 
-/** Only Bout/Mission provide a participation entry point in Season 0. */
+/** Every published Post can continue through participation or a direct quote. */
 export function PostThreadMenu({
   post,
   language,
 }: {
-  post: Pick<SafePost, 'boutContext'> & Partial<Pick<SafePost, 'id'>>;
+  post: Pick<SafePost, 'boutContext' | 'connectedPostCount'> &
+    Partial<Pick<SafePost, 'id'>>;
   language: string;
 }) {
   const ui = useUiTranslation();
-  const target = getSignalComposeTarget(post);
+  const continuation = getPostContinuation(post);
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  if (!target) return null;
+  if (!continuation) return null;
 
-  const postId =
-    post.id ??
-    (post.boutContext?.role === 'MISSION'
-      ? post.boutContext.mission?.post?.id
-      : post.boutContext?.topic.post?.id);
-  const count = normalizeCount(post.boutContext?.connectedPostCount);
+  const { postId, path, kind } = continuation;
+  const count = normalizeCount(
+    post.connectedPostCount ?? post.boutContext?.connectedPostCount,
+  );
   const label = ui('posts.continueThread');
   const countLabel = ui('posts.connectedPostCount', {
     count: count.toLocaleString(language),
@@ -89,8 +85,9 @@ export function PostThreadMenu({
               }
             }}
           >
-            <MenuLinkItem render={<Link to={signalComposePath(target)} />}>
-              <SignalIcon /> {ui('editor.writeContribution')}
+            <MenuLinkItem render={<Link to={path} />}>
+              {kind === 'signal' ? <SignalIcon /> : <ThreadIcon />}
+              {ui(kind === 'signal' ? 'editor.writeContribution' : 'posts.quotePost')}
             </MenuLinkItem>
             {postId && (
               <>

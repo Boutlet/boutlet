@@ -41,9 +41,11 @@ export const postConnectionsLoader = withControllerErrorLog(
         throw new Response('Post not found', { status: 404 });
       const sourcePage = toPostDetailPage(serializeListValue(result), postId);
       const source = sourcePage.items[0];
-      if (!['BOUT', 'MISSION'].includes(source.boutContext?.role ?? ''))
-        throw new Response('Post not found', { status: 404 });
-      if (source.boutContext.role === 'MISSION' && type === 'mission') {
+      const role = source.boutContext?.role;
+      if (
+        (role !== 'BOUT' && type === 'mission') ||
+        (role !== 'BOUT' && role !== 'MISSION' && type === 'signal')
+      ) {
         const url = new URL(request.url);
         url.searchParams.delete('type');
         throw redirect(`${url.pathname}${url.search}`, { headers: PRIVATE_LIST_HEADERS });

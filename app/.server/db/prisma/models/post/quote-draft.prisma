@@ -1,0 +1,33 @@
+/// One ordinary quote draft per author and source Post, separate from participation and ordinary compose.
+model QuoteDraftSlot {
+  id           String   @id @default(cuid()) @db.VarChar(32)
+  userId       String   @db.VarChar(32)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quotePostId  String   @db.VarChar(32)
+  quotePost    Post     @relation("QuoteDraftSource", fields: [quotePostId], references: [id], onDelete: Restrict)
+  activePostId String?  @unique @db.VarChar(32)
+  activePost   Post?    @relation("QuoteDraftPost", fields: [activePostId], references: [id], onDelete: SetNull)
+  revision     Int      @default(0)
+  createdAt    DateTime @default(now()) @db.Timestamptz
+  updatedAt    DateTime @updatedAt @db.Timestamptz
+
+  @@unique([userId, quotePostId])
+  @@index([quotePostId])
+  @@map("quote_draft_slots")
+}
+
+/// Immutable publication retry receipt; ordinary quotes do not create Signals or reward submissions.
+model QuotePublishReceipt {
+  id             String   @id @default(cuid()) @db.VarChar(32)
+  userId         String   @db.VarChar(32)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  idempotencyKey String   @db.VarChar(128)
+  requestHash    String   @db.VarChar(64)
+  postId         String   @db.VarChar(32)
+  quotePostId    String   @db.VarChar(32)
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@unique([userId, idempotencyKey])
+  @@index([postId])
+  @@map("quote_publish_receipts")
+}

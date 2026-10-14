@@ -14,7 +14,7 @@ export function isComposeChannelNavigation(
   next: ComposeLocation,
 ): boolean {
   if (
-    !['/compose', '/compose/signal'].includes(current.pathname) ||
+    !['/compose', '/compose/signal', '/compose/quote'].includes(current.pathname) ||
     current.pathname !== next.pathname ||
     current.hash !== next.hash
   )

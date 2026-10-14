@@ -26,6 +26,7 @@ import {
   collectLockedThumbnailFileIdsFromPaywalls,
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
+import { buildPostQuoteContexts } from './utils/build-post-quote-context';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPost } from './utils/collect-link-preview-ids';
 import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
@@ -238,6 +239,15 @@ export const findPostDetails = async ({
         })
       : new Map();
 
+  const quoteContexts =
+    publicIndexable && new Date(post.publishedAt).getTime() <= now.getTime()
+      ? await buildPostQuoteContexts(prisma, [filteredPost as any], boutContexts, {
+          userId,
+          now,
+          lockedPaywallPostIds: new Set(lockedPaywalls.map((paywall) => paywall.postId)),
+        })
+      : new Map();
+
   const boutContext = boutContexts.get(postId) ?? null;
   const detailBoutContext =
     boutContext?.role === 'BOUT' || boutContext?.role === 'MISSION'
@@ -269,7 +279,12 @@ export const findPostDetails = async ({
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
   return sanitizeNsfwPayload({
-    post: { ...filteredPost, boutContext: detailBoutContext },
+    post: {
+      ...filteredPost,
+      boutContext: detailBoutContext,
+      quote: quoteContexts.get(postId)?.quote ?? null,
+      connectedPostCount: quoteContexts.get(postId)?.connectedPostCount ?? 0,
+    },
     filesById,
     linkPreviewsById,
     codeHtmlsById,

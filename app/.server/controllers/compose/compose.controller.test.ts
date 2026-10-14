@@ -142,6 +142,7 @@ it('selects the requested channel and scopes draft lookup so another channel dra
     boutRoot: { is: null },
     mission: { is: null },
     composeDraftSlot: { is: null },
+    quoteDraftSlot: { is: null },
     deletedAt: null,
   });
 });
@@ -232,7 +233,10 @@ it('falls back only for a genuinely absent context-draft table, preserving other
         post: {
           findFirst: async (query: any) => {
             queries.push(query);
-            if (query.where.composeDraftSlot) throw failure;
+            const field = String(failure.meta?.table).includes('quote_draft_slots')
+              ? 'quoteDraftSlot'
+              : 'composeDraftSlot';
+            if (query.where[field]) throw failure;
             return null;
           },
         },
@@ -248,6 +252,13 @@ it('falls back only for a genuinely absent context-draft table, preserving other
   assert.equal(queries.length, 2);
   assert.equal(Object.hasOwn(queries[1].where, 'composeDraftSlot'), false);
   assert.deepEqual(queries[1].where.boutRoot, { is: null });
+  assert.deepEqual(queries[1].where.quoteDraftSlot, { is: null });
+  queries.length = 0;
+  failure = { code: 'P2021', meta: { table: 'public.quote_draft_slots' } };
+  await findLatestPostDraft('viewer');
+  assert.equal(queries.length, 2);
+  assert.equal(Object.hasOwn(queries[1].where, 'quoteDraftSlot'), false);
+  assert.deepEqual(queries[1].where.composeDraftSlot, { is: null });
   failure = { code: 'P2021', meta: { table: 'public.posts' } };
   await assert.rejects(findLatestPostDraft('viewer'), (error) => error === failure);
 });

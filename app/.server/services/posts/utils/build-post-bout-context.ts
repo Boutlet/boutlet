@@ -34,7 +34,7 @@ const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] a
 const MAX_REFERENCES = 3;
 const MAX_REFERENCE_CANDIDATES = 12;
 
-const publicQuoteFileSelect = {
+export const publicQuoteFileSelect = {
   kind: true,
   mimeType: true,
   status: true,

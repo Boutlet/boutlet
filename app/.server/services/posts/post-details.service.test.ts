@@ -14,11 +14,13 @@ function fixture({
   context = null,
   lockedPostIds = [],
   restricted = false,
+  quoteContext,
 }: {
   postOverrides?: Record<string, unknown>;
   context?: PostBoutContext | null;
   lockedPostIds?: string[];
   restricted?: boolean;
+  quoteContext?: { quote: PostBoutContext['quote']; connectedPostCount: number };
 } = {}) {
   const post = {
     id: 'current-post',
@@ -63,6 +65,8 @@ function fixture({
       ...entry,
       document: { structure: { version: 1, blocks: [{ id: 'public-body' }] } },
     }),
+    buildPostQuoteContexts: async () =>
+      new Map(quoteContext ? [['current-post', quoteContext]] : []),
     buildPostBoutContexts: async (
       reader: unknown,
       posts: Array<Record<string, unknown>>,
@@ -210,4 +214,29 @@ it('does not hydrate relationships or sign resources before restricted-channel p
   assert.equal(f.contextCalls.length, 0);
   assert.equal(f.rewardCalls.length, 0);
   assert.deepEqual(f.calls, []);
+});
+
+it('serializes ordinary quote metadata beside a null Bout context for public detail consumers', async () => {
+  const quote = {
+    kind: 'POST' as const,
+    id: 'quoted',
+    title: 'Quoted post',
+    previewText: 'Preview',
+    lang: 'KO',
+    publishedAt: '2026-01-01T00:00:00.000Z',
+    author: null,
+    thumbnail: null,
+  };
+  const f = fixture({ quoteContext: { quote, connectedPostCount: 3 } });
+  const result = await f.load('viewer');
+  assert.equal(result.post?.boutContext, null);
+  assert.deepEqual(result.post?.quote, quote);
+  assert.equal(result.post?.connectedPostCount, 3);
+  const unpublished = fixture({
+    postOverrides: { status: 'DRAFT' },
+    quoteContext: { quote, connectedPostCount: 3 },
+  });
+  const hidden = await unpublished.load('viewer');
+  assert.equal(hidden.post?.quote, null);
+  assert.equal(hidden.post?.connectedPostCount, 0);
 });

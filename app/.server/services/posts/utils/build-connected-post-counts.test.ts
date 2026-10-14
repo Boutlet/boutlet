@@ -517,7 +517,7 @@ test('connected list and count omit the same unavailable posts and hidden parent
   );
 });
 
-test('source lookup rechecks public access and only permits readable Bout and Mission posts', async () => {
+test('source lookup rechecks public access for every role without inheriting Signal parents', async () => {
   const f = fixture();
   const source = f.post('a-root', null, { boutRoot: f.bouts[0] });
   f.mission('m-a', 'a', f.post('a-mission'));
@@ -535,10 +535,15 @@ test('source lookup rechecks public access and only permits readable Bout and Mi
     await readConnectedPostTarget(reader, 'a-mission', realPolicy),
     missionA,
   );
-  for (const id of ['missing', 'ordinary', 'signal'])
-    await assert.rejects(readConnectedPostTarget(reader, id, realPolicy), {
-      status: 404,
+  for (const id of ['ordinary', 'signal'])
+    assert.deepEqual(await readConnectedPostTarget(reader, id, realPolicy), {
+      postId: id,
+      boutId: null,
+      missionId: null,
     });
+  await assert.rejects(readConnectedPostTarget(reader, 'missing', realPolicy), {
+    status: 404,
+  });
   for (const changes of [
     { status: 'DRAFT' },
     { deletedAt: now },
@@ -556,4 +561,34 @@ test('source lookup rechecks public access and only permits readable Bout and Mi
     });
     Object.assign(source, previous);
   }
+});
+
+test('ordinary and Signal targets count direct incoming quotes without legacy parent siblings', async () => {
+  const f = fixture();
+  const parent = f.mission('m-a', 'a', f.post('a-mission'));
+  f.signal('signal-source', 'a', f.post('signal-source-post'), parent);
+  f.signal('sibling', 'a', f.post('sibling-post'), parent);
+  f.post('ordinary-source');
+  f.post('ordinary-quote', 'ordinary-source');
+  f.post('signal-quote', 'signal-source-post');
+  f.post('second-level', 'signal-quote');
+  f.post('private-quote', 'signal-source-post', { visibility: 'PRIVATE' });
+  const targets = ['ordinary-source', 'signal-source-post'].map((postId) => ({
+    postId,
+    boutId: null,
+    missionId: null,
+  }));
+  const counts = await buildConnectedPostCounts(f.reader, targets, policy);
+  for (const target of targets) {
+    const list = f.posts.filter((post) =>
+      matches(post, buildDirectConnectedPostWhere(target, policy)),
+    );
+    assert.equal(list.length, 1);
+    assert.equal(counts.get(target.postId)?.connectedPostCount, list.length);
+  }
+  assert.equal(
+    f.calls.length,
+    3,
+    'only batched explicit queries, no legacy role queries',
+  );
 });

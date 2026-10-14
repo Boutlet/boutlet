@@ -1,0 +1,131 @@
+import type { Prisma, PrismaClient } from '@prisma/client';
+
+import type { PostBoutContext, PostQuote } from '~/common/types/post-bout-context.types';
+
+import { buildConnectedPostCounts } from './build-connected-post-counts';
+import {
+  buildAccessibleConnectedPostWhere,
+  buildConnectedPostPolicy,
+} from './build-connected-post-where';
+import { buildPostQuotePreview, publicQuoteFileSelect } from './build-post-bout-context';
+
+type SourcePost = {
+  id: string;
+  originalPostId?: string | null;
+  deletedAt?: Date | string | null;
+  visibility?: string;
+  accessMode?: string;
+  document?: unknown;
+};
+type PostQuoteContext = { quote: PostQuote | null; connectedPostCount: number };
+
+/** Shared, shallow relationships for every Post role. Reads stay bounded per page. */
+export async function buildPostQuoteContexts(
+  reader: Pick<PrismaClient, 'post' | 'mission' | 'signal'>,
+  posts: SourcePost[],
+  boutContexts: Map<string, PostBoutContext>,
+  {
+    userId,
+    accessibleChannelIds,
+    lockedPaywallPostIds = new Set<string>(),
+    now = new Date(),
+  }: {
+    userId?: string;
+    accessibleChannelIds?: string[];
+    lockedPaywallPostIds?: Set<string>;
+    now?: Date;
+  } = {},
+): Promise<Map<string, PostQuoteContext>> {
+  const result = new Map<string, PostQuoteContext>();
+  const sources = posts.filter(
+    (post) =>
+      !post.deletedAt &&
+      post.visibility === 'PUBLIC' &&
+      post.accessMode === 'FREE' &&
+      post.document != null &&
+      !lockedPaywallPostIds.has(post.id),
+  );
+  if (!sources.length) return result;
+  const policy = buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
+  const ids = [
+    ...new Set(
+      sources.flatMap((post) => [
+        post.id,
+        ...(post.originalPostId ? [post.originalPostId] : []),
+      ]),
+    ),
+  ];
+  // The same ACL validates both the source and its quote. Role joins reveal only
+  // presentation metadata, so a normal quote never becomes a Signal itself.
+  const visiblePosts = await reader.post.findMany({
+    where: { AND: [buildAccessibleConnectedPostWhere(policy), { id: { in: ids } }] },
+    select: {
+      id: true,
+      title: true,
+      previewText: true,
+      lang: true,
+      publishedAt: true,
+      boutRoot: { select: { publicationOrigin: true } },
+      mission: { select: { publicationOrigin: true } },
+      signal: { select: { id: true } },
+      author: {
+        select: {
+          displayName: true,
+          handle: true,
+          currentAvatar: {
+            select: {
+              status: true,
+              isPublic: true,
+              deletedAt: true,
+              renderCache: true,
+              file: { select: publicQuoteFileSelect },
+            },
+          },
+        },
+      },
+      thumbnailFile: { select: publicQuoteFileSelect },
+    } satisfies Prisma.PostSelect,
+  });
+  const visibleById = new Map(visiblePosts.map((post) => [post.id, post]));
+  const ordinaryTargets = sources.filter((post) => {
+    const role = boutContexts.get(post.id)?.role;
+    return visibleById.has(post.id) && role !== 'BOUT' && role !== 'MISSION';
+  });
+  const counts = await buildConnectedPostCounts(
+    reader,
+    ordinaryTargets.map((post) => ({ postId: post.id, boutId: null, missionId: null })),
+    policy,
+  );
+  for (const source of sources) {
+    if (!visibleById.has(source.id)) continue;
+    const context = boutContexts.get(source.id);
+    let quote = context?.quote ?? null;
+    if (!context && source.originalPostId && source.originalPostId !== source.id) {
+      const original = visibleById.get(source.originalPostId);
+      if (original) {
+        const kind = original.signal
+          ? 'SIGNAL'
+          : original.mission
+            ? 'MISSION'
+            : original.boutRoot
+              ? 'BOUT'
+              : 'POST';
+        quote = buildPostQuotePreview(original, {
+          kind,
+          publicationOrigin:
+            kind === 'MISSION'
+              ? original.mission!.publicationOrigin
+              : kind === 'BOUT'
+                ? original.boutRoot!.publicationOrigin
+                : undefined,
+        });
+      }
+    }
+    result.set(source.id, {
+      quote,
+      connectedPostCount:
+        counts.get(source.id)?.connectedPostCount ?? context?.connectedPostCount ?? 0,
+    });
+  }
+  return result;
+}

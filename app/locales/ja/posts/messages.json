@@ -219,5 +219,7 @@
   "connectionsEmpty": "まだつながっている投稿はありません。",
   "connectionsEmptyPrompt": "最初の参加投稿で、話をつなげてみましょう。",
   "connectionsFilteredEmpty": "この種類の投稿はまだありません。",
-  "connectionsUnavailable": "元の投稿を表示できないため、つながっている投稿を開けません。"
+  "connectionsUnavailable": "元の投稿を表示できないため、つながっている投稿を開けません。",
+  "quotePost": "引用する",
+  "quoteContext": "引用した投稿"
 }

@@ -6,8 +6,6 @@ import { PostQuotePreview } from './post-quote-preview';
 
 export function PostBoutContextSection({ post }: { post: SafePost }) {
   const ui = useUiTranslation();
-  const context = post.boutContext;
-  if (!context) return null;
   const quote = getPostBoutQuote(post);
   if (!quote) return null;
   return (

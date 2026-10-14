@@ -33,6 +33,7 @@ export const findLatestPostDraft = async (
       boutRoot: { is: null },
       mission: { is: null },
       composeDraftSlot: { is: null },
+      quoteDraftSlot: { is: null },
       deletedAt: null,
     },
     orderBy: {
@@ -149,14 +150,26 @@ export const findLatestPostDraft = async (
       },
     },
   } satisfies Prisma.PostFindFirstArgs;
-  const draft = await prisma.post.findFirst(query).catch((cause: unknown) => {
-    const error = cause as { code?: unknown; meta?: { table?: unknown } };
-    const table = String(error?.meta?.table ?? '').replace(/["`]/g, '');
-    if (error?.code !== 'P2021' || !/^(?:public\.)?compose_draft_slots$/.test(table))
-      throw cause;
-    const { composeDraftSlot: _slot, ...where } = query.where;
-    return prisma.post.findFirst({ ...query, where });
-  });
+  const findDraft = async (
+    where: Prisma.PostWhereInput,
+  ): Promise<Prisma.PostGetPayload<{ select: typeof query.select }> | null> => {
+    try {
+      return await prisma.post.findFirst({ ...query, where });
+    } catch (cause) {
+      const error = cause as { code?: unknown; meta?: { table?: unknown } };
+      const table = String(error?.meta?.table ?? '').replace(/["`]/g, '');
+      const field = /^(?:public\.)?compose_draft_slots$/.test(table)
+        ? 'composeDraftSlot'
+        : /^(?:public\.)?quote_draft_slots$/.test(table)
+          ? 'quoteDraftSlot'
+          : null;
+      if (error?.code !== 'P2021' || !field || !(field in where)) throw cause;
+      const next = { ...where };
+      delete next[field];
+      return findDraft(next);
+    }
+  };
+  const draft = await findDraft(query.where);
 
   if (!draft) {
     return {

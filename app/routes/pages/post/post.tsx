@@ -112,7 +112,9 @@ export async function clientLoader({
   const scopedSession = session;
   const force = consumePostDetailReload(client);
   const cached =
-    !force && scopedSession
+    !force &&
+    scopedSession &&
+    !client.getQueryState(postDetailKey(scopedSession, postId))?.isInvalidated
       ? client.getQueryData<InfiniteListData<SafePost, HomePostsPage['resources']>>(
           postDetailKey(scopedSession, postId),
         )

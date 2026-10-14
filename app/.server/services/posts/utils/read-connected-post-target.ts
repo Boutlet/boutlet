@@ -16,27 +16,22 @@ export async function readConnectedPostTarget(
 ): Promise<ConnectedPostTarget> {
   const post = await reader.post.findFirst({
     where: {
-      AND: [
-        buildAccessibleConnectedPostWhere(policy),
-        {
-          id: postId,
-          signal: { is: null },
-          OR: [{ mission: { isNot: null } }, { boutRoot: { isNot: null } }],
-        },
-      ],
+      AND: [buildAccessibleConnectedPostWhere(policy), { id: postId }],
     },
     select: {
       id: true,
+      signal: { select: { id: true } },
       mission: { select: { id: true, boutId: true } },
       boutRoot: { select: { id: true } },
     },
   });
-  if (!post || (!post.mission && !post.boutRoot)) {
+  if (!post) {
     throw new NotFoundException('Post not found');
   }
   return {
     postId: post.id,
-    boutId: post.mission?.boutId ?? post.boutRoot!.id,
-    missionId: post.mission?.id ?? null,
+    // Signals and ordinary quotes have direct references only, never their parent's tree.
+    boutId: post.signal ? null : (post.mission?.boutId ?? post.boutRoot?.id ?? null),
+    missionId: post.signal ? null : (post.mission?.id ?? null),
   };
 }

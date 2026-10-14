@@ -109,7 +109,7 @@ it('shows a projected impression immediately without changing the loader post', 
   assert.equal(post.viewCount, 0);
 });
 
-it('places the continuing-thread menu immediately before bookmarks for Bout and Mission in feed and detail', () => {
+it('places the continuing-thread menu immediately before bookmarks for every post role in feed and detail', () => {
   for (const role of ['bout', 'mission', 'signal', 'standard'] as const) {
     const post = createPostCardFixture(role, 'NOTE');
     for (const size of ['sm', 'lg'] as const) {
@@ -119,7 +119,7 @@ it('places the continuing-thread menu immediately before bookmarks for Bout and 
       assert.match(html, new RegExp(`data-post-actions-size="${size}"`));
       const trailing = html.slice(html.indexOf('data-slot="post-actions-trailing"'));
       assert.match(trailing, /aria-label="북마크"/);
-      if (role === 'bout' || role === 'mission') {
+      {
         assert.match(trailing, /data-post-thread-trigger="true"/);
         assert.match(trailing, /aria-label="이어가기"/);
         assert.match(trailing, /aria-haspopup="menu"/);
@@ -128,8 +128,6 @@ it('places the continuing-thread menu immediately before bookmarks for Bout and 
           trailing.indexOf('data-post-thread-trigger="true"') <
             trailing.indexOf('aria-label="북마크"'),
         );
-      } else {
-        assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
       }
     }
   }
@@ -172,5 +170,15 @@ it('does not expose a participation menu for incomplete Bout or Mission targets'
       <PostItemActions post={{ ...fixture, boutContext: context }} language="ko" />,
     );
     assert.doesNotMatch(html, /data-post-thread-trigger="true"/);
+  }
+});
+
+it('uses the universal direct quote count for normal and Signal posts', () => {
+  for (const role of ['standard', 'signal'] as const) {
+    const fixture = createPostCardFixture(role, 'NOTE');
+    const html = renderActions(
+      <PostItemActions post={{ ...fixture, connectedPostCount: 7 }} language="ko" />,
+    );
+    assert.match(html, /aria-description="연결된 포스트 7개"/);
   }
 });

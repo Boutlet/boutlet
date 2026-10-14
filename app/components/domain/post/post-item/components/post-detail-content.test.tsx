@@ -123,10 +123,7 @@ it('keeps the direct Mission quote for its Signal and omits the participation en
   const html = render(createPostCardFixture('signal', 'ARTICLE'));
   assert.match(html, /data-quote-kind="MISSION"/);
   assert.match(html, /href="\/posts\/bui-note-mission"/);
-  assert.doesNotMatch(
-    html,
-    /href="\/posts\/bui-article-bout"|data-post-thread-trigger|post-detail-participation/,
-  );
+  assert.doesNotMatch(html, /href="\/posts\/bui-article-bout"|post-detail-participation/);
   assert.ok(
     html.indexOf('data-slot="post-detail-reference"') <
       html.indexOf('data-slot="post-document"'),
@@ -171,7 +168,7 @@ it('leaves ordinary detail content and attribution unchanged', () => {
     assert.equal(html, render({ ...fixture, boutContext: undefined }));
     assert.doesNotMatch(
       html,
-      /post-detail-thread|post-feed-header|post-bout-|post-detail-participation|data-post-thread-trigger/,
+      /post-detail-thread|post-feed-header|post-bout-|post-detail-participation/,
     );
     assert.match(html, /data-slot="post-item-header"/);
   }
@@ -237,5 +234,31 @@ it('groups the reward guide with participation after the body and keeps it out o
       html.indexOf('data-post-actions-size="lg"'),
     );
     assert.ok(participation.indexOf('참여글 작성') < participation.indexOf('보상 안내'));
+  }
+});
+
+it('shows an ordinary quote once in the same detail thread as Signal without a participation badge', () => {
+  const reference = createPostCardFixture('signal', 'NOTE').boutContext!.quote!;
+  for (const type of ['NOTE', 'ARTICLE'] as const) {
+    const fixture = createPostCardFixture('standard', type);
+    const html = render({ ...fixture, originalPostId: reference.id, quote: reference });
+    const order = [
+      'post-detail-reference',
+      'post-detail-thread-line',
+      'post-item-header',
+      'data-slot="post-document"',
+    ].map((text) => html.indexOf(text));
+    assert.ok(
+      order.every(
+        (position, index) => position >= 0 && (!index || position > order[index - 1]),
+      ),
+    );
+    assert.equal((html.match(/data-slot="post-bout-quote"/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /post-bout-badges|post-detail-participation/);
+    assert.match(html, /data-post-thread-trigger/);
+    for (const quote of [null, { ...reference, id: fixture.id }]) {
+      const hidden = render({ ...fixture, quote });
+      assert.doesNotMatch(hidden, /post-detail-reference|post-detail-thread-line/);
+    }
   }
 });
