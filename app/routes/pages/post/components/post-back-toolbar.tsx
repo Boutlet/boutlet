@@ -7,10 +7,12 @@ import { useHeaderBackAnchor } from '~/routes/layouts/components/header/header-b
 import { PostBackButton } from './post-back-button';
 
 export function PostBackToolbar({
+  to,
   label,
   className,
   headerBack = false,
 }: {
+  to?: string;
   label?: string;
   className?: string;
   headerBack?: boolean;
@@ -41,7 +43,7 @@ export function PostBackToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <PostBackButton label={label} className="-ml-3 t:ml-0" />
+        <PostBackButton to={to} label={label} className="-ml-3 t:ml-0" />
       </div>
     </div>
   );

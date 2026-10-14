@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { useNativeShell } from '~/components/domain/native-shell-provider';
@@ -15,6 +16,7 @@ export type HomeFeedLayout = PostFeedLayout;
 type HomeFeedToolbarProps = {
   layout: HomeFeedLayout;
   onLayoutChange: (layout: HomeFeedLayout) => void;
+  filterContent?: ReactNode;
   sort?: 'recommended' | 'latest';
   onSortChange?: (sort: 'recommended' | 'latest') => void;
 };
@@ -22,6 +24,7 @@ type HomeFeedToolbarProps = {
 export function HomeFeedToolbar({
   layout,
   onLayoutChange,
+  filterContent,
   sort = 'recommended',
   onSortChange,
 }: HomeFeedToolbarProps) {
@@ -48,32 +51,34 @@ export function HomeFeedToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        <div
-          role="group"
-          aria-label={ui('shared.sortFeed_01eac')}
-          className="flex items-center gap-2"
-        >
-          <Button
-            type="button"
-            tone="neutral"
-            appearance={sort === 'recommended' ? 'solid' : 'outline'}
-            aria-pressed={sort === 'recommended'}
-            onClick={() => onSortChange?.('recommended')}
-            className="h-10 rounded-full px-5 shadow-none"
+        {filterContent ?? (
+          <div
+            role="group"
+            aria-label={ui('shared.sortFeed_01eac')}
+            className="flex items-center gap-2"
           >
-            {ui('shared.recommended_4b0ea')}
-          </Button>
-          <Button
-            type="button"
-            tone="neutral"
-            appearance={sort === 'latest' ? 'solid' : 'outline'}
-            aria-pressed={sort === 'latest'}
-            onClick={() => onSortChange?.('latest')}
-            className="h-10 rounded-full px-5"
-          >
-            {ui('shared.latest_d14e2')}
-          </Button>
-        </div>
+            <Button
+              type="button"
+              tone="neutral"
+              appearance={sort === 'recommended' ? 'solid' : 'outline'}
+              aria-pressed={sort === 'recommended'}
+              onClick={() => onSortChange?.('recommended')}
+              className="h-10 rounded-full px-5 shadow-none"
+            >
+              {ui('shared.recommended_4b0ea')}
+            </Button>
+            <Button
+              type="button"
+              tone="neutral"
+              appearance={sort === 'latest' ? 'solid' : 'outline'}
+              aria-pressed={sort === 'latest'}
+              onClick={() => onSortChange?.('latest')}
+              className="h-10 rounded-full px-5"
+            >
+              {ui('shared.latest_d14e2')}
+            </Button>
+          </div>
+        )}
         <PostFeedLayoutToggle
           layout={layout}
           onLayoutChange={onLayoutChange}

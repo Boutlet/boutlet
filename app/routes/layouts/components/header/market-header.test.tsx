@@ -25,6 +25,7 @@ import * as marketQueries from '~/lib/markets/queries';
 import type { MarketDetailData, MarketsAssetsData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { appHeaderKind } from '~/lib/native/native-shell';
+import { getPostBoutContextPath } from '~/lib/posts/post-bout-presentation';
 
 import {
   type HeaderBackNavigation,
@@ -33,7 +34,11 @@ import {
 
 const noop = () => null;
 type ElementProps = Record<string, unknown> & { children?: ReactNode };
-type Match = { id: string; handle?: unknown; loaderData?: MarketDetailData };
+type Match = {
+  id: string;
+  handle?: unknown;
+  loaderData?: MarketDetailData | { source: { id: string } };
+};
 type Toolbar = HeaderBackNavigation['toolbar'];
 type ScrollOptions = Parameters<typeof useListScrollRestoration>[0];
 type TestLocation = { pathname: string; key: string; search: string; state?: unknown };
@@ -200,6 +205,7 @@ function headerFixture({
   nativeShell = false,
   desktop = false,
   viewerHandle,
+  historyAvailable = false,
 }: {
   pathname?: string;
   language?: string;
@@ -209,6 +215,7 @@ function headerFixture({
   nativeShell?: boolean;
   desktop?: boolean;
   viewerHandle?: string;
+  historyAvailable?: boolean;
 }) {
   const location = { pathname, key: 'market-detail-entry', state: locationState };
   const navigation = { state: 'idle' };
@@ -255,7 +262,7 @@ function headerFixture({
       Link,
       useLocation: () => location,
       useNavigation: () => navigation,
-      useMatches: (): UIMatch<MarketDetailData>[] =>
+      useMatches: (): UIMatch<Match['loaderData']>[] =>
         currentMatches.map((match) => ({
           id: match.id,
           pathname: location.pathname,
@@ -281,8 +288,28 @@ function headerFixture({
     },
     '~/lib/native/mobile-navigation': { isPostDetailPathname },
     '~/lib/native/native-shell': { appHeaderKind },
+    '~/lib/posts/post-bout-presentation': { getPostBoutContextPath },
     '~/routes/pages/post/components/post-back-button': {
-      PostBackButton: () => <button data-post-back="">Post back</button>,
+      PostBackButton: ({
+        to,
+        label,
+        fallbackTo,
+        fallbackLabel,
+      }: {
+        to?: string;
+        label?: string;
+        fallbackTo?: string;
+        fallbackLabel?: string;
+      }) => {
+        const destination = to ?? (historyAvailable ? undefined : fallbackTo);
+        return destination ? (
+          <a href={destination} data-post-source-back="">
+            {to ? label : fallbackLabel}
+          </a>
+        ) : (
+          <button data-post-back="">Post back</button>
+        );
+      },
     },
     '~/stores/use-login-dialog-store': {
       useLoginDialogStore: (
@@ -348,6 +375,74 @@ function click(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+test('connection lists retain normal browser headers and history-aware native back with shared reveal behavior', () => {
+  for (const nativeShell of [false, true]) {
+    for (const desktop of [false, true]) {
+      for (const language of ['ko', 'en', 'ja']) {
+        for (const historyAvailable of [false, true]) {
+          const header = headerFixture({
+            pathname: '/posts/source%2Fpost/connections',
+            language,
+            nativeShell,
+            desktop,
+            historyAvailable,
+            matches: [
+              {
+                id: 'post-connections',
+                handle: { nativeHeaderBack: 'post-source' },
+                loaderData: { source: { id: 'source/post' } },
+              },
+            ],
+          });
+          for (const mode of ['inline', 'hidden', 'visible'] as const) {
+            header.setToolbar({ mode, animate: mode !== 'inline' });
+            const tree = header.render();
+            const surface = findElement(tree, (child) => child.type === 'header');
+            assert.equal(surface?.props['data-layout-header'], mode);
+            assert.equal(header.revealEnabled.at(-1), true);
+            assert.equal(surface?.props.inert, mode === 'hidden' ? true : undefined);
+            const html = renderToStaticMarkup(tree);
+            if (!nativeShell) {
+              assert.match(html, /data-header-logo/);
+              assert.match(html, /href="\/explore"/);
+              assert.doesNotMatch(html, /data-post-source-back|data-post-back/);
+            } else if (historyAvailable) {
+              assert.match(html, /data-post-back/);
+              assert.doesNotMatch(html, /data-header-logo|data-post-source-back/);
+            } else {
+              assert.match(html, /href="\/posts\/source%2Fpost"/);
+              assert.ok(
+                html.includes(createUiTranslator(language)('posts.connectionSourcePost')),
+              );
+              assert.doesNotMatch(html, /data-header-logo|data-post-back/);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+test('post detail keeps history navigation after leaving the connected post list', () => {
+  const header = headerFixture({
+    pathname: '/posts/source/connections',
+    matches: [
+      {
+        id: 'post-connections',
+        handle: { nativeHeaderBack: 'post-source' },
+        loaderData: { source: { id: 'source' } },
+      },
+    ],
+  });
+  assert.match(renderToStaticMarkup(header.render()), /data-header-logo/);
+  header.location.pathname = '/posts/source';
+  header.location.key = 'source-post-entry';
+  header.setMatches([{ id: 'post-detail', handle: { pageSeo: true } }]);
+  const html = renderToStaticMarkup(header.render());
+  assert.match(html, /data-post-back/);
+  assert.doesNotMatch(html, /data-post-source-back/);
+});
 
 test('market detail header uses its real route marker and selected venue across neutral and localized URLs', () => {
   for (const [prefix, language] of [

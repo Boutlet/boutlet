@@ -313,7 +313,7 @@ test('reports visibility as a strict boolean and is safe without a native bridge
   }
 });
 
-test('post detail policy covers direct and localized routes without hiding the edit route', () => {
+test('post detail policy covers direct and localized routes without matching edit or connection lists', () => {
   for (const path of [
     '/posts/p123',
     '/posts/p123/',
@@ -334,6 +334,10 @@ test('post detail policy covers direct and localized routes without hiding the e
     '/posts/p123/edit',
     '/posts/p123/EDIT/',
     '/posts/p123/%65dit',
+    '/posts/p123/connections',
+    '/posts/p123/CONNECTIONS/',
+    '/posts/p123/%63onnections',
+    '/posts/p123/connections?type=signal',
     '/posts/p123/edit/ko',
     '/posts/p123/ko/comments',
     '/ko/posts/p123',

@@ -13,6 +13,7 @@ import {
 } from 'react-router';
 
 import { postConnectionsLoader } from '~/.server/controllers/post/post-connections.controller';
+import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import PostFeedList, {
   PostFeedError,
   PostFeedSkeleton,
@@ -25,17 +26,6 @@ import {
 import { SignalIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
-import {
-  Select,
-  SelectItem,
-  SelectItemText,
-  SelectList,
-  SelectPopup,
-  SelectPortal,
-  SelectPositioner,
-  SelectTrigger,
-  SelectValue,
-} from '~/components/ui/primitives/select';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
 import { normalizeCount } from '~/lib/numbers/format-count';
@@ -44,18 +34,17 @@ import {
   signalComposePath,
 } from '~/lib/posts/compose/signal-compose';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
-import {
-  getPostAuthorPresentation,
-  getPostBoutContextPath,
-} from '~/lib/posts/post-bout-presentation';
+import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 import {
   getPostConnectionsParams,
   PostConnectionsUnavailableError,
 } from '~/lib/posts/post-connections';
+import { HomeFeedToolbar } from '~/routes/pages/home/components/home-feed-toolbar';
+import { usePostFeedView } from '~/stores/use-post-feed-view';
 
 import type { Route } from './+types/post-connections';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, nativeHeaderBack: 'post-source' };
 export const meta: Route.MetaFunction = () => [];
 export const loader = (args: Route.LoaderArgs) => postConnectionsLoader(args);
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
@@ -70,6 +59,8 @@ type ConnectionsData = Route.ComponentProps['loaderData'];
 export default function PostConnectionsPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
   const { scope, source, sourcePage, type, sort } = loaderData;
+  const layout = usePostFeedView((state) => state.layout);
+  const setLayout = usePostFeedView((state) => state.setLayout);
   const root = useRootLoaderData();
   const client = useQueryClient();
   const location = useLocation();
@@ -85,7 +76,6 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
       ? getPostConnectionsParams(new URLSearchParams(navigation.location.search))
       : null;
   const selectedType = pendingParams?.type ?? type;
-  const selectedSort = pendingParams?.sort ?? sort;
   const reload = useCallback(() => {
     void client.invalidateQueries({ queryKey: ['lists', 'posts', scope] });
     void revalidator.revalidate();
@@ -94,13 +84,12 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
 
-  const setFilter = (key: 'type' | 'sort', value: string, defaultValue: string) => {
+  const setFilter = (value: string) => {
     const params = new URLSearchParams(searchParams);
-    if (value === defaultValue) params.delete(key);
-    else params.set(key, value);
+    if (value === 'all') params.delete('type');
+    else params.set('type', value);
     setSearchParams(params, { preventScrollReset: true });
   };
-  const sourcePath = getPostBoutContextPath(source);
   const preview = getPostArticlePreview(source, scope.language);
   const count = normalizeCount(source.boutContext?.connectedPostCount);
   const filters = [
@@ -111,15 +100,11 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
     { value: 'signal', label: ui('posts.boutRoleSignal') },
     { value: 'quote', label: ui('posts.connectionsQuotes') },
   ];
-  const sortItems = [
-    { value: 'latest', label: ui('posts.connectionsLatest') },
-    { value: 'oldest', label: ui('posts.connectionsOldest') },
-  ];
 
   return (
     <section
       aria-label={ui('posts.connectedPosts')}
-      className="@container mx-auto w-full max-w-3xl min-w-0 space-y-6"
+      className="@container mx-auto w-full min-w-0 space-y-6"
     >
       <PageSeo
         title={ui('posts.connectedPosts')}
@@ -127,115 +112,90 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
         locale={scope.language}
         robots="noindex,follow"
       />
-      <Button
-        render={<Link to={sourcePath} />}
-        nativeButton={false}
-        appearance="ghost"
-        tone="neutral"
-        size="sm"
-        className="-ml-2 text-muted-foreground"
-      >
-        <ArrowLeft aria-hidden="true" /> {ui('posts.connectionSourcePost')}
-      </Button>
-      <div className="space-y-4">
-        <h1 className="flex items-center gap-3 text-xl font-semibold">
-          {ui('posts.connectedPosts')}
+      <header className="-mx-4 border-b border-border-subtle px-4 pb-6 t:-mx-6 t:px-6">
+        <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4">
+          <h1 className="flex items-center gap-3 text-xl font-semibold">
+            {ui('posts.connectedPosts')}
+            {matchesViewer && (
+              <span className="text-base font-normal text-muted-foreground tabular-nums">
+                {count.toLocaleString(scope.language)}
+              </span>
+            )}
+          </h1>
           {matchesViewer && (
-            <span className="text-base font-normal text-muted-foreground tabular-nums">
-              {count.toLocaleString(scope.language)}
-            </span>
+            <PostQuotePreview
+              showRoleIcon
+              quote={{
+                id: source.id,
+                kind: source.boutContext?.role ?? 'POST',
+                authorPresentation: getPostAuthorPresentation(source),
+                title: preview.title,
+                previewText: preview.description,
+                lang: source.lang,
+                publishedAt: source.publishedAt,
+                author: source.author
+                  ? {
+                      displayName: source.author.displayName,
+                      handle: source.author.handle ?? '',
+                    }
+                  : null,
+                thumbnail: getPostArticleThumbnail(
+                  source,
+                  sourcePage.resources.filesById,
+                ),
+              }}
+            />
           )}
-        </h1>
-        {matchesViewer && (
-          <PostQuotePreview
-            showRoleIcon
-            quote={{
-              id: source.id,
-              kind: source.boutContext?.role ?? 'POST',
-              authorPresentation: getPostAuthorPresentation(source),
-              title: preview.title,
-              previewText: preview.description,
-              lang: source.lang,
-              publishedAt: source.publishedAt,
-              author: source.author
-                ? {
-                    displayName: source.author.displayName,
-                    handle: source.author.handle ?? '',
-                  }
-                : null,
-              thumbnail: getPostArticleThumbnail(source, sourcePage.resources.filesById),
-            }}
+        </div>
+      </header>
+      <HomeFeedToolbar
+        layout={layout}
+        onLayoutChange={setLayout}
+        filterContent={
+          <div
+            role="group"
+            aria-label={ui('posts.connectionsFilterLabel')}
+            className="flex min-w-0 flex-wrap items-center gap-2"
+          >
+            {filters.map((filter) => (
+              <Button
+                key={filter.value}
+                type="button"
+                tone="neutral"
+                appearance={selectedType === filter.value ? 'solid' : 'outline'}
+                aria-pressed={selectedType === filter.value}
+                className="h-10 rounded-full px-5 shadow-none"
+                onClick={() => setFilter(filter.value)}
+              >
+                {filter.label}
+              </Button>
+            ))}
+          </div>
+        }
+      />
+      <div className={layout === 'list' ? 'px-4 t:px-0' : undefined}>
+        {!matchesViewer || changingFilters ? (
+          <PostFeedSkeleton layout={layout} />
+        ) : (
+          <ConnectionsFeed
+            key={JSON.stringify([scope, source.id, type, sort])}
+            data={loaderData}
+            layout={layout}
+            reload={reload}
           />
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="group"
-          aria-label={ui('posts.connectionsFilterLabel')}
-          className="flex flex-wrap gap-2"
-        >
-          {filters.map((filter) => (
-            <Button
-              key={filter.value}
-              type="button"
-              tone="neutral"
-              size="sm"
-              appearance={selectedType === filter.value ? 'solid' : 'outline'}
-              aria-pressed={selectedType === filter.value}
-              className="rounded-full px-4 shadow-none"
-              onClick={() => setFilter('type', filter.value, 'all')}
-            >
-              {filter.label}
-            </Button>
-          ))}
-        </div>
-        <Select
-          value={selectedSort}
-          items={sortItems}
-          onValueChange={(value) => {
-            if (value) setFilter('sort', value, 'latest');
-          }}
-        >
-          <SelectTrigger
-            aria-label={ui('posts.connectionsSortLabel')}
-            size="sm"
-            className="w-auto min-w-28"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectPortal>
-            <SelectPositioner align="end" sideOffset={6}>
-              <SelectPopup>
-                <SelectList>
-                  {sortItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      <SelectItemText>{item.label}</SelectItemText>
-                    </SelectItem>
-                  ))}
-                </SelectList>
-              </SelectPopup>
-            </SelectPositioner>
-          </SelectPortal>
-        </Select>
-      </div>
-      {!matchesViewer || changingFilters ? (
-        <PostFeedSkeleton layout="list" />
-      ) : (
-        <ConnectionsFeed
-          key={JSON.stringify([scope, source.id, type, sort])}
-          data={loaderData}
-          reload={reload}
-        />
-      )}
     </section>
   );
 }
 
 function ConnectionsFeed({
   data,
+  layout,
   reload,
 }: {
   data: ConnectionsData;
+  layout: PostFeedLayout;
   reload: () => void;
 }) {
   const ui = useUiTranslation();
@@ -263,7 +223,7 @@ function ConnectionsFeed({
     <PostFeedList
       scope={scope}
       filters={filters}
-      layout="list"
+      layout={layout}
       reload={reload}
       allowPin={false}
       label={ui('posts.connectedPosts')}

@@ -80,7 +80,14 @@ test('app header policy uses web back controls on detail and profile, independen
   ])
     assert.equal(appHeaderKind(path, 'alice'), 'none', path);
   assert.equal(appHeaderKind('/channels/news', 'alice'), 'channel');
-  for (const path of ['/posts/42', '/posts/42/en', '/posts/42/edit', '/@bob'])
+  for (const path of [
+    '/posts/42',
+    '/posts/42/en',
+    '/posts/42/edit',
+    '/posts/42/connections',
+    '/posts/42/connections/?type=signal',
+    '/@bob',
+  ])
     assert.equal(appHeaderKind(path, 'alice'), 'back', path);
   assert.equal(appHeaderKind('/@alice', 'alice'), 'profile');
   assert.equal(appHeaderKind('/@alice/block-users', 'alice'), 'profile');

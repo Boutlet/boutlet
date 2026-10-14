@@ -1,19 +1,25 @@
 import { ArrowLeft } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
 import { useUiTranslation } from '~/lib/i18n';
 
 export function PostBackButton({
+  to,
   label,
+  fallbackTo,
+  fallbackLabel,
   className,
   navigationPending = false,
   onNavigationStart,
   onNavigationError,
 }: {
+  to?: string;
   label?: string;
+  fallbackTo?: string;
+  fallbackLabel?: string;
   className?: string;
   navigationPending?: boolean;
   onNavigationStart?: () => void;
@@ -24,6 +30,7 @@ export function PostBackButton({
   const { key: entryKey } = useLocation();
   const [canGoBack, setCanGoBack] = useState(false);
   const inFlight = useRef(false);
+  const destination = to ?? (canGoBack ? undefined : fallbackTo);
 
   useLayoutEffect(() => {
     // POP changes browser history before the router commits the destination.
@@ -33,19 +40,35 @@ export function PostBackButton({
 
   return (
     <Button
-      type="button"
+      type={destination ? undefined : 'button'}
+      nativeButton={!destination}
+      render={destination ? <Link to={destination} /> : undefined}
       size="sm"
       tone="neutral"
       appearance="ghost"
       aria-busy={navigationPending || undefined}
       aria-disabled={navigationPending || undefined}
       className={cn('text-sm font-normal text-muted-foreground', className)}
-      onClick={async () => {
-        if (inFlight.current || navigationPending) return;
+      onClick={async (event) => {
+        if (inFlight.current || navigationPending) {
+          event.preventDefault();
+          return;
+        }
+        if (
+          destination &&
+          (event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey)
+        )
+          return;
+        if (destination) event.preventDefault();
         inFlight.current = true;
         onNavigationStart?.();
         try {
-          if (canGoBack) await navigate(-1);
+          if (destination) await navigate(destination);
+          else if (canGoBack) await navigate(-1);
           else await navigate('/');
         } catch (error) {
           onNavigationError?.();
@@ -56,7 +79,11 @@ export function PostBackButton({
       }}
     >
       <ArrowLeft aria-hidden="true" />
-      {canGoBack ? (label ?? ui('posts.back_7badb')) : ui('posts.home_13a46')}
+      {to || canGoBack
+        ? (label ?? ui('posts.back_7badb'))
+        : fallbackTo
+          ? (fallbackLabel ?? ui('posts.back_7badb'))
+          : ui('posts.home_13a46')}
     </Button>
   );
 }

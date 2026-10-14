@@ -22,6 +22,7 @@ import { getMarketDetailBackLink } from '~/lib/markets/detail-navigation';
 import type { MarketDetailData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
 import { appHeaderKind } from '~/lib/native/native-shell';
+import { getPostBoutContextPath } from '~/lib/posts/post-bout-presentation';
 import { PostBackButton } from '~/routes/pages/post/components/post-back-button';
 import { useLoginDialogStore } from '~/stores/use-login-dialog-store';
 
@@ -57,6 +58,21 @@ export default function MobileHeader() {
         marketMatch.loaderData as MarketDetailData | undefined,
       )
     : null;
+  const postSourceMatch = matches.find(
+    (match) =>
+      (match.handle as { nativeHeaderBack?: string } | undefined)?.nativeHeaderBack ===
+      'post-source',
+  );
+  const source = (
+    postSourceMatch?.loaderData as { source?: { id?: unknown } } | undefined
+  )?.source;
+  const postSourceBack =
+    typeof source?.id === 'string'
+      ? {
+          fallbackTo: getPostBoutContextPath({ id: source.id }),
+          fallbackLabel: ui('posts.connectionSourcePost'),
+        }
+      : undefined;
   const desktopQuery = useDesktopQuery();
   const isDesktop = desktopQuery && !shell.available;
   const appKind = appHeaderKind(location.pathname, root?.user?.handle);
@@ -152,6 +168,7 @@ export default function MobileHeader() {
             </Button>
           ) : (
             <PostBackButton
+              {...postSourceBack}
               className={appHeaderBackActionClassName}
               navigationPending={pendingBack !== null || navigation.state !== 'idle'}
               onNavigationStart={startBackNavigation}
@@ -269,7 +286,9 @@ export default function MobileHeader() {
             <ArrowLeft aria-hidden="true" />
             {ui('markets.allMarkets')}
           </Button>
-        ) : pendingBack || isPostDetail || (mode !== 'inline' && backAnchorAbove) ? (
+        ) : pendingBack ||
+          isPostDetail ||
+          (!postSourceMatch && mode !== 'inline' && backAnchorAbove) ? (
           <PostBackButton
             className="shrink-0"
             navigationPending={pendingBack !== null || navigation.state !== 'idle'}

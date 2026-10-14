@@ -150,7 +150,7 @@ function normalizePathname(pathname: string): string {
   return path || '/';
 }
 
-/** Matches routes/pages/post/post.tsx, excluding the separately matched edit route. */
+/** Matches post detail, excluding separately matched edit and connection-list routes. */
 export function isPostDetailPathname(pathname: string): boolean {
   const segments = pathname.split(/[?#]/, 1)[0].replace(/\/+$/, '').split('/');
   if (
@@ -173,7 +173,8 @@ export function isPostDetailPathname(pathname: string): boolean {
   // when React Router renders its error boundary. UI locale prefixes do not apply.
   return (
     decodeSegment(segments[1]) === 'posts' &&
-    (segments.length === 3 || decodeSegment(segments[3]) !== 'edit')
+    (segments.length === 3 ||
+      !['edit', 'connections'].includes(decodeSegment(segments[3])))
   );
 }
 
