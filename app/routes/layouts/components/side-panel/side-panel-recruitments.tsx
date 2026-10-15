@@ -30,9 +30,9 @@ export function SidePanelRecruitments({
       <h2 id={headingId} className="mb-4 text-sm font-semibold">
         {ui('shell.sidebarJoinNow')}
       </h2>
-      <ul className="divide-y divide-border-subtle">
+      <ul>
         {posts.map((post) => (
-          <li key={post.id} className="min-w-0 py-5 first:pt-0 last:pb-0">
+          <li key={post.id} className="min-w-0 py-2.5 first:pt-0 last:pb-0">
             <RecruitmentItem post={post} page={page} language={scope.language} />
           </li>
         ))}

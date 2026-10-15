@@ -31,7 +31,7 @@ export function MarketSidePanel({ symbol }: { symbol?: string }) {
             scope={data.scope}
             limit={2}
             showBadges
-            showDividers
+            spacious
           />
           {!!data.stories?.items.length && (
             <PostSidePanelList
