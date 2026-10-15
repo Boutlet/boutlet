@@ -1,3 +1,4 @@
+import { PostSidePanelList } from '~/components/domain/post/post-side-panel-list';
 import { SidePanelTopicsSection } from '~/components/domain/post/side-panel-discovery';
 import { SidePanelPostSection } from '~/components/domain/post/side-panel-sections';
 import { useUiTranslation } from '~/lib/i18n';
@@ -21,18 +22,20 @@ export function MarketSidePanel({ symbol }: { symbol?: string }) {
             scope={data.scope}
             limit={2}
             showBadges
+            showDividers
           />
-          <SidePanelPostSection
-            title={
-              symbol
-                ? ui('shell.sidebarAssetStories', { symbol })
-                : ui('shell.sidebarMarketStories')
-            }
-            page={data.stories}
-            scope={data.scope}
-            limit={3}
-            showBadges
-          />
+          {!!data.stories?.items.length && (
+            <PostSidePanelList
+              title={
+                symbol
+                  ? ui('shell.sidebarAssetStories', { symbol })
+                  : ui('shell.sidebarMarketStories')
+              }
+              posts={data.stories.items.slice(0, 3)}
+              scope={data.scope}
+              resources={data.stories.resources}
+            />
+          )}
           <SidePanelTopicsSection
             title={ui('shell.sidebarMarketTopics')}
             topics={data.topics}

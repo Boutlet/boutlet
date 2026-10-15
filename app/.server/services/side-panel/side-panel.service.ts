@@ -200,12 +200,8 @@ export async function loadSidePanelData({
       ),
     ]);
   } else if (request.context === 'explore') {
-    const [values, recommendations] = await Promise.all([
-      partial('topics', () => topics({ AND: [discoverable, recent] })),
-      partial('channels', channels),
-    ]);
-    result.topics = values ?? [];
-    result.channels = recommendations ?? [];
+    result.topics =
+      (await partial('topics', () => topics({ AND: [discoverable, recent] }))) ?? [];
   } else if (request.context === 'channel') {
     // Exact-channel requests still pass the normal channel membership gate during hydration.
     const channelWhere: Prisma.PostWhereInput = request.channelId

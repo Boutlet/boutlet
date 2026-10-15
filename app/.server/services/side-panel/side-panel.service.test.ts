@@ -80,7 +80,10 @@ function fixture(
       {},
     ),
     '../channels/curated-channels.service': {
-      loadCuratedChannels: async () => overrides.channels ?? [],
+      loadCuratedChannels: async (args: any) => {
+        calls.push({ kind: 'channels', ...args });
+        return overrides.channels ?? [];
+      },
     },
     '../posts/home-posts.dto': { toHomePostsPage: (value: any) => value },
     '../posts/posts-list.service': {
@@ -430,6 +433,51 @@ describe('sidebar data sections', () => {
       f.calls.find((call) => call.connectedPostType === 'quote').connectedToPostId,
       'signal-post',
     );
+  });
+
+  it('loads only recent public topics for explore without querying channel recommendations', async () => {
+    const f = fixture({
+      candidates: [{ categories: ['bitcoin'], tags: ['#시장'] }],
+      channels: [{ id: 'unused-channel' }],
+    });
+    const result = await f.load({ context: 'explore' });
+    assert.deepEqual(result.topics, [
+      { value: 'bitcoin', kind: 'category' },
+      { value: '시장', kind: 'tag' },
+    ]);
+    assert.deepEqual(result.channels, []);
+    assert.equal(f.calls.length, 1);
+    const candidate = f.calls[0];
+    assert.equal(candidate.kind, 'candidates');
+    assert.deepEqual(candidate.where.AND, [
+      f.discoverableSidebarPostWhere('viewer', now),
+      { publishedAt: { gte: new Date(now.getTime() - 7 * 86_400_000), lte: now } },
+    ]);
+    assert.equal(candidate.take, 80);
+    assert.deepEqual(candidate.select, { categories: true, tags: true });
+  });
+
+  it('retains curated channel recommendations on the channel directory', async () => {
+    const f = fixture({
+      channels: [
+        {
+          id: 'channel-one',
+          slug: 'research',
+          name: 'Research',
+          shortDescription: null,
+          memberCount: 6,
+          recentPostCount: 2,
+        },
+      ],
+    });
+    const result = await f.load({ context: 'channel' });
+    assert.deepEqual(
+      result.channels.map((channel: any) => channel.id),
+      ['channel-one'],
+    );
+    const recommendations = f.calls.filter((call) => call.kind === 'channels');
+    assert.equal(recommendations.length, 1);
+    assert.deepEqual(recommendations[0].scope, scope);
   });
 
   it('scopes all market candidate queries to the chosen asset', async () => {

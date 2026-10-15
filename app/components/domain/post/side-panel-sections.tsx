@@ -16,6 +16,7 @@ export function SidePanelPostSection({
   scope,
   limit = 3,
   showBadges = false,
+  showDividers = false,
   href,
   linkLabel,
 }: {
@@ -24,6 +25,7 @@ export function SidePanelPostSection({
   scope: HomePostsScope;
   limit?: number;
   showBadges?: boolean;
+  showDividers?: boolean;
   href?: string;
   linkLabel?: string;
 }) {
@@ -36,9 +38,12 @@ export function SidePanelPostSection({
       <h2 id={id} className="mb-2 text-sm font-semibold">
         {title}
       </h2>
-      <ul className="space-y-3">
+      <ul className={showDividers ? 'divide-y divide-border-subtle' : 'space-y-3'}>
         {posts.map((post) => (
-          <li key={post.id} className="min-w-0">
+          <li
+            key={post.id}
+            className={showDividers ? 'min-w-0 py-5 first:pt-0 last:pb-0' : 'min-w-0'}
+          >
             {showBadges && (
               <PostBoutBadges context={post.boutContext} snapshotAt={page.fetchedAt} />
             )}
