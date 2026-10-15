@@ -1,5 +1,7 @@
 import type { SafePost } from '~/common/types/data.types';
 import type { PostBoutContext } from '~/common/types/post-bout-context.types';
+import { normalizePostLocale } from '~/common/utils/post-localization';
+import { localizedText } from '~/components/domain/post/post-item/utils/post-article-preview';
 import {
   getPostAuthorPresentation,
   getPostBoutBountyAmount,
@@ -13,10 +15,14 @@ export type SidePanelParent = {
   id: string;
   title: string;
   role: 'BOUT' | 'MISSION';
+  lang?: string;
 };
 
 /** Only public representative Posts supplied by the access-filtered context may be linked. */
-export function getSidePanelParent(post: SafePost): SidePanelParent | null {
+export function getSidePanelParent(
+  post: SafePost,
+  language: string | null = null,
+): SidePanelParent | null {
   const context = post.boutContext;
   if (!context || context.role === 'BOUT') return null;
   const mission = context.role === 'SIGNAL' ? context.mission : null;
@@ -24,9 +30,16 @@ export function getSidePanelParent(post: SafePost): SidePanelParent | null {
   if (!parent.post || parent.post.id === post.id) return null;
   const quote = post.quote ?? context.quote;
   if (quote?.id === parent.post.id && quote.accessStatus === 'UNAVAILABLE') return null;
+  const sourceLocale = normalizePostLocale(parent.post.lang);
+  const translationLanguage =
+    normalizePostLocale(language) === sourceLocale ? null : language;
+  const translatedTitle = parent.post.title?.trim()
+    ? localizedText(parent.post.i18n?.title, translationLanguage)
+    : '';
   return {
     id: parent.post.id,
-    title: parent.post.title?.trim() || parent.title,
+    title: translatedTitle || parent.post.title?.trim() || parent.title,
+    lang: (translatedTitle ? normalizePostLocale(language) : sourceLocale) ?? undefined,
     role: mission ? 'MISSION' : 'BOUT',
   };
 }

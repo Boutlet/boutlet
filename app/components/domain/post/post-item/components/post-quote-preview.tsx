@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
+import { normalizePostLocale } from '~/common/utils/post-localization';
 import { getPostTextLanguage } from '~/components/domain/post/renderer/components/post-content-language-context';
 import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
@@ -13,6 +14,8 @@ import {
   getPostQuoteAuthorPresentation,
   type PostBoutQuote,
 } from '~/lib/posts/post-bout-presentation';
+
+import { getPostArticlePreview, localizedText } from '../utils/post-article-preview';
 
 /** A single source preview; its document, engagement and relationships stay on detail. */
 export function PostQuotePreview({
@@ -61,8 +64,14 @@ export function PostQuotePreview({
       : quote.kind === 'MISSION'
         ? MissionIcon
         : SignalIcon;
-  const title = quote.title?.trim();
-  const preview = quote.previewText?.trim();
+  const { title, description: preview } = getPostArticlePreview(quote, language);
+  const translationLanguage =
+    normalizePostLocale(quote.lang) === normalizePostLocale(language) ? null : language;
+  const titleTranslated =
+    !!quote.title?.trim() && !!localizedText(quote.i18n?.title, translationLanguage);
+  const previewTranslated =
+    !!quote.previewText?.trim() &&
+    !!localizedText(quote.i18n?.previewText, translationLanguage);
   const author =
     getPostQuoteAuthorPresentation(quote) === 'PROFILE' ? quote.author : null;
   const authorName =
@@ -128,18 +137,23 @@ export function PostQuotePreview({
     </div>
   );
   const body = (
-    <div
-      lang={quote.lang ? getPostTextLanguage(quote.lang) : undefined}
-      className="flex min-w-0 items-start gap-3"
-    >
+    <div className="flex min-w-0 items-start gap-3">
       <div className="min-w-0 flex-1 space-y-1.5">
         {title && (
-          <p className="line-clamp-2 text-sm leading-relaxed font-medium wrap-anywhere">
+          <p
+            lang={getPostTextLanguage(quote.lang, language, titleTranslated) || undefined}
+            className="line-clamp-2 text-sm leading-relaxed font-medium wrap-anywhere"
+          >
             {title}
           </p>
         )}
         {preview && (
-          <p className="line-clamp-2 text-xs leading-relaxed wrap-anywhere text-muted-foreground">
+          <p
+            lang={
+              getPostTextLanguage(quote.lang, language, previewTranslated) || undefined
+            }
+            className="line-clamp-2 text-xs leading-relaxed wrap-anywhere text-muted-foreground"
+          >
             {preview}
           </p>
         )}

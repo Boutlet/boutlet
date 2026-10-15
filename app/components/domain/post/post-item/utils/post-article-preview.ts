@@ -1,5 +1,8 @@
 import type { SafePost } from '~/common/types/data.types';
-import { normalizePostLocale } from '~/common/utils/post-localization';
+import {
+  normalizePostLocale,
+  type PostLocalizationInput,
+} from '~/common/utils/post-localization';
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
@@ -19,20 +22,21 @@ export function localizedText(
 }
 
 export function getPostPreviewText(
-  post: Pick<SafePost, 'previewText' | 'i18n'> & { lang?: string | null },
+  post: Pick<PostLocalizationInput, 'previewText' | 'i18n' | 'lang'>,
   language: string | null,
 ) {
   if (!post.previewText?.trim()) return '';
   const sourceLocale = normalizePostLocale(post.lang);
+  const i18n = post.i18n as { previewText?: unknown } | null;
   return localizedText(
-    post.i18n?.previewText,
+    i18n?.previewText,
     sourceLocale && normalizePostLocale(language) === sourceLocale ? null : language,
     post.previewText,
   );
 }
 
 export function getPostArticlePreview(
-  post: Pick<SafePost, 'title' | 'previewText' | 'i18n'> & { lang?: string | null },
+  post: Pick<PostLocalizationInput, 'title' | 'previewText' | 'i18n' | 'lang'>,
   language: string | null,
 ) {
   const i18n = post.i18n as { title?: unknown; previewText?: unknown } | null;

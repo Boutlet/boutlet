@@ -6,7 +6,7 @@ import { SignalRewardConditionsDialog } from '~/components/domain/post/editor/si
 import { PostBoutBadges } from '~/components/domain/post/post-item/components/post-bout-badges';
 import { RewardGuideIcon } from '~/components/icons';
 import { DialogTrigger } from '~/components/ui/primitives/dialog';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
   getPostBoutContextPath,
@@ -26,10 +26,11 @@ export function PostSidePanelRecruitment({
   snapshotAt: number;
 }) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const headingId = useId();
   const context = post.boutContext;
   if (!context) return null;
-  const parent = getSidePanelParent(post);
+  const parent = getSidePanelParent(post, language);
   const isSignal = context.role === 'SIGNAL';
   const budget = !isSignal && getPostBoutBountyAmount(context);
   const maxAward = !isSignal && getSidePanelMaxAward(context);
@@ -66,7 +67,9 @@ export function PostSidePanelRecruitment({
               context={{ ...context, role: parent.role, round: null, bountyBudget: null }}
               snapshotAt={snapshotAt}
             />
-            <p className="line-clamp-2 text-sm leading-5 font-medium">{parent.title}</p>
+            <p lang={parent.lang} className="line-clamp-2 text-sm leading-5 font-medium">
+              {parent.title}
+            </p>
           </Link>
         )}
         {roundState && (

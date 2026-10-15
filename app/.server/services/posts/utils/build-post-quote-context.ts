@@ -56,6 +56,9 @@ export async function buildPostQuoteContexts(
       id: true,
       title: true,
       previewText: true,
+      i18n: true,
+      lastEditedAt: true,
+      lastLocalizedAt: true,
       accessMode: true,
       paywalls: {
         where: { scope: 'POST', status: { not: 'DELETED' } },

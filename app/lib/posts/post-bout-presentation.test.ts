@@ -329,7 +329,7 @@ it('uses the hydrated quote author and media without falling back to current-pos
   );
 });
 
-it('uses Bout metadata and neutral links for legacy Mission cards and Signals without a Mission', () => {
+it('uses the representative title, legacy summary and neutral links for Mission cards and Signals without a Mission', () => {
   for (const role of ['MISSION', 'SIGNAL'] as const) {
     const quote = getPostBoutQuote({
       ...post,
@@ -338,7 +338,7 @@ it('uses Bout metadata and neutral links for legacy Mission cards and Signals wi
     });
     assert.equal(quote?.kind, 'BOUT');
     assert.equal(quote?.id, 'root-post');
-    assert.equal(quote?.title, context.topic.title);
+    assert.equal(quote?.title, context.topic.post!.title);
     assert.equal(quote?.previewText, context.topic.summary);
     assert.equal(quote?.author, null);
     assert.equal(quote?.thumbnail, null);
@@ -547,4 +547,56 @@ it('displays a deliberately announced budget before recruitment and prefers a pu
   );
   assert.equal(getPostBoutBountyAmount({ ...context, bountyBudget }), '1,000 R');
   assert.equal(getPostBoutRoundState(null, Date.now()), null);
+});
+
+it('carries only representative title translations into legacy parent quotes, never entity summary translations', () => {
+  const i18n = {
+    title: { en: 'Translated post title' },
+    previewText: { en: 'Post body preview translation' },
+  };
+  const topic = { ...context.topic, post: { ...context.topic.post!, i18n } };
+  const translatedMission = { ...mission, post: { ...mission.post!, i18n } };
+  for (const [role, parentMission] of [
+    ['MISSION', null],
+    ['SIGNAL', translatedMission],
+  ] as const) {
+    const quote = getPostBoutQuote({
+      ...post,
+      id: 'child',
+      boutContext: { ...context, role, topic, mission: parentMission },
+    });
+    assert.equal(
+      quote?.title,
+      parentMission ? translatedMission.post.title : topic.post.title,
+    );
+    assert.deepEqual(quote?.i18n, { title: i18n.title });
+    assert.equal(
+      quote?.previewText,
+      parentMission ? mission.description : context.topic.summary,
+    );
+    assert.equal(quote?.lang, parentMission ? mission.post!.lang : topic.post.lang);
+  }
+});
+
+it('does not apply a removed representative title translation to a legacy entity title', () => {
+  for (const title of [null, '', '  ']) {
+    const quote = getPostBoutQuote({
+      ...post,
+      id: 'child',
+      boutContext: {
+        ...context,
+        role: 'MISSION',
+        topic: {
+          ...context.topic,
+          post: {
+            ...context.topic.post!,
+            title,
+            i18n: { title: { en: 'Removed title translation' } },
+          },
+        },
+      },
+    });
+    assert.equal(quote?.title, context.topic.title);
+    assert.equal(quote?.i18n?.title, undefined);
+  }
 });

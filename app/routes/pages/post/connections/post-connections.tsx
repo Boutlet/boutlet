@@ -138,7 +138,6 @@ export default function PostConnectionsPage({ loaderData }: Route.ComponentProps
                 showRoleIcon
                 quote={buildPostConnectionsSourceQuote(
                   source,
-                  scope.language,
                   sourcePage.resources.filesById,
                 )}
               />

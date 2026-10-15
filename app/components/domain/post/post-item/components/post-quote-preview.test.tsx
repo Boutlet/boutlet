@@ -19,9 +19,9 @@ const source: PostBoutQuote = {
   thumbnail: null,
   author: { displayName: 'Source writer', handle: 'source', avatarUrl: '/source.jpg' },
 };
-function render(quote: PostBoutQuote) {
+function render(quote: PostBoutQuote, language: 'en' | 'ja' | 'ko' = 'en') {
   return renderToStaticMarkup(
-    <UiLocaleProvider language="en">
+    <UiLocaleProvider language={language}>
       <MemoryRouter>
         <PostQuotePreview quote={quote} />
       </MemoryRouter>
@@ -106,6 +106,10 @@ it('shows an unavailable quote card without metadata, source links or interactiv
           quote={{
             ...source,
             accessStatus: 'UNAVAILABLE',
+            i18n: {
+              title: { en: 'Private translated title' },
+              previewText: { en: 'Private translated preview' },
+            },
             kind: 'SIGNAL',
             thumbnail: { url: '/private-image.jpg' },
           }}
@@ -121,7 +125,7 @@ it('shows an unavailable quote card without metadata, source links or interactiv
   assert.match(html, /cannot view the quoted content/);
   assert.doesNotMatch(
     html,
-    /Source title|Source summary|Source writer|source\.jpg|private-image|2026-10-11|href=|<img|<time|Private source action|<button|post-bout-quote-role/,
+    /Source title|Source summary|Source writer|source\.jpg|private-image|2026-10-11|href=|<img|<time|Private source action|Private translated|<button|post-bout-quote-role/,
   );
 });
 
@@ -140,4 +144,92 @@ it('localizes inaccessible quote guidance in Korean and Japanese', () => {
     assert.ok(html.includes(message));
     assert.doesNotMatch(html, /Source title|Source summary|href=/);
   }
+});
+
+it('shows quote metadata in the selected UI language for every source role without inventing localized detail URLs', () => {
+  for (const kind of ['BOUT', 'MISSION', 'SIGNAL', 'POST'] as const) {
+    for (const language of ['en', 'ja', 'ko'] as const) {
+      const html = render(
+        {
+          ...source,
+          kind,
+          lang: 'fr',
+          i18n: {
+            title: { en: 'English title', ja: '日本語のタイトル', ko: '한국어 제목' },
+            previewText: {
+              en: 'English preview',
+              ja: '日本語の概要',
+              ko: '한국어 미리보기',
+            },
+          },
+        },
+        language,
+      );
+      const labels = {
+        en: ['English title', 'English preview'],
+        ja: ['日本語のタイトル', '日本語の概要'],
+        ko: ['한국어 제목', '한국어 미리보기'],
+      };
+      for (const label of labels[language]) assert.ok(html.includes(label));
+      assert.equal((html.match(new RegExp(`lang="${language}"`, 'g')) ?? []).length, 2);
+      assert.doesNotMatch(html, /Source title|Source summary/);
+      assert.match(html, /href="\/posts\/source"/);
+    }
+  }
+});
+
+it('falls back per field with each field marked in its actual language', () => {
+  const html = render(
+    {
+      ...source,
+      lang: 'ko',
+      i18n: {
+        title: { ja: '日本語のタイトル' },
+        previewText: { ja: '  ', en: 'Unselected preview' },
+      },
+    },
+    'ja',
+  );
+  assert.match(html, /<p lang="ja"[^>]*>日本語のタイトル<\/p>/);
+  assert.match(html, /<p lang="ko"[^>]*>Source summary<\/p>/);
+  assert.doesNotMatch(html, /Source title|Unselected preview/);
+  const missing = render({ ...source, lang: 'ko' }, 'ja');
+  assert.match(missing, /Source title/);
+  assert.match(missing, /Source summary/);
+  assert.equal((missing.match(/lang="ko"/g) ?? []).length, 2);
+});
+
+it('uses current source text over stale same-language i18n and never resurrects empty metadata', () => {
+  const html = render({
+    ...source,
+    lang: 'en-US',
+    i18n: {
+      title: { en: 'Old source title' },
+      previewText: { en: 'Old source preview' },
+    },
+  });
+  assert.match(html, /Source title/);
+  assert.match(html, /Source summary/);
+  assert.doesNotMatch(html, /Old source/);
+  const empty = render({
+    ...source,
+    lang: 'ko',
+    title: null,
+    previewText: '',
+    i18n: { title: { en: 'Removed title' }, previewText: { en: 'Removed preview' } },
+  });
+  assert.doesNotMatch(empty, /Removed title|Removed preview/);
+});
+
+it('removes a repeated translated title prefix using the shared post preview behavior', () => {
+  const html = render({
+    ...source,
+    lang: 'ko',
+    i18n: {
+      title: { en: 'Translated title' },
+      previewText: { en: 'Translated title: Remaining summary' },
+    },
+  });
+  assert.equal((html.match(/Translated title/g) ?? []).length, 1);
+  assert.match(html, /Remaining summary/);
 });

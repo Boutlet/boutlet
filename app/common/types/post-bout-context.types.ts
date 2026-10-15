@@ -8,10 +8,17 @@ export type BoutPublicationOrigin =
 
 export type BoutAuthorPresentation = 'NONE' | 'PROFILE';
 
+/** Public preview translations only; full document translations stay on the source Post. */
+export type PostPreviewI18n = {
+  title?: Partial<Record<'en' | 'ja' | 'ko', string>>;
+  previewText?: Partial<Record<'en' | 'ja' | 'ko', string>>;
+};
+
 /** Minimal, access-filtered V2 metadata for a feed card. Amounts remain integer strings. */
 export type BoutContextPost = {
   id: string;
   title: string | null;
+  i18n?: PostPreviewI18n | null;
   lang: string;
 };
 
@@ -40,6 +47,7 @@ export type PostQuote = {
   id: string;
   title: string | null;
   previewText: string | null;
+  i18n?: PostPreviewI18n | null;
   lang: string;
   publishedAt: string | null;
   author: {

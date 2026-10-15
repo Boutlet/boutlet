@@ -26,6 +26,7 @@ it('uses the direct public Mission parent for Signals and the Bout parent for Mi
     id: signal.boutContext!.mission!.post!.id,
     title: signal.boutContext!.mission!.post!.title,
     role: 'MISSION',
+    lang: 'ko',
   });
   const mission = createPostCardFixture('mission', 'NOTE');
   assert.equal(getSidePanelParent(mission)?.id, mission.boutContext!.topic.post!.id);
@@ -130,9 +131,12 @@ it('formats the personal cap separately without treating the total pool as an in
   assert.equal(getSidePanelMaxAward({ ...context, role: 'SIGNAL' }), null);
 });
 
-function render(post: ReturnType<typeof createPostCardFixture>) {
+function render(
+  post: ReturnType<typeof createPostCardFixture>,
+  language: 'en' | 'ja' | 'ko' = 'ko',
+) {
   return renderToStaticMarkup(
-    <UiLocaleProvider language="ko">
+    <UiLocaleProvider language={language}>
       <MemoryRouter>
         <PostSidePanelRecruitment post={post} snapshotAt={POST_STORY_SNAPSHOT_AT} />
       </MemoryRouter>
@@ -196,4 +200,69 @@ it('does not recommend the private operator profile behind official recruitment 
     const authored = createPostCardFixture(role, 'NOTE', 'OPEN', 'USER_CREATED');
     assert.equal(getSidePanelAuthorId(authored), authored.authorId);
   }
+});
+
+it('localizes the direct Mission or Bout parent from its own representative Post in every UI language', () => {
+  for (const role of ['signal', 'mission'] as const) {
+    const post = createPostCardFixture(role, 'NOTE');
+    const context = post.boutContext!;
+    const parent = role === 'signal' ? context.mission! : context.topic;
+    parent.post = {
+      ...parent.post!,
+      lang: 'fr',
+      title: 'Original parent title',
+      i18n: {
+        title: { en: 'English parent', ja: '日本語の親ポスト', ko: '한국어 상위 포스트' },
+      },
+    };
+    for (const [language, title] of [
+      ['en', 'English parent'],
+      ['ja', '日本語の親ポスト'],
+      ['ko', '한국어 상위 포스트'],
+    ] as const) {
+      assert.deepEqual(getSidePanelParent(post, language), {
+        id: parent.post.id,
+        title,
+        role: role === 'signal' ? 'MISSION' : 'BOUT',
+        lang: language,
+      });
+      const html = render(post, language);
+      assert.ok(html.includes(title));
+      assert.ok(html.includes(`lang="${language}"`));
+      assert.ok(html.includes(`href="/posts/${parent.post.id}"`));
+      assert.doesNotMatch(html, /Original parent title/);
+    }
+  }
+});
+
+it('keeps source parent text for unavailable translations and ignores stale same-language values', () => {
+  const post = createPostCardFixture('signal', 'NOTE');
+  const parent = post.boutContext!.mission!;
+  parent.title = 'Entity fallback';
+  parent.post = {
+    ...parent.post!,
+    lang: 'ko',
+    title: '원문 제목',
+    i18n: { title: { ko: '오래된 원문', ja: '  ' } },
+  };
+  for (const language of ['ko', 'ja', 'en']) {
+    assert.equal(getSidePanelParent(post, language)?.title, '원문 제목');
+    assert.equal(getSidePanelParent(post, language)?.lang, 'ko');
+  }
+  parent.post = {
+    ...parent.post,
+    title: null,
+    i18n: { title: { en: 'Removed parent title' } },
+  };
+  assert.equal(getSidePanelParent(post, 'en')?.title, 'Entity fallback');
+  post.quote = {
+    ...post.boutContext!.quote!,
+    accessStatus: 'UNAVAILABLE',
+    i18n: { title: { en: 'Private title' } },
+  };
+  assert.equal(getSidePanelParent(post, 'en'), null);
+  assert.doesNotMatch(
+    render(post, 'en'),
+    /Private title|Removed parent title|Entity fallback/,
+  );
 });

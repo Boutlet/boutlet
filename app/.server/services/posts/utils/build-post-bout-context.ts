@@ -8,6 +8,7 @@ import type {
   PostBoutContext,
   PostBoutQuote,
 } from '~/common/types/post-bout-context.types';
+import { projectPostPreviewI18n } from '~/common/utils/post-preview-i18n';
 
 import { buildConnectedPostCounts } from './build-connected-post-counts';
 import { buildConnectedPostPolicy } from './build-connected-post-where';
@@ -350,16 +351,31 @@ function isMissingBoutSchema(error: unknown): boolean {
   );
 }
 
-function linkedPost(post: BoutContextReference | undefined): BoutContextPost | null {
-  return post ? { id: post.id, title: post.title, lang: post.lang } : null;
+type PreviewSourcePost = Omit<BoutContextReference, 'i18n'> & {
+  i18n?: unknown;
+  lastEditedAt?: Date | string | null;
+  lastLocalizedAt?: Date | string | null;
+};
+
+function linkedPost(post: PreviewSourcePost | undefined): BoutContextPost | null {
+  if (!post) return null;
+  const i18n = projectPostPreviewI18n(post, { includePreviewText: false });
+  return {
+    id: post.id,
+    title: post.title,
+    lang: post.lang,
+    ...(i18n ? { i18n } : {}),
+  };
 }
 
-function referencePreview(post: BoutContextReference): BoutContextReference {
+function referencePreview(post: PreviewSourcePost): BoutContextReference {
+  const i18n = projectPostPreviewI18n(post);
   return {
     id: post.id,
     title: post.title,
     previewText: post.previewText,
     lang: post.lang,
+    ...(i18n ? { i18n } : {}),
     author: post.author
       ? { displayName: post.author.displayName, handle: post.author.handle }
       : null,
@@ -401,7 +417,7 @@ export function selectPostQuoteId(
 
 /** Reusable shallow Post preview; callers must fetch it through the public access filter. */
 export function buildPostQuotePreview(
-  post: BoutContextReference & {
+  post: PreviewSourcePost & {
     accessMode?: string;
     paywalls?: Array<{ description?: string | null; thumbnailFile?: unknown }>;
     publishedAt?: unknown;
@@ -418,6 +434,9 @@ export function buildPostQuotePreview(
     publicationOrigin?: BoutPublicationOrigin;
   } = {},
 ): PostBoutQuote {
+  const i18n = projectPostPreviewI18n(post, {
+    includePreviewText: post.accessMode !== 'PREMIUM',
+  });
   return {
     kind,
     authorPresentation: publicationOrigin
@@ -433,6 +452,7 @@ export function buildPostQuotePreview(
         ? (post.paywalls?.[0]?.description ?? null)
         : post.previewText,
     lang: post.lang,
+    ...(i18n ? { i18n } : {}),
     publishedAt: isoDate(post.publishedAt),
     author: post.author
       ? {
@@ -603,6 +623,9 @@ export async function buildPostBoutContexts(
               id: true,
               title: true,
               previewText: true,
+              i18n: true,
+              lastEditedAt: true,
+              lastLocalizedAt: true,
               lang: true,
               publishedAt: true,
               extra: true,

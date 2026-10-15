@@ -31,10 +31,10 @@ function sourceWithAvatar(cache: AvatarRenderCache | null): SafePost {
   };
 }
 
-function render(source: SafePost) {
-  const quote = buildPostConnectionsSourceQuote(source, 'en', {});
+function render(source: SafePost, language = 'en') {
+  const quote = buildPostConnectionsSourceQuote(source, {});
   return renderToStaticMarkup(
-    <UiLocaleProvider language="en">
+    <UiLocaleProvider language={language}>
       <MemoryRouter>
         <PostQuotePreview quote={quote} showRoleIcon />
       </MemoryRouter>
@@ -44,7 +44,7 @@ function render(source: SafePost) {
 
 it('passes the preferred avatar derivative through the connected-source quote projection', () => {
   const source = sourceWithAvatar(avatarCache);
-  const quote = buildPostConnectionsSourceQuote(source, 'en', {});
+  const quote = buildPostConnectionsSourceQuote(source, {});
   assert.equal(quote.author?.avatarUrl, '/avatar-md.jpg');
   assert.equal(quote.author?.displayName, 'Nari');
   assert.equal(quote.author?.handle, 'nari');
@@ -57,7 +57,7 @@ it('uses the original avatar when a medium derivative is unavailable', () => {
   for (const derivatives of [undefined, { md: { url: null } }, { md: { url: '' } }]) {
     const source = sourceWithAvatar({ ...avatarCache, derivatives });
     assert.equal(
-      buildPostConnectionsSourceQuote(source, 'en', {}).author?.avatarUrl,
+      buildPostConnectionsSourceQuote(source, {}).author?.avatarUrl,
       '/avatar-original.jpg',
     );
     assert.match(render(source), /<img[^>]*src="\/avatar-original\.jpg"/);
@@ -76,10 +76,7 @@ it('retains the initial fallback when no avatar URL remains after serialization'
       },
     },
   ]) {
-    assert.equal(
-      buildPostConnectionsSourceQuote(source, 'en', {}).author?.avatarUrl,
-      null,
-    );
+    assert.equal(buildPostConnectionsSourceQuote(source, {}).author?.avatarUrl, null);
     const html = render(source);
     assert.match(html, /data-slot="avatar-fallback"[^>]*>N<\/span>/);
     assert.doesNotMatch(html, /src="\/avatar-(?:md|original)\.jpg"/);
@@ -102,10 +99,7 @@ it('does not restore avatar URLs from blocked avatar or render-cache metadata', 
         },
       },
     ]) {
-      assert.equal(
-        buildPostConnectionsSourceQuote(source, 'en', {}).author?.avatarUrl,
-        null,
-      );
+      assert.equal(buildPostConnectionsSourceQuote(source, {}).author?.avatarUrl, null);
       assert.doesNotMatch(render(source), /src="\/avatar-(?:md|original)\.jpg"/);
     }
   }
@@ -118,7 +112,7 @@ it('keeps platform Bout and Mission speaker-hiding rules when an avatar exists',
         ...createPostCardFixture(variant, 'ARTICLE', 'OPEN', origin),
         author: sourceWithAvatar(avatarCache).author,
       };
-      const quote = buildPostConnectionsSourceQuote(source, 'en', {});
+      const quote = buildPostConnectionsSourceQuote(source, {});
       assert.equal(quote.authorPresentation, 'NONE');
       assert.doesNotMatch(render(source), /data-slot="avatar"|Nari|avatar-md\.jpg/);
       assert.match(render(source), /post-bout-quote-role/);
@@ -133,7 +127,7 @@ it('retains visible avatars for user-created publications and Signals', () => {
       author: sourceWithAvatar(avatarCache).author,
     };
     assert.equal(
-      buildPostConnectionsSourceQuote(source, 'en', {}).authorPresentation,
+      buildPostConnectionsSourceQuote(source, {}).authorPresentation,
       'PROFILE',
     );
     assert.match(render(source), /<img[^>]*src="\/avatar-md\.jpg"/);
@@ -153,10 +147,12 @@ it('preserves localized public previews, source dates and links alongside the av
     },
     publishedAt: '2026-10-14T03:00:00.000Z',
   };
-  const quote = buildPostConnectionsSourceQuote(source, 'en', {});
+  const quote = buildPostConnectionsSourceQuote(source, {});
   assert.equal(quote.id, source.id);
-  assert.equal(quote.title, 'Public heading');
-  assert.equal(quote.previewText, 'Public summary');
+  assert.equal(quote.title, source.title);
+  assert.equal(quote.previewText, source.previewText);
+  assert.equal(quote.i18n?.title?.en, 'Public heading');
+  assert.equal(quote.i18n?.previewText?.en, 'Public heading\nPublic summary');
   assert.equal(quote.lang, source.lang);
   assert.equal(quote.publishedAt, source.publishedAt);
   assert.ok(quote.thumbnail?.url);
@@ -165,4 +161,28 @@ it('preserves localized public previews, source dates and links alongside the av
   assert.match(html, /Public heading|Public summary/);
   assert.match(html, /date[Tt]ime="2026-10-14T03:00:00\.000Z"/);
   assert.match(html, /<img[^>]*src="\/avatar-md\.jpg"/);
+});
+
+it('keeps connected-source translations selectable when the UI language changes', () => {
+  for (const variant of ['bout', 'mission', 'signal'] as const) {
+    const source: SafePost = {
+      ...createPostCardFixture(variant, 'ARTICLE'),
+      lang: 'KO',
+      title: '원문 제목',
+      previewText: '원문 요약',
+      lastEditedAt: null,
+      i18n: {
+        title: { ko: '원문 제목', en: 'English title', ja: '日本語のタイトル' },
+        previewText: { ko: '원문 요약', en: 'English summary', ja: '日本語の概要' },
+        contentText: { en: 'FULL_BODY_NOT_FOR_QUOTES' },
+      },
+    };
+    assert.match(render(source, 'en-US'), /English title/);
+    assert.match(render(source, 'ja'), /日本語のタイトル/);
+    assert.match(render(source, 'ko'), /원문 제목/);
+    assert.doesNotMatch(
+      JSON.stringify(buildPostConnectionsSourceQuote(source, {})),
+      /FULL_BODY_NOT_FOR_QUOTES/,
+    );
+  }
 });

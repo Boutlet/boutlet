@@ -214,6 +214,11 @@ test('premium quote uses only the authored public teaser, not gated body text or
     ...preview('original'),
     accessMode: 'PREMIUM',
     previewText: 'PAID_BODY_SECRET',
+    i18n: {
+      title: { ko: 'Title original', en: 'Translated paid title' },
+      previewText: { ko: 'PAID_BODY_SECRET', en: 'PAID_TRANSLATION_SECRET' },
+      contentText: { en: 'PAID_TRANSLATED_CONTENT_SECRET' },
+    },
     contentText: 'PAID_CONTENT_SECRET',
     document: { structure: 'PAID_DOCUMENT_SECRET' },
     thumbnailFile: { key: 'PAID_THUMBNAIL_SECRET' },
@@ -229,6 +234,8 @@ test('premium quote uses only the authored public teaser, not gated body text or
   const quote = result.get('post')!.quote!;
   assert.equal(quote.title, 'Title original');
   assert.equal(quote.previewText, 'Public teaser');
+  assert.equal(quote.i18n?.title?.en, 'Translated paid title');
+  assert.equal(quote.i18n?.previewText, undefined);
   assert.equal(quote.thumbnail, null);
   assert.doesNotMatch(JSON.stringify(result.get('post')), /PAID_.*SECRET/);
   const select = f.calls[0].args.select;
@@ -285,7 +292,11 @@ test('after source access is revoked, historical quote metadata and stale role f
   const revoked = fixture([preview('post')]);
   const staleContext = {
     role: 'SIGNAL',
-    quote: { ...preview('original'), kind: 'POST' },
+    quote: {
+      ...preview('original'),
+      kind: 'POST',
+      i18n: { title: { en: 'REVOKED_TRANSLATION_SECRET' } },
+    },
   } as unknown as PostBoutContext;
   const redacted = (
     await buildPostQuoteContexts(
@@ -301,6 +312,8 @@ test('after source access is revoked, historical quote metadata and stale role f
   assert.equal(redacted.publishedAt, null);
   assert.equal(redacted.thumbnail, null);
   assert.equal(redacted.publicationOrigin, undefined);
+  assert.equal(redacted.i18n, undefined);
+  assert.doesNotMatch(JSON.stringify(redacted), /REVOKED_TRANSLATION_SECRET/);
   assert.doesNotMatch(JSON.stringify(redacted), /Title original|Writer|writer|Preview/);
 });
 
@@ -407,4 +420,66 @@ test('anonymous quote eligibility remains bounded to unique final targets on a f
   assert.equal(result.size, 40);
   assert.equal(f.calls.filter((call) => call.kind === 'public').length, 1);
   assert.deepEqual(f.calls.at(-1).args.where.AND[1], { id: { in: ['original'] } });
+});
+
+test('all quote roles hydrate only current title and preview translations without changing canonical identity', async () => {
+  for (const role of [undefined, 'BOUT', 'MISSION', 'SIGNAL'] as const) {
+    const original = {
+      ...preview('original', role),
+      lastEditedAt: now,
+      lastLocalizedAt: now,
+      i18n: {
+        title: { ko: 'Title original', en: 'English title', ja: '日本語のタイトル' },
+        previewText: { ko: 'Preview', en: 'English summary', ja: '日本語の要約' },
+        contentText: { en: 'FULL_TRANSLATED_BODY_SECRET' },
+        audit: 'TRANSLATION_AUDIT_SECRET',
+      },
+    };
+    const f = fixture([preview('post'), original], [{ id: 'original', type: 'NOTE' }]);
+    const result = await buildPostQuoteContexts(
+      f.reader,
+      [source('post', 'original')],
+      new Map(),
+      options,
+    );
+    const quote = result.get('post')!.quote!;
+    assert.equal(quote.kind, role ?? 'POST');
+    assert.equal(quote.title, 'Title original');
+    assert.equal(quote.i18n?.title?.en, 'English title');
+    assert.equal(quote.i18n?.title?.ja, '日本語のタイトル');
+    assert.equal(quote.i18n?.previewText?.en, 'English summary');
+    assert.equal(quote.i18n?.previewText?.ja, '日本語の要約');
+    assert.deepEqual(Object.keys(quote.i18n!).sort(), ['previewText', 'title']);
+    assert.doesNotMatch(JSON.stringify(quote), /SECRET/);
+    assert.equal(new URL(quote.seo!.canonicalUrl).pathname, '/posts/original');
+    const select = f.calls[0].args.select;
+    assert.equal(select.i18n, true);
+    assert.equal(select.lastEditedAt, true);
+    assert.equal(select.lastLocalizedAt, true);
+    assert.equal(select.document, undefined);
+    assert.equal(select.contentText, undefined);
+  }
+});
+
+test('edited quoted posts omit stale translations and retain source previews', async () => {
+  const original = {
+    ...preview('original', 'SIGNAL'),
+    lastEditedAt: new Date(now.getTime() + 1000),
+    lastLocalizedAt: now,
+    i18n: {
+      title: { ko: 'Title original', en: 'OLD_TRANSLATED_TITLE' },
+      previewText: { ko: 'Preview', en: 'OLD_TRANSLATED_PREVIEW' },
+    },
+  };
+  const f = fixture([preview('post'), original]);
+  const result = await buildPostQuoteContexts(
+    f.reader,
+    [source('post', 'original')],
+    new Map(),
+    options,
+  );
+  const quote = result.get('post')!.quote!;
+  assert.equal(quote.title, 'Title original');
+  assert.equal(quote.previewText, 'Preview');
+  assert.equal(quote.i18n, undefined);
 });
