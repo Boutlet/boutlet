@@ -103,7 +103,7 @@ test('side panel queries use weekly related posts, latest author posts and three
   });
   assert.deepEqual(Object.fromEntries(requests[2].params), {
     orderBy: 'three-day-engagement-desc',
-    limit: '3',
+    limit: '5',
     excludeBlockedUsers: 'true',
   });
   for (const { options } of requests) {

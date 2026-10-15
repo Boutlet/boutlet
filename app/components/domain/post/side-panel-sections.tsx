@@ -2,8 +2,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useId } from 'react';
 import { Link } from 'react-router';
 
-import { useClientDateTime } from '~/lib/date-time/client-date-time';
-import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
@@ -31,8 +29,6 @@ export function SidePanelPostSection({
 }) {
   const id = useId();
   const client = useQueryClient();
-  const ui = useUiTranslation();
-  const dates = useClientDateTime(scope.language);
   const posts = page?.items.slice(0, limit) ?? [];
   if (!page || !posts.length) return null;
   return (
@@ -41,34 +37,20 @@ export function SidePanelPostSection({
         {title}
       </h2>
       <ul className="space-y-3">
-        {posts.map((post) => {
-          const round =
-            showBadges && post.boutContext?.role !== 'SIGNAL'
-              ? post.boutContext?.round
-              : null;
-          return (
-            <li key={post.id} className="min-w-0">
-              {showBadges && (
-                <PostBoutBadges context={post.boutContext} snapshotAt={page.fetchedAt} />
-              )}
-              <PostSidePanelItem
-                post={post}
-                resources={page.resources}
-                language={scope.language}
-                showAuthor={getPostAuthorPresentation(post) === 'PROFILE'}
-                refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
-              />
-              {round && Number.isFinite(Date.parse(round.submissionsCloseAt)) && (
-                <p className="text-xs leading-5 text-muted-foreground">
-                  {ui('editor.rewardSubmissionsEnd')}{' '}
-                  <time dateTime={round.submissionsCloseAt}>
-                    {dates.format(round.submissionsCloseAt)}
-                  </time>
-                </p>
-              )}
-            </li>
-          );
-        })}
+        {posts.map((post) => (
+          <li key={post.id} className="min-w-0">
+            {showBadges && (
+              <PostBoutBadges context={post.boutContext} snapshotAt={page.fetchedAt} />
+            )}
+            <PostSidePanelItem
+              post={post}
+              resources={page.resources}
+              language={scope.language}
+              showAuthor={getPostAuthorPresentation(post) === 'PROFILE'}
+              refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
+            />
+          </li>
+        ))}
       </ul>
       {href && linkLabel && (
         <Link

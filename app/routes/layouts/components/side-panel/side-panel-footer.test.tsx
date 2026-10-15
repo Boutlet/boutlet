@@ -47,25 +47,14 @@ function renderFooter(path: string) {
   }
 }
 
-test('footer renders language preference buttons and neutral legal links on every page', () => {
+test('footer keeps neutral legal links without language preference controls on every page', () => {
   for (const path of [
     '/posts/post/en?ref=share#comment',
     '/ja/explore?q=search',
     '/privacy/ja',
   ]) {
     const html = renderFooter(path);
-    assert.match(
-      html,
-      /<button type="button" lang="en" aria-pressed="false"[^>]*>English<\/button>/,
-    );
-    assert.match(
-      html,
-      /<button type="button" lang="ja" aria-pressed="false"[^>]*>日本語<\/button>/,
-    );
-    assert.match(
-      html,
-      /<button type="button" lang="ko" aria-pressed="true"[^>]*>한국어<\/button>/,
-    );
+    assert.doesNotMatch(html, /<button|English|日本語|한국어/);
     assert.match(html, /href="\/terms"[^>]*>이용약관<\/a>/);
     assert.match(html, /href="\/privacy"[^>]*>개인정보처리방침<\/a>/);
     assert.doesNotMatch(html, /href="\/posts|href="\/(?:en|ja|ko)(?:\/|" )/);

@@ -62,7 +62,8 @@ test('recruitment rows retain the shared role badges and do not show an internal
   assert.match(html, /함께 알아보기/);
   assert.doesNotMatch(html, /InternalOperator|editor\.reward/);
 });
-test('a Signal does not present its parent round deadline as its own recruitment', () => {
-  assert.doesNotMatch(render(page('signal')), /제출 마감/);
-  assert.match(render(page('bout')), /제출 마감/);
+test('sidebar rows omit submission deadlines for every post role', () => {
+  for (const role of ['bout', 'mission', 'signal'] as const) {
+    assert.doesNotMatch(render(page(role)), /제출 마감/);
+  }
 });

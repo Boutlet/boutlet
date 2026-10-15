@@ -1,9 +1,8 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { useLanguage } from '~/hooks/use-language';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { useUiTranslation } from '~/lib/i18n';
 import { BOUTLET_APPLICATION } from '~/lib/seo/mobile-app';
 
 const linkClassName =
@@ -11,13 +10,9 @@ const linkClassName =
 
 export function SidePanelFooter() {
   const ui = useUiTranslation();
-  const [, setLanguage, isLanguageLoading] = useLanguage({
-    destination: 'root',
-  });
   const root = useRootLoaderData();
   const labels = root?.t.legal;
   if (!labels) return null;
-  const language = uiLanguage(root.lang);
 
   return (
     <footer className="mt-auto shrink-0 pt-10 text-xs leading-5.5 text-muted-foreground">
@@ -58,32 +53,6 @@ export function SidePanelFooter() {
         <a href="mailto:support@boutlet.io" className={linkClassName}>
           support@boutlet.io
         </a>
-        <ul
-          aria-label={ui('shell.languages_1a723')}
-          className="mt-3 flex flex-wrap items-center gap-x-2"
-        >
-          {(
-            [
-              ['en', 'English'],
-              ['ja', '日本語'],
-              ['ko', '한국어'],
-            ] as const
-          ).map(([locale, label], index) => (
-            <li key={locale} className="flex items-center gap-x-2">
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <button
-                type="button"
-                lang={locale}
-                aria-pressed={language === locale}
-                disabled={isLanguageLoading}
-                className={`${linkClassName} cursor-pointer disabled:cursor-default`}
-                onClick={() => setLanguage(locale)}
-              >
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
       </nav>
     </footer>
   );

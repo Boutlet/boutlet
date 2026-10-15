@@ -6,8 +6,7 @@ import { SignalRewardConditionsDialog } from '~/components/domain/post/editor/si
 import { PostBoutBadges } from '~/components/domain/post/post-item/components/post-bout-badges';
 import { RewardGuideIcon } from '~/components/icons';
 import { DialogTrigger } from '~/components/ui/primitives/dialog';
-import { useClientDateTime } from '~/lib/date-time/client-date-time';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
   getPostBoutContextPath,
@@ -27,8 +26,6 @@ export function PostSidePanelRecruitment({
   snapshotAt: number;
 }) {
   const ui = useUiTranslation();
-  const language = useUiLanguage();
-  const dates = useClientDateTime(language);
   const headingId = useId();
   const context = post.boutContext;
   if (!context) return null;
@@ -45,10 +42,6 @@ export function PostSidePanelRecruitment({
     finalizing: ui('posts.sidePanelRecruitmentFinalizing'),
     closed: ui('posts.boutRoundClosed'),
   };
-  const validDeadline =
-    context.round && Number.isFinite(Date.parse(context.round.submissionsCloseAt))
-      ? context.round.submissionsCloseAt
-      : null;
   const title = ui(
     isSignal
       ? 'posts.sidePanelSignalParent'
@@ -81,18 +74,13 @@ export function PostSidePanelRecruitment({
             {statusLabels[roundState]}
           </p>
         )}
-        {(budget || maxAward || validDeadline || context.season) && (
+        {(budget || maxAward || context.season) && (
           <dl className="space-y-2 text-xs">
             {budget && (
               <SummaryRow label={ui('editor.rewardTotalBudget')}>{budget}</SummaryRow>
             )}
             {maxAward && (
               <SummaryRow label={ui('editor.rewardMaxAward')}>{maxAward}</SummaryRow>
-            )}
-            {validDeadline && (
-              <SummaryRow label={ui('editor.rewardSubmissionsEnd')}>
-                <time dateTime={validDeadline}>{dates.format(validDeadline)}</time>
-              </SummaryRow>
             )}
             {context.season && (
               <SummaryRow label={ui('editor.rewardSeason')}>

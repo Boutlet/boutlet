@@ -147,6 +147,7 @@ it('renders public Bout budget, separate personal cap and its exact shared rewar
   assert.match(html, /120 R/);
   assert.match(html, /data-slot="dialog-trigger"/);
   assert.match(html, /Season 0/);
+  assert.doesNotMatch(html, /제출 마감/);
   const mismatched = {
     ...post,
     boutContext: {

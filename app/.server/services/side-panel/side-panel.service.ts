@@ -3,11 +3,15 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import type { ChannelData } from '~/common/types/data.types';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
+import {
+  SIDE_PANEL_ISSUES_FILTER,
+  SIDE_PANEL_ISSUES_LIMIT,
+  SIDE_PANEL_RECRUITMENTS_LIMIT,
+} from '~/lib/posts/post-side-panel';
 import type {
   SidePanelChannel,
   SidePanelData,
   SidePanelRequest,
-  SidePanelSeason,
 } from '~/lib/side-panel/side-panel.types';
 
 import { loadCuratedChannels } from '../channels/curated-channels.service';
@@ -180,62 +184,20 @@ export async function loadSidePanelData({
         )
       : null;
   };
-  const season = async (): Promise<SidePanelSeason | null> => {
-    const value = await prisma.season.findFirst({
-      where: {
-        status: { in: ['ACTIVE', 'REVIEWING', 'FINALIZED', 'ARCHIVED'] },
-        startsAt: { lte: now },
-        policies: { some: { publishedAt: { not: null, lte: now } } },
-      },
-      orderBy: [{ ordinal: 'desc' }],
-      select: {
-        id: true,
-        ordinal: true,
-        title: true,
-        description: true,
-        i18n: true,
-        status: true,
-        startsAt: true,
-        submissionsEndAt: true,
-        reviewsEndAt: true,
-        policies: {
-          where: { publishedAt: { not: null, lte: now } },
-          orderBy: { version: 'desc' },
-          take: 1,
-          select: { termsText: true, i18n: true },
-        },
-      },
-    });
-    signal.throwIfAborted();
-    if (!value) return null;
-    return {
-      id: value.id,
-      ordinal: value.ordinal,
-      title:
-        localizedField(value.title, value.i18n, 'title', scope.language) ?? value.title,
-      description: localizedField(
-        value.description,
-        value.i18n,
-        'description',
-        scope.language,
-      ),
-      status: value.status as SidePanelSeason['status'],
-      startsAt: value.startsAt.toISOString(),
-      submissionsEndAt: value.submissionsEndAt.toISOString(),
-      reviewsEndAt: value.reviewsEndAt.toISOString(),
-      termsText: localizedField(
-        value.policies[0]?.termsText ?? null,
-        value.policies[0]?.i18n,
-        'termsText',
-        scope.language,
-      ),
-    };
-  };
-
   if (request.context === 'default') {
-    [result.season, result.recruitments] = await Promise.all([
-      partial('season', season),
-      partial('recruitments', () => page(sidebarRecruitmentWhere(userId, now), 2)),
+    // Resolve both lists in one response so a slower recruitment lookup cannot push issues down.
+    const issueWhere: Prisma.PostWhereInput = {
+      AND: [discoverable, { boutRoot: { is: null }, mission: { is: null } }],
+    };
+    [result.recruitments, result.stories] = await Promise.all([
+      partial('recruitments', () =>
+        page(sidebarRecruitmentWhere(userId, now), SIDE_PANEL_RECRUITMENTS_LIMIT),
+      ),
+      partial('issues', () =>
+        page(issueWhere, SIDE_PANEL_ISSUES_LIMIT, {
+          orderBy: SIDE_PANEL_ISSUES_FILTER.orderBy,
+        }),
+      ),
     ]);
   } else if (request.context === 'explore') {
     const [values, recommendations] = await Promise.all([

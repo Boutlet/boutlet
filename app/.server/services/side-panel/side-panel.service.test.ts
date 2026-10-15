@@ -75,6 +75,10 @@ function fixture(
   };
   const mocks = {
     '~/.server/db/prisma/prisma': { prisma },
+    '~/lib/posts/post-side-panel': moduleFrom(
+      new URL('../../../lib/posts/post-side-panel.ts', here),
+      {},
+    ),
     '../channels/curated-channels.service': {
       loadCuratedChannels: async () => overrides.channels ?? [],
     },
@@ -117,7 +121,8 @@ function matches(value: any, filter: any): boolean {
   return Object.entries(filter).every(([key, condition]: [string, any]) => {
     if (key === 'AND') return condition.every((part: any) => matches(value, part));
     if (key === 'OR') return condition.some((part: any) => matches(value, part));
-    if (key === 'is') return !!value && matches(value, condition);
+    if (key === 'is')
+      return condition === null ? value == null : !!value && matches(value, condition);
     if (key === 'some')
       return Array.isArray(value) && value.some((item) => matches(item, condition));
     if (key === 'none')
@@ -260,72 +265,137 @@ describe('sidebar recruitment and discovery', () => {
 });
 
 describe('sidebar data sections', () => {
-  it('omits empty data without invented recruitment, author, season or counters', async () => {
-    const f = fixture();
+  it('omits empty sections and never loads the removed season card', async () => {
+    const f = fixture({ season: { id: 'active-season', title: 'Season 0' } });
     const result = await f.load({ context: 'default' });
     assert.equal(result.season, null);
     assert.equal(result.recruitments, null);
+    assert.equal(result.stories, null);
     assert.equal(result.authors, null);
     assert.deepEqual(result.scope, scope);
-    assert.equal(f.calls.filter((call) => call.kind === 'page').length, 1);
-  });
-
-  it('publishes only the localized season display fields and published terms', async () => {
-    const f = fixture({
-      season: {
-        id: 'season',
-        ordinal: 0,
-        title: 'Season 0',
-        description: 'Original',
-        status: 'ACTIVE',
-        startsAt: past,
-        submissionsEndAt: future,
-        reviewsEndAt: future,
-        i18n: { description: { ko: '시즌 설명' }, private: 'secret' },
-        policies: [
-          {
-            termsText: 'Original terms',
-            i18n: { termsText: { ko: '시즌 약관' } },
-            eligibilityRules: { secret: true },
-          },
-        ],
-        budgetUnits: '12345',
-      },
-    });
-    const result = await f.load({ context: 'default' });
-    assert.equal(result.season.description, '시즌 설명');
-    assert.equal(result.season.termsText, '시즌 약관');
-    assert.equal(JSON.stringify(result).includes('secret'), false);
-    assert.equal('budgetUnits' in result.season, false);
-    assert.ok(
-      JSON.stringify(f.calls.find((call) => call.kind === 'season').where).includes(
-        'publishedAt',
-      ),
+    assert.equal(f.calls.filter((call) => call.kind === 'page').length, 2);
+    assert.equal(
+      f.calls.some((call) => call.kind === 'season'),
+      false,
     );
   });
 
-  it('keeps independent sections when a recruitment query fails', async () => {
+  it('returns three recruitments and up to five ranked ordinary/Signal issues, excluding all Bouts and Missions', async () => {
+    const recruitments = Array.from({ length: 4 }, (_, index) => ({
+      id: `join-${index}`,
+    }));
+    const candidates = [
+      { id: 'bout-open', boutRoot: { status: 'OPEN' }, mission: null },
+      { id: 'ordinary-1', boutRoot: null, mission: null },
+      { id: 'mission-open', boutRoot: null, mission: { status: 'OPEN' } },
+      { id: 'signal-1', boutRoot: null, mission: null, signal: { id: 'signal-1' } },
+      { id: 'bout-closed', boutRoot: { status: 'CLOSED' }, mission: null },
+      { id: 'ordinary-2', boutRoot: null, mission: null },
+      { id: 'mission-closed', boutRoot: null, mission: { status: 'CLOSED' } },
+      { id: 'signal-2', boutRoot: null, mission: null, signal: { id: 'signal-2' } },
+      { id: 'ordinary-3', boutRoot: null, mission: null },
+      { id: 'ordinary-4', boutRoot: null, mission: null },
+    ];
     const f = fixture({
-      loadPage: async () => {
-        throw new Error('database timeout');
-      },
-      season: {
-        id: 's',
-        ordinal: 0,
-        title: 'S0',
-        description: null,
-        status: 'ACTIVE',
-        startsAt: past,
-        submissionsEndAt: future,
-        reviewsEndAt: future,
-        policies: [],
-      },
+      loadPage: async ({ orderBy, additionalWhere }) =>
+        page(
+          orderBy === 'three-day-engagement-desc'
+            ? candidates.filter((post) => matches(post, additionalWhere.AND[1]))
+            : recruitments,
+        ),
     });
     const result = await f.load({ context: 'default' });
-    assert.equal(result.season.id, 's');
-    assert.equal(result.recruitments, null);
-    assert.deepEqual(f.errors, ['recruitments']);
+    assert.deepEqual(result.recruitments.items, recruitments.slice(0, 3));
+    assert.deepEqual(
+      result.stories.items.map(({ id }: { id: string }) => id),
+      ['ordinary-1', 'signal-1', 'ordinary-2', 'signal-2', 'ordinary-3'],
+    );
+    const calls = f.calls.filter((call) => call.kind === 'page');
+    assert.deepEqual(
+      calls.map((call) => call.limit),
+      [3, 5],
+    );
+    for (const call of calls) {
+      assert.equal(call.userId, 'viewer');
+      assert.equal(call.excludeBlockedUsers, true);
+    }
+    assert.deepEqual(
+      calls[1].additionalWhere.AND[0],
+      f.discoverableSidebarPostWhere('viewer', now),
+    );
+    assert.equal(result.stories.nextCursor, null);
   });
+
+  for (const slowSection of ['recruitments', 'issues']) {
+    it(`waits for slower ${slowSection} before publishing either default list`, async () => {
+      let release!: () => void;
+      const wait = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const f = fixture({
+        loadPage: async ({ orderBy }) => {
+          const section =
+            orderBy === 'three-day-engagement-desc' ? 'issues' : 'recruitments';
+          if (section === slowSection) await wait;
+          return page([{ id: section }]);
+        },
+      });
+      let settled = false;
+      const response = f.load({ context: 'default' }).then((result: any) => {
+        settled = true;
+        return result;
+      });
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      assert.equal(f.calls.filter((call) => call.kind === 'page').length, 2);
+      assert.equal(settled, false);
+      release();
+      const result = await response;
+      assert.equal(result.recruitments.items[0].id, 'recruitments');
+      assert.equal(result.stories.items[0].id, 'issues');
+    });
+  }
+
+  it('omits issues when only Bout and Mission candidates are available', async () => {
+    const candidates = [
+      { id: 'bout', boutRoot: { status: 'OPEN' }, mission: null },
+      { id: 'mission', boutRoot: null, mission: { status: 'OPEN' } },
+    ];
+    const f = fixture({
+      loadPage: async ({ orderBy, additionalWhere }) =>
+        page(
+          orderBy === 'three-day-engagement-desc'
+            ? candidates.filter((post) => matches(post, additionalWhere.AND[1]))
+            : candidates,
+        ),
+    });
+    const result = await f.load({ context: 'default' });
+    assert.equal(result.recruitments.items.length, 2);
+    assert.equal(result.stories, null);
+  });
+
+  for (const failedSection of ['recruitments', 'issues']) {
+    it(`keeps the other list when ${failedSection} fails`, async () => {
+      const f = fixture({
+        loadPage: async ({ orderBy }) => {
+          const section =
+            orderBy === 'three-day-engagement-desc' ? 'issues' : 'recruitments';
+          if (section === failedSection) throw new Error('database timeout');
+          return page([{ id: section }]);
+        },
+      });
+      const result = await f.load({ context: 'default' });
+      assert.equal(result.season, null);
+      assert.equal(
+        result.recruitments?.items[0].id ?? null,
+        failedSection === 'recruitments' ? null : 'recruitments',
+      );
+      assert.equal(
+        result.stories?.items[0].id ?? null,
+        failedSection === 'issues' ? null : 'issues',
+      );
+      assert.deepEqual(f.errors, [failedSection]);
+    });
+  }
 
   it('does not follow parent or child IDs when the current post is inaccessible', async () => {
     const f = fixture();
