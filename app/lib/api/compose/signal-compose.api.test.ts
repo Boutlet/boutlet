@@ -254,6 +254,61 @@ const seasonInfo = {
   submissionsEndAt: '2026-11-01T00:00:00.000Z',
   reviewsEndAt: '2026-11-15T00:00:00.000Z',
 };
+it('accepts optional supported-language season terms and legacy responses without translations', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  assert.equal(isSignalComposeReward(rewardInfo, target), true);
+  for (const termsTextI18n of [
+    {},
+    { en: 'English **terms**' },
+    { ja: '日本語の規約', ko: '한국어 약관' },
+    { en: '', ja: '  \n', ko: 'x'.repeat(50_000) },
+  ]) {
+    assert.equal(
+      isSignalComposeReward(
+        {
+          ...rewardInfo,
+          bounty: {
+            ...rewardInfo.bounty,
+            policy: { ...rewardInfo.bounty.policy, termsText: null, termsTextI18n },
+          },
+        },
+        target,
+      ),
+      true,
+    );
+  }
+});
+it('rejects malformed, unsupported-language and unbounded translated season terms', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  for (const termsTextI18n of [
+    null,
+    undefined,
+    [],
+    'English terms',
+    { fr: 'Conditions' },
+    { 'en-US': 'English terms' },
+    { en: null },
+    { en: 42 },
+    { en: ['terms'] },
+    { en: { toString: () => 'terms' } },
+    { en: 'x'.repeat(50_001) },
+    { ko: '유효한 약관', unexpected: 'not public terms' },
+  ]) {
+    assert.equal(
+      isSignalComposeReward(
+        {
+          ...rewardInfo,
+          bounty: {
+            ...rewardInfo.bounty,
+            policy: { ...rewardInfo.bounty.policy, termsTextI18n },
+          },
+        },
+        target,
+      ),
+      false,
+    );
+  }
+});
 it('accepts public season details while preserving compatibility with rewards without them', () => {
   const target = { boutId: 'bout', missionId: 'mission' };
   assert.equal(isSignalComposeReward(rewardInfo, target), true);

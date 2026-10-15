@@ -296,3 +296,59 @@ test('unexpected database failures are not hidden as missing reward conditions',
     /database unavailable/,
   );
 });
+
+test('public reward reads project only supported season terms translations', async () => {
+  const value = round();
+  value.activePolicyVersion.seasonPolicyVersion.i18n = {
+    termsText: {
+      en: '  Published English terms  ',
+      ja: '\n公開された日本語の規約\n',
+      ko: '  공개된 한국어 약관  ',
+      fr: 'PRIVATE_UNSUPPORTED_LOCALE',
+    },
+    eligibilityRules: { ko: 'PRIVATE_POLICY_TRANSLATION' },
+    internal: 'PRIVATE_TRANSLATION_METADATA',
+  };
+  const f = reader(value);
+  const info = await readPostDetailRewardInfo(f as never, context(), now);
+  assert.equal(
+    f.calls[0].select.activePolicyVersion.select.seasonPolicyVersion.select.i18n,
+    true,
+  );
+  assert.equal(info?.policy.termsText, 'Published terms');
+  assert.deepEqual(info?.policy.termsTextI18n, {
+    en: 'Published English terms',
+    ja: '公開された日本語の規約',
+    ko: '공개된 한국어 약관',
+  });
+  assert.equal(JSON.stringify(info).includes('PRIVATE_'), false);
+  assert.equal(
+    value.activePolicyVersion.seasonPolicyVersion.i18n.termsText.en,
+    '  Published English terms  ',
+  );
+});
+
+test('missing or malformed terms translations preserve original-only reward conditions', async () => {
+  for (const i18n of [
+    undefined,
+    null,
+    [],
+    { termsText: [] },
+    { termsText: { en: 42, ja: null, ko: ' \n\t ', fr: 'Unsupported terms' } },
+    { termsText: { en: 'a'.repeat(50_001) } },
+  ]) {
+    const value = round();
+    value.activePolicyVersion.seasonPolicyVersion.i18n = i18n;
+    const info = await read(value);
+    assert.equal(info?.policy.termsText, 'Published terms');
+    assert.equal(Object.hasOwn(info!.policy, 'termsTextI18n'), false);
+  }
+  const value = round();
+  value.activePolicyVersion.seasonPolicyVersion.i18n = {
+    termsText: { en: 'a'.repeat(50_000), ja: {}, ko: '한국어 약관' },
+  };
+  assert.deepEqual((await read(value))?.policy.termsTextI18n, {
+    en: 'a'.repeat(50_000),
+    ko: '한국어 약관',
+  });
+});

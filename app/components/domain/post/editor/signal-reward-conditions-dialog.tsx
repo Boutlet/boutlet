@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from '~/components/ui/primitives/dialog';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
 
 export type SignalRewardConditionsDialogProps = {
@@ -77,6 +77,8 @@ export function SignalRewardDetails({
   const ui = useUiTranslation();
   const language = useUiLanguage();
   const dates = useClientDateTime(language);
+  const translatedTerms = bounty.policy.termsTextI18n?.[uiLanguage(language)];
+  const termsText = translatedTerms?.trim() ? translatedTerms : bounty.policy.termsText;
   const seasonStatusLabels = {
     DRAFT: ui('editor.rewardSeasonDraft'),
     SCHEDULED: ui('editor.rewardSeasonScheduled'),
@@ -210,7 +212,7 @@ export function SignalRewardDetails({
             </AccordionContent>
           </AccordionPanel>
         </AccordionItem>
-        {bounty.policy.termsText && (
+        {termsText && (
           <AccordionItem value="season-terms" className="data-open:bg-transparent">
             <AccordionHeader>
               <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
@@ -219,10 +221,7 @@ export function SignalRewardDetails({
             </AccordionHeader>
             <AccordionPanel keepMounted>
               <AccordionContent>
-                <Markdown
-                  content={bounty.policy.termsText}
-                  className="text-sm leading-6"
-                />
+                <Markdown content={termsText} className="text-sm leading-6" />
               </AccordionContent>
             </AccordionPanel>
           </AccordionItem>

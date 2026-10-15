@@ -328,6 +328,71 @@ it('omits optional season cap, terms accordion, appeal and testnet notices when 
   assert.match(html, /총 보상예산/);
 });
 
+it('shows only the current UI language season terms, including regional locales and Markdown', () => {
+  const termsTextI18n = {
+    en: 'English **participation terms**.',
+    ja: '日本語の**参加規約**です。',
+    ko: '한국어 **참가 약관**입니다.',
+  };
+  const localizedBounty = {
+    ...bounty,
+    policy: { ...bounty.policy, termsTextI18n },
+  };
+  for (const [language, translatedText] of [
+    ['en', 'English <strong>participation terms</strong>.'],
+    ['en-US', 'English <strong>participation terms</strong>.'],
+    ['ja', '日本語の<strong>参加規約</strong>です。'],
+    ['ja-JP', '日本語の<strong>参加規約</strong>です。'],
+    ['ko', '한국어 <strong>참가 약관</strong>입니다.'],
+    ['ko-KR', '한국어 <strong>참가 약관</strong>입니다.'],
+  ]) {
+    const html = details(localizedBounty, 'BOUT', language);
+    assert.ok(html.includes(translatedText), `${language} renders its translation`);
+    assert.doesNotMatch(html, /These are the published/);
+    for (const text of Object.values(termsTextI18n)) {
+      const plainPrefix = text.split('**')[0];
+      if (!translatedText.startsWith(plainPrefix))
+        assert.ok(!html.includes(plainPrefix), 'other translations remain hidden');
+    }
+  }
+});
+
+it('falls back to original terms when the current translation is absent or blank', () => {
+  for (const termsTextI18n of [
+    undefined,
+    {},
+    { en: 'Other-language translation' },
+    { ko: '', ja: '別の言語の規約' },
+    { ko: ' \n\t ', en: 'Other-language translation' },
+  ]) {
+    const html = details({
+      ...bounty,
+      policy: { ...bounty.policy, termsTextI18n },
+    });
+    assert.match(html, /These are the published <strong>season terms<\/strong>\./);
+    assert.doesNotMatch(html, /Other-language translation|別の言語の規約/);
+  }
+});
+
+it('renders translated terms without an original and omits terms when neither version is available', () => {
+  const translatedOnly = {
+    ...bounty,
+    policy: {
+      ...bounty.policy,
+      termsText: null,
+      termsTextI18n: { ko: '번역된 **참가 약관**' },
+    },
+  };
+  assert.match(details(translatedOnly), /번역된 <strong>참가 약관<\/strong>/);
+  assert.doesNotMatch(details(translatedOnly, 'BOUT', 'en'), /Season terms|참가 약관/);
+  const blankTranslation = details({
+    ...translatedOnly,
+    policy: { ...translatedOnly.policy, termsTextI18n: { ko: ' \n ' } },
+  });
+  assert.doesNotMatch(blankTranslation, /시즌 약관/);
+  assert.equal((blankTranslation.match(/data-slot="accordion-item"/g) ?? []).length, 2);
+});
+
 it('localizes role, trigger, recruitment and terms in Korean, English and Japanese', () => {
   for (const [language, role, trigger, budgetLabel, recruitmentLabel, termsLabel] of [
     ['ko', '함께 알아보기', '보상 안내', '총 보상예산', '모집 정보', '시즌 약관'],

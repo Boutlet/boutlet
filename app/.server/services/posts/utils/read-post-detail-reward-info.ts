@@ -62,6 +62,7 @@ export const signalComposeRewardInfoSelect = {
           seasonId: true,
           publishedAt: true,
           termsText: true,
+          i18n: true,
           participantCapUnits: true,
           eligibilityRules: true,
         },
@@ -77,6 +78,20 @@ const object = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
+/** Display only supported translations; malformed or oversized terms fall back to the original. */
+function termsTranslations(
+  i18n: unknown,
+): Partial<Record<'en' | 'ja' | 'ko', string>> | undefined {
+  const source = object(object(i18n)?.termsText);
+  const translations: Partial<Record<'en' | 'ja' | 'ko', string>> = {};
+  for (const locale of ['en', 'ja', 'ko'] as const) {
+    const value = source?.[locale];
+    if (typeof value !== 'string') continue;
+    const text = value.trim();
+    if (text && text.length <= 50_000) translations[locale] = text;
+  }
+  return Object.keys(translations).length ? translations : undefined;
+}
 const proseFields = ['label', 'title', 'description', 'instructions'] as const;
 function prose(value: unknown, fields: readonly string[] = proseFields): string[] {
   const row = object(value);
@@ -136,6 +151,7 @@ export function buildSignalComposeRewardInfo(
   const deliverable = object(policy.deliverableSnapshot);
   const eligibility = object(policy.eligibilityRules);
   const seasonEligibility = object(policy.seasonPolicyVersion.eligibilityRules);
+  const termsTextI18n = termsTranslations(policy.seasonPolicyVersion.i18n);
   const ledgerUnits = (value: Prisma.Decimal | string) =>
     typeof value === 'string' ? value : value.toFixed(0);
   const budgetUnits = ledgerUnits(round.budgetUnits);
@@ -195,6 +211,7 @@ export function buildSignalComposeRewardInfo(
         ...strings(deliverable?.requiredSections),
       ]),
       termsText: policy.seasonPolicyVersion.termsText?.trim() || null,
+      ...(termsTextI18n ? { termsTextI18n } : {}),
       minimumScoreBps: policy.minimumScoreBps,
       requireEvidence: policy.requireEvidence,
       minimumEvidenceCount: policy.minimumEvidenceCount,

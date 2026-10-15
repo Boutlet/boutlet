@@ -61,6 +61,7 @@ export type SignalComposeRewardInfo = {
     eligibility: string[];
     deliverables: string[];
     termsText: string | null;
+    termsTextI18n?: Partial<Record<'en' | 'ja' | 'ko', string>>;
     minimumScoreBps: number;
     requireEvidence: boolean;
     minimumEvidenceCount: number;

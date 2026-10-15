@@ -35,6 +35,14 @@ const strings = (value: unknown): value is string[] =>
   Array.isArray(value) &&
   value.length <= 100 &&
   value.every((item) => typeof item === 'string' && item.length <= 50_000);
+const localizedTerms = (value: unknown) =>
+  record(value) &&
+  Object.entries(value).every(
+    ([language, text]) =>
+      ['en', 'ja', 'ko'].includes(language) &&
+      typeof text === 'string' &&
+      text.length <= 50_000,
+  );
 const integer = (value: unknown, maximum: number) =>
   typeof value === 'number' &&
   Number.isSafeInteger(value) &&
@@ -147,6 +155,7 @@ export function isSignalComposeReward(
       policy.termsText === null ||
       (typeof policy.termsText === 'string' && policy.termsText.length <= 50_000)
     ) ||
+    (Object.hasOwn(policy, 'termsTextI18n') && !localizedTerms(policy.termsTextI18n)) ||
     !integer(policy.minimumScoreBps, 10_000) ||
     typeof policy.requireEvidence !== 'boolean' ||
     !integer(policy.minimumEvidenceCount, 100) ||
