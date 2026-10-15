@@ -140,7 +140,7 @@ test('participation view uses real parent and own post links with status filters
   const html = content(page());
   assert.match(html, /My activity/);
   assert.match(html, /aria-label="Select season"/);
-  assert.match(html, /All seasons/);
+  assert.match(html, /data-slot="select-value"[^>]*>Season 0<\/span>/);
   assert.match(html, /href="\/posts\/mission"/);
   assert.match(html, /Evidence from ETF flows/);
   assert.match(html, /data-slot="tabs"/);
@@ -222,6 +222,7 @@ test('all-season totals retain distinct currencies and season labels', () => {
   );
   assert.match(html, /Season 0/);
   assert.match(html, /Season 1/);
+  assert.match(html, /data-slot="select-value"[^>]*>All seasons[^<]*<\/span>/);
   assert.match(html, /POINT/);
   assert.match(html, /BOUT/);
   assert.match(html, /Reward details/);

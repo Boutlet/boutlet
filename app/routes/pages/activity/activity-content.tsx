@@ -9,6 +9,18 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from '~/components/ui/primitives/collapsible';
+import {
+  Select,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/primitives/select';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import {
   Tabs,
@@ -543,6 +555,10 @@ export function ActivityContent({
 }) {
   const ui = useUiTranslation();
   if (!data.scope.viewerId) return <ActivityLogin />;
+  const seasonOptions = [
+    ...data.seasons.map((season) => ({ value: season.slug, label: season.title })),
+    { value: 'all', label: ui('activity.allSeasons') },
+  ];
   return (
     <div className="space-y-6" aria-busy={loading}>
       <header className="space-y-3">
@@ -551,26 +567,32 @@ export function ActivityContent({
             {ui('activity.title')}
           </h1>
           <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-3 text-xs">
-            <select
-              aria-label={ui('activity.selectSeason')}
+            <Select
+              items={seasonOptions}
               value={data.query.season === 'all' ? 'all' : (data.season?.slug ?? 'all')}
-              onChange={(event) => onQueryChange({ season: event.target.value, page: 1 })}
+              onValueChange={(season) => {
+                if (season !== null) onQueryChange({ season, page: 1 });
+              }}
               disabled={loading}
-              className="max-w-full rounded-lg border border-border-subtle bg-surface-raised px-2 py-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              {data.seasons.map((season) => (
-                <option key={season.id} value={season.slug}>
-                  {season.title}
-                </option>
-              ))}
-              <option value="all">{ui('activity.allSeasons')}</option>
-            </select>
-            {data.season && data.query.season !== 'all' && (
-              <span className="inline-flex items-center gap-1.5 text-brand-text">
-                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-                {ui(`leaderboard.status_${data.season.status}`)}
-              </span>
-            )}
+              <SelectTrigger size="sm" aria-label={ui('activity.selectSeason')}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectPortal>
+                <SelectPositioner sideOffset={6} align="end" alignItemWithTrigger={false}>
+                  <SelectPopup>
+                    <SelectList>
+                      {seasonOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          <SelectItemText>{option.label}</SelectItemText>
+                          <SelectItemIndicator />
+                        </SelectItem>
+                      ))}
+                    </SelectList>
+                  </SelectPopup>
+                </SelectPositioner>
+              </SelectPortal>
+            </Select>
           </div>
         </div>
         <p className="text-sm text-muted-foreground">{ui('activity.subtitle')}</p>
