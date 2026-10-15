@@ -16,18 +16,21 @@ type AuthorsPage = typeof authorsPage;
 type Topic = (typeof topics)[number];
 
 type QueryResult = {
-  isPending: boolean;
+  isInitialPending: boolean;
   data?: { topics: Topic[] };
 };
 
-function fixture(initialQuery: QueryResult) {
+function fixture(initialQuery: QueryResult, desktop = true) {
   let query = initialQuery;
   const mocks: Record<string, unknown> = {
-    '~/hooks/use-media-query': { useDesktopQuery: () => true },
+    '~/hooks/use-media-query': { useDesktopQuery: () => desktop },
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     '~/lib/side-panel/use-side-panel-data': { useSidePanelData: () => query },
     '~/routes/layouts/components/side-panel/side-panel-context': {
       PageSidePanel: ({ children }: { children: ReactNode }) => <aside>{children}</aside>,
+    },
+    '~/components/domain/post/side-panel-skeleton': {
+      SidePanelSkeleton: () => <div aria-busy="true" data-testid="side-panel-skeleton" />,
     },
     '~/components/domain/post/side-panel-discovery': {
       SidePanelAuthorsSection: ({ page }: { page: AuthorsPage | null }) =>
@@ -64,10 +67,12 @@ function fixture(initialQuery: QueryResult) {
     },
     render: (authors: Promise<AuthorsPage>) =>
       stream(<ExploreSidePanel scope={scope} authors={authors} />),
+    renderSettled: (authors: Promise<AuthorsPage>) =>
+      stream(<ExploreSidePanel scope={scope} authors={authors} />, true),
   };
 }
 
-function stream(element: ReactNode) {
+function stream(element: ReactNode, waitForAll = false) {
   let html = '';
   let shellReady!: () => void;
   const shell = new Promise<void>((resolve) => {
@@ -83,8 +88,16 @@ function stream(element: ReactNode) {
   });
   const rendering = renderToPipeableStream(element, {
     onShellReady() {
-      rendering.pipe(output);
-      shellReady();
+      if (!waitForAll) {
+        rendering.pipe(output);
+        shellReady();
+      }
+    },
+    onAllReady() {
+      if (waitForAll) {
+        rendering.pipe(output);
+        shellReady();
+      }
     },
     onError(error) {
       output.destroy(error instanceof Error ? error : new Error(String(error)));
@@ -104,23 +117,26 @@ function deferred<T>() {
 }
 
 it('keeps ready authors hidden while topics load, then reveals both sections together', async () => {
-  const f = fixture({ isPending: true });
+  const f = fixture({ isInitialPending: true });
   const authors = Promise.resolve(authorsPage);
   const before = await f.render(authors).done;
   assert.doesNotMatch(before, /author-recommendations|topic-recommendations/);
+  assert.match(before, /side-panel-skeleton/);
 
-  f.setQuery({ isPending: false, data: { topics } });
-  const after = await f.render(authors).done;
+  f.setQuery({ isInitialPending: false, data: { topics } });
+  const after = await f.renderSettled(authors).done;
   assert.match(after, /author-recommendations/);
   assert.match(after, /topic-recommendations/);
+  assert.doesNotMatch(after, /side-panel-skeleton/);
 });
 
 it('keeps ready topics hidden while authors load and reveals them in the same completed boundary', async () => {
-  const f = fixture({ isPending: false, data: { topics } });
+  const f = fixture({ isInitialPending: false, data: { topics } });
   const authors = deferred<AuthorsPage>();
   const rendering = f.render(authors.promise);
   await rendering.shell;
   assert.doesNotMatch(rendering.html(), /author-recommendations|topic-recommendations/);
+  assert.match(rendering.html(), /side-panel-skeleton/);
 
   authors.resolve(authorsPage);
   const html = await rendering.done;
@@ -129,7 +145,7 @@ it('keeps ready topics hidden while authors load and reveals them in the same co
 });
 
 it('shows available topics after the author request fails', async () => {
-  const f = fixture({ isPending: false, data: { topics } });
+  const f = fixture({ isInitialPending: false, data: { topics } });
   const authors = deferred<AuthorsPage>();
   const rendering = f.render(authors.promise);
   await rendering.shell;
@@ -137,22 +153,43 @@ it('shows available topics after the author request fails', async () => {
   const html = await rendering.done;
   assert.doesNotMatch(html, /author-recommendations/);
   assert.match(html, /topic-recommendations/);
+  const settled = await f.renderSettled(authors.promise).done;
+  assert.doesNotMatch(settled, /side-panel-skeleton/);
 });
 
 it('shows available authors after the topics request fails', async () => {
-  const f = fixture({ isPending: false });
-  const html = await f.render(Promise.resolve(authorsPage)).done;
+  const f = fixture({ isInitialPending: false });
+  const html = await f.renderSettled(Promise.resolve(authorsPage)).done;
   assert.match(html, /author-recommendations/);
-  assert.doesNotMatch(html, /topic-recommendations/);
+  assert.doesNotMatch(html, /topic-recommendations|side-panel-skeleton/);
 });
 
 it('omits empty sections without placeholders once both sources have settled', async () => {
-  const f = fixture({ isPending: false, data: { topics } });
-  const topicsOnly = await f.render(Promise.resolve({ items: [] })).done;
+  const f = fixture({ isInitialPending: false, data: { topics } });
+  const topicsOnly = await f.renderSettled(Promise.resolve({ items: [] })).done;
   assert.doesNotMatch(topicsOnly, /author-recommendations/);
   assert.match(topicsOnly, /topic-recommendations/);
 
-  f.setQuery({ isPending: false, data: { topics: [] } });
-  const empty = await f.render(Promise.resolve({ items: [] })).done;
-  assert.doesNotMatch(empty, /author-recommendations|topic-recommendations|<section/);
+  f.setQuery({ isInitialPending: false, data: { topics: [] } });
+  const empty = await f.renderSettled(Promise.resolve({ items: [] })).done;
+  assert.doesNotMatch(
+    empty,
+    /author-recommendations|topic-recommendations|<section|side-panel-skeleton/,
+  );
+});
+
+it('does not show sidebar content or loading placeholders outside desktop layouts', async () => {
+  const f = fixture({ isInitialPending: true }, false);
+  const pending = await f.render(Promise.resolve(authorsPage)).done;
+  assert.doesNotMatch(
+    pending,
+    /side-panel-skeleton|author-recommendations|topic-recommendations/,
+  );
+
+  f.setQuery({ isInitialPending: false, data: { topics } });
+  const settled = await f.render(Promise.resolve(authorsPage)).done;
+  assert.doesNotMatch(
+    settled,
+    /side-panel-skeleton|author-recommendations|topic-recommendations/,
+  );
 });

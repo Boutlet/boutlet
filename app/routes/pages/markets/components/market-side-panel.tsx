@@ -1,16 +1,25 @@
 import { PostSidePanelList } from '~/components/domain/post/post-side-panel-list';
 import { SidePanelTopicsSection } from '~/components/domain/post/side-panel-discovery';
 import { SidePanelPostSection } from '~/components/domain/post/side-panel-sections';
+import { SidePanelSkeleton } from '~/components/domain/post/side-panel-skeleton';
 import { useUiTranslation } from '~/lib/i18n';
 import { useSidePanelData } from '~/lib/side-panel/use-side-panel-data';
 import { PageSidePanel } from '~/routes/layouts/components/side-panel/side-panel-context';
 
 export function MarketSidePanel({ symbol }: { symbol?: string }) {
   const ui = useUiTranslation();
-  const { data } = useSidePanelData({ context: 'market', symbol });
+  const { data, isInitialPending } = useSidePanelData({ context: 'market', symbol });
   return (
     <PageSidePanel>
-      {data && (
+      {isInitialPending ? (
+        <SidePanelSkeleton
+          sections={[
+            { kind: 'recruitments', count: 2 },
+            { kind: 'posts', count: 3 },
+            { kind: 'topics' },
+          ]}
+        />
+      ) : data ? (
         <div className="space-y-10 pt-12">
           <SidePanelPostSection
             title={
@@ -41,7 +50,7 @@ export function MarketSidePanel({ symbol }: { symbol?: string }) {
             topics={data.topics}
           />
         </div>
-      )}
+      ) : null}
     </PageSidePanel>
   );
 }

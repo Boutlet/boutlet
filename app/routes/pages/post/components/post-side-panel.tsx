@@ -3,6 +3,7 @@ import { type RefObject, useState } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import { SidePanelPostSection } from '~/components/domain/post/side-panel-sections';
+import { SidePanelSectionSkeleton } from '~/components/domain/post/side-panel-skeleton';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -183,6 +184,8 @@ function useConnectedPosts(
       ? selectSidePanelConnections(page.items, post.id, type, limit, excludeAuthorId)
       : [],
     page,
+    loading: enabled && query.isPending,
+    limit,
     resolved: enabled && query.isSuccess,
   };
 }
@@ -201,6 +204,8 @@ function ConnectedSection({
   type: Exclude<ConnectedPostType, 'all'>;
 }) {
   const ui = useUiTranslation();
+  if (group.loading)
+    return <SidePanelSectionSkeleton kind="posts" count={group.limit} title={title} />;
   if (!group.page || !group.posts.length) return null;
   return (
     <SidePanelPostSection
@@ -230,6 +235,14 @@ function ChannelRecommendations({
     refetchOnMount: true,
   });
   const page = enabled && !query.isError ? query.data?.pages[0] : undefined;
+  if (enabled && query.isPending)
+    return (
+      <SidePanelSectionSkeleton
+        kind="posts"
+        count={2}
+        title={title ?? ui('posts.readNext_ed582')}
+      />
+    );
   if (!page) return null;
   const posts = selectOtherPosts(
     page.items.filter((item) => !excludeIds.includes(item.id)),
@@ -278,6 +291,14 @@ function AuthorPosts({
     refetchOnMount: true,
   });
   const page = enabled && !query.isError ? query.data?.pages[0] : undefined;
+  if (enabled && query.isPending)
+    return (
+      <SidePanelSectionSkeleton
+        kind="posts"
+        count={2}
+        title={title ?? ui('posts.moreFromThisAuthor_b51e5')}
+      />
+    );
   if (!page) return null;
   const posts = selectOtherPosts(
     page.items.filter((item) => !excludeIds.includes(item.id)),

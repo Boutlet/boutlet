@@ -5,6 +5,7 @@ import {
   SidePanelAuthorsSection,
   SidePanelTopicsSection,
 } from '~/components/domain/post/side-panel-discovery';
+import { SidePanelSkeleton } from '~/components/domain/post/side-panel-skeleton';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -20,24 +21,30 @@ export function ExploreSidePanel({
   authors: Promise<HomePostsPage>;
 }) {
   const desktop = useDesktopQuery();
-  const { data, isPending } = useSidePanelData({ context: 'explore' });
+  const { data, isInitialPending } = useSidePanelData({ context: 'explore' });
   const topics = data?.topics ?? [];
+  const loading = (
+    <SidePanelSkeleton sections={[{ kind: 'authors', count: 3 }, { kind: 'topics' }]} />
+  );
   return (
     <PageSidePanel>
-      {desktop && !isPending && (
-        <Suspense fallback={null}>
-          <Await<Promise<HomePostsPage>>
-            resolve={authors}
-            errorElement={
-              <ExploreSidePanelContent scope={scope} authors={null} topics={topics} />
-            }
-          >
-            {(page: HomePostsPage) => (
-              <ExploreSidePanelContent scope={scope} authors={page} topics={topics} />
-            )}
-          </Await>
-        </Suspense>
-      )}
+      {desktop &&
+        (isInitialPending ? (
+          loading
+        ) : (
+          <Suspense fallback={loading}>
+            <Await<Promise<HomePostsPage>>
+              resolve={authors}
+              errorElement={
+                <ExploreSidePanelContent scope={scope} authors={null} topics={topics} />
+              }
+            >
+              {(page: HomePostsPage) => (
+                <ExploreSidePanelContent scope={scope} authors={page} topics={topics} />
+              )}
+            </Await>
+          </Suspense>
+        ))}
     </PageSidePanel>
   );
 }

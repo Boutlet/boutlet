@@ -25,6 +25,7 @@ export function useSidePanelData(request: SidePanelRequest) {
   return {
     ...query,
     scope,
+    isInitialPending: enabled && query.isPending,
     data:
       enabled && !query.error && query.data ? fromSidePanelCache(query.data) : undefined,
   };
