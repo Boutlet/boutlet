@@ -13,7 +13,10 @@ import {
 
 function work(seo: PostSeoData) {
   return (seo.jsonLd?.['@graph'] as Record<string, unknown>[] | undefined)?.find(
-    (node) => node['@type'] === 'Article' || node['@type'] === 'SocialMediaPosting',
+    (node) =>
+      node['@type'] === 'Article' ||
+      node['@type'] === 'SocialMediaPosting' ||
+      node['@type'] === 'CreativeWork',
   );
 }
 
@@ -783,4 +786,280 @@ test('unknown-source base content stays original even with a complete English tr
   assert.equal(work(seo)?.translationOfWork, undefined);
   const translated = build(item, { language: 'ko', urlLanguage: 'en' });
   assert.equal(work(translated)?.articleBody, 'English body');
+});
+
+const publicQuote = (overrides: Record<string, unknown> = {}) => ({
+  id: 'source/id',
+  kind: 'POST',
+  accessStatus: 'AVAILABLE',
+  authorPresentation: 'PROFILE',
+  title: 'Quoted source title',
+  previewText: 'Quoted source preview',
+  lang: 'en',
+  publishedAt,
+  author: { displayName: 'Source author', handle: 'source_author' },
+  thumbnail: { url: 'https://cdn.boutlet.io/public/source.jpg' },
+  seo: {
+    publicIndexable: true,
+    type: 'ARTICLE',
+    canonicalUrl: 'https://www.boutlet.io/posts/source%2Fid',
+  },
+  ...overrides,
+});
+
+const sourceReference = {
+  '@type': 'WebPage',
+  '@id': 'https://www.boutlet.io/posts/source%2Fid#webpage',
+  url: 'https://www.boutlet.io/posts/source%2Fid',
+};
+
+test('social quotes link a shallow public source without borrowing its text, author or image', () => {
+  const seo = build(
+    documentPost([paragraph('body', 'My own response')], {
+      type: 'NOTE',
+      originalPostId: 'source/id',
+      quote: publicQuote(),
+    }),
+  );
+  const node = work(seo)!;
+  assert.equal(node['@type'], 'SocialMediaPosting');
+  assert.deepEqual(node.sharedContent, sourceReference);
+  assert.equal(node.citation, undefined);
+  assert.equal(node.about, undefined);
+  assert.equal(node.text, 'My own response');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  for (const value of [
+    'Quoted source title',
+    'Quoted source preview',
+    'Source author',
+    'source_author',
+    'https://cdn.boutlet.io/public/source.jpg',
+  ])
+    assert.equal(JSON.stringify(seo.jsonLd).includes(value), false);
+});
+
+test('articles use citation for both article and note sources, preserving their own canonical and body', () => {
+  for (const type of ['ARTICLE', 'NOTE']) {
+    const seo = build(
+      documentPost([paragraph('body', 'My article body')], {
+        quote: publicQuote({ seo: { ...publicQuote().seo, type } }),
+      }),
+    );
+    const node = work(seo)!;
+    assert.deepEqual(node.citation, sourceReference);
+    assert.equal(node.sharedContent, undefined);
+    assert.equal(node.articleBody, 'My article body');
+    assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+    assert.equal(node.url, seo.canonicalUrl);
+  }
+});
+
+test('viewer-only, unavailable, old, malformed and self quotes never create public relationships', () => {
+  for (const quote of [
+    publicQuote({ seo: undefined }),
+    publicQuote({ seo: null }),
+    publicQuote({ seo: { ...publicQuote().seo, publicIndexable: false } }),
+    publicQuote({ accessStatus: 'UNAVAILABLE' }),
+    publicQuote({ id: post.id }),
+    publicQuote({ id: null }),
+    publicQuote({ seo: { ...publicQuote().seo, type: 'REPOST' } }),
+    publicQuote({
+      seo: { ...publicQuote().seo, canonicalUrl: 'https://example.com/posts/source' },
+    }),
+    publicQuote({
+      seo: {
+        ...publicQuote().seo,
+        canonicalUrl: 'https://www.boutlet.io/posts/someone-else',
+      },
+    }),
+    publicQuote({
+      seo: {
+        ...publicQuote().seo,
+        canonicalUrl: 'https://www.boutlet.io/posts/source%2Fid/en',
+      },
+    }),
+  ]) {
+    const node = work(build(documentPost([], { quote })))!;
+    assert.equal(node.citation, undefined);
+    assert.equal(node.sharedContent, undefined);
+    assert.equal(node.about, undefined);
+  }
+});
+
+test('hidden Bout and Mission speakers stay hidden in metadata, fallback titles and the graph', () => {
+  for (const role of ['BOUT', 'MISSION']) {
+    for (const publicationOrigin of ['PLATFORM_PREPARED', 'COMMUNITY_PROMOTED']) {
+      const seo = build(
+        documentPost([paragraph('body', 'Platform-prepared public content')], {
+          type: 'NOTE',
+          title: null,
+          previewText: null,
+          i18n: null,
+          author: { ...post.author, displayName: 'INTERNAL_OPERATOR' },
+          boutContext: {
+            role,
+            publicationOrigin,
+            // Provenance wins even if a stale response retains PROFILE.
+            authorPresentation: 'PROFILE',
+          },
+        }),
+      );
+      assert.equal(work(seo)?.['@type'], 'CreativeWork');
+      assert.equal(work(seo)?.author, undefined);
+      assert.equal(seo.article.author, undefined);
+      assert.doesNotMatch(JSON.stringify(seo), /INTERNAL_OPERATOR|@alice|#person/);
+      assert.equal(
+        (seo.jsonLd!['@graph'] as Record<string, unknown>[]).some(
+          (node) => node['@type'] === 'Person',
+        ),
+        false,
+      );
+      assert.equal(seo.title, role === 'MISSION' ? '참여 요청' : '함께 알아보기');
+      assert.equal(work(seo)?.headline, undefined);
+    }
+  }
+});
+
+test('a hidden-speaker article remains an Article and a hidden NOTE cites rather than impersonates a social author', () => {
+  for (const type of ['ARTICLE', 'NOTE']) {
+    const seo = build(
+      documentPost([paragraph('body', 'Own content')], {
+        type,
+        quote: publicQuote(),
+        boutContext: {
+          role: 'BOUT',
+          publicationOrigin: 'PLATFORM_PREPARED',
+          authorPresentation: 'NONE',
+        },
+      }),
+    );
+    assert.equal(work(seo)?.['@type'], type === 'ARTICLE' ? 'Article' : 'CreativeWork');
+    assert.deepEqual(work(seo)?.citation, sourceReference);
+    assert.equal(work(seo)?.sharedContent, undefined);
+    assert.equal(work(seo)?.author, undefined);
+    assert.equal(seo.article.author, undefined);
+  }
+});
+
+test('user-created Bout/Mission and Signal keep their actual public author', () => {
+  for (const role of ['BOUT', 'MISSION', 'SIGNAL']) {
+    const seo = build(
+      documentPost([paragraph('body', 'User content')], {
+        type: 'NOTE',
+        boutContext: {
+          role,
+          publicationOrigin: role === 'SIGNAL' ? 'PLATFORM_PREPARED' : 'USER_CREATED',
+          authorPresentation: role === 'SIGNAL' ? 'NONE' : 'PROFILE',
+        },
+      }),
+    );
+    assert.equal(work(seo)?.['@type'], 'SocialMediaPosting');
+    assert.deepEqual(work(seo)?.author, {
+      '@id': 'https://www.boutlet.io/@alice#person',
+    });
+    assert.equal(seo.article.author, 'https://www.boutlet.io/@alice');
+  }
+});
+
+test('only a verified public domain parent adds context, never an unrelated quote or recursive tree', () => {
+  const topic = { post: { id: 'source/id' } };
+  const mission = { post: { id: 'source/id' } };
+  for (const [context, kind, expectedParent] of [
+    [{ role: 'MISSION', topic }, 'BOUT', true],
+    [{ role: 'SIGNAL', topic, mission }, 'MISSION', true],
+    [{ role: 'SIGNAL', topic, mission: null }, 'BOUT', true],
+    [{ role: 'MISSION', topic }, 'POST', false],
+    [{ role: 'BOUT', topic }, 'BOUT', false],
+    [{ role: 'MISSION', topic: { post: { id: 'other' } } }, 'BOUT', false],
+    [{ role: 'SIGNAL', topic, mission }, 'BOUT', false],
+  ] as const) {
+    const seo = build(
+      documentPost([paragraph('body', 'Own content')], {
+        quote: publicQuote({ kind }),
+        boutContext: context,
+      }),
+    );
+    assert.deepEqual(work(seo)?.citation, sourceReference);
+    assert.deepEqual(work(seo)?.about, expectedParent ? sourceReference : undefined);
+    assert.equal(work(seo)?.isBasedOn, undefined);
+    assert.equal(work(seo)?.hasPart, undefined);
+  }
+});
+
+test('an explicit unavailable quote suppresses legacy public parent fallback', () => {
+  const seo = build(
+    documentPost([], {
+      originalPostId: 'private',
+      quote: publicQuote({ id: 'private', accessStatus: 'UNAVAILABLE', seo: undefined }),
+      boutContext: {
+        role: 'MISSION',
+        topic: { post: { id: 'source/id' } },
+        quote: publicQuote({ kind: 'BOUT' }),
+      },
+    }),
+  );
+  assert.equal(work(seo)?.citation, undefined);
+  assert.equal(work(seo)?.about, undefined);
+  assert.doesNotMatch(JSON.stringify(seo.jsonLd), /source%2Fid|\/posts\/private/);
+});
+
+test('null or mismatched explicit quote metadata cannot revive another source from context', () => {
+  for (const overrides of [
+    { quote: null },
+    { originalPostId: 'different-source', quote: publicQuote({ kind: 'BOUT' }) },
+  ]) {
+    const seo = build(
+      documentPost([], {
+        boutContext: {
+          role: 'MISSION',
+          topic: { post: { id: 'source/id' } },
+          quote: publicQuote({ kind: 'BOUT' }),
+        },
+        ...overrides,
+      }),
+    );
+    assert.equal(work(seo)?.citation, undefined);
+    assert.equal(work(seo)?.about, undefined);
+  }
+});
+
+test('a safe hydrated context quote works without turning legacy summaries into public source evidence', () => {
+  const context = {
+    role: 'SIGNAL',
+    topic: { post: { id: 'source/id' } },
+    mission: null,
+  };
+  const hydrated = build(
+    documentPost([], {
+      boutContext: { ...context, quote: publicQuote({ kind: 'BOUT' }) },
+    }),
+  );
+  assert.deepEqual(work(hydrated)?.citation, sourceReference);
+  assert.deepEqual(work(hydrated)?.about, sourceReference);
+  const legacy = build(documentPost([], { boutContext: context }));
+  assert.equal(work(legacy)?.citation, undefined);
+  assert.equal(work(legacy)?.about, undefined);
+});
+
+test('public premium quote references never copy a teaser or purchased source content into the graph', () => {
+  const seo = build(
+    documentPost([paragraph('body', 'Own response')], {
+      quote: publicQuote({
+        title: 'Public premium title',
+        previewText: 'Public premium teaser',
+        document: {
+          structure: { blocks: [paragraph('paid', 'PURCHASED SOURCE SECRET')] },
+        },
+        paywalls: [{ body: 'PAID SOURCE BODY' }],
+      }),
+    }),
+  );
+  assert.deepEqual(work(seo)?.citation, sourceReference);
+  assert.equal(work(seo)?.articleBody, 'Own response');
+  assert.equal(work(seo)?.isAccessibleForFree, true);
+  assert.equal(work(seo)?.hasPart, undefined);
+  assert.doesNotMatch(
+    JSON.stringify(seo.jsonLd),
+    /Public premium|PURCHASED SOURCE SECRET|PAID SOURCE BODY/,
+  );
 });

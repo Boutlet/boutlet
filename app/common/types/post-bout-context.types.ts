@@ -22,6 +22,13 @@ export type BoutContextReference = BoutContextPost & {
 
 /** Shallow preview of an accessible quoted Post; independent from its containing role. */
 export type PostQuote = {
+  /** Present only after anonymous eligibility was independently checked. Never infer from viewer access. */
+  seo?: {
+    publicIndexable: true;
+    type: 'ARTICLE' | 'NOTE';
+    /** Neutral source URL; no unverified translation suffix. */
+    canonicalUrl: string;
+  };
   /** An unavailable source retains only the relationship, not its metadata. */
   accessStatus?: 'AVAILABLE' | 'UNAVAILABLE';
   kind: 'POST' | 'BOUT' | 'MISSION' | 'SIGNAL';

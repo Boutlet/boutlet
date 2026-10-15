@@ -17,6 +17,7 @@ import {
   buildMergedCodeHtmlsByDocuments,
   parsePostDocumentStructure,
 } from './utils/build-code-htmls';
+import { buildAccessibleConnectedPostWhere } from './utils/build-connected-post-where';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import { buildPostBoutContexts } from './utils/build-post-bout-context';
 import {
@@ -27,6 +28,7 @@ import {
   filterAccessiblePaywallsForPost,
 } from './utils/build-post-paywall-bundle';
 import { buildPostQuoteContexts } from './utils/build-post-quote-context';
+import { buildQuotePostPolicy } from './utils/build-quote-post-policy';
 import { buildSignedFilesById } from './utils/build-signed-files-by-id';
 import { collectDisplayLinkPreviewIdsFromPost } from './utils/collect-link-preview-ids';
 import { maskPremiumPostDocumentIfLocked } from './utils/paywall-free-unlock';
@@ -51,8 +53,17 @@ export const findPostDetails = async ({
   userId,
   theme = 'dark',
 }: FindPostDetailsArgs) => {
+  const now = new Date();
+  // Role visibility must be checked before selecting the body. Otherwise an
+  // unpublished/redacted Bout or Mission loses its context and looks like an
+  // ordinary authored Post to the renderer and SEO. Keep ordinary detail ACLs
+  // unchanged: only the attached role and its actual parents are guarded here.
+  const roleWhere = buildAccessibleConnectedPostWhere({
+    ...buildQuotePostPolicy({ userId, now }),
+    accessiblePostWhere: {},
+  });
   const post = await prisma.post.findUnique({
-    where: { id: postId, status: { not: PostStatus.DELETED } },
+    where: { ...roleWhere, id: postId, status: { not: PostStatus.DELETED } },
     select: {
       ...publicPostScalarSelect,
       author: {
@@ -228,7 +239,6 @@ export const findPostDetails = async ({
     select: lockedPostPaywallSelect,
   });
 
-  const now = new Date();
   // Detail SSR uses the same public, viewer-aware relationships as the feed/API.
   const boutContexts =
     publicIndexable && new Date(post.publishedAt).getTime() <= now.getTime()

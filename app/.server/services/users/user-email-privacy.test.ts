@@ -13,6 +13,7 @@ import { sanitizeNotificationTemplateData } from '../notifications/notification-
 import { serializeListValue, toHomePostsPage } from '../posts/home-posts.dto';
 import * as connectedPostPolicy from '../posts/utils/build-connected-post-where';
 import { buildPostQuoteContexts } from '../posts/utils/build-post-quote-context';
+import { buildQuotePostPolicy } from '../posts/utils/build-quote-post-policy';
 
 function load(path: string, mocks: Record<string, any>, utils?: Record<string, any>) {
   const { outputText } = ts.transpileModule(
@@ -67,6 +68,7 @@ function fixture() {
   });
   const post = {
     id: 'post',
+    type: 'ARTICLE',
     authorId: 'other',
     originalPostId: 'quoted',
     visibility: 'PUBLIC',
@@ -169,6 +171,7 @@ function fixture() {
   mocks['../users/user.service'] = users;
   const utils = {
     ...connectedPostPolicy,
+    buildQuotePostPolicy,
     buildAccessiblePostPaywallWhereInput: () => ({}),
     buildLockedPostPaywallWhereInput: () => ({}),
     buildBlockedAuthorFilter: () => ({}),

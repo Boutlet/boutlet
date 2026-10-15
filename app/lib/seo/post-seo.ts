@@ -11,6 +11,7 @@ import type {
 import type { RenderFileCache } from '~/components/domain/post/renderer/types/post-renderer-resources.types';
 import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { createUiTranslator } from '~/lib/i18n';
+import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { getPostPath, normalizeMetaText } from '~/lib/utils';
 
@@ -185,6 +186,40 @@ function cleanDate(value: unknown) {
     : undefined;
 }
 
+/** Viewer access to a quote is not evidence that its source may appear in public SEO. */
+function publicQuoteReference(post: SafePost) {
+  // Legacy topic summaries do not carry anonymous-public eligibility; never synthesize them.
+  const quote = post.quote !== undefined ? post.quote : post.boutContext?.quote;
+  if (
+    !quote?.id ||
+    quote.id === post.id ||
+    (post.originalPostId && post.originalPostId !== quote.id) ||
+    quote.accessStatus === 'UNAVAILABLE' ||
+    quote.seo?.publicIndexable !== true ||
+    (quote.seo.type !== 'ARTICLE' && quote.seo.type !== 'NOTE')
+  )
+    return null;
+
+  // Source snapshots don't prove translated routes. Only use the verified neutral detail URL.
+  const canonicalUrl = `${BOUTLET_SITE_ORIGIN}/posts/${encodeURIComponent(quote.id)}`;
+  if (quote.seo.canonicalUrl !== canonicalUrl) return null;
+  const reference: JsonLdNode = {
+    '@type': 'WebPage',
+    '@id': `${canonicalUrl}#webpage`,
+    url: canonicalUrl,
+  };
+  const context = post.boutContext;
+  const isDomainParent =
+    (context?.role === 'MISSION' &&
+      quote.kind === 'BOUT' &&
+      context.topic?.post?.id === quote.id) ||
+    (context?.role === 'SIGNAL' &&
+      (context.mission
+        ? quote.kind === 'MISSION' && context.mission.post?.id === quote.id
+        : quote.kind === 'BOUT' && context.topic?.post?.id === quote.id));
+  return { reference, isDomainParent };
+}
+
 export function buildPostSeoData({
   post,
   filesById,
@@ -237,9 +272,16 @@ export function buildPostSeoData({
   const contentLocale = routePolicy.contentLocale ?? 'und';
   // The same content URL must not acquire a different SEO title from UI preferences.
   const fallbackUi = createUiTranslator(contentLocale === 'und' ? 'en' : contentLocale);
-  const fallbackText = fallbackUi('posts.postByAuthor', {
-    name: post.author?.displayName || fallbackUi('posts.user_5c50d'),
-  });
+  const showAuthor = getPostAuthorPresentation(post) === 'PROFILE';
+  const fallbackText = showAuthor
+    ? fallbackUi('posts.postByAuthor', {
+        name: post.author?.displayName || fallbackUi('posts.user_5c50d'),
+      })
+    : fallbackUi(
+        post.boutContext?.role === 'MISSION'
+          ? 'posts.boutRoleMission'
+          : 'posts.boutRoleTopic',
+      );
   const baseUrl = absolutePostUrl(post);
   const canonicalUrl = `${BOUTLET_SITE_ORIGIN}${routePolicy.canonicalPath}`;
   const copy =
@@ -282,9 +324,10 @@ export function buildPostSeoData({
           .map((locale) => POST_OG_LOCALES[locale])
       : [];
   const image = resolvePostSeoImage(post, filesById, title);
-  const authorUrl = post.author?.handle
-    ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
-    : undefined;
+  const authorUrl =
+    showAuthor && post.author?.handle
+      ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
+      : undefined;
   const publishedTime = cleanDate(post.publishedAt);
   const modifiedTime = cleanDate(post.lastEditedAt) ?? publishedTime;
   const section = post.channel?.name
@@ -311,7 +354,9 @@ export function buildPostSeoData({
     post.type === 'ARTICLE'
       ? 'Article'
       : post.type === 'NOTE'
-        ? 'SocialMediaPosting'
+        ? showAuthor
+          ? 'SocialMediaPosting'
+          : 'CreativeWork'
         : null;
   const workId = `${canonicalUrl}#post`;
   const sourceLanguage = languageNeutral ? undefined : postSourceLanguage(post.lang);
@@ -326,7 +371,9 @@ export function buildPostSeoData({
     if (lang) contentLanguages.add(lang);
   }
   const languages = [...contentLanguages];
-  const authorName = post.author?.displayName || post.author?.handle;
+  const authorName = showAuthor
+    ? post.author?.displayName || post.author?.handle
+    : undefined;
   const author: JsonLdNode | undefined = authorName
     ? {
         '@type': 'Person',
@@ -343,6 +390,7 @@ export function buildPostSeoData({
   const hasSourceLanguageRoute = !languageNeutral && originalLocale !== null;
   const isTranslation =
     contentLocale !== originalLocale && availableLocales.includes(contentLocale);
+  const quote = publicQuoteReference(post);
   const work: JsonLdNode | null = workType
     ? {
         '@type': workType,
@@ -367,6 +415,11 @@ export function buildPostSeoData({
         ...(publishedTime && { datePublished: publishedTime }),
         ...(modifiedTime && { dateModified: modifiedTime }),
         ...(author && { author: authorUrl ? { '@id': `${authorUrl}#person` } : author }),
+        ...(quote && {
+          [workType === 'SocialMediaPosting' ? 'sharedContent' : 'citation']:
+            quote.reference,
+          ...(quote.isDomainParent && { about: quote.reference }),
+        }),
         publisher: { '@id': `${BOUTLET_SITE_ORIGIN}/#organization` },
         mainEntityOfPage: { '@id': `${canonicalUrl}#webpage` },
         ...(section && workType === 'Article' && { articleSection: section }),

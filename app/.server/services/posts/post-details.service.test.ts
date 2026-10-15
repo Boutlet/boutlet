@@ -9,12 +9,19 @@ import type { PostBoutContext } from '~/common/types/post-bout-context.types';
 import { isPublicIndexablePost } from '~/common/utils/post-indexability';
 import { createPostCardFixture } from '~/routes/dev/boutlet-ui/stories/post/post-card-fixtures';
 
+import {
+  buildAccessibleConnectedPostWhere,
+  buildConnectedPostPolicy,
+} from './utils/build-connected-post-where';
+import { buildQuotePostPolicy } from './utils/build-quote-post-policy';
+
 function fixture({
   postOverrides = {},
   context = null,
   lockedPostIds = [],
   restricted = false,
   restrictedHasAccess = false,
+  roleVisible = true,
   quoteContext,
 }: {
   postOverrides?: Record<string, unknown>;
@@ -22,6 +29,7 @@ function fixture({
   lockedPostIds?: string[];
   restricted?: boolean;
   restrictedHasAccess?: boolean;
+  roleVisible?: boolean;
   quoteContext?: { quote: PostBoutContext['quote']; connectedPostCount: number };
 } = {}) {
   const post = {
@@ -45,6 +53,9 @@ function fixture({
     ...postOverrides,
   };
   const calls: string[] = [];
+  const detailQueries: Array<{ where: Record<string, any>; select: unknown }> = [];
+  const rolePolicies: Array<{ userId?: string; now: Date }> = [];
+  let lockedPaywallReads = 0;
   const contextCalls: Array<{
     reader: unknown;
     posts: Array<Record<string, unknown>>;
@@ -58,12 +69,25 @@ function fixture({
     options: { userId?: string; lockedPaywallPostIds: Set<string>; now: Date };
   }> = [];
   const prisma = {
-    post: { findUnique: async () => post },
+    post: {
+      findUnique: async (args: { where: Record<string, any>; select: unknown }) => {
+        detailQueries.push(args);
+        return roleVisible ? post : null;
+      },
+    },
     postPaywall: {
-      findMany: async () => lockedPostIds.map((postId) => ({ postId })),
+      findMany: async () => {
+        lockedPaywallReads += 1;
+        return lockedPostIds.map((postId) => ({ postId }));
+      },
     },
   };
   const utils = {
+    buildAccessibleConnectedPostWhere,
+    buildQuotePostPolicy: (args: { userId?: string; now: Date }) => {
+      rolePolicies.push(args);
+      return buildQuotePostPolicy(args);
+    },
     buildAccessiblePostPaywallWhereInput: () => ({}),
     buildLockedPostPaywallWhereInput: () => ({}),
     isPubliclyAccessibleChannelPost: () => !restricted,
@@ -151,6 +175,9 @@ function fixture({
     contextCalls,
     rewardCalls,
     quoteCalls,
+    detailQueries,
+    rolePolicies,
+    lockedPaywallReads: () => lockedPaywallReads,
     load: (userId?: string) =>
       module.exports.findPostDetails({ postId: 'current-post', userId }),
   };
@@ -186,6 +213,89 @@ it('hydrates each public detail role with the feed context after masking and pas
       displayName: 'Writer',
       handle: 'writer',
     });
+  }
+});
+
+it('guards attached role and parent eligibility in the initial query without replacing ordinary Post access', async () => {
+  const f = fixture();
+  await f.load('viewer');
+  assert.equal(f.rolePolicies.length, 1);
+  assert.equal(f.detailQueries.length, 1);
+  const { now } = f.rolePolicies[0];
+  const expected = buildAccessibleConnectedPostWhere({
+    ...buildQuotePostPolicy({ userId: 'viewer', now }),
+    accessiblePostWhere: {},
+  });
+  assert.deepEqual(f.detailQueries[0].where, {
+    id: 'current-post',
+    status: { not: 'DELETED' },
+    ...expected,
+  });
+  assert.deepEqual(f.detailQueries[0].where.AND[0], {});
+  assert.equal(f.detailQueries[0].where.visibility, undefined);
+  assert.equal(f.detailQueries[0].where.accessMode, undefined);
+  assert.equal(f.contextCalls[0].options.now, now);
+  assert.equal(f.quoteCalls[0].options.now, now);
+
+  const eligibility = buildConnectedPostPolicy({ userId: 'viewer', now });
+  const clauses = f.detailQueries[0].where.AND[1].AND;
+  assert.deepEqual(clauses[0].OR[1].boutRoot.is, eligibility.visibleBoutWhere);
+  assert.deepEqual(clauses[1].OR[1].mission.is.AND, [
+    eligibility.visibleMissionWhere,
+    { bout: eligibility.visibleBoutWhere },
+  ]);
+  assert.deepEqual(clauses[2].OR[1].signal.is.bout, eligibility.visibleBoutWhere);
+  assert.deepEqual(clauses[2].OR[1].signal.is.OR[1], {
+    mission: eligibility.visibleMissionWhere,
+  });
+});
+
+it('returns no body, author or signed resources when Prisma rejects a hidden role or hidden parent', async () => {
+  for (const postOverrides of [
+    { boutRoot: { status: 'DRAFT' } },
+    { boutRoot: { status: 'OPEN', redactedAt: new Date() } },
+    { boutRoot: { status: 'OPEN', publishedAt: null } },
+    { boutRoot: { status: 'OPEN', publishedAt: new Date('2999-01-01T00:00:00Z') } },
+    { mission: { status: 'DRAFT', bout: { status: 'OPEN' } } },
+    { mission: { status: 'OPEN', redactedAt: new Date(), bout: { status: 'OPEN' } } },
+    { mission: { status: 'OPEN', bout: { status: 'DRAFT' } } },
+    { signal: { status: 'ACTIVE', bout: { status: 'DRAFT' } } },
+    { signal: { status: 'ACTIVE', mission: { status: 'DRAFT' } } },
+  ]) {
+    const f = fixture({
+      roleVisible: false,
+      postOverrides: {
+        ...postOverrides,
+        author: { displayName: 'INTERNAL_OPERATOR', handle: 'internal_operator' },
+        document: { structure: { blocks: [{ text: 'HIDDEN_ROLE_BODY' }] } },
+      },
+    });
+    const result = await f.load('viewer');
+    assert.equal(result.post, null);
+    assert.equal(f.detailQueries.length, 1);
+    assert.equal(f.detailQueries[0].where.AND[1].AND.length, 3);
+    assert.equal(f.lockedPaywallReads(), 0);
+    assert.equal(f.contextCalls.length, 0);
+    assert.equal(f.quoteCalls.length, 0);
+    assert.equal(f.rewardCalls.length, 0);
+    assert.deepEqual(f.calls, []);
+    assert.doesNotMatch(JSON.stringify(result), /INTERNAL_OPERATOR|HIDDEN_ROLE_BODY/);
+  }
+});
+
+it('preserves ordinary private, premium and draft detail behavior outside the role guard', async () => {
+  for (const postOverrides of [
+    { visibility: 'PRIVATE' },
+    { accessMode: 'PREMIUM' },
+    { status: 'DRAFT', publishedAt: null },
+  ]) {
+    const f = fixture({ postOverrides });
+    const result = await f.load('author');
+    assert.ok(result.post);
+    assert.deepEqual(f.detailQueries[0].where.AND[0], {});
+    assert.equal(f.detailQueries[0].where.visibility, undefined);
+    assert.equal(f.detailQueries[0].where.accessMode, undefined);
+    assert.deepEqual(f.detailQueries[0].where.status, { not: 'DELETED' });
   }
 });
 

@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 import type { PostBoutContext, PostQuote } from '~/common/types/post-bout-context.types';
+import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
 
 import { buildConnectedPostCounts } from './build-connected-post-counts';
 import { buildAccessibleConnectedPostWhere } from './build-connected-post-where';
@@ -143,6 +144,50 @@ export async function buildPostQuoteContexts(
       connectedPostCount:
         counts.get(source.id)?.connectedPostCount ?? context?.connectedPostCount ?? 0,
     });
+  }
+  // Viewer access is not proof that a source belongs in public structured data.
+  // Revalidate final targets (including legacy role parents) without identity or
+  // membership, using the same current channel, publication and role policy.
+  const quoteIds = [
+    ...new Set(
+      [...result.values()].flatMap(({ quote }) =>
+        quote && quote.accessStatus !== 'UNAVAILABLE' ? [quote.id] : [],
+      ),
+    ),
+  ];
+  const publicQuotes = quoteIds.length
+    ? await reader.post.findMany({
+        where: {
+          AND: [
+            buildAccessibleConnectedPostWhere(buildQuotePostPolicy({ now })),
+            { id: { in: quoteIds } },
+          ],
+        },
+        // No document, paid preview or viewer-dependent attribution is needed.
+        select: { id: true, type: true } satisfies Prisma.PostSelect,
+      })
+    : [];
+  const publicById = new Map(publicQuotes.map((post) => [post.id, post]));
+  for (const context of result.values()) {
+    if (!context.quote) continue;
+    const quote = { ...context.quote };
+    delete quote.seo;
+    const publicPost = publicById.get(quote.id);
+    if (
+      quote.accessStatus !== 'UNAVAILABLE' &&
+      publicPost &&
+      (publicPost.type === 'ARTICLE' || publicPost.type === 'NOTE')
+    ) {
+      quote.seo = {
+        publicIndexable: true,
+        type: publicPost.type,
+        canonicalUrl: new URL(
+          `/posts/${encodeURIComponent(publicPost.id)}`,
+          BOUTLET_SITE_ORIGIN,
+        ).href,
+      };
+    }
+    context.quote = quote;
   }
   return result;
 }

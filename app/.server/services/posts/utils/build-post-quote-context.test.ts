@@ -29,11 +29,18 @@ const preview = (id: string, role?: 'BOUT' | 'MISSION' | 'SIGNAL') => ({
   mission: role === 'MISSION' ? { publicationOrigin: 'USER_CREATED' } : null,
   signal: role === 'SIGNAL' ? { id: 'signal' } : null,
 });
-function fixture(visible: ReturnType<typeof preview>[]) {
+function fixture(
+  visible: ReturnType<typeof preview>[],
+  publicPosts: Array<{ id: string; type: string }> = [],
+) {
   const calls: any[] = [];
   const reader = {
     post: {
       findMany: async (args: any) => {
+        if (args.select.type) {
+          calls.push({ kind: 'public', args });
+          return publicPosts;
+        }
         calls.push({ kind: 'preview', args });
         return visible;
       },
@@ -85,7 +92,7 @@ test('ordinary quote returns the shared shallow preview and direct count without
     buildAccessibleConnectedPostWhere(buildQuotePostPolicy(options)),
   );
   assert.deepEqual(f.calls[0].args.where.AND[1], { id: { in: ['post', 'original'] } });
-  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls.length, 5);
 });
 
 test('quoted role is independent of ordinary author and does not recursively expose its parent', async () => {
@@ -177,7 +184,7 @@ test('batch size is bounded and masked/private source metadata is revalidated wi
   const f = fixture([...posts.map((post) => preview(post.id)), preview('original')]);
   const result = await buildPostQuoteContexts(f.reader, posts, new Map(), options);
   assert.equal(result.size, 40);
-  assert.equal(f.calls.length, 4);
+  assert.equal(f.calls.length, 5);
   for (const overrides of [
     { visibility: 'PRIVATE' },
     { accessMode: 'PREMIUM' },
@@ -295,4 +302,109 @@ test('after source access is revoked, historical quote metadata and stale role f
   assert.equal(redacted.thumbnail, null);
   assert.equal(redacted.publicationOrigin, undefined);
   assert.doesNotMatch(JSON.stringify(redacted), /Title original|Writer|writer|Preview/);
+});
+
+test('SEO metadata is independently proven anonymously and selects only source identity/type', async () => {
+  for (const type of ['ARTICLE', 'NOTE']) {
+    const f = fixture([preview('post'), preview('original')], [{ id: 'original', type }]);
+    const result = await buildPostQuoteContexts(
+      f.reader,
+      [source('post', 'original')],
+      new Map(),
+      options,
+    );
+    const seo = result.get('post')!.quote!.seo!;
+    assert.equal(seo.publicIndexable, true);
+    assert.equal(seo.type, type);
+    assert.equal(new URL(seo.canonicalUrl).pathname, '/posts/original');
+    const publicRead = f.calls.find((call) => call.kind === 'public').args;
+    assert.deepEqual(publicRead.select, { id: true, type: true });
+    assert.deepEqual(publicRead.where, {
+      AND: [
+        buildAccessibleConnectedPostWhere(buildQuotePostPolicy({ now })),
+        { id: { in: ['original'] } },
+      ],
+    });
+    const publicPolicy = publicRead.where.AND[0].AND[0];
+    assert.deepEqual(publicPolicy.publishedAt, { not: null, lte: now });
+    assert.deepEqual(publicPolicy.author, { isActive: true, deletedAt: null });
+    assert.equal(publicPolicy.AND[1].OR.length, 1);
+    assert.equal(publicPolicy.AND[1].OR[0].visibility, 'PUBLIC');
+    const channel = publicPolicy.AND[1].OR[0].OR[1].channel;
+    assert.equal(channel.status, 'ACTIVE');
+    assert.equal(channel.linkOnly, false);
+    assert.equal(channel.deletedAt, null);
+    assert.deepEqual(channel.visibility, { in: ['PUBLIC', 'SYSTEM'] });
+  }
+});
+
+test('viewer-readable private quotes and unsupported Post types do not acquire SEO metadata', async () => {
+  for (const publicPosts of [[], [{ id: 'original', type: 'THREAD' }]]) {
+    const f = fixture([preview('post'), preview('original')], publicPosts);
+    const result = await buildPostQuoteContexts(
+      f.reader,
+      [source('post', 'original')],
+      new Map(),
+      options,
+    );
+    const quote = result.get('post')!.quote!;
+    assert.equal(quote.title, 'Title original');
+    assert.equal(quote.seo, undefined);
+  }
+});
+
+test('legacy parent quotes are revalidated without mutating or trusting cached SEO eligibility', async () => {
+  const quote = {
+    id: 'mission/id',
+    kind: 'MISSION',
+    authorPresentation: 'NONE',
+    title: 'Parent mission',
+    previewText: 'Public instructions',
+    lang: 'KO',
+    publishedAt: now.toISOString(),
+    author: null,
+    thumbnail: null,
+    seo: {
+      publicIndexable: true,
+      type: 'NOTE',
+      canonicalUrl: 'https://www.boutlet.io/posts/stale',
+    },
+  } as const;
+  const context = { role: 'SIGNAL', quote } as PostBoutContext;
+  for (const isPublic of [true, false]) {
+    const f = fixture(
+      [preview('post', 'SIGNAL')],
+      isPublic ? [{ id: 'mission/id', type: 'ARTICLE' }] : [],
+    );
+    const result = await buildPostQuoteContexts(
+      f.reader,
+      [source('post')],
+      new Map([['post', context]]),
+      options,
+    );
+    const derived = result.get('post')!.quote!;
+    assert.equal(derived.kind, 'MISSION');
+    assert.equal(derived.title, quote.title);
+    if (isPublic) {
+      assert.equal(derived.seo!.type, 'ARTICLE');
+      assert.equal(new URL(derived.seo!.canonicalUrl).pathname, '/posts/mission%2Fid');
+    } else assert.equal(derived.seo, undefined);
+    assert.equal(context.quote, quote);
+    assert.equal(context.quote!.seo!.canonicalUrl, 'https://www.boutlet.io/posts/stale');
+    assert.deepEqual(f.calls.find((call) => call.kind === 'public').args.where.AND[1], {
+      id: { in: ['mission/id'] },
+    });
+  }
+});
+
+test('anonymous quote eligibility remains bounded to unique final targets on a feed page', async () => {
+  const posts = Array.from({ length: 40 }, (_, i) => source(`post-${i}`, 'original'));
+  const f = fixture(
+    [...posts.map((post) => preview(post.id)), preview('original')],
+    [{ id: 'original', type: 'NOTE' }],
+  );
+  const result = await buildPostQuoteContexts(f.reader, posts, new Map(), options);
+  assert.equal(result.size, 40);
+  assert.equal(f.calls.filter((call) => call.kind === 'public').length, 1);
+  assert.deepEqual(f.calls.at(-1).args.where.AND[1], { id: { in: ['original'] } });
 });
