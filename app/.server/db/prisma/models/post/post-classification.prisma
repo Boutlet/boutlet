@@ -1,0 +1,69 @@
+enum PostClassificationStatus {
+  QUEUED
+  RUNNING
+  RETRY_WAIT
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+/// One bounded classification execution per post input and classifier contract.
+model PostClassificationTask {
+  id                String                   @id @default(cuid()) @db.VarChar(32)
+  postId            String                   @db.VarChar(32)
+  post              Post                     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  inputHash         String                   @db.VarChar(64)
+  classifierVersion String                   @db.VarChar(80)
+  status            PostClassificationStatus @default(QUEUED)
+  attemptCount      Int                      @default(0)
+  maxAttempts       Int                      @default(3)
+  nextAttemptAt     DateTime                 @default(now()) @db.Timestamptz
+  leaseToken        String?                  @db.VarChar(64)
+  leaseExpiresAt    DateTime?                @db.Timestamptz
+  inputSnapshot     Json?                    @db.JsonB
+  executionSnapshot Json?                    @db.JsonB
+  result            Json?                    @db.JsonB
+  usageMetadata     Json?                    @db.JsonB
+  responseMetadata  Json?                    @db.JsonB
+  attemptHistory    Json?                    @db.JsonB
+  lastErrorCode     String?                  @db.VarChar(100)
+  startedAt         DateTime?                @db.Timestamptz
+  completedAt       DateTime?                @db.Timestamptz
+  createdAt         DateTime                 @default(now()) @db.Timestamptz
+  updatedAt         DateTime                 @updatedAt @db.Timestamptz
+
+  @@unique([postId, inputHash, classifierVersion], map: "post_classification_tasks_input_key")
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseExpiresAt])
+  @@map("post_classification_tasks")
+}
+
+/// Explicit manual edits, including empty arrays, take precedence over auto classification.
+model PostClassificationState {
+  postId               String   @id @db.VarChar(32)
+  post                 Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  /// Provider call reservations across every input version, never reset.
+  runCount             Int      @default(0)
+  manualCategories     Boolean  @default(false)
+  manualTags           Boolean  @default(false)
+  manualRelatedAssets  Boolean  @default(false)
+  observedInputHash    String?  @db.VarChar(64)
+  lastAppliedInputHash String?  @db.VarChar(64)
+  classifierVersion    String?  @db.VarChar(80)
+  lastAppliedResult    Json?    @db.JsonB
+  createdAt            DateTime @default(now()) @db.Timestamptz
+  updatedAt            DateTime @updatedAt @db.Timestamptz
+
+  @@map("post_classification_states")
+}
+
+/// Separate bounded cursors for recent changes and the rolling seven-day sweep.
+model PostClassificationScanState {
+  id             String    @id @db.VarChar(80)
+  cursorAt       DateTime? @db.Timestamptz
+  cursorId       String?   @db.VarChar(32)
+  cycleStartedAt DateTime? @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  @@map("post_classification_scan_states")
+}

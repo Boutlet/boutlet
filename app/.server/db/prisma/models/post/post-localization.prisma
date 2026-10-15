@@ -1,0 +1,49 @@
+/// Durable lifetime budget for localization, independent of classification.
+model PostLocalizationState {
+  postId               String   @id @db.VarChar(32)
+  post                 Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  runCount             Int      @default(0)
+  observedInputHash    String?  @db.VarChar(64)
+  lastAppliedInputHash String?  @db.VarChar(64)
+  createdAt            DateTime @default(now()) @db.Timestamptz
+  updatedAt            DateTime @updatedAt @db.Timestamptz
+
+  @@map("post_localization_states")
+}
+
+/// One bounded localization execution per post input and translation contract.
+model PostLocalizationTask {
+  id                  String                   @id @default(cuid()) @db.VarChar(32)
+  postId              String                   @db.VarChar(32)
+  post                Post                     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  inputHash           String                   @db.VarChar(64)
+  localizationVersion Int
+  status              PostClassificationStatus @default(QUEUED)
+  attemptCount        Int                      @default(0)
+  maxAttempts         Int                      @default(3)
+  nextAttemptAt       DateTime                 @default(now()) @db.Timestamptz
+  leaseToken          String?                  @db.VarChar(64)
+  leaseExpiresAt      DateTime?                @db.Timestamptz
+  result              Json?                    @db.JsonB
+  startedAt           DateTime?                @db.Timestamptz
+  completedAt         DateTime?                @db.Timestamptz
+  lastErrorCode       String?                  @db.VarChar(100)
+  createdAt           DateTime                 @default(now()) @db.Timestamptz
+  updatedAt           DateTime                 @updatedAt @db.Timestamptz
+
+  @@unique([postId, inputHash, localizationVersion], map: "post_localization_tasks_input_key")
+  @@index([status, nextAttemptAt])
+  @@index([status, leaseExpiresAt])
+  @@map("post_localization_tasks")
+}
+
+/// Bounded discovery cursor, including already processed and capped posts.
+model PostLocalizationScanState {
+  id             String    @id @db.VarChar(80)
+  cursorAt       DateTime? @db.Timestamptz
+  cursorId       String?   @db.VarChar(32)
+  cycleStartedAt DateTime? @db.Timestamptz
+  updatedAt      DateTime  @updatedAt @db.Timestamptz
+
+  @@map("post_localization_scan_states")
+}
