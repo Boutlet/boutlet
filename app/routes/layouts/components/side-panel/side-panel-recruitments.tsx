@@ -79,7 +79,7 @@ function RecruitmentItem({
         <RoleIcon aria-label={roleLabel} className="size-4.5" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-sm leading-5 font-medium wrap-anywhere group-hover:underline group-hover:underline-offset-2">
+        <p className="line-clamp-2 text-sm leading-5 font-medium wrap-anywhere transition-colors group-hover:text-brand-text">
           {title}
         </p>
         {(amount || post.publishedAt) && (
