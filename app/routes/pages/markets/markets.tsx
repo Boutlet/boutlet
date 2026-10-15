@@ -30,9 +30,10 @@ import {
   MarketVenueSelect,
 } from './components/market-controls';
 import { MarketSearch } from './components/market-search';
+import { MarketSidePanel } from './components/market-side-panel';
 import { MarketToolbar } from './components/market-toolbar';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, sidePanel: 'page' } as const;
 export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (
     error ||
@@ -102,6 +103,7 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
       className="@container mx-auto min-w-0 space-y-8"
       aria-label={ui('markets.title')}
     >
+      {matches && <MarketSidePanel />}
       <PageSeo
         title={ui('markets.metaTitle')}
         description={ui('markets.metaDescription')}

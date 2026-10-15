@@ -222,5 +222,18 @@
   "connectionsUnavailable": "元の投稿を表示できないため、つながっている投稿を開けません。",
   "quotePost": "引用する",
   "quoteContext": "引用した投稿",
-  "quoteContentUnavailable": "アクセス権限がないか、元の投稿が利用できなくなったため、引用内容を表示できません。"
+  "quoteContentUnavailable": "アクセス権限がないか、元の投稿が利用できなくなったため、引用内容を表示できません。",
+  "sidePanelBoutRecruitment": "このBoutの募集",
+  "sidePanelMissionRecruitment": "このリクエストの募集",
+  "sidePanelNewSignals": "新しい参加投稿",
+  "sidePanelTopicMissions": "このトピックの参加リクエスト",
+  "sidePanelMissionSignals": "このリクエストへの参加投稿",
+  "sidePanelReferencePosts": "参考になる投稿",
+  "sidePanelSignalParent": "この投稿の参加先",
+  "sidePanelOtherSignals": "ほかの参加投稿",
+  "sidePanelContinuedStories": "この投稿から続く話",
+  "sidePanelViewConnections": "つながった投稿を見る",
+  "sidePanelRecruitmentOpen": "募集中",
+  "sidePanelRecruitmentReviewing": "審査中",
+  "sidePanelRecruitmentFinalizing": "結果の確定中"
 }

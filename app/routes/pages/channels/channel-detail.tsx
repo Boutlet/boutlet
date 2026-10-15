@@ -50,8 +50,9 @@ import { usePostFeedView } from '~/stores/use-post-feed-view';
 import type { Route } from './+types/channel-detail';
 import { ChannelCategoryIcon } from './components/channel-category-icon';
 import { ChannelFollowButton } from './components/channel-follow-button';
+import { ChannelSidePanel } from './components/channel-side-panel';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, sidePanel: 'page' } as const;
 
 export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
@@ -210,6 +211,7 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
       aria-label={ui('channels.valueChannel_71eb3', { p0: channelName })}
       className="mx-auto w-full min-w-0 space-y-6"
     >
+      {matchesViewer && <ChannelSidePanel channelId={channel.id} />}
       <PageSeo
         title={channelName}
         description={

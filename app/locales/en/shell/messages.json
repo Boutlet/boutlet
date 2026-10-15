@@ -28,5 +28,17 @@
   "sidePanelScrollArea_b16a8": "Side panel scroll area",
   "sideMenuScrollArea_b4edc": "Side menu scroll area",
   "appDownload": "Get the app",
-  "unreadNotifications": "Unread notifications"
+  "unreadNotifications": "Unread notifications",
+  "sidebarSeasonGuide": "Season guide",
+  "sidebarJoinNow": "Open for contributions",
+  "sidebarExploreTopics": "Explore more interests",
+  "sidebarExploreChannels": "Channels to explore",
+  "sidebarChannelRecruitments": "Join a conversation in this channel",
+  "sidebarChannelAuthors": "People writing this week",
+  "sidebarDirectoryRecruitments": "Explore together in channels",
+  "sidebarMarketRecruitments": "Explore markets together",
+  "sidebarAssetRecruitments": "Explore {{symbol}} together",
+  "sidebarMarketStories": "New market observations",
+  "sidebarAssetStories": "New observations on {{symbol}}",
+  "sidebarMarketTopics": "Topics to explore"
 }

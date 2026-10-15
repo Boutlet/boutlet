@@ -10,6 +10,7 @@ import {
 import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 
+import { visibleSidebarAuthorWhere } from '../posts/utils/build-visible-post-author-filter';
 import { selectWindowedPostIds } from '../posts/utils/select-windowed-posts';
 
 type RankingReader = Parameters<typeof selectWindowedPostIds>[0]['reader'];
@@ -35,6 +36,7 @@ function discoverablePostsWhere(
 ): Prisma.PostWhereInput {
   return {
     type: { in: [PostType.NOTE, PostType.ARTICLE] },
+    AND: [visibleSidebarAuthorWhere()],
     status: PostStatus.PUBLISHED,
     visibility: PostVisibility.PUBLIC,
     deletedAt: null,

@@ -28,5 +28,17 @@
   "sidePanelScrollArea_b16a8": "サイドパネルのスクロール領域",
   "sideMenuScrollArea_b4edc": "サイドメニューのスクロール領域",
   "appDownload": "アプリをダウンロード",
-  "unreadNotifications": "未読の通知あり"
+  "unreadNotifications": "未読の通知あり",
+  "sidebarSeasonGuide": "シーズンガイド",
+  "sidebarJoinNow": "いま参加できる募集",
+  "sidebarExploreTopics": "興味を広げよう",
+  "sidebarExploreChannels": "見てみたいチャンネル",
+  "sidebarChannelRecruitments": "このチャンネルの参加募集",
+  "sidebarChannelAuthors": "今週投稿した人たち",
+  "sidebarDirectoryRecruitments": "チャンネルで一緒に探る",
+  "sidebarMarketRecruitments": "市場を一緒に探る",
+  "sidebarAssetRecruitments": "{{symbol}}を一緒に探る",
+  "sidebarMarketStories": "市場についての新しい発見",
+  "sidebarAssetStories": "{{symbol}}についての新しい発見",
+  "sidebarMarketTopics": "関連するテーマ"
 }

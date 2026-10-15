@@ -4,8 +4,8 @@ import { DragScrollY } from '~/components/ui/patterns/drag-scroll-y';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { type SidePanelRouteHandle, useSidePanelContainer } from './side-panel-context';
+import { SidePanelDefault } from './side-panel-default';
 import { SidePanelFooter } from './side-panel-footer';
-import { SidePanelIssues } from './side-panel-issues';
 
 export default function SidePanel() {
   const ui = useUiTranslation();
@@ -28,7 +28,7 @@ export default function SidePanel() {
         scrollbar="hidden"
       >
         <div className="shrink-0">
-          {!pagePanel && <SidePanelIssues />}
+          {!pagePanel && <SidePanelDefault />}
           <div ref={setContainer} hidden={!pagePanel} />
         </div>
         <SidePanelFooter />

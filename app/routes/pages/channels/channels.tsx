@@ -26,8 +26,9 @@ import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 
 import type { Route } from './+types/channels';
 import { ChannelDirectoryCard } from './components/channel-directory-card';
+import { ChannelSidePanel } from './components/channel-side-panel';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, sidePanel: 'page' } as const;
 export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
   const ui = createUiTranslator(loaderData.scope.language);
@@ -83,6 +84,7 @@ export default function ChannelsPage({ loaderData }: Route.ComponentProps) {
       aria-label={ui('channels.channels_0bbf7')}
       className="@container mx-auto min-w-0 space-y-8"
     >
+      {matchesViewer && <ChannelSidePanel />}
       <PageSeo
         title={ui('channels.metaTitle')}
         description={ui('channels.metaDescription')}

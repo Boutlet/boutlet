@@ -18,6 +18,8 @@ function post(id: string, authorId: string, daysAgo: number, reactions = 1): Fix
   return {
     id,
     authorId,
+    boutRoot: null,
+    mission: null,
     author: { id: authorId, isActive: true, deletedAt: null, blockedBy: [] },
     channelId: 'channel',
     channel: {
@@ -48,6 +50,8 @@ function matches(row: Fixture | null, where: Fixture): boolean {
     if (condition instanceof Date) return Number(value) === condition.getTime();
     if (condition && typeof condition === 'object') {
       return Object.entries(condition).every(([operator, target]: [string, any]) => {
+        if (operator === 'is')
+          return target === null ? value == null : matches(value, target);
         if (operator === 'not') return value !== target;
         if (operator === 'in') return target.includes(value);
         if (operator === 'notIn') return !target.includes(value);
@@ -211,6 +215,38 @@ describe('Explore authors', () => {
       (await run()).items.map((item) => item.id),
       ['system-public'],
     );
+  });
+
+  it('never ranks hidden official speakers or uses their platform post as the latest author example', async () => {
+    const hiddenBout = {
+      ...post('official-bout', 'operator', 0, 100),
+      boutRoot: { publicationOrigin: 'PLATFORM_PREPARED' },
+    };
+    const hiddenMission = {
+      ...post('promoted-mission', 'promoter', 0, 99),
+      mission: { publicationOrigin: 'COMMUNITY_PROMOTED' },
+    };
+    const unknown = {
+      ...post('unknown-origin', 'unknown', 0, 98),
+      boutRoot: { publicationOrigin: 'UNKNOWN' },
+    };
+    const personalPost = post('operator-personal-post', 'operator', 2, 2);
+    const publicBout = {
+      ...post('user-bout', 'participant', 1, 3),
+      boutRoot: { publicationOrigin: 'USER_CREATED' },
+    };
+    const { run, hydratedIds } = createDependencies([
+      hiddenBout,
+      hiddenMission,
+      unknown,
+      personalPost,
+      publicBout,
+    ]);
+    assert.deepEqual(
+      (await run()).items.map((item) => item.id),
+      ['user-bout', 'operator-personal-post'],
+    );
+    assert.deepEqual(hydratedIds, ['user-bout', 'operator-personal-post']);
   });
 
   it('skips candidates removed during selection and tolerates authors whose latest post disappears', async () => {

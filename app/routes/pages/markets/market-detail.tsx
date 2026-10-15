@@ -51,9 +51,14 @@ import {
 import { MarketLiveChart } from './components/market-live-chart';
 import { MarketNews } from './components/market-news';
 import { MarketPostFeed } from './components/market-post-feed';
+import { MarketSidePanel } from './components/market-side-panel';
 import { MarketTickerPanel } from './components/market-ticker-panel';
 
-export const handle = { ...pageSeoRouteHandle, mobileHeaderBack: 'markets' } as const;
+export const handle = {
+  ...pageSeoRouteHandle,
+  mobileHeaderBack: 'markets',
+  sidePanel: 'page',
+} as const;
 
 export const meta: Route.MetaFunction = ({ loaderData, error, location }) => {
   if (error || !loaderData) return [];
@@ -178,6 +183,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
       className="@container mx-auto min-w-0 space-y-7"
       aria-label={name}
     >
+      {matches && <MarketSidePanel symbol={asset.symbol} />}
       <PageSeo
         title={ui('markets.assetPageTitle', { name, symbol: asset.symbol })}
         description={ui('markets.assetPageDescription', {

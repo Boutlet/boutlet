@@ -28,5 +28,17 @@
   "sidePanelScrollArea_b16a8": "사이드 패널 스크롤",
   "sideMenuScrollArea_b4edc": "사이드 메뉴 스크롤",
   "appDownload": "앱 다운로드",
-  "unreadNotifications": "읽지 않은 알림 있음"
+  "unreadNotifications": "읽지 않은 알림 있음",
+  "sidebarSeasonGuide": "시즌 안내",
+  "sidebarJoinNow": "지금 참여할 수 있어요",
+  "sidebarExploreTopics": "관심사를 넓혀보세요",
+  "sidebarExploreChannels": "함께 살펴볼 채널",
+  "sidebarChannelRecruitments": "이 채널의 참여 모집",
+  "sidebarChannelAuthors": "이번 주 함께 글 쓴 사람들",
+  "sidebarDirectoryRecruitments": "채널에서 함께 알아보기",
+  "sidebarMarketRecruitments": "시장을 함께 알아보기",
+  "sidebarAssetRecruitments": "{{symbol}}에 대해 함께 알아보기",
+  "sidebarMarketStories": "시장에 대한 새로운 관찰",
+  "sidebarAssetStories": "{{symbol}}에 대한 새로운 관찰",
+  "sidebarMarketTopics": "함께 살펴볼 주제"
 }

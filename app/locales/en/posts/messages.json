@@ -222,5 +222,18 @@
   "connectionsUnavailable": "The original post is unavailable, so its connected posts cannot be displayed.",
   "quotePost": "Quote post",
   "quoteContext": "Quoted post",
-  "quoteContentUnavailable": "You cannot view the quoted content because you do not have access, or the original post is no longer available."
+  "quoteContentUnavailable": "You cannot view the quoted content because you do not have access, or the original post is no longer available.",
+  "sidePanelBoutRecruitment": "Recruitment for this Bout",
+  "sidePanelMissionRecruitment": "Recruitment for this request",
+  "sidePanelNewSignals": "New contributions",
+  "sidePanelTopicMissions": "Requests for this topic",
+  "sidePanelMissionSignals": "Contributions to this request",
+  "sidePanelReferencePosts": "Further reading",
+  "sidePanelSignalParent": "Where this post contributes",
+  "sidePanelOtherSignals": "Other contributions",
+  "sidePanelContinuedStories": "Stories connected to this post",
+  "sidePanelViewConnections": "View connected posts",
+  "sidePanelRecruitmentOpen": "Open for contributions",
+  "sidePanelRecruitmentReviewing": "Under review",
+  "sidePanelRecruitmentFinalizing": "Finalizing results"
 }

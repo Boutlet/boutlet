@@ -38,6 +38,7 @@ test('duplicate candidates never displace distinct posts or repeat the current p
   assert.deepEqual(selectOtherPosts(posts, 'current', AUTHOR_POSTS_LIMIT), [
     posts[1],
     posts[4],
+    posts[5],
   ]);
 });
 
@@ -97,12 +98,12 @@ test('side panel queries use weekly related posts, latest author posts and three
   assert.deepEqual(Object.fromEntries(requests[1].params), {
     authorId: 'author-1',
     orderBy: 'desc',
-    limit: '3',
+    limit: '4',
     excludeBlockedUsers: 'true',
   });
   assert.deepEqual(Object.fromEntries(requests[2].params), {
     orderBy: 'three-day-engagement-desc',
-    limit: '5',
+    limit: '3',
     excludeBlockedUsers: 'true',
   });
   for (const { options } of requests) {

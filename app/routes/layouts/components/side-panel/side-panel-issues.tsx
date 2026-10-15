@@ -12,7 +12,7 @@ import {
   SIDE_PANEL_ISSUES_LIMIT,
 } from '~/lib/posts/post-side-panel';
 
-export function SidePanelIssues() {
+export function SidePanelIssues({ excludeIds = [] }: { excludeIds?: string[] }) {
   const ui = useUiTranslation();
   const root = useRootLoaderData();
   const desktop = useDesktopQuery();
@@ -27,14 +27,17 @@ export function SidePanelIssues() {
     refetchOnMount: true,
   });
   const page = query.data?.pages[0];
-  if (!page || query.error instanceof ListScopeChangedError || !page.items.length)
-    return null;
+  const posts =
+    page?.items
+      .filter((post) => !excludeIds.includes(post.id))
+      .slice(0, SIDE_PANEL_ISSUES_LIMIT) ?? [];
+  if (!page || query.error instanceof ListScopeChangedError || !posts.length) return null;
 
   return (
-    <div className="pt-12">
+    <div>
       <PostSidePanelList
         title={ui('shell.trendingTopics_7c784')}
-        posts={page.items.slice(0, SIDE_PANEL_ISSUES_LIMIT)}
+        posts={posts}
         scope={scope}
         resources={page.resources}
       />

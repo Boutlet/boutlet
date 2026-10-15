@@ -1,0 +1,44 @@
+import { SidePanelTopicsSection } from '~/components/domain/post/side-panel-discovery';
+import { SidePanelPostSection } from '~/components/domain/post/side-panel-sections';
+import { useUiTranslation } from '~/lib/i18n';
+import { useSidePanelData } from '~/lib/side-panel/use-side-panel-data';
+import { PageSidePanel } from '~/routes/layouts/components/side-panel/side-panel-context';
+
+export function MarketSidePanel({ symbol }: { symbol?: string }) {
+  const ui = useUiTranslation();
+  const { data } = useSidePanelData({ context: 'market', symbol });
+  return (
+    <PageSidePanel>
+      {data && (
+        <div className="space-y-10 pt-12">
+          <SidePanelPostSection
+            title={
+              symbol
+                ? ui('shell.sidebarAssetRecruitments', { symbol })
+                : ui('shell.sidebarMarketRecruitments')
+            }
+            page={data.recruitments}
+            scope={data.scope}
+            limit={2}
+            showBadges
+          />
+          <SidePanelPostSection
+            title={
+              symbol
+                ? ui('shell.sidebarAssetStories', { symbol })
+                : ui('shell.sidebarMarketStories')
+            }
+            page={data.stories}
+            scope={data.scope}
+            limit={3}
+            showBadges
+          />
+          <SidePanelTopicsSection
+            title={ui('shell.sidebarMarketTopics')}
+            topics={data.topics}
+          />
+        </div>
+      )}
+    </PageSidePanel>
+  );
+}

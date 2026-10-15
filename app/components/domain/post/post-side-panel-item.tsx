@@ -11,6 +11,7 @@ import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
+import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 
 type PostSidePanelItemProps = {
@@ -19,6 +20,7 @@ type PostSidePanelItemProps = {
   language?: string;
   refreshFiles?: () => Promise<void>;
   metadataLabel?: string;
+  showAuthor?: boolean;
 };
 
 export function PostSidePanelItem({
@@ -27,8 +29,10 @@ export function PostSidePanelItem({
   language = 'en',
   refreshFiles,
   metadataLabel,
+  showAuthor,
 }: PostSidePanelItemProps) {
   const ui = useUiTranslation();
+  const showMetadataAuthor = showAuthor ?? getPostAuthorPresentation(post) === 'PROFILE';
   const preview = getPostArticlePreview(post, language);
   const thumbnail = getPostArticleThumbnail(post, resources.filesById);
   const title = preview.title || preview.description || ui('posts.readTheStory_1843e');
@@ -58,12 +62,16 @@ export function PostSidePanelItem({
           {title}
         </p>
         <p className="mt-1 flex min-w-0 items-center gap-1 text-xs leading-4 text-muted-foreground">
-          <span className="truncate">{metadataLabel ?? author}</span>
+          {showMetadataAuthor && (
+            <span className="truncate">{metadataLabel ?? author}</span>
+          )}
           {post.publishedAt && (
             <>
-              <span aria-hidden="true" className="shrink-0">
-                ·
-              </span>
+              {showMetadataAuthor && (
+                <span aria-hidden="true" className="shrink-0">
+                  ·
+                </span>
+              )}
               <time
                 dateTime={post.publishedAt}
                 suppressHydrationWarning

@@ -35,6 +35,7 @@ import {
 } from './utils/build-connected-post-where';
 import { fetchLinkPreviewsByIds } from './utils/build-link-previews-by-id';
 import { buildPostBoutContexts } from './utils/build-post-bout-context';
+import { buildPostKeywordFilter } from './utils/build-post-keyword-filter';
 import {
   buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByPostId,
@@ -404,12 +405,7 @@ export const searchPostsList = async ({
     ...(authorId && { authorId }),
     ...(resolvedChannelIds?.length && { channelId: { in: resolvedChannelIds } }),
     ...(relatedAssets && { relatedAssets: { hasSome: relatedAssets } }),
-    ...(keywordTrimmed && {
-      OR: [
-        { title: { contains: keywordTrimmed, mode: 'insensitive' } },
-        { contentText: { contains: keywordTrimmed, mode: 'insensitive' } },
-      ],
-    }),
+    ...buildPostKeywordFilter(keywordTrimmed),
     ...(onlyBookmarked && {
       bookmarks: {
         some: {
