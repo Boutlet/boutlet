@@ -119,29 +119,41 @@ it('connected source access failure still discards the full page and cached sour
 
 it('Explore trending posts share activation refresh while preserving explicit retry and scope guards', () => {
   const file = source('./explore/components/explore-issues.tsx');
-  const refresh = findNodes(
+  const shared = source('../../lib/explore/use-explore-posts.ts');
+  const subscription = findNodes(
     file,
     (node): node is ts.CallExpression =>
-      ts.isCallExpression(node) && node.expression.getText(file) === 'usePostListRefresh',
+      ts.isCallExpression(node) && node.expression.getText(file) === 'useExplorePosts',
+  );
+  assert.equal(subscription.length, 1);
+  assert.deepEqual(
+    subscription[0].arguments.map((node) => node.getText(file)),
+    ['scope', "{ section: 'issues', category }", 'page'],
+  );
+  const refresh = findNodes(
+    shared,
+    (node): node is ts.CallExpression =>
+      ts.isCallExpression(node) &&
+      node.expression.getText(shared) === 'usePostListRefresh',
   );
   assert.equal(refresh.length, 1);
   assert.deepEqual(
-    refresh[0].arguments.map((node) => node.getText(file)),
-    ['scope', 'filters', 'page'],
+    refresh[0].arguments.map((node) => node.getText(shared)),
+    ['scope', 'filters', 'page ?? undefined', 'page !== null'],
   );
   const observer = findNodes(
-    file,
+    shared,
     (node): node is ts.CallExpression =>
-      ts.isCallExpression(node) && node.expression.getText(file) === 'useInfiniteQuery',
+      ts.isCallExpression(node) && node.expression.getText(shared) === 'useInfiniteQuery',
   );
   assert.equal(observer.length, 1);
   const options = observer[0].arguments[0];
   assert.ok(ts.isObjectLiteralExpression(options));
   const staleTime = options.properties.find(
     (node): node is ts.PropertyAssignment =>
-      ts.isPropertyAssignment(node) && node.name.getText(file) === 'staleTime',
+      ts.isPropertyAssignment(node) && node.name.getText(shared) === 'staleTime',
   );
-  assert.equal(staleTime?.initializer.getText(file), 'Infinity');
+  assert.equal(staleTime?.initializer.getText(shared), 'Infinity');
   assert.equal(
     findNodes(
       file,

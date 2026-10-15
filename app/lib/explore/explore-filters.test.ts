@@ -1,21 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { CURATED_CHANNELS } from '../channels/curated-channels';
 import { EXPLORE_CATEGORIES } from './explore.types';
 import {
   EXPLORE_QUERY_MAX_LENGTH,
-  exploreIssuesFilter,
+  EXPLORE_TOPIC_DEFINITIONS,
   exploreSearchFilter,
-  getExploreChannelSlugs,
   getExploreParams,
 } from './explore-filters';
 
-describe('Explore filter selection', () => {
-  it('keeps the requested category order and normalizes unknown URL values', () => {
+describe('Explore topic selection', () => {
+  it('keeps the approved order, supports previous trading URLs and normalizes unknown values', () => {
     assert.deepEqual(
-      EXPLORE_CATEGORIES.map(({ label }) => label),
-      ['전체', '사회, 트렌드', '트레이딩', 'AI'],
+      EXPLORE_CATEGORIES.map(({ value }) => value),
+      ['all', 'crypto', 'finance', 'ai', 'society'],
     );
     for (const category of ['', 'constructor', 'AI', 'other']) {
       assert.equal(getExploreParams(new URLSearchParams({ category })).category, 'all');
@@ -26,6 +24,24 @@ describe('Explore filter selection', () => {
         value,
       );
     }
+    assert.equal(
+      getExploreParams(new URLSearchParams('category=trading')).category,
+      'crypto',
+    );
+  });
+
+  it('provides classification aliases for every non-all topic', () => {
+    for (const { value } of EXPLORE_CATEGORIES) {
+      if (value === 'all') continue;
+      assert.ok(EXPLORE_TOPIC_DEFINITIONS[value].categories.length);
+      assert.ok(EXPLORE_TOPIC_DEFINITIONS[value].tags.length);
+    }
+    assert.ok(EXPLORE_TOPIC_DEFINITIONS.crypto.categories.includes('cryptocurrency'));
+    assert.ok(
+      EXPLORE_TOPIC_DEFINITIONS.ai.categories.includes('artificial-intelligence'),
+    );
+    assert.ok(EXPLORE_TOPIC_DEFINITIONS.finance.categories.includes('stock-market'));
+    assert.ok(EXPLORE_TOPIC_DEFINITIONS.society.categories.includes('culture'));
   });
 
   it('trims and bounds search text while retaining the selected category', () => {
@@ -43,31 +59,6 @@ describe('Explore filter selection', () => {
       sort: 'recommended',
     });
   });
-
-  it('maps categories only to curated channels and retains their directory order', () => {
-    assert.deepEqual(
-      getExploreChannelSlugs('all'),
-      CURATED_CHANNELS.map(({ slug }) => slug),
-    );
-    assert.deepEqual(getExploreChannelSlugs('society'), ['why-trending']);
-    assert.deepEqual(getExploreChannelSlugs('trading'), [
-      'crypto-research',
-      'onchain-lounge',
-    ]);
-    assert.deepEqual(getExploreChannelSlugs('ai'), ['ai-frontier']);
-  });
-
-  it('uses all-history three-day recommendation with consistent search and blocked-user filters', () => {
-    assert.deepEqual(exploreIssuesFilter(['why-trending'], '뉴스'), {
-      channelSlugs: ['why-trending'],
-      orderBy: 'three-day-engagement-desc',
-      limit: 5,
-      excludeBlockedUsers: true,
-      keyword: '뉴스',
-    });
-    assert.equal('keyword' in exploreIssuesFilter(['dev-hub'], ''), false);
-    assert.equal('recentDays' in exploreIssuesFilter(['dev-hub'], ''), false);
-  });
 });
 
 describe('Explore search filters', () => {
@@ -78,7 +69,7 @@ describe('Explore search filters', () => {
     }
   });
 
-  it('searches all accessible posts using the home page size and sort, without category bounds', () => {
+  it('keeps search independent of discovery topics', () => {
     assert.deepEqual(exploreSearchFilter('에이전트'), {
       orderBy: 'weekly-engagement-desc',
       limit: 20,

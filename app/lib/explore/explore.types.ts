@@ -7,12 +7,23 @@ import type { PostListFilters } from '~/lib/posts/post-list';
 
 export const EXPLORE_CATEGORIES = [
   { value: 'all', label: 'explore.all_934dd' },
-  { value: 'society', label: 'explore.societyTrends_a780a' },
-  { value: 'trading', label: 'explore.trading_ef33b' },
-  { value: 'ai', label: 'AI' },
+  { value: 'crypto', label: 'explore.topicCrypto' },
+  { value: 'finance', label: 'explore.topicFinance' },
+  { value: 'ai', label: 'explore.topicAi' },
+  { value: 'society', label: 'explore.topicSociety' },
 ] as const;
 
 export type ExploreCategory = (typeof EXPLORE_CATEGORIES)[number]['value'];
+export type ExploreSection = 'issues' | 'bout' | 'mission';
+export type ExplorePostsRequest = {
+  category: ExploreCategory;
+  section: ExploreSection;
+};
+export type ExplorePostsResponse = {
+  scope: HomePostsScope;
+  request: ExplorePostsRequest;
+  page: HomePostsPage;
+};
 
 export type ExploreBrowseData = {
   mode: 'browse';
@@ -20,8 +31,11 @@ export type ExploreBrowseData = {
   category: ExploreCategory;
   query: string;
   issues: HomePostsPage | null;
-  issuesFilters: PostListFilters | null;
   issuesError: boolean;
+  bouts: HomePostsPage | null;
+  boutsError: boolean;
+  missions: HomePostsPage | null;
+  missionsError: boolean;
 };
 
 export type ExploreSearchData = {

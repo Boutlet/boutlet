@@ -16,9 +16,9 @@ export function ChannelSidePanel({ channelId }: { channelId?: string }) {
       {isInitialPending ? (
         <SidePanelSkeleton
           sections={[
-            { kind: 'recruitments', count: 2 },
-            { kind: 'authors', count: 3 },
-            ...(!channelId ? [{ kind: 'channels' as const, count: 2 }] : []),
+            { kind: 'recruitments', count: 1 },
+            { kind: 'authors', count: 2 },
+            ...(!channelId ? [{ kind: 'channels' as const, count: 1 }] : []),
           ]}
         />
       ) : data ? (

@@ -202,6 +202,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
       ) : loaderData.mode === 'browse' ? (
         <ExploreOverview
           data={loaderData}
+          selectedCategory={pendingSearch?.category}
           loading={loading}
           refreshing={refreshing}
           reload={reload}

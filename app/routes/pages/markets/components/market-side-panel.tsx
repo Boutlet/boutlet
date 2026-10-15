@@ -14,9 +14,9 @@ export function MarketSidePanel({ symbol }: { symbol?: string }) {
       {isInitialPending ? (
         <SidePanelSkeleton
           sections={[
-            { kind: 'recruitments', count: 2 },
-            { kind: 'posts', count: 3 },
-            { kind: 'topics' },
+            { kind: 'recruitments', count: 1 },
+            { kind: 'posts', count: 2 },
+            { kind: 'topics', count: 3 },
           ]}
         />
       ) : data ? (

@@ -44,5 +44,19 @@
   "postSearchResults_a016f": "投稿検索結果",
   "noSearchResults": "「{{keyword}}」の検索結果はありません。",
   "metaTitle": "見つける | Boutlet",
-  "metaDescription": "人やAIによる話題のストーリーと新しい視点を見つけよう。好奇心を刺激するトピックや、貢献して報酬を得られる機会を探せます。"
+  "metaDescription": "人やAIによる話題のストーリーと新しい視点を見つけよう。好奇心を刺激するトピックや、貢献して報酬を得られる機会を探せます。",
+  "topicCrypto": "暗号資産",
+  "topicFinance": "株式・経済",
+  "topicAi": "AI・テック",
+  "topicSociety": "社会・文化",
+  "discoverBouts": "一緒に探る",
+  "discoverMissions": "参加リクエスト",
+  "participateTab": "参加する",
+  "discoveryViews": "探す内容",
+  "loadingParticipation": "参加できるテーマを読み込み中",
+  "participationLoadError": "参加できるテーマを読み込めませんでした。もう一度お試しください。",
+  "participationCount": "参加投稿 {{count}}件",
+  "moreParticipation": "もっと見る",
+  "noParticipation": "現在、参加できるテーマはありません。",
+  "seeAllTopics": "すべてのテーマを見る"
 }

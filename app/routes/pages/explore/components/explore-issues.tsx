@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
@@ -9,13 +9,13 @@ import {
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
-import { usePostListRefresh } from '~/hooks/use-post-list-refresh';
+import type { ExploreCategory } from '~/lib/explore/explore.types';
 import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
+import { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
-import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
-import type { PostListFilters } from '~/lib/posts/post-list';
+import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import { ExploreIssueMeta } from '~/routes/pages/explore/components/explore-issue-meta';
 
@@ -91,7 +91,7 @@ function ExploreIssue({
 
 type ExploreIssuesProps = {
   scope: HomePostsScope;
-  filters: PostListFilters;
+  category: ExploreCategory;
   page: HomePostsPage;
   reload: () => void;
   emptyMessage: string;
@@ -100,26 +100,20 @@ type ExploreIssuesProps = {
 /** Share mutations with the feed so removed or blocked posts cannot remain as issues. */
 export function ExploreIssues({
   scope,
-  filters,
+  category,
   page,
   reload,
   emptyMessage,
 }: ExploreIssuesProps) {
   const ui = useUiTranslation();
   const client = useQueryClient();
-  const query = useInfiniteQuery({
-    ...postListOptions(client, scope, filters),
-    initialData: { pages: [page], pageParams: [null] },
-    initialDataUpdatedAt: page.fetchedAt,
-    staleTime: Infinity,
-  });
-  usePostListRefresh(scope, filters, page);
+  const query = useExplorePosts(scope, { section: 'issues', category }, page);
   const { refetch } = query;
 
   const scopeChanged = query.error instanceof ListScopeChangedError;
   const items = scopeChanged
     ? []
-    : (query.data.pages[0]?.items.slice(0, EXPLORE_ISSUES_LIMIT) ?? []);
+    : (query.data?.pages[0]?.items.slice(0, EXPLORE_ISSUES_LIMIT) ?? []);
 
   return (
     <>
@@ -131,7 +125,7 @@ export function ExploreIssues({
               post={post}
               index={index}
               language={scope.language}
-              resources={query.data.pages[0]?.resources}
+              resources={query.data?.pages[0]?.resources}
               refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
             />
           ))}

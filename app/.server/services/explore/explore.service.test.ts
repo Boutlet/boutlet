@@ -1,17 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import type { ChannelData, SafePost } from '~/common/types/data.types';
-import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
+import type { SafePost } from '~/common/types/data.types';
+import type { ExplorePostsRequest } from '~/lib/explore/explore.types';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 import { type ExploreLoadArgs, loadExploreData } from './explore.service';
 
 const scope = { viewerId: 'viewer', language: 'ko' };
-const channels = CURATED_CHANNELS.map(
-  ({ slug }) => ({ id: slug, slug, name: `Channel ${slug}` }) as ChannelData,
-);
 function page(id: string): HomePostsPage {
   return {
     items: [{ id }] as SafePost[],
@@ -37,133 +34,130 @@ function args(overrides: Partial<ExploreLoadArgs> = {}): ExploreLoadArgs {
 }
 
 describe('Explore browse feed', () => {
-  it('loads a single top-five issues page with its full resource bundle', async () => {
-    const requests: PostListFilters[] = [];
-    const response = page('issues');
-    const result = await loadExploreData(args(), {
-      loadChannels: async ({ scope: actualScope }) => {
+  it('loads all three topic-scoped lists concurrently with complete resource bundles', async () => {
+    const requests: ExplorePostsRequest[] = [];
+    let release!: () => void;
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const resultPromise = loadExploreData(args({ category: 'crypto' }), {
+      loadDiscoveryPage: async ({ scope: actualScope, request }) => {
         assert.strictEqual(actualScope, scope);
-        return [...channels].reverse();
+        requests.push(request);
+        await wait;
+        return page(request.section);
       },
-      loadPage: async ({ scope: actualScope, filters }) => {
-        assert.strictEqual(actualScope, scope);
-        requests.push(filters);
-        return response;
-      },
+      loadPage: async () =>
+        assert.fail('Browse never uses the unscoped generic posts query'),
       reportError: () => assert.fail('No errors expected'),
     });
-    assert(result.mode === 'browse');
+    await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(requests, [
-      {
-        channelSlugs: CURATED_CHANNELS.map(({ slug }) => slug),
-        orderBy: 'three-day-engagement-desc',
-        limit: 5,
-        excludeBlockedUsers: true,
-      },
+      { category: 'crypto', section: 'issues' },
+      { category: 'crypto', section: 'bout' },
+      { category: 'crypto', section: 'mission' },
     ]);
-    assert.strictEqual(result.issues, response);
-    assert.strictEqual(result.issuesFilters, requests[0]);
+    release();
+    const result = await resultPromise;
+    assert(result.mode === 'browse');
+    for (const [key, id] of [
+      ['issues', 'issues'],
+      ['bouts', 'bout'],
+      ['missions', 'mission'],
+    ] as const) {
+      assert.deepEqual(result[key], page(id));
+    }
     assert.equal(result.issuesError, false);
+    assert.equal(result.boutsError, false);
+    assert.equal(result.missionsError, false);
+    assert.equal('issuesFilters' in result, false);
   });
 
-  it('applies the browse category while skipping undiscoverable channels', async () => {
-    const requests: PostListFilters[] = [];
-    const result = await loadExploreData(args({ category: 'trading' }), {
-      // The directory excludes private/link-only/inactive channels before this step.
-      loadChannels: async () => channels.filter(({ slug }) => slug !== 'onchain-lounge'),
-      loadPage: async ({ filters }) => {
-        requests.push(filters);
-        return page('issues');
+  for (const failedSection of ['issues', 'bout', 'mission'] as const) {
+    it(`keeps healthy lists when ${failedSection} fails`, async () => {
+      const errors: string[] = [];
+      const result = await loadExploreData(args(), {
+        loadDiscoveryPage: async ({ request }) => {
+          if (request.section === failedSection) throw new Error('Unavailable');
+          return page(request.section);
+        },
+        loadPage: async () => assert.fail('No generic fallback'),
+        reportError: (_error, operation) => {
+          errors.push(operation);
+        },
+      });
+      assert(result.mode === 'browse');
+      for (const [section, key, errorKey] of [
+        ['issues', 'issues', 'issuesError'],
+        ['bout', 'bouts', 'boutsError'],
+        ['mission', 'missions', 'missionsError'],
+      ] as const) {
+        assert.equal(result[errorKey], section === failedSection);
+        assert.equal(
+          result[key]?.items[0]?.id ?? null,
+          section === failedSection ? null : section,
+        );
+      }
+      assert.deepEqual(errors, [failedSection]);
+    });
+  }
+
+  it('represents genuinely empty topic results without an error or unrestricted fallback', async () => {
+    const requests: ExplorePostsRequest[] = [];
+    const result = await loadExploreData(args({ category: 'finance' }), {
+      loadDiscoveryPage: async ({ request }) => {
+        requests.push(request);
+        return { ...page('empty'), items: [] };
       },
+      loadPage: async () => assert.fail('No global fallback'),
       reportError: () => assert.fail('No errors expected'),
     });
     assert(result.mode === 'browse');
-    assert.equal(requests.length, 1);
-    assert.deepEqual(result.issuesFilters, {
-      channelSlugs: ['crypto-research'],
-      orderBy: 'three-day-engagement-desc',
-      limit: 5,
-      excludeBlockedUsers: true,
-    });
-    assert.equal('recentDays' in requests[0], false);
-  });
-
-  it('never turns an empty accessible category into a global posts query', async () => {
-    const result = await loadExploreData(args({ category: 'society' }), {
-      loadChannels: async () => channels.filter(({ slug }) => slug !== 'why-trending'),
-      loadPage: async () => assert.fail('Must not query without accessible channels'),
-      reportError: () => assert.fail('No errors expected'),
-    });
-    assert(result.mode === 'browse');
+    assert.equal(requests.length, 3);
+    assert(requests.every(({ category }) => category === 'finance'));
     assert.deepEqual(result.issues?.items, []);
-    assert.equal(result.issuesFilters, null);
-    assert.equal(result.issuesError, false);
+    assert.deepEqual(result.bouts?.items, []);
+    assert.deepEqual(result.missions?.items, []);
+    assert.equal(result.issuesError || result.boutsError || result.missionsError, false);
   });
 
-  it('reports an issues failure and preserves the filters for retry', async () => {
-    const errors: string[] = [];
+  it('bounds one hanging query without discarding the other lists and aborts its signal', async () => {
+    let slowSignal: AbortSignal | undefined;
     const result = await loadExploreData(args(), {
-      loadChannels: async () => channels,
-      loadPage: async () => {
-        throw new Error('Unavailable');
-      },
-      reportError: (_error, operation) => {
-        errors.push(operation);
-      },
-    });
-    assert(result.mode === 'browse');
-    assert.equal(result.issues, null);
-    assert.equal(result.issuesError, true);
-    assert.deepEqual(
-      result.issuesFilters?.channelSlugs,
-      CURATED_CHANNELS.map(({ slug }) => slug),
-    );
-    assert.deepEqual(errors, ['issues']);
-  });
-
-  it('reports a directory failure without exposing unrelated posts', async () => {
-    const result = await loadExploreData(args({ category: 'ai' }), {
-      loadChannels: async () => {
-        throw new Error('Database unavailable');
-      },
-      loadPage: async () => assert.fail('No directory means no posts query'),
-      reportError: () => undefined,
-    });
-    assert(result.mode === 'browse');
-    assert.equal(result.issuesError, true);
-    assert.equal(result.issues, null);
-    assert.equal(result.issuesFilters, null);
-  });
-
-  it('bounds a hanging issues query and aborts the underlying request', async () => {
-    let pageSignal: AbortSignal | undefined;
-    const result = await loadExploreData(args({ category: 'ai' }), {
-      loadChannels: async () => channels,
-      loadPage: async ({ signal }) => {
-        pageSignal = signal;
+      loadDiscoveryPage: async ({ request, signal }) => {
+        if (request.section !== 'mission') return page(request.section);
+        slowSignal = signal;
         return new Promise<HomePostsPage>(() => {});
       },
+      loadPage: async () => assert.fail('No generic fallback'),
       reportError: () => undefined,
       timeoutMs: 10,
     });
     assert(result.mode === 'browse');
-    assert.equal(result.issuesError, true);
-    assert.equal(result.issues, null);
-    assert.equal(pageSignal?.aborted, true);
+    assert.equal(result.missionsError, true);
+    assert.equal(result.missions, null);
+    assert.equal(result.issues?.items[0]?.id, 'issues');
+    assert.equal(result.bouts?.items[0]?.id, 'bout');
+    assert.equal(slowSignal?.aborted, true);
   });
 
-  it('propagates request cancellation rather than displaying an empty/error result', async () => {
+  it('propagates request cancellation and aborts every pending section', async () => {
     const controller = new AbortController();
+    const signals: AbortSignal[] = [];
     const abort = new DOMException('Navigation changed', 'AbortError');
     const pending = loadExploreData(args({ signal: controller.signal }), {
-      loadChannels: async () => {
-        controller.abort(abort);
-        return channels;
+      loadDiscoveryPage: async ({ signal }) => {
+        signals.push(signal);
+        return new Promise<HomePostsPage>(() => {});
       },
-      loadPage: async () => assert.fail('Aborted queries must not run'),
+      loadPage: async () => assert.fail('No generic fallback'),
       reportError: () => assert.fail('Cancelled requests are not query failures'),
     });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    controller.abort(abort);
     await assert.rejects(pending, (error) => error === abort);
+    assert.equal(signals.length, 3);
+    assert(signals.every((signal) => signal.aborted));
   });
 });
 
@@ -172,7 +166,7 @@ describe('Explore search feed', () => {
     const response = { ...page('outside-curated-channel'), nextCursor: 'next-page' };
     const requests: PostListFilters[] = [];
     const result = await loadExploreData(args({ category: 'ai', query: '  지갑  ' }), {
-      loadChannels: async () => assert.fail('Search must not load the directory'),
+      loadDiscoveryPage: async () => assert.fail('Search must not load discovery lists'),
       loadPage: async ({ scope: actualScope, filters }) => {
         assert.strictEqual(actualScope, scope);
         requests.push(filters);
@@ -201,7 +195,8 @@ describe('Explore search feed', () => {
     const result = await loadExploreData(
       args({ query: 'a'.repeat(500), sort: 'latest' }),
       {
-        loadChannels: async () => assert.fail('Search must not load the directory'),
+        loadDiscoveryPage: async () =>
+          assert.fail('Search must not load discovery lists'),
         loadPage: async ({ filters }) => {
           assert.equal(filters.orderBy, 'desc');
           assert.equal(filters.keyword?.length, 120);
@@ -219,24 +214,24 @@ describe('Explore search feed', () => {
   });
 
   it('keeps whitespace-only queries in browse mode', async () => {
-    let directoryCalls = 0;
+    let discoveryCalls = 0;
     const result = await loadExploreData(args({ query: '  \t  ' }), {
-      loadChannels: async () => {
-        directoryCalls += 1;
-        return [];
+      loadDiscoveryPage: async ({ request }) => {
+        discoveryCalls += 1;
+        return page(request.section);
       },
-      loadPage: async () => assert.fail('An empty directory must not fetch posts'),
+      loadPage: async () => assert.fail('Browse must not fetch search results'),
       reportError: () => assert.fail('No errors expected'),
     });
     assert(result.mode === 'browse');
     assert.equal(result.query, '');
-    assert.equal(directoryCalls, 1);
+    assert.equal(discoveryCalls, 3);
   });
 
   it('returns a retryable search error without querying browse fallback sections', async () => {
     const errors: string[] = [];
     const result = await loadExploreData(args({ query: 'AI' }), {
-      loadChannels: async () => assert.fail('No browse fallback expected'),
+      loadDiscoveryPage: async () => assert.fail('No browse fallback expected'),
       loadPage: async () => {
         throw new Error('Unavailable');
       },
@@ -255,7 +250,7 @@ describe('Explore search feed', () => {
     let pageSignal: AbortSignal | undefined;
     const errors: string[] = [];
     const result = await loadExploreData(args({ query: 'AI' }), {
-      loadChannels: async () => assert.fail('Search must not load the directory'),
+      loadDiscoveryPage: async () => assert.fail('Search must not load discovery lists'),
       loadPage: async ({ signal }) => {
         pageSignal = signal;
         return new Promise<HomePostsPage>(() => {});
@@ -277,7 +272,8 @@ describe('Explore search feed', () => {
     const abort = new DOMException('Navigation changed', 'AbortError');
     await assert.rejects(
       loadExploreData(args({ query: 'AI', signal: controller.signal }), {
-        loadChannels: async () => assert.fail('Search must not load the directory'),
+        loadDiscoveryPage: async () =>
+          assert.fail('Search must not load discovery lists'),
         loadPage: async () => {
           controller.abort(abort);
           return page('cancelled');

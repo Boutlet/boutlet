@@ -1,8 +1,4 @@
 import { SidePanelSkeleton } from '~/components/domain/post/side-panel-skeleton';
-import {
-  SIDE_PANEL_ISSUES_LIMIT,
-  SIDE_PANEL_RECRUITMENTS_LIMIT,
-} from '~/lib/posts/post-side-panel';
 import { useSidePanelData } from '~/lib/side-panel/use-side-panel-data';
 
 import { SidePanelIssues } from './side-panel-issues';
@@ -14,8 +10,8 @@ export function SidePanelDefault() {
     return (
       <SidePanelSkeleton
         sections={[
-          { kind: 'recruitments', count: SIDE_PANEL_RECRUITMENTS_LIMIT },
-          { kind: 'posts', count: SIDE_PANEL_ISSUES_LIMIT },
+          { kind: 'recruitments', count: 1 },
+          { kind: 'posts', count: 2 },
         ]}
       />
     );

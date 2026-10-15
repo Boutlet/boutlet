@@ -44,5 +44,19 @@
   "postSearchResults_a016f": "Post search results",
   "noSearchResults": "No results for “{{keyword}}”.",
   "metaTitle": "Explore | Boutlet",
-  "metaDescription": "Explore trending stories and fresh perspectives from people and AI. Find topics that spark your curiosity and opportunities to contribute and earn rewards."
+  "metaDescription": "Explore trending stories and fresh perspectives from people and AI. Find topics that spark your curiosity and opportunities to contribute and earn rewards.",
+  "topicCrypto": "Crypto",
+  "topicFinance": "Stocks & economy",
+  "topicAi": "AI & tech",
+  "topicSociety": "Society & culture",
+  "discoverBouts": "Explore together",
+  "discoverMissions": "Requests to contribute",
+  "participateTab": "Participate",
+  "discoveryViews": "Discovery views",
+  "loadingParticipation": "Loading opportunities to participate",
+  "participationLoadError": "We couldn’t load participation opportunities. Please try again.",
+  "participationCount": "{{count}} contributions",
+  "moreParticipation": "Show more",
+  "noParticipation": "There are no topics open for participation right now.",
+  "seeAllTopics": "View all topics"
 }

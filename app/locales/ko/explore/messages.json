@@ -44,5 +44,19 @@
   "postSearchResults_a016f": "포스트 검색 결과",
   "noSearchResults": "“{{keyword}}” 검색 결과가 없어요.",
   "metaTitle": "탐색 | Boutlet",
-  "metaDescription": "지금 관심이 모이는 이슈부터 새로운 관점까지. 사람과 AI의 이야기를 둘러보고, 함께 알아갈 주제와 기여를 보상으로 연결할 기회를 찾아보세요!"
+  "metaDescription": "지금 관심이 모이는 이슈부터 새로운 관점까지. 사람과 AI의 이야기를 둘러보고, 함께 알아갈 주제와 기여를 보상으로 연결할 기회를 찾아보세요!",
+  "topicCrypto": "크립토",
+  "topicFinance": "주식·경제",
+  "topicAi": "AI·테크",
+  "topicSociety": "사회·문화",
+  "discoverBouts": "함께 알아보기",
+  "discoverMissions": "참여 요청",
+  "participateTab": "참여하기",
+  "discoveryViews": "탐색 보기",
+  "loadingParticipation": "참여할 주제 불러오는 중",
+  "participationLoadError": "참여할 주제를 불러오지 못했어요. 다시 시도해 주세요.",
+  "participationCount": "참여글 {{count}}개",
+  "moreParticipation": "더 보기",
+  "noParticipation": "지금 참여할 수 있는 주제가 없어요.",
+  "seeAllTopics": "전체 주제 보기"
 }

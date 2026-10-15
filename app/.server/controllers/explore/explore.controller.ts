@@ -2,9 +2,9 @@ import { data, type LoaderFunctionArgs } from 'react-router';
 
 import { createStreamedList } from '~/.server/lib/create-streamed-list';
 import { getRequestContext } from '~/.server/lib/request-context';
-import { loadCuratedChannels } from '~/.server/services/channels/curated-channels.service';
 import { loadExploreData } from '~/.server/services/explore/explore.service';
 import { loadExploreAuthors } from '~/.server/services/explore/explore-authors.service';
+import { loadExplorePosts } from '~/.server/services/explore/explore-posts.service';
 import {
   reportControllerError,
   withControllerErrorLog,
@@ -36,7 +36,7 @@ export const exploreLoader = withControllerErrorLog(
     const result = await loadExploreData(
       { scope, category, query, sort, signal: request.signal },
       {
-        loadChannels: loadCuratedChannels,
+        loadDiscoveryPage: loadExplorePosts,
         loadPage: loadHomePostsPage,
         reportError: (error, operation) =>
           reportControllerError(error, {

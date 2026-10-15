@@ -24,6 +24,8 @@ type Query = {
   isFetching?: boolean;
   data?: Data;
 };
+type SkeletonSection = { kind: string; count?: number };
+type PanelProps = { channelId?: string; symbol?: string };
 
 function pageSection(label: string) {
   return function PageSection({ page }: { page?: typeof postPage }) {
@@ -33,6 +35,7 @@ function pageSection(label: string) {
 
 function fixture(path: string, name: string) {
   let query: Query = { isInitialPending: true };
+  let skeletonSections: readonly SkeletonSection[] = [];
   const mocks: Record<string, unknown> = {
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     '~/lib/posts/post-side-panel': {
@@ -49,11 +52,20 @@ function fixture(path: string, name: string) {
       PageSidePanel: ({ children }: { children: ReactNode }) => <aside>{children}</aside>,
     },
     '~/components/domain/post/side-panel-skeleton': {
-      SidePanelSkeleton: () => (
-        <div role="status" aria-busy="true">
-          sidebar-loading
-        </div>
-      ),
+      SidePanelSkeleton: ({ sections }: { sections: readonly SkeletonSection[] }) => {
+        skeletonSections = sections;
+        return (
+          <div
+            role="status"
+            aria-busy="true"
+            data-sections={sections
+              .map(({ kind, count }) => `${kind}:${count}`)
+              .join(',')}
+          >
+            sidebar-loading
+          </div>
+        );
+      },
     },
     './side-panel-recruitments': {
       SidePanelRecruitments: pageSection('recruitments'),
@@ -84,7 +96,7 @@ function fixture(path: string, name: string) {
       },
     },
   ).outputText;
-  const module = { exports: {} as Record<string, ComponentType> };
+  const module = { exports: {} as Record<string, ComponentType<PanelProps>> };
   new Function('require', 'module', 'exports', source)(
     (dependency: string) => {
       if (Object.hasOwn(mocks, dependency)) return mocks[dependency];
@@ -99,8 +111,77 @@ function fixture(path: string, name: string) {
     setQuery(value: Query) {
       query = value;
     },
-    render: () => renderToStaticMarkup(<Panel />),
+    skeletonSections: () => skeletonSections,
+    render: (props: PanelProps = {}) => renderToStaticMarkup(<Panel {...props} />),
   };
+}
+
+for (const { name, path, label, props, expected } of [
+  {
+    name: 'SidePanelDefault',
+    path: './side-panel-default.tsx',
+    label: 'default sidebar',
+    props: {},
+    expected: [
+      { kind: 'recruitments', count: 1 },
+      { kind: 'posts', count: 2 },
+    ],
+  },
+  {
+    name: 'ChannelSidePanel',
+    path: '../../../pages/channels/components/channel-side-panel.tsx',
+    label: 'channel directory',
+    props: {},
+    expected: [
+      { kind: 'recruitments', count: 1 },
+      { kind: 'authors', count: 2 },
+      { kind: 'channels', count: 1 },
+    ],
+  },
+  {
+    name: 'ChannelSidePanel',
+    path: '../../../pages/channels/components/channel-side-panel.tsx',
+    label: 'channel detail',
+    props: { channelId: 'channel-one' },
+    expected: [
+      { kind: 'recruitments', count: 1 },
+      { kind: 'authors', count: 2 },
+    ],
+  },
+  {
+    name: 'MarketSidePanel',
+    path: '../../../pages/markets/components/market-side-panel.tsx',
+    label: 'market directory',
+    props: {},
+    expected: [
+      { kind: 'recruitments', count: 1 },
+      { kind: 'posts', count: 2 },
+      { kind: 'topics', count: 3 },
+    ],
+  },
+  {
+    name: 'MarketSidePanel',
+    path: '../../../pages/markets/components/market-side-panel.tsx',
+    label: 'market detail',
+    props: { symbol: 'BTC' },
+    expected: [
+      { kind: 'recruitments', count: 1 },
+      { kind: 'posts', count: 2 },
+      { kind: 'topics', count: 3 },
+    ],
+  },
+] as const) {
+  it(`${label} uses a compact loading preview instead of the full content limit`, () => {
+    const f = fixture(path, name);
+    const pending = f.render(props);
+
+    assert.deepEqual(f.skeletonSections(), expected);
+    assert.ok(
+      pending.includes(
+        `data-sections="${expected.map(({ kind, count }) => `${kind}:${count}`).join(',')}"`,
+      ),
+    );
+  });
 }
 
 for (const [name, path, expectedSections] of [
