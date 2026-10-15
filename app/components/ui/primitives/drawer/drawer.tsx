@@ -68,7 +68,13 @@ export type DrawerPortalState = BaseDrawer.Portal.State;
 export type DrawerPortalProps = BaseDrawer.Portal.Props;
 
 export function DrawerPortal({ className, ...props }: DrawerPortalProps) {
-  return <BaseDrawer.Portal {...props} data-slot="drawer-portal" className={className} />;
+  return (
+    <BaseDrawer.Portal
+      {...props}
+      data-slot="drawer-portal"
+      className={mergeStateClassName<BaseDrawer.Portal.State>(styles.portal(), className)}
+    />
+  );
 }
 
 export type DrawerBackdropState = BaseDrawer.Backdrop.State;

@@ -52,7 +52,10 @@ export function PreviewCardPortal({ className, ...props }: PreviewCardPortalProp
     <BasePreviewCard.Portal
       {...props}
       data-slot="preview-card-portal"
-      className={className}
+      className={mergeStateClassName<BasePreviewCard.Portal.State>(
+        styles.portal(),
+        className,
+      )}
     />
   );
 }

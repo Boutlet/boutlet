@@ -75,12 +75,11 @@ function SettingSubmenu<Value extends string>({
           {selectedOption?.label}
         </span>
       </MenuSubmenuTrigger>
-      <MenuPortal>
+      <MenuPortal className={isDrawer ? 'z-80!' : undefined}>
         <MenuPositioner
           side={isDrawer ? 'left' : undefined}
           sideOffset={6}
           alignOffset={-6}
-          className={isDrawer ? 'z-80!' : undefined}
         >
           <MenuPopup>
             <MenuRadioGroup<Value>
@@ -126,13 +125,8 @@ export default function SideMenuSettings() {
         className="data-popup-open:bg-muted/60 data-popup-open:text-foreground"
         openOnHover={!isDrawer}
       />
-      <MenuPortal>
-        <MenuPositioner
-          side="top"
-          align="start"
-          sideOffset={8}
-          className={isDrawer ? 'z-80!' : undefined}
-        >
+      <MenuPortal className={isDrawer ? 'z-80!' : undefined}>
+        <MenuPositioner side="top" align="start" sideOffset={8}>
           <MenuPopup className="w-64">
             <MenuGroup aria-label={ui('shell.siteSettings_df38a')}>
               <SettingSubmenu<Theme>

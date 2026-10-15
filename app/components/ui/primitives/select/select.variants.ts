@@ -2,6 +2,7 @@ import { tv } from 'tailwind-variants';
 
 export const selectVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-50',
     label: [
       'mb-1.5 block text-xs font-semibold tracking-[-0.005em] text-foreground',
       'data-disabled:opacity-45',
@@ -31,12 +32,12 @@ export const selectVariants = tv({
       '[&_svg]:size-4',
     ],
     backdrop: [
-      'fixed inset-0 z-40 bg-neutral/10 backdrop-blur-[1px]',
+      'fixed inset-0 z-0 bg-neutral/10 backdrop-blur-[1px]',
       'transition-opacity duration-150 ease-out',
       'data-ending-style:opacity-0 data-starting-style:opacity-0',
     ],
     positioner: [
-      'z-50 max-w-(--available-width) outline-none',
+      'z-10 max-w-(--available-width) outline-none',
       'data-anchor-hidden:hidden',
     ],
     popup: [

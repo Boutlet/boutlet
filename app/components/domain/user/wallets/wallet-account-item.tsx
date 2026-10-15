@@ -134,8 +134,8 @@ export function WalletAccountItem({
         >
           <MoreIcon className="size-5" />
         </MenuTrigger>
-        <MenuPortal>
-          <MenuPositioner side="bottom" align="end" sideOffset={4} className="z-80">
+        <MenuPortal className="z-80">
+          <MenuPositioner side="bottom" align="end" sideOffset={4}>
             <MenuPopup
               finalFocus={() => (handoffFocus.current ? false : trigger.current)}
             >

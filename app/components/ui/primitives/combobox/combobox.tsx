@@ -202,7 +202,14 @@ export type ComboboxPortalProps = BaseCombobox.Portal.Props;
 
 export function ComboboxPortal({ className, ...props }: ComboboxPortalProps) {
   return (
-    <BaseCombobox.Portal {...props} data-slot="combobox-portal" className={className} />
+    <BaseCombobox.Portal
+      {...props}
+      data-slot="combobox-portal"
+      className={mergeStateClassName<BaseCombobox.Portal.State>(
+        styles.portal(),
+        className,
+      )}
+    />
   );
 }
 

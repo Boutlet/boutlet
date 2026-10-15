@@ -70,7 +70,14 @@ export type PopoverPortalProps = BasePopover.Portal.Props;
 
 export function PopoverPortal({ className, ...props }: PopoverPortalProps) {
   return (
-    <BasePopover.Portal {...props} data-slot="popover-portal" className={className} />
+    <BasePopover.Portal
+      {...props}
+      data-slot="popover-portal"
+      className={mergeStateClassName<BasePopover.Portal.State>(
+        styles.portal(),
+        className,
+      )}
+    />
   );
 }
 

@@ -51,8 +51,8 @@ export function EditorTableHandle({ orientation, hideOtherElements }: TableHandl
       >
         <GripVerticalIcon className={orientation === 'column' ? 'rotate-90' : ''} />
       </MenuTrigger>
-      <MenuPortal>
-        <MenuPositioner side="right" sideOffset={6} className="z-[100]">
+      <MenuPortal className="z-[100]">
+        <MenuPositioner side="right" sideOffset={6}>
           <MenuPopup
             finalFocus={() => {
               editor.focus();

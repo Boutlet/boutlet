@@ -2,15 +2,16 @@ import { tv } from 'tailwind-variants';
 
 export const previewCardVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-60',
     trigger: [
       'rounded-[0.25rem] text-brand-text underline decoration-brand-border decoration-1 underline-offset-3 outline-none',
       'transition-[color,text-decoration-color,box-shadow] duration-150 ease-out',
       'hover:decoration-current data-popup-open:decoration-current',
       'focus-visible:no-underline focus-visible:ring-[3px] focus-visible:ring-brand-ring',
     ],
-    backdrop: 'fixed inset-0 z-50 bg-transparent',
+    backdrop: 'fixed inset-0 z-0 bg-transparent',
     positioner: [
-      'z-60 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) outline-none',
+      'z-10 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) outline-none',
       'transition-[top,left,right,bottom,transform] duration-200 ease-out',
       'data-anchor-hidden:hidden data-instant:transition-none',
       'motion-reduce:transition-none',

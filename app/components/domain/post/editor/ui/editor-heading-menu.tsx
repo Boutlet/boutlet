@@ -67,8 +67,8 @@ export function EditorHeadingMenu({
         {ui('editor.heading_078b3')}
         <ChevronDownIcon className="size-3" />
       </MenuTrigger>
-      <MenuPortal>
-        <MenuPositioner align="start" sideOffset={6} className="z-100">
+      <MenuPortal className="z-100">
+        <MenuPositioner align="start" sideOffset={6}>
           <MenuPopup
             finalFocus={() => {
               editor.focus();

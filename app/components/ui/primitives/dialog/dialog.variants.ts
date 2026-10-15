@@ -2,15 +2,16 @@ import { tv } from 'tailwind-variants';
 
 export const dialogVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-70',
     backdrop: [
-      'fixed inset-0 z-70 min-h-dvh bg-black/40 backdrop-blur-[2px]',
+      'fixed inset-0 z-0 min-h-dvh bg-black/40 backdrop-blur-[2px]',
       'transition-opacity duration-200 ease-out',
       'data-ending-style:opacity-0 data-starting-style:opacity-0',
       'supports-[-webkit-touch-callout:none]:absolute dark:bg-black/65',
       'motion-reduce:transition-none',
     ],
     viewport: [
-      'fixed inset-0 z-70 flex min-h-dvh w-full items-start justify-center overflow-y-auto p-4 t:p-6',
+      'fixed inset-0 z-10 flex min-h-dvh w-full items-start justify-center overflow-y-auto p-4 t:p-6',
       'supports-[-webkit-touch-callout:none]:absolute',
     ],
     popup: [

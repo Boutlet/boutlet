@@ -2,15 +2,16 @@ import { tv } from 'tailwind-variants';
 
 export const popoverVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-60',
     backdrop: [
-      'fixed inset-0 z-50 min-h-dvh bg-black/20 backdrop-blur-[1px]',
+      'fixed inset-0 z-0 min-h-dvh bg-black/20 backdrop-blur-[1px]',
       'transition-opacity duration-150 ease-out',
       'data-ending-style:opacity-0 data-starting-style:opacity-0',
       'supports-[-webkit-touch-callout:none]:absolute dark:bg-black/45',
       'motion-reduce:transition-none',
     ],
     positioner: [
-      'z-60 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) outline-none',
+      'z-10 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) outline-none',
       'transition-[top,left,right,bottom,transform] duration-200 ease-out',
       'data-anchor-hidden:hidden data-instant:transition-none',
       'motion-reduce:transition-none',

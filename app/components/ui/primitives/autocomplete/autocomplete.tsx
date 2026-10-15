@@ -140,7 +140,10 @@ export function AutocompletePortal({ className, ...props }: AutocompletePortalPr
     <BaseAutocomplete.Portal
       {...props}
       data-slot="autocomplete-portal"
-      className={className}
+      className={mergeStateClassName<BaseAutocomplete.Portal.State>(
+        styles.portal(),
+        className,
+      )}
     />
   );
 }

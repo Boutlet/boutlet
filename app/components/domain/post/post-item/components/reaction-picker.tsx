@@ -74,8 +74,8 @@ export function ReactionPicker({
                 </Toggle>
               }
             />
-            <TooltipPortal>
-              <TooltipPositioner side="top" sideOffset={5} className="z-80">
+            <TooltipPortal className="z-80">
+              <TooltipPositioner side="top" sideOffset={5}>
                 <TooltipPopup size="sm">{label}</TooltipPopup>
               </TooltipPositioner>
             </TooltipPortal>

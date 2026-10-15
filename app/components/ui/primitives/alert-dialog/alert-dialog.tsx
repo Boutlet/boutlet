@@ -60,7 +60,10 @@ export function AlertDialogPortal({ className, ...props }: AlertDialogPortalProp
     <BaseAlertDialog.Portal
       {...props}
       data-slot="alert-dialog-portal"
-      className={className}
+      className={mergeStateClassName<BaseAlertDialog.Portal.State>(
+        styles.portal(),
+        className,
+      )}
     />
   );
 }

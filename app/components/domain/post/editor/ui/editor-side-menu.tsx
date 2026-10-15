@@ -133,8 +133,8 @@ export function EditorSideMenu() {
         >
           <GripVerticalIcon className="size-4" />
         </MenuTrigger>
-        <MenuPortal>
-          <MenuPositioner side="bottom" sideOffset={6} className="z-100">
+        <MenuPortal className="z-100">
+          <MenuPositioner side="bottom" sideOffset={6}>
             <MenuPopup
               // Hide immediately if a previously opened menu is still animating out.
               className={hidePopup ? 'hidden' : undefined}

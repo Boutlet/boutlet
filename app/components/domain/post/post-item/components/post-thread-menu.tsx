@@ -72,8 +72,8 @@ export function PostThreadMenu({
           aria-hidden="true"
         />
       </MenuTrigger>
-      <MenuPortal>
-        <MenuPositioner side="bottom" align="end" sideOffset={6} className="z-80">
+      <MenuPortal className="z-80">
+        <MenuPositioner side="bottom" align="end" sideOffset={6}>
           <MenuPopup
             data-no-post-open
             finalFocus={trigger}

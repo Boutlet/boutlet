@@ -76,13 +76,8 @@ export default function SideMenuProfile() {
             </span>
           </MenuTrigger>
 
-          <MenuPortal>
-            <MenuPositioner
-              side="top"
-              align="start"
-              sideOffset={8}
-              className={isDrawer ? 'z-80!' : undefined}
-            >
+          <MenuPortal className={isDrawer ? 'z-80!' : undefined}>
+            <MenuPositioner side="top" align="start" sideOffset={8}>
               <MenuPopup className="w-64">
                 <SideMenuProfileMenu
                   language={root?.lang ?? 'en'}

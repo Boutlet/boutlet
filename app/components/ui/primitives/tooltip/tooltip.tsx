@@ -56,7 +56,14 @@ export type TooltipPortalProps = BaseTooltip.Portal.Props;
 
 export function TooltipPortal({ className, ...props }: TooltipPortalProps) {
   return (
-    <BaseTooltip.Portal {...props} data-slot="tooltip-portal" className={className} />
+    <BaseTooltip.Portal
+      {...props}
+      data-slot="tooltip-portal"
+      className={mergeStateClassName<BaseTooltip.Portal.State>(
+        styles.portal(),
+        className,
+      )}
+    />
   );
 }
 

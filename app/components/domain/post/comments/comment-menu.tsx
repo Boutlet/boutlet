@@ -54,8 +54,8 @@ export function CommentMenu({ comment }: { comment: CommentDTO }) {
       >
         <MoreIcon className="size-4" />
       </MenuTrigger>
-      <MenuPortal>
-        <MenuPositioner side="bottom" align="end" sideOffset={4} className="z-80">
+      <MenuPortal className="z-80">
+        <MenuPositioner side="bottom" align="end" sideOffset={4}>
           <MenuPopup
             finalFocus={() => (handoffFocus.current ? false : trigger.current)}
             onKeyDownCapture={(event) => {

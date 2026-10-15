@@ -37,6 +37,18 @@ The `brand`, `neutral`, and `danger` families share these roles: base, `hover`, 
 strong base color; `text` is colored content placed on transparent or soft backgrounds.
 Component-only aliases such as `--button-*` stay private to that primitive.
 
+## Overlay layers
+
+Overlay portals create isolated stacking contexts. The portal sets the overlay's page
+layer (50 for selection/menu popups, 60 for informational popups, and 70 for modals).
+Inside each portal, the backdrop uses layer 0 and the positioner or viewport uses layer 10.
+Base UI nests child portals inside the parent portal, so a Select, Menu, or another Dialog
+opened inside a popup appears above its parent without per-screen z-index fixes.
+
+To raise an entire overlay above another page layer, set `className` on its Portal, or
+`portalProps.className` on a convenience Content/Panel component. A z-index override on a
+Backdrop, Viewport, or Positioner only changes its order inside that portal.
+
 ## Primitives
 
 ### Alert Dialog

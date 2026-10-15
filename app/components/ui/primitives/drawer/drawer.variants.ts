@@ -2,8 +2,9 @@ import { tv } from 'tailwind-variants';
 
 export const drawerVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-70',
     backdrop: [
-      'fixed inset-0 z-70 min-h-dvh bg-black/45 backdrop-blur-[2px]',
+      'fixed inset-0 z-0 min-h-dvh bg-black/45 backdrop-blur-[2px]',
       '[--drawer-backdrop-opacity:0.45] dark:[--drawer-backdrop-opacity:0.68]',
       'opacity-[calc(var(--drawer-backdrop-opacity)*(1-var(--drawer-swipe-progress,0)))]',
       'transition-opacity duration-450 ease-[cubic-bezier(0.32,0.72,0,1)]',
@@ -11,7 +12,7 @@ export const drawerVariants = tv({
       'data-ending-style:duration-[calc(var(--drawer-swipe-strength,1)*400ms)]',
       'motion-reduce:transition-none',
     ],
-    viewport: ['fixed inset-0 z-70 overflow-hidden'],
+    viewport: ['fixed inset-0 z-10 overflow-hidden'],
     popup: [
       'group/drawer-popup absolute isolate flex flex-col overflow-hidden border text-foreground outline-none',
       'after:pointer-events-none after:absolute after:inset-0 after:bg-black/8 after:opacity-0',

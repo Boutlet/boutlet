@@ -57,7 +57,13 @@ export type DialogPortalState = BaseDialog.Portal.State;
 export type DialogPortalProps = BaseDialog.Portal.Props;
 
 export function DialogPortal({ className, ...props }: DialogPortalProps) {
-  return <BaseDialog.Portal {...props} data-slot="dialog-portal" className={className} />;
+  return (
+    <BaseDialog.Portal
+      {...props}
+      data-slot="dialog-portal"
+      className={mergeStateClassName<BaseDialog.Portal.State>(styles.portal(), className)}
+    />
+  );
 }
 
 export type DialogBackdropState = BaseDialog.Backdrop.State;

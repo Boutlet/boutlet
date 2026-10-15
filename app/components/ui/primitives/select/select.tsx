@@ -89,7 +89,13 @@ export function SelectIcon({ children, className, ...props }: SelectIconProps) {
 export type SelectPortalProps = BaseSelect.Portal.Props;
 
 export function SelectPortal({ className, ...props }: SelectPortalProps) {
-  return <BaseSelect.Portal {...props} data-slot="select-portal" className={className} />;
+  return (
+    <BaseSelect.Portal
+      {...props}
+      data-slot="select-portal"
+      className={mergeStateClassName<BaseSelect.Portal.State>(styles.portal(), className)}
+    />
+  );
 }
 
 export type SelectBackdropProps = BaseSelect.Backdrop.Props;

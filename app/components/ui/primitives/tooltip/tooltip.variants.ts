@@ -2,8 +2,9 @@ import { tv } from 'tailwind-variants';
 
 export const tooltipVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-60',
     positioner: [
-      'z-60 max-w-(--available-width) outline-none',
+      'z-10 max-w-(--available-width) outline-none',
       'transition-[top,left,right,bottom,transform] duration-200 ease-out',
       'data-anchor-hidden:hidden data-instant:transition-none',
       'motion-reduce:transition-none',

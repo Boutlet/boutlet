@@ -2,6 +2,7 @@ import { tv } from 'tailwind-variants';
 
 export const autocompleteVariants = tv({
   slots: {
+    portal: 'fixed inset-x-0 top-0 isolate z-50',
     inputGroup: ['relative w-full min-w-0', '[&>[data-slot=autocomplete-input]]:pr-17'],
     trigger: [
       'group/autocomplete-trigger absolute top-1/2 right-1 z-1 flex size-7 -translate-y-1/2 items-center justify-center',
@@ -29,12 +30,12 @@ export const autocompleteVariants = tv({
       '[&_svg]:pointer-events-none [&_svg]:size-3.5 [&_svg]:shrink-0',
     ],
     backdrop: [
-      'fixed inset-0 z-40 bg-neutral/10 backdrop-blur-[1px]',
+      'fixed inset-0 z-0 bg-neutral/10 backdrop-blur-[1px]',
       'transition-opacity duration-150 ease-out',
       'data-ending-style:opacity-0 data-starting-style:opacity-0',
     ],
     positioner: [
-      'z-50 max-w-(--available-width) outline-none',
+      'z-10 max-w-(--available-width) outline-none',
       'data-anchor-hidden:hidden',
     ],
     popup: [

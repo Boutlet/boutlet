@@ -68,7 +68,7 @@ export function CommentActions({ comment }: { comment: CommentDTO }) {
             side="top"
             align="start"
             arrow={null}
-            positionerProps={{ className: 'z-80' }}
+            portalProps={{ className: 'z-80' }}
             className="w-60 gap-2 p-3 focus-visible:ring-0"
             onKeyDownCapture={(event) => {
               if (event.key === 'Escape') {

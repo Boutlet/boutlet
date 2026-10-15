@@ -57,7 +57,13 @@ export type MenuPortalProps = BaseMenu.Portal.Props;
 export type MenuPortalState = BaseMenu.Portal.State;
 
 export function MenuPortal({ className, ...props }: MenuPortalProps) {
-  return <BaseMenu.Portal {...props} data-slot="menu-portal" className={className} />;
+  return (
+    <BaseMenu.Portal
+      {...props}
+      data-slot="menu-portal"
+      className={mergeStateClassName<BaseMenu.Portal.State>(styles.portal(), className)}
+    />
+  );
 }
 
 export type MenuBackdropState = BaseMenu.Backdrop.State;
