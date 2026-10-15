@@ -11,7 +11,7 @@ import { getPostBoutBountyAmount } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import { SIDE_PANEL_RECRUITMENTS_LIMIT } from '~/lib/posts/post-side-panel';
 
-/** Title-first recruitment rows for the default discovery sidebar. */
+/** Stacked recruitment rows for the default discovery sidebar. */
 export function SidePanelRecruitments({
   page,
   scope,
@@ -73,12 +73,13 @@ function RecruitmentItem({
           ...page.resources.paywallsByPostId[post.id],
         },
       })}
-      className="group flex min-w-0 items-start gap-2.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group block min-w-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span title={roleLabel} className="mt-0.5 shrink-0 text-muted-foreground">
-        <RoleIcon aria-label={roleLabel} className="size-4.5" />
+      <span className="mb-2 flex items-center gap-1.5 text-xs leading-4 font-normal text-muted-foreground">
+        <RoleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+        {roleLabel}
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0">
         <p className="line-clamp-2 text-sm leading-5 font-medium wrap-anywhere transition-colors group-hover:text-brand-text">
           {title}
         </p>
