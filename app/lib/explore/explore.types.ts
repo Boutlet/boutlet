@@ -14,7 +14,7 @@ export const EXPLORE_CATEGORIES = [
 ] as const;
 
 export type ExploreCategory = (typeof EXPLORE_CATEGORIES)[number]['value'];
-export type ExploreSection = 'issues' | 'bout' | 'mission';
+export type ExploreSection = 'issues' | 'participation';
 export type ExplorePostsRequest = {
   category: ExploreCategory;
   section: ExploreSection;
@@ -32,10 +32,8 @@ export type ExploreBrowseData = {
   query: string;
   issues: HomePostsPage | null;
   issuesError: boolean;
-  bouts: HomePostsPage | null;
-  boutsError: boolean;
-  missions: HomePostsPage | null;
-  missionsError: boolean;
+  participation: HomePostsPage | null;
+  participationError: boolean;
 };
 
 export type ExploreSearchData = {

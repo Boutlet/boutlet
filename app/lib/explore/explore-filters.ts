@@ -8,10 +8,11 @@ import type { PostListFilters } from '~/lib/posts/post-list';
 import { EXPLORE_CATEGORIES, type ExploreCategory } from './explore.types';
 
 export const EXPLORE_QUERY_MAX_LENGTH = 120;
-export const EXPLORE_ISSUES_LIMIT = 5;
-export const EXPLORE_RECRUITMENTS_LIMIT = 2;
+export const EXPLORE_ISSUES_LIMIT = 20;
+export const EXPLORE_RECRUITMENTS_LIMIT = 20;
+export const EXPLORE_AUTO_LOAD_LIMIT = 100;
 
-/** Classification aliases are shared by all three discovery sections.
+/** Classification aliases are shared by both discovery lists.
  * Channel fallback is reserved for posts the Worker has not classified yet. */
 export const EXPLORE_TOPIC_DEFINITIONS = {
   crypto: {

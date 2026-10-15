@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import { Link } from 'react-router';
 
@@ -13,6 +12,8 @@ import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 
+import { ExploreListContinuation } from './explore-list-continuation';
+
 export function ExploreRecruitmentsSkeleton() {
   const ui = useUiTranslation();
   return (
@@ -21,7 +22,7 @@ export function ExploreRecruitmentsSkeleton() {
       aria-label={ui('explore.loadingParticipation')}
       className="space-y-3"
     >
-      {Array.from({ length: 2 }, (_, index) => (
+      {Array.from({ length: 3 }, (_, index) => (
         <div
           key={index}
           aria-hidden="true"
@@ -81,20 +82,18 @@ export function getExploreRecruitmentEntries(query: ExploreRecruitmentsQuery) {
 
 export function ExploreRecruitments({
   scope,
-  section,
   query,
+  active = true,
   reload,
 }: {
   scope: HomePostsScope;
-  section: 'bout' | 'mission';
+  active?: boolean;
   query: ExploreRecruitmentsQuery;
   reload: () => void;
 }) {
   const ui = useUiTranslation();
   const id = useId();
-  const scopeChanged = query.error instanceof ListScopeChangedError;
   const entries = getExploreRecruitmentEntries(query);
-  if (!entries.length && !query.isError && !query.isPending) return null;
   return (
     <section
       aria-labelledby={id}
@@ -102,7 +101,7 @@ export function ExploreRecruitments({
       aria-busy={query.isPending || query.isFetchingNextPage}
     >
       <h2 id={id} className="text-lg font-semibold tracking-tight">
-        {ui(section === 'bout' ? 'explore.discoverBouts' : 'explore.discoverMissions')}
+        {ui('explore.discoverBouts')}
       </h2>
       {query.isPending ? (
         <ExploreRecruitmentsSkeleton />
@@ -158,35 +157,15 @@ export function ExploreRecruitments({
           })}
         </ul>
       )}
-      {query.isError && (
-        <ExploreRecruitmentsError
-          reload={
-            scopeChanged
-              ? reload
-              : () => {
-                  void (query.isFetchNextPageError
-                    ? query.fetchNextPage()
-                    : query.refetch());
-                }
-          }
-          loading={query.isFetching}
-        />
-      )}
-      {!query.isError && query.hasNextPage && (
-        <Button
-          appearance="outline"
-          tone="neutral"
-          size="sm"
-          className="w-full"
-          loading={query.isFetchingNextPage}
-          onClick={() => {
-            void query.fetchNextPage();
-          }}
-        >
-          {ui('explore.moreParticipation')}
-          <ChevronDown aria-hidden="true" className="size-4" />
-        </Button>
-      )}
+      <ExploreListContinuation
+        query={query}
+        itemCount={entries.length}
+        active={active}
+        reload={reload}
+        errorMessage={ui('explore.participationLoadError')}
+        loadingLabel={ui('explore.loadingMore')}
+        completeMessage={ui('explore.allParticipationLoaded')}
+      />
     </section>
   );
 }

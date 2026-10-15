@@ -80,10 +80,9 @@ export async function loadExploreData(
       return { page: null, error: true };
     }
   };
-  const [issues, bouts, missions] = await Promise.all([
+  const [issues, participation] = await Promise.all([
     section('issues'),
-    section('bout'),
-    section('mission'),
+    section('participation'),
   ]);
   signal.throwIfAborted();
   return {
@@ -93,9 +92,7 @@ export async function loadExploreData(
     query,
     issues: issues.page,
     issuesError: issues.error,
-    bouts: bouts.page,
-    boutsError: bouts.error,
-    missions: missions.page,
-    missionsError: missions.error,
+    participation: participation.page,
+    participationError: participation.error,
   };
 }

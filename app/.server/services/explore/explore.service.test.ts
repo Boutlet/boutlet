@@ -34,7 +34,7 @@ function args(overrides: Partial<ExploreLoadArgs> = {}): ExploreLoadArgs {
 }
 
 describe('Explore browse feed', () => {
-  it('loads all three topic-scoped lists concurrently with complete resource bundles', async () => {
+  it('loads both topic-scoped lists concurrently with complete resource bundles', async () => {
     const requests: ExplorePostsRequest[] = [];
     let release!: () => void;
     const wait = new Promise<void>((resolve) => {
@@ -54,26 +54,23 @@ describe('Explore browse feed', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(requests, [
       { category: 'crypto', section: 'issues' },
-      { category: 'crypto', section: 'bout' },
-      { category: 'crypto', section: 'mission' },
+      { category: 'crypto', section: 'participation' },
     ]);
     release();
     const result = await resultPromise;
     assert(result.mode === 'browse');
     for (const [key, id] of [
       ['issues', 'issues'],
-      ['bouts', 'bout'],
-      ['missions', 'mission'],
+      ['participation', 'participation'],
     ] as const) {
       assert.deepEqual(result[key], page(id));
     }
     assert.equal(result.issuesError, false);
-    assert.equal(result.boutsError, false);
-    assert.equal(result.missionsError, false);
+    assert.equal(result.participationError, false);
     assert.equal('issuesFilters' in result, false);
   });
 
-  for (const failedSection of ['issues', 'bout', 'mission'] as const) {
+  for (const failedSection of ['issues', 'participation'] as const) {
     it(`keeps healthy lists when ${failedSection} fails`, async () => {
       const errors: string[] = [];
       const result = await loadExploreData(args(), {
@@ -89,8 +86,7 @@ describe('Explore browse feed', () => {
       assert(result.mode === 'browse');
       for (const [section, key, errorKey] of [
         ['issues', 'issues', 'issuesError'],
-        ['bout', 'bouts', 'boutsError'],
-        ['mission', 'missions', 'missionsError'],
+        ['participation', 'participation', 'participationError'],
       ] as const) {
         assert.equal(result[errorKey], section === failedSection);
         assert.equal(
@@ -113,19 +109,18 @@ describe('Explore browse feed', () => {
       reportError: () => assert.fail('No errors expected'),
     });
     assert(result.mode === 'browse');
-    assert.equal(requests.length, 3);
+    assert.equal(requests.length, 2);
     assert(requests.every(({ category }) => category === 'finance'));
     assert.deepEqual(result.issues?.items, []);
-    assert.deepEqual(result.bouts?.items, []);
-    assert.deepEqual(result.missions?.items, []);
-    assert.equal(result.issuesError || result.boutsError || result.missionsError, false);
+    assert.deepEqual(result.participation?.items, []);
+    assert.equal(result.issuesError || result.participationError, false);
   });
 
   it('bounds one hanging query without discarding the other lists and aborts its signal', async () => {
     let slowSignal: AbortSignal | undefined;
     const result = await loadExploreData(args(), {
       loadDiscoveryPage: async ({ request, signal }) => {
-        if (request.section !== 'mission') return page(request.section);
+        if (request.section !== 'participation') return page(request.section);
         slowSignal = signal;
         return new Promise<HomePostsPage>(() => {});
       },
@@ -134,10 +129,9 @@ describe('Explore browse feed', () => {
       timeoutMs: 10,
     });
     assert(result.mode === 'browse');
-    assert.equal(result.missionsError, true);
-    assert.equal(result.missions, null);
+    assert.equal(result.participationError, true);
+    assert.equal(result.participation, null);
     assert.equal(result.issues?.items[0]?.id, 'issues');
-    assert.equal(result.bouts?.items[0]?.id, 'bout');
     assert.equal(slowSignal?.aborted, true);
   });
 
@@ -156,7 +150,7 @@ describe('Explore browse feed', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     controller.abort(abort);
     await assert.rejects(pending, (error) => error === abort);
-    assert.equal(signals.length, 3);
+    assert.equal(signals.length, 2);
     assert(signals.every((signal) => signal.aborted));
   });
 });
@@ -225,7 +219,7 @@ describe('Explore search feed', () => {
     });
     assert(result.mode === 'browse');
     assert.equal(result.query, '');
-    assert.equal(discoveryCalls, 3);
+    assert.equal(discoveryCalls, 2);
   });
 
   it('returns a retryable search error without querying browse fallback sections', async () => {

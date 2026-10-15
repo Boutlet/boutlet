@@ -14,7 +14,6 @@ import {
   type ExploreCategory,
   type ExploreData,
 } from '~/lib/explore/explore.types';
-import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
 import { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
 
@@ -34,7 +33,7 @@ function ExploreIssuesSkeleton() {
       aria-label={ui('explore.loadingTrendingTopics_73d7b')}
       className="divide-y divide-border-subtle border-t border-border-subtle"
     >
-      {Array.from({ length: EXPLORE_ISSUES_LIMIT }, (_, index) => (
+      {Array.from({ length: 4 }, (_, index) => (
         <div key={index} aria-hidden="true" className="space-y-3 py-6">
           <Skeleton className="h-5 w-3/4" />
           <Skeleton className="h-4 w-full" />
@@ -89,27 +88,14 @@ export function ExploreOverview({
 }) {
   const ui = useUiTranslation();
   const issuesId = useId();
-  const {
-    scope,
-    category,
-    issues,
-    issuesError,
-    bouts,
-    missions,
-    boutsError,
-    missionsError,
-  } = data;
+  const { scope, category, issues, issuesError, participation, participationError } =
+    data;
   const scopeKey = JSON.stringify([scope, category]);
   // A changing viewer/topic must not activate refreshes for the old loader scope.
-  const boutsQuery = useExplorePosts(
+  const participationQuery = useExplorePosts(
     scope,
-    { section: 'bout', category },
-    loading || boutsError ? null : bouts,
-  );
-  const missionsQuery = useExplorePosts(
-    scope,
-    { section: 'mission', category },
-    loading || missionsError ? null : missions,
+    { section: 'participation', category },
+    loading || participationError ? null : participation,
   );
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [wide, setWide] = useState(false);
@@ -128,9 +114,6 @@ export function ExploreOverview({
         <h2 id={issuesId} className="text-lg font-semibold tracking-tight">
           {ui('explore.trendingTopics_7c784')}
         </h2>
-        <span className="text-xs text-muted-foreground">
-          {ui('explore.3DayPicks_d68b7')}
-        </span>
       </div>
       {loading ? (
         <ExploreIssuesSkeleton />
@@ -142,6 +125,7 @@ export function ExploreOverview({
           scope={scope}
           category={category}
           page={issues}
+          active={wide || tab === 'issues'}
           reload={reload}
           emptyMessage={ui('explore.noTrendingTopicsYet_d8f3b')}
         />
@@ -154,49 +138,36 @@ export function ExploreOverview({
   );
   const noParticipation =
     !loading &&
-    !boutsError &&
-    !missionsError &&
-    [boutsQuery, missionsQuery].every(
-      (query) =>
-        !query.isPending &&
-        !query.isError &&
-        getExploreRecruitmentEntries(query).length === 0,
-    );
+    !participationError &&
+    !participationQuery.isPending &&
+    !participationQuery.isError &&
+    getExploreRecruitmentEntries(participationQuery).length === 0;
   const participationSection = (
     <div className="min-w-0 space-y-8">
-      {(['bout', 'mission'] as const).map((section) => {
-        const page = section === 'bout' ? bouts : missions;
-        const query = section === 'bout' ? boutsQuery : missionsQuery;
-        const error = section === 'bout' ? boutsError : missionsError;
-        const title = ui(
-          section === 'bout' ? 'explore.discoverBouts' : 'explore.discoverMissions',
-        );
-        if (loading || error)
-          return (
-            <section
-              key={section}
-              aria-label={title}
-              className="min-w-0 space-y-4"
-              aria-busy={loading}
-            >
-              <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
-              {loading ? (
-                <ExploreRecruitmentsSkeleton />
-              ) : (
-                <ExploreRecruitmentsError reload={reload} loading={refreshing} />
-              )}
-            </section>
-          );
-        return page ? (
-          <ExploreRecruitments
-            key={`${scopeKey}:${section}`}
-            scope={scope}
-            section={section}
-            query={query}
-            reload={reload}
-          />
-        ) : null;
-      })}
+      {loading || participationError ? (
+        <section
+          aria-label={ui('explore.discoverBouts')}
+          className="min-w-0 space-y-4"
+          aria-busy={loading}
+        >
+          <h2 className="text-lg font-semibold tracking-tight">
+            {ui('explore.discoverBouts')}
+          </h2>
+          {loading ? (
+            <ExploreRecruitmentsSkeleton />
+          ) : (
+            <ExploreRecruitmentsError reload={reload} loading={refreshing} />
+          )}
+        </section>
+      ) : participation ? (
+        <ExploreRecruitments
+          key={scopeKey}
+          scope={scope}
+          query={participationQuery}
+          active={wide || tab === 'participation'}
+          reload={reload}
+        />
+      ) : null}
       {noParticipation && (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-border-subtle bg-surface-raised px-5 py-10 text-center text-sm text-muted-foreground">
           <p>{ui('explore.noParticipation')}</p>

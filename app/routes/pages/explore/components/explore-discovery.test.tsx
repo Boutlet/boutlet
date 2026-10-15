@@ -45,7 +45,7 @@ function fixture({
   loading = false,
 }: {
   query?: Query;
-  queries?: Partial<Record<'bout' | 'mission', Query>>;
+  queries?: Partial<Record<'issues' | 'participation', Query>>;
   wide?: boolean;
   tab?: string;
   loading?: boolean;
@@ -68,7 +68,7 @@ function fixture({
     '~/lib/explore/use-explore-posts': {
       useExplorePosts: (
         scope: unknown,
-        request: { section: 'bout' | 'mission' },
+        request: { section: 'issues' | 'participation' },
         initialPage: unknown,
       ) => {
         calls.push({ scope, request, initialPage });
@@ -88,7 +88,15 @@ function fixture({
         label: `topic-${value}`,
       })),
     },
-    '~/lib/explore/explore-filters': { EXPLORE_ISSUES_LIMIT: 5 },
+    '@tanstack/react-query': { useQueryClient: () => ({}) },
+    'react-blurhash': { Blurhash: () => null },
+    '~/components/ui/patterns/lazy-image': {
+      LazyImage: ({ src }: { src: string }) => <img src={src} alt="" />,
+    },
+    '~/lib/posts/home-posts-cache': { refreshCachedPostFiles: async () => {} },
+    '~/routes/pages/explore/components/explore-issue-meta': {
+      ExploreIssueMeta: () => <span>issue-metadata</span>,
+    },
     '~/lib/posts/home-posts.api': { ListScopeChangedError: ScopeError },
     '~/lib/posts/post-localized-path': {
       getLocalizedPostPath: (post: { id: string }, language: string) =>
@@ -101,6 +109,10 @@ function fixture({
       ),
     },
     '~/components/domain/post/post-item/utils/post-article-preview': {
+      getPostArticleThumbnail: (
+        post: { id: string },
+        files: Record<string, { url: string }> | undefined,
+      ) => files?.[post.id],
       getPostArticlePreview: (post: (typeof page.items)[number], language: string) => {
         const localized = post.i18n?.[language as 'ja'];
         return {
@@ -135,7 +147,39 @@ function fixture({
       ),
     },
     './explore-issues': {
-      ExploreIssues: () => <div data-section="issues">general-and-signal</div>,
+      ExploreIssues: ({ active }: { active: boolean }) => (
+        <div data-section="issues" data-active={active}>
+          general-and-signal
+        </div>
+      ),
+    },
+    './explore-list-continuation': {
+      ExploreListContinuation: ({
+        query,
+        itemCount,
+        active,
+        completeMessage,
+        errorMessage,
+      }: {
+        query: Query;
+        itemCount: number;
+        active: boolean;
+        completeMessage: string;
+        errorMessage: string;
+      }) => (
+        <div data-continuation-count={itemCount} data-active={active}>
+          {query.isError ? (
+            <div role="alert">
+              {errorMessage}
+              <button>explore.tryAgain</button>
+            </div>
+          ) : query.hasNextPage ? (
+            <button>explore.morePosts</button>
+          ) : itemCount > 0 ? (
+            <p>{completeMessage}</p>
+          ) : null}
+        </div>
+      ),
     },
   };
   function load(path: string) {
@@ -181,13 +225,24 @@ function fixture({
   const recruitment = load('./explore-recruitments.tsx');
   mocks['./explore-recruitments'] = recruitment;
   const overview = load('./explore-overview.tsx');
+  const issues = load('./explore-issues.tsx');
   return {
     calls,
+    issues: (overrides = {}) =>
+      renderToStaticMarkup(
+        <issues.ExploreIssues
+          scope={scope}
+          category="crypto"
+          page={page}
+          reload={() => {}}
+          emptyMessage="empty-issues"
+          {...overrides}
+        />,
+      ),
     recruitment: ({ page: initialPage = page, ...overrides }: Record<string, any> = {}) =>
       renderToStaticMarkup(
         <recruitment.ExploreRecruitments
           scope={scope}
-          section="bout"
           query={{
             data: { pages: [initialPage] },
             fetchNextPage: () => {},
@@ -206,11 +261,9 @@ function fixture({
             scope,
             category: 'crypto',
             issues: page,
-            bouts: page,
-            missions: emptyPage,
+            participation: page,
             issuesError: false,
-            boutsError: false,
-            missionsError: false,
+            participationError: false,
             ...overrides,
           }}
           loading={loading}
@@ -230,7 +283,7 @@ it('renders localized recruitment cards with public zero counts, badges, and pag
   assert.match(html, /href="\/ja\/posts\/bout-one"/);
   assert.match(html, /data-badge="BOUT"/);
   assert.match(html, /explore.participationCount:0/);
-  assert.match(html, /explore.moreParticipation/);
+  assert.match(html, /explore.morePosts/);
   assert.equal(
     test.calls.length,
     0,
@@ -266,7 +319,7 @@ it('hides stale recruitment data after a viewer scope change', () => {
 });
 
 it('distinguishes empty recruitment sections from pending and failed sections', () => {
-  assert.equal(fixture().recruitment({ page: emptyPage }), '');
+  assert.match(fixture().recruitment({ page: emptyPage }), /data-continuation-count="0"/);
   assert.match(
     fixture({ query: { isPending: true, data: undefined } }).recruitment(),
     /data-slot="skeleton"/,
@@ -287,10 +340,7 @@ it('uses real BUI tabs in narrow content and shows only the selected panel', () 
   assert.doesNotMatch(html, /翻訳されたテーマ/);
   assert.deepEqual(
     test.calls.map((call: any) => call.request),
-    [
-      { section: 'bout', category: 'crypto' },
-      { section: 'mission', category: 'crypto' },
-    ],
+    [{ section: 'participation', category: 'crypto' }],
   );
 });
 
@@ -306,12 +356,12 @@ it('displays one set of recruitment cards in the participation tab and the wide 
 });
 
 it('shows reset guidance only for settled empty participation, not load failures', () => {
-  const empty = fixture({ tab: 'participation' }).overview({ bouts: emptyPage });
+  const empty = fixture({ tab: 'participation' }).overview({ participation: emptyPage });
   assert.match(empty, /explore.noParticipation/);
   assert.match(empty, /explore.seeAllTopics/);
   const failed = fixture({ tab: 'participation' }).overview({
-    bouts: null,
-    boutsError: true,
+    participation: null,
+    participationError: true,
   });
   assert.match(failed, /explore.participationLoadError/);
   assert.doesNotMatch(failed, /explore.noParticipation/);
@@ -320,15 +370,15 @@ it('shows reset guidance only for settled empty participation, not load failures
 it('uses live cache data instead of the loader snapshot for combined empty state', () => {
   const fresh = fixture({
     tab: 'participation',
-    queries: { bout: { data: { pages: [page] } } },
+    queries: { participation: { data: { pages: [page] } } },
   });
-  const populated = fresh.overview({ bouts: emptyPage });
+  const populated = fresh.overview({ participation: emptyPage });
   assert.match(populated, /翻訳されたテーマ/);
   assert.doesNotMatch(populated, /explore.noParticipation/);
 
   const cleared = fixture({
     tab: 'participation',
-    queries: { bout: { data: { pages: [emptyPage] } } },
+    queries: { participation: { data: { pages: [emptyPage] } } },
   });
   const empty = cleared.overview();
   assert.doesNotMatch(empty, /翻訳されたテーマ/);
@@ -338,14 +388,14 @@ it('uses live cache data instead of the loader snapshot for combined empty state
 it('does not replace pending or failed live queries with an empty-state message', () => {
   const pending = fixture({
     tab: 'participation',
-    queries: { bout: { data: undefined, isPending: true } },
-  }).overview({ bouts: emptyPage });
+    queries: { participation: { data: undefined, isPending: true } },
+  }).overview({ participation: emptyPage });
   assert.match(pending, /data-slot="skeleton"/);
   assert.doesNotMatch(pending, /explore.noParticipation/);
   const failed = fixture({
     tab: 'participation',
-    queries: { bout: { data: undefined, isError: true } },
-  }).overview({ bouts: emptyPage });
+    queries: { participation: { data: undefined, isError: true } },
+  }).overview({ participation: emptyPage });
   assert.match(failed, /explore.participationLoadError/);
   assert.doesNotMatch(failed, /explore.noParticipation/);
 });
@@ -355,7 +405,7 @@ it('does not activate old-scope participation queries while changing viewer or t
   const html = test.overview();
   assert.deepEqual(
     test.calls.map((call: any) => call.initialPage),
-    [null, null],
+    [null],
   );
   assert.match(html, /data-slot="skeleton"/);
   assert.doesNotMatch(html, /翻訳されたテーマ/);
@@ -364,10 +414,86 @@ it('does not activate old-scope participation queries while changing viewer or t
 it('keeps a loader error visible even if a previous query has cached recruitment data', () => {
   const test = fixture({
     tab: 'participation',
-    queries: { bout: { data: { pages: [page] } } },
+    queries: { participation: { data: { pages: [page] } } },
   });
-  const html = test.overview({ bouts: null, boutsError: true });
+  const html = test.overview({ participation: null, participationError: true });
   assert.match(html, /explore.participationLoadError/);
   assert.doesNotMatch(html, /翻訳されたテーマ/);
   assert.doesNotMatch(html, /explore.noParticipation/);
+});
+
+it('renders Bout and Mission cards under one heading with their own badges', () => {
+  const mission = {
+    ...post,
+    id: 'mission-one',
+    boutContext: { role: 'MISSION', signalCount: 2 },
+  };
+  const html = fixture({ wide: true }).overview({
+    participation: { ...page, items: [post, mission] },
+  });
+  assert.match(html, /data-badge="BOUT"/);
+  assert.match(html, /data-badge="MISSION"/);
+  assert.equal((html.match(/explore.discoverBouts/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /explore.discoverMissions/);
+  assert.doesNotMatch(html, /explore.3DayPicks/);
+});
+
+it('renders all issue pages with continuous ranks, deduplicating rows and retaining each page resources', () => {
+  const firstItems = Array.from({ length: 20 }, (_, index) => ({
+    ...post,
+    id: `issue-${index + 1}`,
+    boutContext: undefined,
+  }));
+  const secondItems = [
+    firstItems[19],
+    ...Array.from({ length: 5 }, (_, index) => ({
+      ...post,
+      id: `issue-${index + 21}`,
+      boutContext: undefined,
+    })),
+  ];
+  const first = {
+    ...page,
+    items: firstItems,
+    resources: {
+      ...emptyPage.resources,
+      filesById: { 'issue-20': { url: 'https://example.com/first-page.jpg' } },
+    },
+  };
+  const second = {
+    ...page,
+    items: secondItems,
+    nextCursor: null,
+    resources: {
+      ...emptyPage.resources,
+      filesById: {
+        'issue-20': { url: 'https://example.com/duplicate-wrong.jpg' },
+        'issue-25': { url: 'https://example.com/second-page.jpg' },
+      },
+    },
+  };
+  const html = fixture({ query: { data: { pages: [first, second] } } }).issues({
+    page: first,
+  });
+  assert.equal((html.match(/<a href=/g) ?? []).length, 25);
+  assert.match(html, />25<\/span>/);
+  assert.match(html, /first-page.jpg/);
+  assert.match(html, /second-page.jpg/);
+  assert.doesNotMatch(html, /duplicate-wrong.jpg/);
+  assert.match(html, /data-continuation-count="25"/);
+  assert.match(html, /explore.allIssuesLoaded/);
+});
+
+it('passes visibility to both list continuations and renders explicit completed text', () => {
+  const issue = fixture().issues({ active: false });
+  assert.match(issue, /data-continuation-count="1" data-active="false"/);
+  assert.match(issue, /explore.allIssuesLoaded/);
+  const participation = fixture().recruitment({ active: false });
+  assert.match(participation, /data-continuation-count="1" data-active="false"/);
+  assert.match(participation, /explore.allParticipationLoaded/);
+});
+
+it('keeps initial skeletons compact even though each page contains twenty posts', () => {
+  const html = fixture({ wide: true, loading: true }).overview();
+  assert.equal((html.match(/data-slot="skeleton"/g) ?? []).length, 24);
 });

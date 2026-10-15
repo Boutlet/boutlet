@@ -38,6 +38,5 @@ export async function loadExplorePosts({
     additionalWhere: explorePostsWhere(request, scope.viewerId ?? undefined, now),
   });
   signal.throwIfAborted();
-  const page = toHomePostsPage(result);
-  return issues ? { ...page, nextCursor: null } : page;
+  return toHomePostsPage(result);
 }

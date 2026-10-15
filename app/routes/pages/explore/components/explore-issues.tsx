@@ -8,9 +8,7 @@ import {
   getPostArticleThumbnail,
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
-import { Button } from '~/components/ui/primitives/button';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
-import { EXPLORE_ISSUES_LIMIT } from '~/lib/explore/explore-filters';
 import { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -18,6 +16,8 @@ import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import { ExploreIssueMeta } from '~/routes/pages/explore/components/explore-issue-meta';
+
+import { ExploreListContinuation } from './explore-list-continuation';
 
 function ExploreIssue({
   post,
@@ -95,6 +95,7 @@ type ExploreIssuesProps = {
   page: HomePostsPage;
   reload: () => void;
   emptyMessage: string;
+  active?: boolean;
 };
 
 /** Share mutations with the feed so removed or blocked posts cannot remain as issues. */
@@ -104,54 +105,52 @@ export function ExploreIssues({
   page,
   reload,
   emptyMessage,
+  active = true,
 }: ExploreIssuesProps) {
   const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useExplorePosts(scope, { section: 'issues', category }, page);
-  const { refetch } = query;
-
   const scopeChanged = query.error instanceof ListScopeChangedError;
-  const items = scopeChanged
+  const seen = new Set<string>();
+  const entries = scopeChanged
     ? []
-    : (query.data?.pages[0]?.items.slice(0, EXPLORE_ISSUES_LIMIT) ?? []);
+    : (query.data?.pages ?? []).flatMap((entry) =>
+        entry.items.flatMap((post) => {
+          if (seen.has(post.id)) return [];
+          seen.add(post.id);
+          return [{ post, resources: entry.resources }];
+        }),
+      );
 
   return (
     <>
-      {items.length > 0 ? (
+      {entries.length > 0 ? (
         <ol className="divide-y divide-border-subtle border-t border-border-subtle">
-          {items.map((post, index) => (
+          {entries.map(({ post, resources }, index) => (
             <ExploreIssue
               key={post.id}
               post={post}
               index={index}
               language={scope.language}
-              resources={query.data?.pages[0]?.resources}
+              resources={resources}
               refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
             />
           ))}
         </ol>
-      ) : !query.isError ? (
+      ) : !query.isError && !query.isPending ? (
         <p className="border-y border-border-subtle px-4 py-14 text-center text-sm text-muted-foreground">
           {emptyMessage}
         </p>
       ) : null}
-      {query.isError && (
-        <div
-          role="alert"
-          className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"
-        >
-          <p>{ui('explore.weCouldnTLoadTheseStoriesPleaseTryAgain_7f4b7')}</p>
-          <Button
-            appearance="outline"
-            tone="neutral"
-            size="sm"
-            onClick={scopeChanged ? reload : () => void refetch()}
-            loading={query.isFetching}
-          >
-            {ui('explore.tryAgain_0c767')}
-          </Button>
-        </div>
-      )}
+      <ExploreListContinuation
+        query={query}
+        itemCount={entries.length}
+        active={active}
+        reload={reload}
+        errorMessage={ui('explore.weCouldnTLoadTheseStoriesPleaseTryAgain_7f4b7')}
+        loadingLabel={ui('explore.loadingMore')}
+        completeMessage={ui('explore.allIssuesLoaded')}
+      />
     </>
   );
 }

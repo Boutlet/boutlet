@@ -8,7 +8,7 @@ import type { ExplorePostsRequest } from './explore.types';
 import { fetchExplorePostsPage, readExplorePostsPage } from './explore-posts.api';
 
 const scope = { viewerId: 'viewer-a', language: 'ko' };
-const request: ExplorePostsRequest = { category: 'crypto', section: 'bout' };
+const request: ExplorePostsRequest = { category: 'crypto', section: 'participation' };
 const page = toHomePostsPage({ items: [{ id: 'first' }], cursor: 'next-cursor' }, 123);
 const payload = { scope, request, page };
 
@@ -31,7 +31,7 @@ describe('Explore scoped resource', () => {
     assert.equal(parsed.pathname, '/resources/explore-posts');
     assert.deepEqual(Object.fromEntries(parsed.searchParams), {
       category: 'crypto',
-      section: 'bout',
+      section: 'participation',
       cursor: 'opaque+/=cursor',
     });
     assert.equal(init?.cache, 'no-store');
@@ -54,7 +54,7 @@ describe('Explore scoped resource', () => {
       );
     for (const changedRequest of [
       { ...request, category: 'all' },
-      { ...request, section: 'mission' },
+      { ...request, section: 'issues' },
     ])
       assert.throws(
         () =>

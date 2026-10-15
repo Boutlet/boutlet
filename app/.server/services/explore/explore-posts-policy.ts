@@ -9,6 +9,7 @@ import type {
 import { EXPLORE_TOPIC_DEFINITIONS } from '~/lib/explore/explore-filters';
 
 import { buildConnectedPostPolicy } from '../posts/utils/build-connected-post-where';
+import { parseWindowedPostsCursor } from '../posts/utils/select-windowed-posts';
 import {
   discoverableSidebarPostWhere,
   sidebarRecruitmentWhere,
@@ -24,7 +25,7 @@ export function exploreTopicWhere(
   category: ExploreCategory,
   userId: string | undefined,
   now: Date,
-  section?: ExploreSection,
+  section: ExploreSection = 'issues',
 ): Prisma.PostWhereInput {
   if (category === 'all') return {};
   const definition = EXPLORE_TOPIC_DEFINITIONS[category];
@@ -51,9 +52,6 @@ export function exploreTopicWhere(
         ],
       }
     : classified;
-  // A Bout never inherits from a Mission or Signal. Avoid expanding impossible
-  // relation branches: PostgreSQL otherwise plans each repeated access subtree.
-  if (section === 'bout') return direct;
   // The outer discovery predicate already validates each parent Bout/Mission's
   // status, redaction, and representative visibility. Repeat its direct post
   // access gate here, not the recursive connected-role policy: the latter can
@@ -69,7 +67,7 @@ export function exploreTopicWhere(
   const inheritedMission: Prisma.PostWhereInput = {
     mission: { is: { bout: parentBout } },
   };
-  if (section === 'mission')
+  if (section === 'participation')
     return {
       OR: [direct, { AND: [unclassified, inheritedMission] }],
     };
@@ -93,7 +91,6 @@ export function exploreTopicWhere(
           unclassified,
           {
             OR: [
-              ...(section === 'issues' ? [] : [inheritedMission]),
               {
                 signal: {
                   is: {
@@ -120,9 +117,13 @@ export function explorePostsWhere(
   const role: Prisma.PostWhereInput =
     request.section === 'issues'
       ? { boutRoot: { is: null }, mission: { is: null } }
-      : request.section === 'bout'
-        ? { boutRoot: { isNot: null }, mission: { is: null }, signal: { is: null } }
-        : { mission: { isNot: null }, boutRoot: { is: null }, signal: { is: null } };
+      : {
+          signal: { is: null },
+          OR: [
+            { boutRoot: { isNot: null }, mission: { is: null } },
+            { mission: { isNot: null }, boutRoot: { is: null } },
+          ],
+        };
   return {
     AND: [
       discoverableSidebarPostWhere(userId, now),
@@ -133,20 +134,22 @@ export function explorePostsWhere(
   };
 }
 
-/** Recruitment pages use the exact deterministic cursor emitted by searchPostsList. */
+/** Both feeds validate the exact deterministic cursor emitted by their ranking strategy. */
 export function isValidExplorePostsCursor(
   cursor: string | null | undefined,
   section: ExploreSection,
   now = new Date(),
 ): boolean {
   if (cursor == null) return true;
-  if (
-    section === 'issues' ||
-    !cursor ||
-    cursor.length > 2048 ||
-    !/^[A-Za-z0-9_-]+$/.test(cursor)
-  )
-    return false;
+  if (section === 'issues') {
+    try {
+      parseWindowedPostsCursor(cursor, now, 3);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  if (!cursor || cursor.length > 2048 || !/^[A-Za-z0-9_-]+$/.test(cursor)) return false;
   try {
     const value = parseCursor<Record<string, unknown>>(cursor);
     const isDate = (date: unknown) =>
@@ -184,7 +187,7 @@ export function parseExplorePostsQuery(
   const section = params.get('section') ?? 'issues';
   if (
     !['all', 'crypto', 'finance', 'ai', 'society'].includes(category) ||
-    !['issues', 'bout', 'mission'].includes(section)
+    !['issues', 'participation'].includes(section)
   )
     return null;
   const request = { category, section } as ExplorePostsRequest;

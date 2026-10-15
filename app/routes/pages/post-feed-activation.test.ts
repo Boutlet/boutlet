@@ -163,21 +163,12 @@ it('Explore trending posts share activation refresh while preserving explicit re
     ).length,
     0,
   );
-  assert.equal(
-    findNodes(
-      file,
-      (node): node is ts.CallExpression =>
-        ts.isCallExpression(node) && node.expression.getText(file) === 'refetch',
-    ).length,
-    1,
-  );
+  assert.equal(feedAttribute(file, 'ExploreListContinuation', 'query'), 'query');
+  assert.equal(feedAttribute(file, 'ExploreListContinuation', 'reload'), 'reload');
+  assert.equal(feedAttribute(file, 'ExploreListContinuation', 'active'), 'active');
   assert.match(
     file.text,
     /scopeChanged\s*=\s*query\.error instanceof ListScopeChangedError/,
   );
   assert.match(file.text, /scopeChanged\s*\?\s*\[\]/);
-  assert.match(
-    file.text,
-    /onClick=\{scopeChanged \? reload : \(\) => void refetch\(\)\}/,
-  );
 });

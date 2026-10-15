@@ -58,5 +58,9 @@
   "participationCount": "참여글 {{count}}개",
   "moreParticipation": "더 보기",
   "noParticipation": "지금 참여할 수 있는 주제가 없어요.",
-  "seeAllTopics": "전체 주제 보기"
+  "seeAllTopics": "전체 주제 보기",
+  "loadingMore": "더 불러오는 중",
+  "morePosts": "더 보기",
+  "allIssuesLoaded": "모든 이슈를 확인했어요.",
+  "allParticipationLoaded": "모든 참여 주제를 확인했어요."
 }

@@ -58,5 +58,9 @@
   "participationCount": "{{count}} contributions",
   "moreParticipation": "Show more",
   "noParticipation": "There are no topics open for participation right now.",
-  "seeAllTopics": "View all topics"
+  "seeAllTopics": "View all topics",
+  "loadingMore": "Loading more",
+  "morePosts": "Show more",
+  "allIssuesLoaded": "You’ve seen all the issues.",
+  "allParticipationLoaded": "You’ve seen all the topics to explore together."
 }

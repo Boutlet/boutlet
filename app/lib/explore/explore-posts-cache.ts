@@ -9,12 +9,15 @@ import { postListKey } from '~/lib/posts/post-list';
 import { consumePostListBootstrap } from '~/lib/posts/post-list-refresh';
 
 import type { ExplorePostsRequest } from './explore.types';
+import { EXPLORE_ISSUES_LIMIT, EXPLORE_RECRUITMENTS_LIMIT } from './explore-filters';
 import { fetchExplorePostsPage } from './explore-posts.api';
 
 /** A dedicated resource shares the feed prefix so blocking/deleting applies here too. */
 export const explorePostsFilters = (request: ExplorePostsRequest) => ({
   source: 'explore' as const,
   ...request,
+  pageSize:
+    request.section === 'issues' ? EXPLORE_ISSUES_LIMIT : EXPLORE_RECRUITMENTS_LIMIT,
   excludeBlockedUsers: true,
 });
 export const explorePostsKey = (scope: HomePostsScope, request: ExplorePostsRequest) =>

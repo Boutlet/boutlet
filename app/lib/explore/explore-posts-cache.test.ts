@@ -8,10 +8,14 @@ import { createHomePostsActions } from '~/lib/posts/home-posts-cache';
 import { createQueryClient } from '~/lib/query-client';
 
 import type { ExplorePostsRequest } from './explore.types';
-import { explorePostsKey, explorePostsOptions } from './explore-posts-cache';
+import {
+  explorePostsFilters,
+  explorePostsKey,
+  explorePostsOptions,
+} from './explore-posts-cache';
 
 const scope = { viewerId: 'viewer-a', language: 'ko' };
-const request: ExplorePostsRequest = { category: 'all', section: 'bout' };
+const request: ExplorePostsRequest = { category: 'all', section: 'participation' };
 const page = (id: string, cursor: string | null = null) =>
   toHomePostsPage({ items: [{ id }], cursor });
 
@@ -19,7 +23,6 @@ describe('Explore cache and pagination', () => {
   it('keeps role, topic, viewer and language caches separate with the shared posts prefix', () => {
     const keys = [
       explorePostsKey(scope, request),
-      explorePostsKey(scope, { ...request, section: 'mission' }),
       explorePostsKey(scope, { ...request, section: 'issues' }),
       explorePostsKey(scope, { ...request, category: 'ai' }),
       explorePostsKey({ ...scope, viewerId: 'viewer-b' }, request),
@@ -27,6 +30,7 @@ describe('Explore cache and pagination', () => {
     ];
     assert.equal(new Set(keys.map((key) => JSON.stringify(key))).size, keys.length);
     assert.deepEqual(keys[0].slice(0, 3), ['lists', 'posts', scope]);
+    assert.equal(explorePostsFilters(request).pageSize, 20);
   });
 
   it('paginates through the dedicated resource without falling back to generic posts', async (t) => {
