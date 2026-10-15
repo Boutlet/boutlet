@@ -4,6 +4,7 @@ import eneditor from '~/locales/en/editor';
 import enexplore from '~/locales/en/explore';
 import engoogleWorkspaceEmbed from '~/locales/en/googleWorkspaceEmbed';
 import eninstagramEmbed from '~/locales/en/instagramEmbed';
+import enleaderboard from '~/locales/en/leaderboard';
 import enmarkets from '~/locales/en/markets';
 import ennotionEmbed from '~/locales/en/notionEmbed';
 import enposts from '~/locales/en/posts';
@@ -20,6 +21,7 @@ import jaeditor from '~/locales/ja/editor';
 import jaexplore from '~/locales/ja/explore';
 import jagoogleWorkspaceEmbed from '~/locales/ja/googleWorkspaceEmbed';
 import jainstagramEmbed from '~/locales/ja/instagramEmbed';
+import jaleaderboard from '~/locales/ja/leaderboard';
 import jamarkets from '~/locales/ja/markets';
 import janotionEmbed from '~/locales/ja/notionEmbed';
 import japosts from '~/locales/ja/posts';
@@ -36,6 +38,7 @@ import koeditor from '~/locales/ko/editor';
 import koexplore from '~/locales/ko/explore';
 import kogoogleWorkspaceEmbed from '~/locales/ko/googleWorkspaceEmbed';
 import koinstagramEmbed from '~/locales/ko/instagramEmbed';
+import koleaderboard from '~/locales/ko/leaderboard';
 import komarkets from '~/locales/ko/markets';
 import konotionEmbed from '~/locales/ko/notionEmbed';
 import koposts from '~/locales/ko/posts';
@@ -49,6 +52,7 @@ import koyoutubeEmbed from '~/locales/ko/youtubeEmbed';
 
 export const uiMessages = {
   en: {
+    leaderboard: enleaderboard.leaderboard,
     markets: enmarkets.markets,
     comments: encomments.comments,
     editor: eneditor.editor,
@@ -67,6 +71,7 @@ export const uiMessages = {
     shell: enshell.shell,
   },
   ja: {
+    leaderboard: jaleaderboard.leaderboard,
     markets: jamarkets.markets,
     comments: jacomments.comments,
     editor: jaeditor.editor,
@@ -85,6 +90,7 @@ export const uiMessages = {
     shell: jashell.shell,
   },
   ko: {
+    leaderboard: koleaderboard.leaderboard,
     markets: komarkets.markets,
     comments: kocomments.comments,
     editor: koeditor.editor,
