@@ -1,3 +1,4 @@
+import enactivity from '~/locales/en/activity';
 import enchannels from '~/locales/en/channels';
 import encomments from '~/locales/en/comments';
 import eneditor from '~/locales/en/editor';
@@ -15,6 +16,7 @@ import enthreadsEmbed from '~/locales/en/threadsEmbed';
 import enwallet from '~/locales/en/wallet';
 import enxEmbed from '~/locales/en/xEmbed';
 import enyoutubeEmbed from '~/locales/en/youtubeEmbed';
+import jaactivity from '~/locales/ja/activity';
 import jachannels from '~/locales/ja/channels';
 import jacomments from '~/locales/ja/comments';
 import jaeditor from '~/locales/ja/editor';
@@ -32,6 +34,7 @@ import jathreadsEmbed from '~/locales/ja/threadsEmbed';
 import jawallet from '~/locales/ja/wallet';
 import jaxEmbed from '~/locales/ja/xEmbed';
 import jayoutubeEmbed from '~/locales/ja/youtubeEmbed';
+import koactivity from '~/locales/ko/activity';
 import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
 import koeditor from '~/locales/ko/editor';
@@ -52,6 +55,7 @@ import koyoutubeEmbed from '~/locales/ko/youtubeEmbed';
 
 export const uiMessages = {
   en: {
+    activity: enactivity.activity,
     leaderboard: enleaderboard.leaderboard,
     markets: enmarkets.markets,
     comments: encomments.comments,
@@ -71,6 +75,7 @@ export const uiMessages = {
     shell: enshell.shell,
   },
   ja: {
+    activity: jaactivity.activity,
     leaderboard: jaleaderboard.leaderboard,
     markets: jamarkets.markets,
     comments: jacomments.comments,
@@ -90,6 +95,7 @@ export const uiMessages = {
     shell: jashell.shell,
   },
   ko: {
+    activity: koactivity.activity,
     leaderboard: koleaderboard.leaderboard,
     markets: komarkets.markets,
     comments: kocomments.comments,

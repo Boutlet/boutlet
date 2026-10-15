@@ -1,0 +1,785 @@
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Link } from 'react-router';
+
+import { ActivityIcon, BoutIcon, MissionIcon } from '~/components/icons';
+import { Button } from '~/components/ui/primitives/button';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from '~/components/ui/primitives/collapsible';
+import { Skeleton } from '~/components/ui/primitives/skeleton';
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from '~/components/ui/primitives/tabs';
+import type {
+  ActivityEntry,
+  ActivityPageData,
+  ActivityQuery,
+  ActivityReward,
+  ActivityRewardTotal,
+  ActivityTarget,
+} from '~/lib/activity/types';
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
+import { useUiTranslation } from '~/lib/i18n';
+import { formatLeaderboardAmount } from '~/lib/leaderboard/queries';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
+
+const statuses = [
+  'all',
+  'submitted',
+  'reviewing',
+  'completed',
+  'draft',
+  'withdrawn',
+] as const;
+const verdicts = [
+  'ACCEPTED',
+  'DUPLICATE',
+  'INSUFFICIENT_EVIDENCE',
+  'INELIGIBLE',
+  'REJECTED',
+  'MANUAL_REVIEW',
+];
+const linkClass =
+  'rounded-sm outline-none transition-colors hover:text-brand-text focus-visible:ring-2 focus-visible:ring-ring';
+
+function TargetBadge({ target }: { target: ActivityTarget }) {
+  const ui = useUiTranslation();
+  const Icon = target.kind === 'MISSION' ? MissionIcon : BoutIcon;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${target.kind === 'MISSION' ? 'bg-transparent text-brand-text ring-1 ring-brand-border ring-inset' : 'bg-brand-soft text-brand-text'}`}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      {ui(target.kind === 'MISSION' ? 'posts.boutRoleMission' : 'posts.boutRoleTopic')}
+    </span>
+  );
+}
+
+function TargetTitle({ target }: { target: ActivityTarget }) {
+  const ui = useUiTranslation();
+  const title = target.title || ui('activity.unavailablePost');
+  return (
+    <h3 className="text-base leading-6 font-semibold wrap-anywhere">
+      {target.href ? (
+        <Link to={target.href} className={linkClass}>
+          {title}
+        </Link>
+      ) : (
+        title
+      )}
+    </h3>
+  );
+}
+
+function Amount({
+  reward,
+  language,
+  signed = false,
+}: {
+  reward: ActivityRewardTotal;
+  language: string;
+  signed?: boolean;
+}) {
+  const negative = reward.amountUnits.startsWith('-');
+  const amount = formatLeaderboardAmount(
+    negative ? reward.amountUnits.slice(1) : reward.amountUnits,
+    reward.unitDecimals,
+    language,
+  );
+  const prefix = negative ? '−' : signed && BigInt(reward.amountUnits) > 0n ? '+' : '';
+  return (
+    <span className="wrap-anywhere tabular-nums">
+      {prefix}
+      {amount}{' '}
+      <span className="inline-block text-xs font-normal text-muted-foreground">
+        {reward.unitSymbol}
+      </span>
+    </span>
+  );
+}
+
+function DiscoverButton() {
+  const ui = useUiTranslation();
+  return (
+    <Button appearance="soft" nativeButton={false} render={<Link to="/explore" />}>
+      {ui('activity.discover')}
+      <ArrowRight className="size-4" aria-hidden="true" />
+    </Button>
+  );
+}
+
+function Summary({ data }: { data: ActivityPageData }) {
+  const ui = useUiTranslation();
+  const count = (n: number) => new Intl.NumberFormat(data.scope.language).format(n);
+  return (
+    <dl className="grid grid-cols-2 gap-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-4 @min-[600px]:grid-cols-3 @min-[600px]:p-5">
+      <div className="px-1">
+        <dt className="text-xs text-muted-foreground">{ui('activity.inProgress')}</dt>
+        <dd className="mt-2 text-2xl font-semibold tabular-nums">
+          {count(data.summary.inProgressCount)}
+        </dd>
+      </div>
+      <div className="border-l border-border-subtle pl-5">
+        <dt className="text-xs text-muted-foreground">{ui('activity.draftCount')}</dt>
+        <dd className="mt-2 text-2xl font-semibold tabular-nums">
+          {count(data.summary.draftCount)}
+        </dd>
+      </div>
+      <div className="col-span-2 min-w-0 border-t border-border-subtle px-1 pt-4 @min-[600px]:col-span-1 @min-[600px]:border-t-0 @min-[600px]:border-l @min-[600px]:pt-0 @min-[600px]:pl-5">
+        <dt className="text-xs text-muted-foreground">
+          {ui('activity.confirmedReward')}
+        </dt>
+        <dd className="mt-2 space-y-2">
+          {data.summary.rewardTotals.length ? (
+            data.summary.rewardTotals.map((reward) => (
+              <div key={reward.seasonId}>
+                {data.query.season === 'all' && (
+                  <p className="text-xs text-muted-foreground">{reward.seasonTitle}</p>
+                )}
+                <p className="text-xl font-semibold">
+                  <Amount reward={reward} language={data.scope.language} />
+                </p>
+              </div>
+            ))
+          ) : data.season ? (
+            <span className="text-xl font-semibold">
+              <Amount
+                reward={{
+                  seasonId: data.season.id,
+                  seasonTitle: data.season.title,
+                  unitSymbol: data.season.unitSymbol,
+                  unitDecimals: data.season.unitDecimals,
+                  amountUnits: '0',
+                }}
+                language={data.scope.language}
+              />
+            </span>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {ui('activity.noConfirmedReward')}
+            </p>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function ActivityRewardDetails({
+  reward,
+  language,
+}: {
+  reward: ActivityReward;
+  language: string;
+}) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  return (
+    <div className="space-y-4">
+      <dl className="space-y-2 text-sm">
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+          <dt>{ui('activity.baseReward')}</dt>
+          <dd className="font-medium text-foreground">
+            <Amount
+              reward={{ ...reward, amountUnits: reward.baseAmountUnits }}
+              language={language}
+            />
+          </dd>
+        </div>
+        {reward.adjustmentUnits !== '0' && (
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+            <dt>{ui('activity.adjustment')}</dt>
+            <dd className="font-medium text-foreground">
+              <Amount
+                reward={{ ...reward, amountUnits: reward.adjustmentUnits }}
+                language={language}
+                signed
+              />
+            </dd>
+          </div>
+        )}
+        <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-border-subtle pt-2">
+          <dt>{ui('activity.totalReward')}</dt>
+          <dd className="font-semibold text-foreground">
+            <Amount reward={reward} language={language} />
+          </dd>
+        </div>
+      </dl>
+      <div className="space-y-1 text-xs text-muted-foreground">
+        <p>{reward.seasonTitle}</p>
+        <p>{ui('activity.confirmedAt', { date: dates.format(reward.finalizedAt) })}</p>
+        {reward.submissionVersion !== null && (
+          <p>{ui('activity.version', { version: reward.submissionVersion })}</p>
+        )}
+      </div>
+      {reward.reason && <p className="text-sm whitespace-pre-wrap">{reward.reason}</p>}
+      {reward.adjustments.length > 0 && (
+        <ul className="space-y-2 border-t border-border-subtle pt-3 text-xs">
+          {reward.adjustments.map((adjustment) => (
+            <li key={adjustment.id} className="flex flex-wrap justify-between gap-2">
+              <span>
+                {ui('activity.adjustedAt', { date: dates.format(adjustment.appliedAt) })}
+              </span>
+              <Amount
+                reward={{ ...reward, amountUnits: adjustment.deltaUnits }}
+                language={language}
+                signed
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs leading-5 text-muted-foreground">
+        {ui('activity.confirmedExplanation')}
+      </p>
+    </div>
+  );
+}
+
+export function ActivityEntryDetails({
+  entry,
+  language,
+}: {
+  entry: ActivityEntry;
+  language: string;
+}) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  return (
+    <div className="space-y-5">
+      <div>
+        <h4 className="text-xs text-muted-foreground">
+          {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')}
+        </h4>
+        <p className="mt-1 font-medium wrap-anywhere text-foreground">
+          {entry.title ||
+            entry.excerpt ||
+            ui(
+              entry.kind === 'signal' && !entry.href
+                ? 'activity.unavailablePost'
+                : 'activity.untitled',
+            )}
+        </p>
+        {entry.title && entry.excerpt && (
+          <p className="mt-1 line-clamp-3 text-sm wrap-anywhere">{entry.excerpt}</p>
+        )}
+        {entry.kind === 'draft' && (
+          <p className="mt-2 text-xs">{ui('activity.draftPrivate')}</p>
+        )}
+      </div>
+      {entry.submissions.length > 0 && (
+        <section className="space-y-3">
+          <h4 className="text-sm font-semibold text-foreground">
+            {entry.hasMoreSubmissions
+              ? ui('activity.recentHistory', { count: entry.submissions.length })
+              : ui('activity.history')}
+          </h4>
+          <ol className="space-y-3">
+            {entry.submissions.map((submission) => (
+              <li
+                key={submission.id}
+                className="space-y-2 rounded-lg border border-border-subtle p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-foreground">
+                    {ui('activity.version', { version: submission.version })}
+                    {submission.isLatest && (
+                      <span className="ml-2 text-brand-text">
+                        {ui('activity.latestVersion')}
+                      </span>
+                    )}
+                  </span>
+                  <time dateTime={submission.submittedAt}>
+                    {dates.format(submission.submittedAt)}
+                  </time>
+                </div>
+                <p className="text-xs">
+                  {submission.seasonTitle}
+                  {submission.bountyTitle ? ` · ${submission.bountyTitle}` : ''}
+                </p>
+                {submission.decision && (
+                  <div className="space-y-1 border-t border-border-subtle pt-2 text-xs">
+                    <p className="font-medium text-foreground">
+                      {ui(
+                        submission.decision.stage === 'FINAL'
+                          ? 'activity.reviewResult'
+                          : 'activity.provisionalReview',
+                      )}
+                      {verdicts.includes(submission.decision.verdict)
+                        ? ` · ${ui(`activity.verdict_${submission.decision.verdict}`)}`
+                        : ''}
+                    </p>
+                    {submission.decision.rationale && (
+                      <p className="whitespace-pre-wrap">
+                        {submission.decision.rationale}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {entry.rewards.length > 0 ? (
+        <section className="space-y-4">
+          <h4 className="font-semibold text-foreground">
+            {ui('activity.rewardBreakdown')}
+          </h4>
+          {entry.rewards.map((reward) => (
+            <ActivityRewardDetails key={reward.id} reward={reward} language={language} />
+          ))}
+        </section>
+      ) : (
+        entry.kind !== 'draft' && (
+          <p className="text-sm">
+            {ui(
+              entry.rewardState === 'none'
+                ? 'activity.noRewardExplanation'
+                : entry.rewardState === 'notApplicable'
+                  ? 'activity.freeParticipationDescription'
+                  : 'activity.rewardPendingExplanation',
+            )}
+          </p>
+        )
+      )}
+      <div className="flex flex-wrap gap-2">
+        {entry.href && (
+          <Button
+            size="sm"
+            appearance="outline"
+            tone="neutral"
+            nativeButton={false}
+            render={<Link to={entry.href} />}
+          >
+            {ui('activity.viewPost')}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Button>
+        )}
+        {entry.target.href && (
+          <Button
+            size="sm"
+            appearance="ghost"
+            tone="neutral"
+            nativeButton={false}
+            render={<Link to={entry.target.href} />}
+          >
+            {ui('activity.viewOriginal')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function EntryCard({ entry, language }: { entry: ActivityEntry; language: string }) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  const rewarded =
+    entry.status === 'completed' &&
+    entry.rewards.some((reward) => BigInt(reward.amountUnits) > 0n);
+  return (
+    <article className="border-b border-border-subtle py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TargetBadge target={entry.target} />
+        <span
+          className={`text-xs ${rewarded ? 'text-brand-text' : 'text-muted-foreground'}`}
+        >
+          {ui(rewarded ? 'activity.status_rewarded' : `activity.status_${entry.status}`)}
+        </span>
+      </div>
+      <div className="mt-3">
+        <TargetTitle target={entry.target} />
+      </div>
+      <p className="mt-1.5 line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
+        {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')} ·{' '}
+        {entry.title ||
+          entry.excerpt ||
+          ui(
+            entry.kind === 'signal' && !entry.href
+              ? 'activity.unavailablePost'
+              : 'activity.untitled',
+          )}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-xs text-muted-foreground">
+          {ui(entry.kind === 'draft' ? 'activity.savedAt' : 'activity.submittedAt', {
+            date: dates.format(entry.updatedAt),
+          })}
+        </p>
+        {entry.kind === 'draft' && entry.resumeHref && (
+          <Button
+            size="sm"
+            appearance="outline"
+            nativeButton={false}
+            render={<Link to={entry.resumeHref} />}
+          >
+            {ui('activity.resume')}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Button>
+        )}
+        {entry.kind !== 'draft' &&
+          (entry.rewards.length ? (
+            <div className="text-right text-sm font-semibold">
+              {entry.rewards.map((reward) => (
+                <div key={reward.id}>
+                  <Amount reward={reward} language={language} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {ui(
+                entry.rewardState === 'none'
+                  ? 'activity.noReward'
+                  : entry.rewardState === 'notApplicable'
+                    ? 'activity.freeParticipation'
+                    : 'activity.pendingReward',
+              )}
+            </span>
+          ))}
+      </div>
+      <Collapsible className="mt-3 rounded-none border-0 bg-transparent data-open:border-transparent">
+        <CollapsibleTrigger
+          className="w-auto gap-1 px-0 py-1 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-brand-text data-panel-open:bg-transparent"
+          indicator={
+            <ChevronDown
+              aria-hidden="true"
+              className="size-3.5 transition-transform group-data-panel-open/collapsible-trigger:rotate-180"
+            />
+          }
+        >
+          {ui('activity.participationDetails')}
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
+          <CollapsibleContent className="mt-3 rounded-xl border border-border-subtle bg-surface-raised p-4">
+            <ActivityEntryDetails entry={entry} language={language} />
+          </CollapsibleContent>
+        </CollapsiblePanel>
+      </Collapsible>
+    </article>
+  );
+}
+
+function RewardCard({ reward, language }: { reward: ActivityReward; language: string }) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  return (
+    <article className="space-y-3 border-b border-border-subtle py-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TargetBadge target={reward.target} />
+        <p className="text-base font-semibold">
+          <Amount reward={reward} language={language} />
+        </p>
+      </div>
+      <TargetTitle target={reward.target} />
+      <p className="line-clamp-2 text-sm text-muted-foreground">
+        {reward.postHref ? (
+          <Link className={linkClass} to={reward.postHref}>
+            {reward.postTitle || ui('activity.untitled')}
+          </Link>
+        ) : (
+          reward.postTitle || ui('activity.unavailablePost')
+        )}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        {reward.seasonTitle} ·{' '}
+        {ui('activity.confirmedAt', { date: dates.format(reward.finalizedAt) })}
+      </p>
+      <Collapsible className="rounded-none border-0 bg-transparent data-open:border-transparent">
+        <CollapsibleTrigger
+          className="w-auto gap-1 px-0 py-1 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-brand-text data-panel-open:bg-transparent"
+          indicator={<ChevronDown className="size-3.5" aria-hidden="true" />}
+        >
+          {ui('activity.rewardDetails')}
+        </CollapsibleTrigger>
+        <CollapsiblePanel>
+          <CollapsibleContent className="mt-3 rounded-xl border border-border-subtle bg-surface-raised p-4">
+            <ActivityRewardDetails reward={reward} language={language} />
+          </CollapsibleContent>
+        </CollapsiblePanel>
+      </Collapsible>
+    </article>
+  );
+}
+
+function EmptyActivity({ data }: { data: ActivityPageData }) {
+  const ui = useUiTranslation();
+  const kind =
+    data.query.tab === 'rewards'
+      ? 'Reward'
+      : data.query.status === 'draft'
+        ? 'Draft'
+        : data.query.status !== 'all'
+          ? 'Filter'
+          : '';
+  return (
+    <div className="flex min-h-64 flex-col items-center justify-center px-4 py-12 text-center">
+      <ActivityIcon className="mb-4 size-8 text-muted-foreground" aria-hidden="true" />
+      <h2 className="text-base font-semibold">{ui(`activity.empty${kind}Title`)}</h2>
+      <p className="mt-2 mb-5 max-w-sm text-sm leading-6 text-muted-foreground">
+        {ui(`activity.empty${kind}Description`)}
+      </p>
+      <DiscoverButton />
+    </div>
+  );
+}
+
+export function ActivityContent({
+  data,
+  loading = false,
+  onQueryChange,
+}: {
+  data: ActivityPageData;
+  loading?: boolean;
+  onQueryChange: (changes: Partial<ActivityQuery>) => void;
+}) {
+  const ui = useUiTranslation();
+  if (!data.scope.viewerId) return <ActivityLogin />;
+  return (
+    <div className="space-y-6" aria-busy={loading}>
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="shrink-0 text-2xl font-bold tracking-tight">
+            {ui('activity.title')}
+          </h1>
+          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-3 text-xs">
+            <select
+              aria-label={ui('activity.selectSeason')}
+              value={data.query.season === 'all' ? 'all' : (data.season?.slug ?? 'all')}
+              onChange={(event) => onQueryChange({ season: event.target.value, page: 1 })}
+              disabled={loading}
+              className="max-w-full rounded-lg border border-border-subtle bg-surface-raised px-2 py-1.5 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {data.seasons.map((season) => (
+                <option key={season.id} value={season.slug}>
+                  {season.title}
+                </option>
+              ))}
+              <option value="all">{ui('activity.allSeasons')}</option>
+            </select>
+            {data.season && data.query.season !== 'all' && (
+              <span className="inline-flex items-center gap-1.5 text-brand-text">
+                <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+                {ui(`leaderboard.status_${data.season.status}`)}
+              </span>
+            )}
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">{ui('activity.subtitle')}</p>
+      </header>
+      <Summary data={data} />
+      <Tabs
+        value={data.query.tab}
+        onValueChange={(value) =>
+          onQueryChange({
+            tab: value === 'rewards' ? 'rewards' : 'participation',
+            page: 1,
+          })
+        }
+        appearance="underline"
+        tone="neutral"
+        size="lg"
+      >
+        <TabsList aria-label={ui('activity.recordTabs')} className="w-full">
+          <TabsTab value="participation" disabled={loading}>
+            {ui('activity.participation')}
+            <span className="ml-1 text-xs text-muted-foreground tabular-nums">
+              {data.summary.participationCount}
+            </span>
+          </TabsTab>
+          <TabsTab value="rewards" disabled={loading}>
+            {ui('activity.rewards')}
+            <span className="ml-1 text-xs text-muted-foreground tabular-nums">
+              {data.summary.confirmedRewardCount}
+            </span>
+          </TabsTab>
+          <TabsIndicator />
+        </TabsList>
+        <div className="grid min-w-0 overflow-hidden">
+          <TabsPanel value="participation" className="pt-4">
+            <div
+              aria-label={ui('activity.statusFilter')}
+              className="mb-1 flex flex-wrap gap-2"
+            >
+              {statuses.map((status) => (
+                <Button
+                  key={status}
+                  size="sm"
+                  appearance={data.query.status === status ? 'solid' : 'outline'}
+                  tone="neutral"
+                  aria-pressed={data.query.status === status}
+                  disabled={loading}
+                  onClick={() => onQueryChange({ status, page: 1 })}
+                  className="rounded-full px-4 shadow-none"
+                >
+                  {ui(`activity.filter_${status}`)}
+                  {status === 'draft' && data.summary.draftCount > 0 && (
+                    <span className="ml-1 tabular-nums">{data.summary.draftCount}</span>
+                  )}
+                </Button>
+              ))}
+            </div>
+            {loading ? (
+              <ActivityListSkeleton />
+            ) : data.entries.length ? (
+              data.entries.map((entry) => (
+                <EntryCard key={entry.id} entry={entry} language={data.scope.language} />
+              ))
+            ) : (
+              <EmptyActivity data={data} />
+            )}
+          </TabsPanel>
+          <TabsPanel value="rewards" className="pt-1">
+            {loading ? (
+              <ActivityListSkeleton />
+            ) : data.rewards.length ? (
+              data.rewards.map((reward) => (
+                <RewardCard
+                  key={reward.id}
+                  reward={reward}
+                  language={data.scope.language}
+                />
+              ))
+            ) : (
+              <EmptyActivity data={data} />
+            )}
+          </TabsPanel>
+        </div>
+      </Tabs>
+      {(data.hasPreviousPage || data.hasNextPage) && (
+        <nav
+          aria-label={ui('activity.pagination')}
+          className="flex items-center justify-between gap-3"
+        >
+          <Button
+            size="sm"
+            appearance="outline"
+            tone="neutral"
+            disabled={!data.hasPreviousPage || loading}
+            onClick={() => onQueryChange({ page: data.query.page - 1 })}
+          >
+            <ChevronLeft aria-hidden="true" />
+            {ui('activity.previous')}
+          </Button>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {ui('activity.page', {
+              page: data.query.page,
+              pages: Math.ceil(data.totalCount / data.pageSize),
+            })}
+          </span>
+          <Button
+            size="sm"
+            appearance="outline"
+            tone="neutral"
+            disabled={!data.hasNextPage || loading}
+            onClick={() => onQueryChange({ page: data.query.page + 1 })}
+          >
+            {ui('activity.next')}
+            <ChevronRight aria-hidden="true" />
+          </Button>
+        </nav>
+      )}
+    </div>
+  );
+}
+
+function ActivityListSkeleton() {
+  const ui = useUiTranslation();
+  return (
+    <div role="status" className="divide-y divide-border-subtle">
+      <span className="sr-only">{ui('activity.loading')}</span>
+      {[0, 1, 2].map((id) => (
+        <div key={id} className="space-y-3 py-5">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-5 w-4/5" />
+          <Skeleton className="h-4 w-3/5" />
+          <Skeleton className="h-3 w-40" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ActivitySkeleton() {
+  const ui = useUiTranslation();
+  return (
+    <div aria-busy="true" className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">{ui('activity.title')}</h1>
+      <div className="grid grid-cols-3 gap-4 rounded-2xl border border-border-subtle p-5">
+        {[0, 1, 2].map((id) => (
+          <div key={id} className="space-y-3">
+            <Skeleton className="h-3 w-4/5" />
+            <Skeleton className="h-7 w-3/5" />
+          </div>
+        ))}
+      </div>
+      <ActivityListSkeleton />
+    </div>
+  );
+}
+
+export function ActivityLogin() {
+  const ui = useUiTranslation();
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold tracking-tight">{ui('activity.title')}</h1>
+      <div className="flex min-h-80 flex-col items-center justify-center px-4 py-12 text-center">
+        <ActivityIcon className="mb-5 size-8 text-muted-foreground" aria-hidden="true" />
+        <h2 className="text-base font-semibold">{ui('activity.loginTitle')}</h2>
+        <p className="mt-2 mb-5 max-w-sm text-sm leading-6 text-muted-foreground">
+          {ui('activity.loginDescription')}
+        </p>
+        <Button appearance="soft" onClick={openLoginDialog}>
+          {ui('activity.login')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export function ActivityError({
+  retry,
+  loading = false,
+  unavailable = false,
+}: {
+  retry: () => void;
+  loading?: boolean;
+  unavailable?: boolean;
+}) {
+  const ui = useUiTranslation();
+  return (
+    <div role="alert" className="space-y-3 py-16 text-center">
+      <ActivityIcon className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+      <h1 className="text-base font-semibold">
+        {ui(unavailable ? 'activity.unavailableTitle' : 'activity.errorTitle')}
+      </h1>
+      <p className="text-sm text-muted-foreground">
+        {ui(
+          unavailable ? 'activity.unavailableDescription' : 'activity.errorDescription',
+        )}
+      </p>
+      {unavailable ? (
+        <Button
+          appearance="outline"
+          tone="neutral"
+          nativeButton={false}
+          render={<Link to="/activity" />}
+        >
+          {ui('activity.backToActivity')}
+        </Button>
+      ) : (
+        <Button appearance="outline" tone="neutral" loading={loading} onClick={retry}>
+          {ui('activity.retry')}
+        </Button>
+      )}
+    </div>
+  );
+}
