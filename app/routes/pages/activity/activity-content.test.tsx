@@ -227,15 +227,16 @@ test('all-season totals retain distinct currencies and season labels', () => {
   assert.match(html, /Reward details/);
 });
 
-test('guest data never renders private rows or confirmed totals, and loading hides stale cards', () => {
+test('guest data stays private while ordinary navigation retains the server-rendered participation list', () => {
   const guest = content(page({ scope: { viewerId: null, language: 'en' } }));
   assert.match(guest, /Log in/);
   assert.doesNotMatch(guest, /Evidence from ETF flows|9,007,199|Continue writing/);
   const loading = render(
     <ActivityContent data={page()} loading onQueryChange={() => {}} />,
   );
-  assert.match(loading, /data-slot="skeleton"/);
-  assert.doesNotMatch(loading, /Evidence from ETF flows|href="\/posts\/mission"/);
+  assert.doesNotMatch(loading, /data-slot="skeleton"/);
+  assert.match(loading, /Evidence from ETF flows/);
+  assert.match(loading, /aria-busy="true"/);
   const skeleton = render(<ActivitySkeleton />);
   assert.match(skeleton, /role="status"/);
   assert.match(skeleton, /Loading your activity/);
@@ -328,4 +329,18 @@ test('redacted published content is unavailable, while an empty draft stays unti
     rewardState: 'notApplicable' as const,
   };
   assert.match(content(page({ entries: [draft] })), /Untitled contribution/);
+});
+
+test('a directly selected rewards tab is rendered on the server and remains visible during tab navigation', () => {
+  const data = page({
+    query: { season: 'season-0', tab: 'rewards', status: 'all', page: 1 },
+  });
+  for (const loading of [false, true]) {
+    const html = render(
+      <ActivityContent data={data} loading={loading} onQueryChange={() => {}} />,
+    );
+    assert.match(html, /Reward details/);
+    assert.match(html, /Evidence from ETF flows/);
+    assert.doesNotMatch(html, /data-slot="skeleton"|Make your first contribution/);
+  }
 });

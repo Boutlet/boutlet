@@ -604,7 +604,10 @@ export function ActivityContent({
           <TabsIndicator />
         </TabsList>
         <div className="grid min-w-0 overflow-hidden">
-          <TabsPanel value="participation" className="pt-4">
+          <TabsPanel
+            value="participation"
+            className={data.query.tab === 'participation' ? 'pt-4' : 'hidden'}
+          >
             <div
               aria-label={ui('activity.statusFilter')}
               className="mb-1 flex flex-wrap gap-2"
@@ -627,9 +630,7 @@ export function ActivityContent({
                 </Button>
               ))}
             </div>
-            {loading ? (
-              <ActivityListSkeleton />
-            ) : data.entries.length ? (
+            {data.entries.length ? (
               data.entries.map((entry) => (
                 <EntryCard key={entry.id} entry={entry} language={data.scope.language} />
               ))
@@ -637,10 +638,11 @@ export function ActivityContent({
               <EmptyActivity data={data} />
             )}
           </TabsPanel>
-          <TabsPanel value="rewards" className="pt-1">
-            {loading ? (
-              <ActivityListSkeleton />
-            ) : data.rewards.length ? (
+          <TabsPanel
+            value="rewards"
+            className={data.query.tab === 'rewards' ? 'pt-1' : 'hidden'}
+          >
+            {data.rewards.length ? (
               data.rewards.map((reward) => (
                 <RewardCard
                   key={reward.id}

@@ -6,6 +6,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
+import { parseActivityQuery } from '~/lib/activity/queries';
 import type { ActivityPageData, ActivityQuery } from '~/lib/activity/types';
 
 const { outputText } = ts.transpileModule(
@@ -25,20 +26,41 @@ function fixture({
   search = '?season=season-0&status=reviewing&page=4',
   pendingSearch,
   errorStatus,
+  dataGeneration,
 }: {
   viewer?: string | null;
   language?: string;
   search?: string;
   pendingSearch?: string;
   errorStatus?: number;
+  dataGeneration?: number;
 } = {}) {
   const effects: Array<() => void> = [];
   let revalidations = 0;
+  let seeds = 0;
+  let reloads = 0;
+  const client = {};
   let nextSearch: URLSearchParams | null = null;
   let change: ((query: Partial<ActivityQuery>) => void) | undefined;
   const mocks: Record<string, unknown> = {
     'react/jsx-runtime': jsxRuntime,
-    react: { useEffect: (effect: () => void) => effects.push(effect) },
+    react: {
+      useEffect: (effect: () => void) => effects.push(effect),
+      useState: (initialize: () => number) => [initialize()],
+    },
+    '@tanstack/react-query': { useQueryClient: () => client },
+    '~/lib/activity/activity-cache': {
+      consumeActivityReload: () => false,
+      forceActivityReload: () => reloads++,
+      loadCachedActivity: () => {},
+      seedActivityCache: () => seeds++,
+    },
+    '~/lib/activity/queries': { parseActivityQuery },
+    '~/lib/lists/list-session': {
+      getListSession: () => ({ generation: 1 }),
+      isListGenerationCurrent: (_client: unknown, generation: number) => generation === 1,
+    },
+    '~/lib/query-client': { getQueryClient: () => client },
     'react-router': {
       useRouteError: () => ({ status: errorStatus }),
       isRouteErrorResponse: (error: { status?: number }) => !!error.status,
@@ -84,7 +106,10 @@ function fixture({
   );
   const Page = module.exports.default;
   const props = {
-    loaderData: { scope: { viewerId: 'viewer', language: 'en' } } as ActivityPageData,
+    loaderData: {
+      scope: { viewerId: 'viewer', language: 'en' },
+      ...(dataGeneration === undefined ? {} : { generation: dataGeneration }),
+    } as ActivityPageData,
     params: {},
     matches: [],
   } as unknown as Parameters<typeof Page>[0];
@@ -99,6 +124,10 @@ function fixture({
     change: (query: Partial<ActivityQuery>) => change?.(query),
     next: () => nextSearch,
     headers: module.exports.headers,
+    shouldRevalidate: module.exports.shouldRevalidate,
+    clientLoader: module.exports.clientLoader,
+    seeds: () => seeds,
+    reloads: () => reloads,
   };
 }
 
@@ -157,4 +186,43 @@ test('unauthenticated loader responses show login rather than generic failure', 
   const failure = fixture({ errorStatus: 500 });
   assert.match(failure.html, /ERROR/);
   assert.doesNotMatch(failure.html, /PRIVATE CONTRIBUTION/);
+});
+
+test('only verified SSR results seed the cache; cached navigations do not extend its lifetime', () => {
+  const ssr = fixture();
+  assert.equal('hydrate' in ssr.clientLoader, false);
+  ssr.effects.forEach((effect) => effect());
+  assert.equal(ssr.seeds(), 1);
+  for (const options of [
+    { viewer: 'other' },
+    { language: 'ko' },
+    { dataGeneration: 0 },
+  ]) {
+    const stale = fixture(options);
+    stale.effects.forEach((effect) => effect());
+    assert.equal(stale.seeds(), 0);
+    assert.doesNotMatch(stale.html, /PRIVATE CONTRIBUTION/);
+  }
+  const cached = fixture({ dataGeneration: 1 });
+  cached.effects.forEach((effect) => effect());
+  assert.equal(cached.seeds(), 0);
+  assert.match(cached.html, /PRIVATE CONTRIBUTION/);
+});
+
+test('tab navigation may use cache, while explicit refresh and mutations force a fresh server result', () => {
+  const result = fixture();
+  const currentUrl = new URL('https://boutlet.io/activity?tab=participation');
+  const args = {
+    currentUrl,
+    nextUrl: new URL('https://boutlet.io/activity?tab=rewards'),
+    defaultShouldRevalidate: true,
+    currentParams: {},
+    nextParams: {},
+  };
+  assert.equal(result.shouldRevalidate(args), true);
+  assert.equal(result.reloads(), 0);
+  result.shouldRevalidate({ ...args, nextUrl: currentUrl });
+  assert.equal(result.reloads(), 1);
+  result.shouldRevalidate({ ...args, formMethod: 'POST' });
+  assert.equal(result.reloads(), 2);
 });
