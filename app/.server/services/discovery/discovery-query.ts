@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 
 import { normalizedDiscoveryFilters } from './discovery.core';
 import type { DiscoveryPostsArgs } from './discovery.types';
+import { isHomeAnnouncementFeed } from './discovery-announcements';
 
 /** Pure SQL contract mirrored to the Worker for shared, scheduled public prewarming. */
 export function buildDiscoveryCandidateSql(
@@ -103,13 +104,44 @@ export function buildDiscoveryCandidateSql(
       : filters.type === 'recruitment'
         ? Prisma.sql`cohort DESC, ${adjusted} DESC, "publishedAt" DESC, "postId" ASC`
         : Prisma.sql`${adjusted} DESC, "publishedAt" DESC, "postId" ASC`;
-  return Prisma.sql`WITH candidates AS (
-    SELECT d."postId", d."authorId", d."boutId", d."publishedAt", ${score} AS score, d."recruitmentCohort" AS cohort
+  const announcementsEnabled = isHomeAnnouncementFeed(args);
+  const isAnnouncement = announcementsEnabled
+    ? Prisma.sql`(d."isPublic" = true AND d.role = 'POST' AND d."publishedAt" >= NOW() - interval '28 days' AND d."authorId" = (SELECT id FROM users WHERE handle = 'boutlet'))`
+    : Prisma.sql`false`;
+  const candidateCtes = Prisma.sql`WITH candidates AS (
+    SELECT d."postId", d."authorId", d."boutId", d."publishedAt", ${score} AS score, d."recruitmentCohort" AS cohort,
+      COALESCE(${isAnnouncement}, false) AS "isAnnouncement"
     FROM post_discovery_index d WHERE ${Prisma.join(clauses, ' AND ')}
   ), diversity AS (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY "authorId" ORDER BY score DESC, "publishedAt" DESC, "postId" ASC) - 1 AS author_rank,
       ROW_NUMBER() OVER(PARTITION BY "boutId" ORDER BY score DESC, "publishedAt" DESC, "postId" ASC) - 1 AS bout_rank
-    FROM candidates
-  ) SELECT "postId", "authorId", (ROW_NUMBER() OVER(ORDER BY ${order}))::integer AS ordinal
-    FROM diversity ${filters.distinctAuthors ? Prisma.sql`WHERE author_rank = 0` : Prisma.empty}`;
+    FROM candidates WHERE NOT "isAnnouncement"
+  ), ranked_posts AS (
+    SELECT "postId", "authorId", ROW_NUMBER() OVER(ORDER BY ${order}) AS base_ordinal
+    FROM diversity ${filters.distinctAuthors ? Prisma.sql`WHERE author_rank = 0` : Prisma.empty}
+  )`;
+  if (!announcementsEnabled)
+    return Prisma.sql`${candidateCtes}
+      SELECT "postId", "authorId", base_ordinal::integer AS ordinal, NULL::integer AS "announcementSlot" FROM ranked_posts`;
+
+  // Persist both the combined order and each notice's original slot. The latter lets
+  // hydration preserve the placement even when viewer-specific access removes rows.
+  return Prisma.sql`${candidateCtes}, announcements AS (
+    SELECT "postId", "authorId", "publishedAt",
+      ROW_NUMBER() OVER(ORDER BY "publishedAt" DESC, "postId" ASC) AS announcement_rank,
+      MAX(CASE WHEN "publishedAt" >= NOW() - interval '14 days' THEN 1 ELSE 0 END) OVER() AS has_recent
+    FROM candidates WHERE "isAnnouncement"
+  ), scheduled_announcements AS (
+    SELECT *, (CASE WHEN announcement_rank = 1 AND has_recent = 1 THEN 6
+      ELSE 18 + 12 * (announcement_rank - 1 - has_recent) END)::integer AS "announcementSlot"
+    FROM announcements
+  ), combined AS (
+    SELECT "postId", "authorId", base_ordinal * 2 AS position, 0::bigint AS announcement_rank,
+      NULL::integer AS "announcementSlot" FROM ranked_posts
+    UNION ALL
+    SELECT "postId", "authorId",
+      LEAST("announcementSlot" - announcement_rank, (SELECT COUNT(*) FROM ranked_posts)) * 2 + 1 AS position,
+      announcement_rank, "announcementSlot" FROM scheduled_announcements
+  ) SELECT "postId", "authorId", ROW_NUMBER() OVER(ORDER BY position, announcement_rank)::integer AS ordinal,
+      "announcementSlot" FROM combined`;
 }

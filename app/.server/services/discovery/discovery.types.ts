@@ -47,4 +47,6 @@ export interface DiscoverySnapshotItem {
   ordinal: number;
   postId: string;
   authorId: string | null;
+  /** Desired feed position for scheduled official notices; absent on legacy snapshots. */
+  announcementSlot?: number | null;
 }

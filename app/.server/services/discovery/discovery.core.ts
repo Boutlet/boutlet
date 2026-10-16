@@ -1,6 +1,10 @@
 import { createHash } from 'node:crypto';
 
 import type { DiscoveryPostsArgs } from './discovery.types';
+import {
+  type AnnouncementCursorState,
+  isHomeAnnouncementFeed,
+} from './discovery-announcements';
 
 export const DISCOVERY_VERSION = 1;
 export const DISCOVERY_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
@@ -41,6 +45,7 @@ export interface DiscoveryCursor {
   scope: string;
   position: number;
   expires: number;
+  announcements?: AnnouncementCursorState;
 }
 export function encodeDiscoveryCursor(value: DiscoveryCursor) {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -59,12 +64,19 @@ export function decodeDiscoveryCursor(
     throw new Error('INVALID_DISCOVERY_CURSOR');
   }
   if (
+    !value ||
     value.v !== 1 ||
     !/^[a-f0-9-]{36}$/.test(value.snapshot) ||
     value.scope !== scope ||
     !Number.isSafeInteger(value.position) ||
     value.position < 0 ||
-    !Number.isSafeInteger(value.expires)
+    !Number.isSafeInteger(value.expires) ||
+    (value.announcements !== undefined &&
+      (!value.announcements ||
+        !Number.isSafeInteger(value.announcements.position) ||
+        value.announcements.position < 0 ||
+        !Number.isSafeInteger(value.announcements.emitted) ||
+        value.announcements.emitted < 0))
   )
     throw new Error('INVALID_DISCOVERY_CURSOR');
   if (value.expires <= now) throw new Error('DISCOVERY_CURSOR_EXPIRED');
@@ -80,8 +92,11 @@ export class DiscoveryBusyError extends Error {
 export function discoverySnapshotKey(
   filters: ReturnType<typeof normalizedDiscoveryFilters>,
   visibility: unknown = 'public',
+  legacy = false,
 ) {
-  return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version: 1, filters, visibility })}`;
+  // Existing cursors retain their old snapshot; only new home recommendation heads change.
+  const version = !legacy && isHomeAnnouncementFeed(filters) ? 2 : 1;
+  return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version, filters, visibility })}`;
 }
 export function discoverySnapshotPolicy(
   key: string,

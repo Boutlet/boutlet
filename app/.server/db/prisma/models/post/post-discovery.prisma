@@ -104,12 +104,14 @@ model PostDiscoverySnapshot {
 }
 
 model PostDiscoverySnapshotItem {
-  snapshotId String                @db.VarChar(36)
-  ordinal    Int
-  postId     String                @db.VarChar(32)
-  authorId   String?               @db.VarChar(32)
-  snapshot   PostDiscoverySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  snapshotId       String                @db.VarChar(36)
+  ordinal          Int
+  postId           String                @db.VarChar(32)
+  authorId         String?               @db.VarChar(32)
+  announcementSlot Int?
+  snapshot         PostDiscoverySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
 
+  // Notice-only partial index is defined in the announcement-slot migration.
   @@id([snapshotId, ordinal])
   @@index([postId], map: "discovery_snapshot_post_idx")
   @@map("post_discovery_snapshot_items")

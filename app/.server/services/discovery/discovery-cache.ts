@@ -91,8 +91,11 @@ export async function readDiscoverySnapshot(
 export async function readDiscoverySnapshotItems(
   snapshot: DiscoverySnapshot,
   after: number,
+  announcements?: boolean,
 ): Promise<DiscoverySnapshotItem[]> {
-  const key = PREFIX + 'items:' + snapshot.id + ':' + after;
+  const stream =
+    announcements === undefined ? '' : announcements ? ':notices' : ':ordinary';
+  const key = PREFIX + 'items:' + snapshot.id + ':' + after + stream;
   const client = await redis();
   try {
     const raw = client ? await client.get(key) : null;
@@ -100,7 +103,7 @@ export async function readDiscoverySnapshotItems(
   } catch {
     /* Read the immutable ordinal range from PostgreSQL. */
   }
-  const rows = await readStoredDiscoveryItems(snapshot.id, after);
+  const rows = await readStoredDiscoveryItems(snapshot.id, after, 100, announcements);
   if (client)
     await client
       .set(key, JSON.stringify(rows), 'PX', Math.max(1, snapshot.expiresAt - Date.now()))

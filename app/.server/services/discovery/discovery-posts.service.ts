@@ -16,6 +16,11 @@ import {
 } from './discovery.core';
 import type { DiscoveryPostsArgs, DiscoverySnapshot } from './discovery.types';
 import {
+  type AnnouncementCursorState,
+  isHomeAnnouncementFeed,
+  readHomeAnnouncementPage,
+} from './discovery-announcements';
+import {
   getDiscoverySnapshot,
   readDiscoverySnapshot,
   readDiscoverySnapshotItems,
@@ -110,6 +115,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
     : undefined;
   let snapshot: DiscoverySnapshot;
   let position = 0;
+  let announcementState: AnnouncementCursorState | undefined;
   if (args.cursor) {
     let cursor;
     try {
@@ -120,23 +126,36 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
         error instanceof Error ? error.message : 'INVALID_DISCOVERY_CURSOR',
       );
     }
+    if (cursor.announcements && !isHomeAnnouncementFeed(args))
+      throw new HttpException(409, 'INVALID_DISCOVERY_CURSOR');
     const saved = await readDiscoverySnapshot(cursor.snapshot);
     if (
       !saved ||
       saved.filterHash !== filterHash ||
       ![
-        discoverySnapshotKey(filters),
+        discoverySnapshotKey(filters, 'public', !cursor.announcements),
         ...(args.userId && ['home', 'channel', 'search'].includes(args.surface)
-          ? [discoverySnapshotKey(filters, { viewer: args.userId, memberships })]
+          ? [
+              discoverySnapshotKey(
+                filters,
+                { viewer: args.userId, memberships },
+                !cursor.announcements,
+              ),
+            ]
           : []),
       ].includes(saved.key) ||
       saved.expiresAt !== cursor.expires ||
-      cursor.position > saved.count
+      cursor.position > saved.count ||
+      (cursor.announcements &&
+        (cursor.announcements.position > saved.count ||
+          cursor.announcements.emitted > saved.count))
     )
       throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
     snapshot = saved;
     position = cursor.position;
+    announcementState = cursor.announcements;
   } else {
+    if (isHomeAnnouncementFeed(args)) announcementState = { position: 0, emitted: 0 };
     const freshness = filters.keyword
       ? 20000
       : filters.sort === 'latest'
@@ -172,47 +191,77 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
   }
   const where = await discoveryAccessWhere(args, db(), memberships);
   const limit = args.limit ?? 20;
-  const accepted: string[] = [];
+  let accepted: string[] = [];
   // Author discovery is a single short page; do not leak internal operators through author cards.
   const seenAuthors = new Set<string | null>();
   let nextPosition = position;
   let hasMore = false;
-  while (position < snapshot.count && accepted.length <= limit) {
-    args.signal?.throwIfAborted();
-    const batch = await readDiscoverySnapshotItems(snapshot, position);
-    if (!batch.length) throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
-    const visibleIds = (
-      await db().post.findMany({
-        where: { AND: [where, { id: { in: batch.map((row) => row.postId) } }] },
-        select: { id: true },
-      })
-    ).map((row) => row.id);
-    const allowed = new Set(
-      await filterCurrentDiscoveryClassification(visibleIds, args, db()),
-    );
-    for (const row of batch) {
-      position = row.ordinal;
-      if (
-        !allowed.has(row.postId) ||
-        (args.distinctAuthors && seenAuthors.has(row.authorId))
-      ) {
-        if (accepted.length < limit) nextPosition = position;
-        continue;
+  if (announcementState) {
+    const page = await readHomeAnnouncementPage({
+      limit,
+      position,
+      announcements: announcementState,
+      readBatch: (after, announcements) =>
+        readDiscoverySnapshotItems(snapshot, after, announcements),
+      visibleIds: async (rows) => {
+        args.signal?.throwIfAborted();
+        const visible = await db().post.findMany({
+          where: { AND: [where, { id: { in: rows.map((row) => row.postId) } }] },
+          select: { id: true },
+        });
+        return filterCurrentDiscoveryClassification(
+          visible.map((row) => row.id),
+          args,
+          db(),
+        );
+      },
+      signal: args.signal,
+    });
+    accepted = page.ids;
+    nextPosition = page.position;
+    announcementState = page.announcements;
+    hasMore = page.hasMore;
+  } else {
+    while (position < snapshot.count && accepted.length <= limit) {
+      args.signal?.throwIfAborted();
+      const batch = await readDiscoverySnapshotItems(snapshot, position);
+      if (!batch.length) throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
+      const visibleIds = (
+        await db().post.findMany({
+          where: { AND: [where, { id: { in: batch.map((row) => row.postId) } }] },
+          select: { id: true },
+        })
+      ).map((row) => row.id);
+      const allowed = new Set(
+        await filterCurrentDiscoveryClassification(visibleIds, args, db()),
+      );
+      for (const row of batch) {
+        position = row.ordinal;
+        if (
+          !allowed.has(row.postId) ||
+          (args.distinctAuthors && seenAuthors.has(row.authorId))
+        ) {
+          if (accepted.length < limit) nextPosition = position;
+          continue;
+        }
+        if (accepted.length === limit) {
+          hasMore = true;
+          break;
+        }
+        accepted.push(row.postId);
+        seenAuthors.add(row.authorId);
+        nextPosition = position;
       }
-      if (accepted.length === limit) {
-        hasMore = true;
-        break;
-      }
-      accepted.push(row.postId);
-      seenAuthors.add(row.authorId);
-      nextPosition = position;
+      if (hasMore) break;
     }
-    if (hasMore) break;
   }
   const result = await hydrateDiscoveryRows(accepted, where, {
     ...args,
     accessibleChannelIds: memberships,
   });
+  // Hydration rechecks visibility; a concurrent deletion must not count as a shown item.
+  if (announcementState)
+    announcementState.emitted -= accepted.length - result.items.length;
   args.signal?.throwIfAborted();
   if (process.env.DISCOVERY_QUERY_LOG === 'true')
     console.info(
@@ -238,6 +287,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
           scope,
           position: nextPosition,
           expires: snapshot.expiresAt,
+          ...(announcementState ? { announcements: announcementState } : {}),
         })
       : null,
   };

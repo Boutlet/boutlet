@@ -56,7 +56,7 @@ export async function materializeDiscoverySnapshot(
           Prisma.sql`INSERT INTO post_discovery_snapshots (id,key,"filterHash","createdAt","expiresAt",count) VALUES (${id},${key},${filterHash},${now},${expires},0)`,
         );
         const count = await tx.$executeRaw(
-          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",ordinal,"postId","authorId") SELECT ${id}, ordinal, "postId", "authorId" FROM (${candidates}) ranked`,
+          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",ordinal,"postId","authorId","announcementSlot") SELECT ${id}, ordinal, "postId", "authorId", "announcementSlot" FROM (${candidates}) ranked`,
         );
         await checkDiscoverySnapshotItemBudget(tx, count);
         await tx.$executeRaw(
@@ -90,9 +90,16 @@ export async function readStoredDiscoveryItems(
   snapshotId: string,
   after: number,
   take = 100,
+  announcements?: boolean,
 ): Promise<DiscoverySnapshotItem[]> {
+  const stream =
+    announcements === undefined
+      ? Prisma.empty
+      : announcements
+        ? Prisma.sql`AND "announcementSlot" IS NOT NULL`
+        : Prisma.sql`AND "announcementSlot" IS NULL`;
   return db().$queryRaw<DiscoverySnapshotItem[]>(
-    Prisma.sql`SELECT ordinal,"postId","authorId" FROM post_discovery_snapshot_items WHERE "snapshotId" = ${snapshotId} AND ordinal > ${after} ORDER BY ordinal ASC LIMIT ${take}`,
+    Prisma.sql`SELECT ordinal,"postId","authorId","announcementSlot" FROM post_discovery_snapshot_items WHERE "snapshotId" = ${snapshotId} AND ordinal > ${after} ${stream} ORDER BY ordinal ASC LIMIT ${take}`,
   );
 }
 
