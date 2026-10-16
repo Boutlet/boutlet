@@ -4,7 +4,7 @@ import type { DocsCopy } from '~/routes/docs/docs.types';
 // Only the selected dictionary is serialized by the docs layout loader.
 const copy: Record<DocsLocale, DocsCopy> = {
   en: {
-    documentation: 'Documentation',
+    documentation: 'Docs',
     search: 'Search',
     searchPlaceholder: 'Search the documentation…',
     searchHint: 'Search titles and content in English.',

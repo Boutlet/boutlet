@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { useMemo, useRef } from 'react';
 import {
   isRouteErrorResponse,
   Link,
@@ -19,6 +20,7 @@ import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 
 import type { Route } from './+types/docs-page';
 import { DocsToc } from './components/docs-toc';
+import { useDocsActiveHeading } from './components/use-docs-active-heading';
 import type { DocsOutletContext } from './docs.types';
 
 export const handle = pageSeoRouteHandle;
@@ -39,6 +41,9 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
 export default function DocsPage({ loaderData }: Route.ComponentProps) {
   const { document, canonicalUrl, alternateUrls } = loaderData;
   const { locale, copy } = useOutletContext<DocsOutletContext>();
+  const contentRef = useRef<HTMLElement | null>(null);
+  const activeId = useDocsActiveHeading(document.toc, contentRef);
+  const articleHtml = useMemo(() => ({ __html: document.html }), [document.html]);
   const [params] = useSearchParams();
   const from = params.get('from');
   return (
@@ -96,16 +101,17 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
             {copy.onThisPage}
           </summary>
           <div className="mt-4">
-            <DocsToc toc={document.toc} title={copy.onThisPage} />
+            <DocsToc toc={document.toc} title={copy.onThisPage} activeId={activeId} />
           </div>
         </details>
         <article
+          ref={contentRef}
           className="docs-prose"
-          dangerouslySetInnerHTML={{ __html: document.html }}
+          dangerouslySetInnerHTML={articleHtml}
         />
       </div>
       <aside className="sticky top-28 hidden max-h-[calc(100dvh-9rem)] self-start overflow-y-auto py-2 d:block">
-        <DocsToc toc={document.toc} title={copy.onThisPage} />
+        <DocsToc toc={document.toc} title={copy.onThisPage} activeId={activeId} />
       </aside>
     </div>
   );
