@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 import ts from 'typescript';
 
+import { SIDE_PANEL_ISSUES_LIMIT } from '../../../lib/posts/post-side-panel';
+
 const requirePackage = createRequire(import.meta.url);
 const here = new URL('.', import.meta.url);
 const now = new Date('2026-10-15T09:00:00Z');
@@ -278,6 +280,57 @@ describe('sidebar recruitment and discovery', () => {
 });
 
 describe('sidebar data sections', () => {
+  for (const [label, request, expectedQueries] of [
+    ['default', { context: 'default' }, 2],
+    ['explore topics', { context: 'explore' }, 1],
+    ['market', { context: 'market' }, 3],
+    ['asset', { context: 'market', symbol: 'BTC' }, 3],
+    ['channel directory', { context: 'channel' }, 2],
+    ['channel detail', { context: 'channel', channelId: 'private-channel' }, 2],
+  ] as const) {
+    it(`excludes official posts from every ${label} sidebar query before limiting results`, async () => {
+      const official = {
+        id: 'announcement',
+        author: { id: 'official', handle: 'boutlet' },
+        categories: ['official-announcement'],
+        tags: [],
+      };
+      const ordinary = Array.from({ length: 80 }, (_, index) => ({
+        id: `member-post-${index}`,
+        author: { id: `member-${index}`, handle: `member${index}` },
+        categories: ['research'],
+        tags: [],
+      }));
+      const f = fixture({
+        loadPage: async ({ excludeOfficialPosts, limit }) =>
+          page(
+            (excludeOfficialPosts ? ordinary : [official, ...ordinary]).slice(0, limit),
+          ),
+      });
+      const data = await f.load(request);
+      const queries = f.calls.filter((call) => call.kind === 'page');
+      assert.equal(queries.length, expectedQueries);
+      for (const call of queries) {
+        assert.equal(call.excludeOfficialPosts, true);
+        assert.equal(call.userId, scope.viewerId);
+        assert.equal(call.surface, 'channelId' in request ? 'channel' : 'sidebar');
+      }
+      for (const field of ['recruitments', 'stories', 'authors'] as const) {
+        const section = data[field];
+        if (!section) continue;
+        const query = queries.find((call) =>
+          field === 'authors'
+            ? call.distinctAuthors
+            : call.type === (field === 'stories' ? 'stories' : 'recruitment'),
+        );
+        assert.equal(section.items.length, query.limit);
+        assert.ok(section.items.every((post: any) => post.author.handle !== 'boutlet'));
+      }
+      if (request.context === 'explore' || request.context === 'market')
+        assert.deepEqual(data.topics, [{ value: 'research', kind: 'category' }]);
+    });
+  }
+
   it('uses separate cached recruitment and story queries and omits empty sections', async () => {
     const f = fixture();
     const result = await f.load({ context: 'default' });
@@ -290,7 +343,7 @@ describe('sidebar data sections', () => {
     assert.equal(recruitments.openOnly, true);
     assert.equal(recruitments.limit, 3);
     assert.equal(stories.type, 'stories');
-    assert.equal(stories.limit, 5);
+    assert.equal(stories.limit, SIDE_PANEL_ISSUES_LIMIT);
     for (const call of f.calls) {
       assert.equal(call.userId, scope.viewerId);
       assert.equal(call.surface, 'sidebar');
@@ -333,7 +386,7 @@ describe('sidebar data sections', () => {
     });
     const data = await f.load({ context: 'default' });
     assert.equal(data.recruitments, null);
-    assert.equal(data.stories.items.length, 5);
+    assert.equal(data.stories.items.length, SIDE_PANEL_ISSUES_LIMIT);
     assert.equal(data.stories.nextCursor, null);
     assert.deepEqual(f.errors, ['recruitments']);
   });
@@ -369,6 +422,8 @@ describe('sidebar data sections', () => {
       f.calls.find((call) => call.connectedPostType === 'quote').connectedToPostId,
       'signal-post',
     );
+    for (const call of f.calls.filter((call) => call.kind === 'page'))
+      assert.equal(call.excludeOfficialPosts, true);
   });
   it('derives topics only from recently access-checked cached candidates', async () => {
     const f = fixture({ candidates: [{ categories: ['bitcoin'], tags: ['#시장'] }] });

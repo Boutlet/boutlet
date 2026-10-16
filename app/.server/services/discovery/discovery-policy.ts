@@ -162,6 +162,9 @@ export async function discoveryAccessWhere(
     and.push({
       OR: [{ authorId: null }, { authorId: { notIn: args.excludeAuthorIds } }],
     });
+  // Recheck live author identity even when candidate IDs came from a cached snapshot.
+  if (args.surface === 'sidebar' || args.excludeOfficialPosts)
+    and.push({ author: { isNot: { handle: 'boutlet' } } });
   if (args.requireReaction) and.push({ reactionCount: { gt: 0 } });
   if (args.requireVisibleAuthor || args.distinctAuthors)
     and.push({

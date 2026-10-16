@@ -113,6 +113,7 @@ export async function loadSidePanelData({
       limit: 3,
       summary: true,
       ...query,
+      excludeOfficialPosts: true,
       userId,
       signal,
     });

@@ -31,6 +31,10 @@ export function normalizedDiscoveryFilters(args: DiscoveryPostsArgs) {
     authorId: args.authorId ?? '',
     excludeIds: sorted(args.excludeIds),
     excludeAuthorIds: sorted(args.excludeAuthorIds),
+    // Keep existing non-sidebar cache keys and pagination cursors unchanged.
+    ...(args.surface === 'sidebar' || args.excludeOfficialPosts
+      ? { excludeOfficialPosts: true }
+      : {}),
     distinctAuthors: args.distinctAuthors === true,
     requireReaction: args.requireReaction === true,
     requireVisibleAuthor: args.requireVisibleAuthor === true,

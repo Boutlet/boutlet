@@ -20,6 +20,8 @@ export interface DiscoveryPostsArgs {
   authorId?: string;
   excludeIds?: string[];
   excludeAuthorIds?: string[];
+  /** Sidebar-only policy; channel side panels keep their channel access scope. */
+  excludeOfficialPosts?: boolean;
   distinctAuthors?: boolean;
   requireReaction?: boolean;
   requireVisibleAuthor?: boolean;

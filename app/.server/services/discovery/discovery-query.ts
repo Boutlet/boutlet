@@ -51,6 +51,10 @@ export function buildDiscoveryCandidateSql(
     clauses.push(
       Prisma.sql`(d."authorId" IS NULL OR NOT (d."authorId" = ANY(${filters.excludeAuthorIds}::text[])))`,
     );
+  if (filters.excludeOfficialPosts)
+    clauses.push(
+      Prisma.sql`NOT EXISTS (SELECT 1 FROM users official WHERE official.id = d."authorId" AND official.handle = 'boutlet')`,
+    );
   if (filters.recentDays)
     clauses.push(
       Prisma.sql`d."publishedAt" >= NOW() - (${filters.recentDays} * interval '1 day')`,
