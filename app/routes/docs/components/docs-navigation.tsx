@@ -1,4 +1,3 @@
-import { BookOpenText } from 'lucide-react';
 import { NavLink } from 'react-router';
 
 import { docsPath } from '~/lib/docs/paths';
@@ -29,10 +28,9 @@ export function DocsNavigation({
                     prefetch="none"
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? 'bg-brand-soft text-brand-text' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`
+                      `block rounded-xl px-3 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${isActive ? 'bg-brand-soft text-brand-text' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`
                     }
                   >
-                    <BookOpenText aria-hidden="true" className="size-4 shrink-0" />
                     {document.title}
                   </NavLink>
                 </li>
