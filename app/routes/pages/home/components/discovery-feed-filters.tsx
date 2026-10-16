@@ -108,7 +108,7 @@ export function DiscoveryFeedFilters({ selection, onChange, mode = 'all' }: Prop
   const trigger = (
     <>
       <FilterIcon className="size-4" aria-hidden="true" />
-      <span>{ui('shared.discoveryFilters')}</span>
+      <span className="hidden t:inline">{ui('shared.discoveryFilters')}</span>
       {count > 0 && (
         <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand-soft text-xs text-brand-text tabular-nums">
           {count}
