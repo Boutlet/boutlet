@@ -12,6 +12,8 @@ Boutlet Components V2 is the new product-owned UI system. Existing components re
 - Domain models, product hooks, route modules, and legacy UI components must not be imported
   by V2 primitives.
 - Component variants are defined with `tailwind-variants`.
+- Prefer existing BUI icons in `app/components/icons` over equivalent icons from external
+  libraries such as Lucide. Match icon sizes and color tokens within the same control group.
 
 The dependency direction is:
 

@@ -5,7 +5,6 @@ import type { DocsCopy } from '~/routes/docs/docs.types';
 const copy: Record<DocsLocale, DocsCopy> = {
   en: {
     documentation: 'Documentation',
-    backToBoutlet: 'Open Boutlet',
     search: 'Search',
     searchPlaceholder: 'Search the documentation…',
     searchHint: 'Search titles and content in English.',
@@ -39,7 +38,6 @@ const copy: Record<DocsLocale, DocsCopy> = {
   },
   ja: {
     documentation: 'ドキュメント',
-    backToBoutlet: 'Boutletを開く',
     search: '検索',
     searchPlaceholder: 'ドキュメントを検索…',
     searchHint: '日本語のタイトルと本文を検索できます。',
@@ -73,7 +71,6 @@ const copy: Record<DocsLocale, DocsCopy> = {
   },
   ko: {
     documentation: '문서',
-    backToBoutlet: 'Boutlet 열기',
     search: '검색',
     searchPlaceholder: '문서 검색…',
     searchHint: '한국어 문서의 제목과 본문을 검색할 수 있습니다.',

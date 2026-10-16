@@ -3,7 +3,6 @@ import type { DocSummary } from '~/lib/docs/types';
 
 export type DocsCopy = {
   documentation: string;
-  backToBoutlet: string;
   search: string;
   searchPlaceholder: string;
   searchHint: string;

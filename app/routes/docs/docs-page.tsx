@@ -1,4 +1,4 @@
-import { ArrowUpRight, FileCode2 } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import {
   isRouteErrorResponse,
   Link,
@@ -10,6 +10,7 @@ import {
   docsDocumentLoader,
   docsPageHeaders,
 } from '~/.server/controllers/docs/docs.controller';
+import { MarkdownIcon } from '~/components/icons/markdown-icon';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { isDocsLocale } from '~/lib/docs/locales';
@@ -73,7 +74,7 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
             size="sm"
             title={copy.markdownHint}
           >
-            <FileCode2 aria-hidden="true" />
+            <MarkdownIcon className="size-4" />
             {copy.readMarkdown}
             <ArrowUpRight aria-hidden="true" />
           </Button>
@@ -102,12 +103,6 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
           className="docs-prose"
           dangerouslySetInnerHTML={{ __html: document.html }}
         />
-        <footer className="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
-          <a href={docsRawPath(locale, document.slug)} className="docs-text-link">
-            {copy.readMarkdown}
-          </a>
-          <p className="mt-2 text-xs leading-6">{copy.markdownHint}</p>
-        </footer>
       </div>
       <aside className="sticky top-28 hidden max-h-[calc(100dvh-9rem)] self-start overflow-y-auto py-2 d:block">
         <DocsToc toc={document.toc} title={copy.onThisPage} />

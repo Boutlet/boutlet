@@ -24,15 +24,15 @@ A comment or reaction is one way to respond. A quote gives your perspective its 
 
 Boutlet uses several names to describe how people explore a topic and contribute to it.
 
-| Term        | Meaning                                                                                                                                |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bout**    | A shared topic or question to explore together. It provides the context for participation.                                             |
-| **Mission** | A specific request under a Bout. It explains what to investigate, try, or produce.                                                     |
-| **Signal**  | A contribution post connected to a Bout or Mission. It shares your findings, experience, or other requested work.                      |
-| **Season**  | A period that groups selected Bouts and establishes the season's participation and reward policies.                                    |
-| **Bounty**  | A reward recruitment connected to a Bout or Mission. It defines the submission window, budget, eligibility, and evaluation conditions. |
+| Display name | Term        | Meaning                                                                                                                                |
+| ------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Discover     | **Bout**    | A shared topic or question to explore together. It provides the context for participation.                                             |
+| Request      | **Mission** | A specific request under a Bout. It explains what to investigate, try, or produce.                                                     |
+| Contribution | **Signal**  | A contribution post connected to a Bout or Mission. It shares your findings, experience, or other requested work.                      |
+| Season       | **Season**  | A period that groups selected Bouts and establishes the season's participation and reward policies.                                    |
+| Reward round | **Bounty**  | A reward recruitment connected to a Bout or Mission. It defines the submission window, budget, eligibility, and evaluation conditions. |
 
-In the interface, you may see these as **Explore together**, **Requests to contribute**, and **Contribution**. A Bout can have multiple Missions, so you can choose a request that matches what you know or want to investigate. Where participation is available, you can also contribute directly to the Bout.
+In Explore, Bout and Mission appear as **Explore together** and **Requests to contribute**. A Bout can have multiple Missions, so you can choose a request that matches what you know or want to investigate. Where participation is available, you can also contribute directly to the Bout.
 
 Publishing a Bout or Mission and opening a Bounty are separate steps. A topic can be open for discussion and contributions without an open reward recruitment.
 

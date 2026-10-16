@@ -70,13 +70,17 @@
       @apply my-7 overflow-x-auto rounded-xl border border-border;
     }
     table {
-      @apply w-full border-collapse text-sm leading-7;
+      @apply w-full border-collapse text-sm leading-7 wrap-normal;
     }
     th {
       @apply border-b border-border bg-muted px-4 py-3 text-left font-semibold text-foreground;
     }
     td {
       @apply border-t border-border px-4 py-3 align-top;
+    }
+    th:first-child,
+    td:first-child {
+      @apply whitespace-nowrap;
     }
     pre {
       @apply my-6 overflow-x-auto rounded-xl border border-border bg-muted p-5 text-sm leading-7;

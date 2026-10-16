@@ -1,4 +1,4 @@
-import { ArrowUpRight, Menu, Moon, Sun } from 'lucide-react';
+import { Menu } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   isRouteErrorResponse,
@@ -12,8 +12,12 @@ import {
   docsLayoutLoader,
   docsPageHeaders,
 } from '~/.server/controllers/docs/docs.controller';
+import { GlobeIcon } from '~/components/icons/globe-icon';
+import { MoonIcon } from '~/components/icons/moon-icon';
+import { SunIcon } from '~/components/icons/sun-icon';
 import { PageSeo } from '~/components/page-seo';
-import Logo from '~/components/svg/logo-icon.svg?react';
+import Logo from '~/components/svg/logo.svg?react';
+import LogoIcon from '~/components/svg/logo-icon.svg?react';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Drawer,
@@ -22,6 +26,18 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '~/components/ui/primitives/drawer';
+import {
+  Select,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/primitives/select';
 import { useLanguage } from '~/hooks/use-language';
 import { Theme, useTheme } from '~/hooks/use-theme';
 import { resolveDocsLocale } from '~/lib/docs/locales';
@@ -43,7 +59,7 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
   const { locale, copy, documents, languages } = loaderData;
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useTheme();
-  const [, setLanguage, changingLanguage, getLanguageHref] = useLanguage();
+  const [, setLanguage, changingLanguage] = useLanguage();
   const location = useLocation();
   const navigationType = useNavigationType();
   const searching = location.pathname.endsWith('/search');
@@ -103,53 +119,71 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
         <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-3 px-4 py-3 t:px-7 d:px-10">
           <div className="flex items-center gap-3">
             <Link
-              to={docsPath(locale)}
+              to="/"
               prefetch="none"
-              className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label="Boutlet"
+              className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Logo aria-hidden="true" className="size-8 text-brand" />
-              <span className="text-lg font-bold tracking-tight">Boutlet</span>
+              <LogoIcon
+                aria-hidden="true"
+                focusable="false"
+                className="size-6 text-brand t:hidden"
+              />
+              <Logo
+                aria-hidden="true"
+                focusable="false"
+                className="hidden h-4.25 w-auto text-brand t:block"
+              />
             </Link>
             <span aria-hidden="true" className="h-5 border-l border-border" />
-            <span className="text-sm font-medium text-muted-foreground">
+            <Link
+              to={`/docs/${locale}`}
+              prefetch="none"
+              className="rounded-md text-[17px] font-medium text-foreground outline-none focus-visible:ring-ring"
+            >
               {copy.documentation}
-            </span>
+            </Link>
           </div>
           <div className="hidden min-w-0 flex-1 px-6 d:block d:max-w-xl">
             <DocsSearchForm {...context} query={searching ? query : ''} />
           </div>
           <div className="flex items-center gap-1">
-            <nav aria-label={copy.language} className="flex items-center gap-0.5">
-              {languages.map(({ code, label }) => (
-                <Button
-                  key={code}
-                  render={
-                    <Link to={getLanguageHref(code)} prefetch="none" hrefLang={code} />
-                  }
-                  nativeButton={false}
-                  disabled={changingLanguage}
-                  onClick={(event) => {
-                    if (
-                      event.button !== 0 ||
-                      event.metaKey ||
-                      event.ctrlKey ||
-                      event.shiftKey ||
-                      event.altKey
-                    )
-                      return;
-                    event.preventDefault();
-                    setLanguage(code);
-                  }}
-                  size="xs"
-                  tone="neutral"
-                  appearance={code === locale ? 'soft' : 'ghost'}
-                  aria-current={code === locale ? 'page' : undefined}
-                  aria-label={label}
-                >
-                  {code.toUpperCase()}
-                </Button>
-              ))}
-            </nav>
+            <Select
+              value={locale}
+              items={languages.map(({ code, label }) => ({
+                value: code,
+                label,
+              }))}
+              disabled={changingLanguage}
+              onValueChange={(language) => {
+                if (language !== null && language !== locale) setLanguage(language);
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label={copy.language}
+                className="min-w-0 gap-2 border-transparent bg-transparent px-2.5 text-sm font-semibold text-neutral-text shadow-none hover:border-transparent hover:bg-neutral-soft"
+              >
+                <GlobeIcon className="size-4.5" />
+                <SelectValue className="flex-none">
+                  {() => locale.toUpperCase()}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPortal>
+                <SelectPositioner align="end" sideOffset={6} alignItemWithTrigger={false}>
+                  <SelectPopup className="min-w-40">
+                    <SelectList>
+                      {languages.map(({ code, label }) => (
+                        <SelectItem key={code} value={code}>
+                          <SelectItemText>{label}</SelectItemText>
+                          <SelectItemIndicator />
+                        </SelectItem>
+                      ))}
+                    </SelectList>
+                  </SelectPopup>
+                </SelectPositioner>
+              </SelectPortal>
+            </Select>
             <Button
               type="button"
               appearance="ghost"
@@ -160,9 +194,9 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
               onClick={() => setTheme(theme === Theme.dark ? Theme.light : Theme.dark)}
             >
               {theme === Theme.dark ? (
-                <Sun aria-hidden="true" />
+                <SunIcon className="size-4.5" />
               ) : (
-                <Moon aria-hidden="true" />
+                <MoonIcon className="size-4.5" />
               )}
             </Button>
             <div className="d:hidden">
@@ -202,15 +236,8 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
         </div>
       </noscript>
       <div className="mx-auto grid max-w-[96rem] d:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="sticky top-[4.5rem] hidden h-[calc(100dvh-4.5rem)] flex-col justify-between overflow-y-auto border-r border-border px-5 py-9 d:flex d:px-7">
+        <aside className="sticky top-[4.5rem] hidden h-[calc(100dvh-4.5rem)] flex-col overflow-y-auto border-r border-border px-5 py-9 d:flex d:px-7">
           <DocsNavigation {...context} />
-          <a
-            href="/"
-            className="mt-10 flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {copy.backToBoutlet}
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          </a>
         </aside>
         <main
           id="docs-main"
