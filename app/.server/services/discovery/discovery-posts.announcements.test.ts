@@ -12,6 +12,7 @@ import type {
   DiscoverySnapshotItem,
 } from './discovery.types';
 import * as announcements from './discovery-announcements';
+import * as recruitmentMix from './discovery-recruitment-mix';
 
 type Result = { items: Array<{ id: string }>; cursor: string | null };
 type Service = { searchDiscoveryPosts(args: DiscoveryPostsArgs): Promise<Result> };
@@ -54,6 +55,7 @@ function fixture(rows: DiscoverySnapshotItem[], hidden = new Set<string>()) {
     },
     './discovery.core': core,
     './discovery-announcements': announcements,
+    './discovery-recruitment-mix': recruitmentMix,
     './discovery-cache': {
       getDiscoverySnapshot: async (
         key: string,
@@ -148,7 +150,13 @@ function rowsWithNotices(): DiscoverySnapshotItem[] {
   });
 }
 
-const home: DiscoveryPostsArgs = { surface: 'home', sort: 'recommended', limit: 5 };
+// Explicit story filters retain the existing two-stream announcement reader.
+const home: DiscoveryPostsArgs = {
+  surface: 'home',
+  sort: 'recommended',
+  type: 'stories',
+  limit: 5,
+};
 const scope = (args: DiscoveryPostsArgs) =>
   core.discoveryHash({
     filters: core.normalizedDiscoveryFilters(args),

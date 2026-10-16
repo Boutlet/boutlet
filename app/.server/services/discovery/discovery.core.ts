@@ -5,6 +5,10 @@ import {
   type AnnouncementCursorState,
   isHomeAnnouncementFeed,
 } from './discovery-announcements';
+import {
+  isRecruitmentMixFeed,
+  type RecruitmentMixCursorState,
+} from './discovery-recruitment-mix';
 
 export const DISCOVERY_VERSION = 1;
 export const DISCOVERY_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
@@ -50,6 +54,7 @@ export interface DiscoveryCursor {
   position: number;
   expires: number;
   announcements?: AnnouncementCursorState;
+  recruitmentMix?: RecruitmentMixCursorState;
 }
 export function encodeDiscoveryCursor(value: DiscoveryCursor) {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -80,7 +85,20 @@ export function decodeDiscoveryCursor(
         !Number.isSafeInteger(value.announcements.position) ||
         value.announcements.position < 0 ||
         !Number.isSafeInteger(value.announcements.emitted) ||
-        value.announcements.emitted < 0))
+        value.announcements.emitted < 0)) ||
+    (value.recruitmentMix !== undefined &&
+      (!value.recruitmentMix ||
+        value.announcements !== undefined ||
+        value.recruitmentMix.v !== 1 ||
+        !Number.isSafeInteger(value.recruitmentMix.recruitmentPosition) ||
+        value.recruitmentMix.recruitmentPosition < 0 ||
+        !Number.isSafeInteger(value.recruitmentMix.announcementPosition) ||
+        value.recruitmentMix.announcementPosition < 0 ||
+        !Number.isSafeInteger(value.recruitmentMix.emitted) ||
+        value.recruitmentMix.emitted < 0 ||
+        typeof value.recruitmentMix.windowHasRecruitment !== 'boolean' ||
+        (value.recruitmentMix.emitted % 9 === 0 &&
+          value.recruitmentMix.windowHasRecruitment)))
   )
     throw new Error('INVALID_DISCOVERY_CURSOR');
   if (value.expires <= now) throw new Error('DISCOVERY_CURSOR_EXPIRED');
@@ -97,9 +115,15 @@ export function discoverySnapshotKey(
   filters: ReturnType<typeof normalizedDiscoveryFilters>,
   visibility: unknown = 'public',
   legacy = false,
+  recruitmentMix = true,
 ) {
-  // Existing cursors retain their old snapshot; only new home recommendation heads change.
-  const version = !legacy && isHomeAnnouncementFeed(filters) ? 2 : 1;
+  // Old cursors explicitly select their original immutable ranking contract.
+  const version =
+    !legacy && recruitmentMix && isRecruitmentMixFeed(filters)
+      ? 3
+      : !legacy && isHomeAnnouncementFeed(filters)
+        ? 2
+        : 1;
   return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version, filters, visibility })}`;
 }
 export function discoverySnapshotPolicy(

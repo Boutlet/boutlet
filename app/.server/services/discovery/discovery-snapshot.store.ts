@@ -5,7 +5,11 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 
 import { DiscoveryBusyError, discoverySnapshotPolicy } from './discovery.core';
-import type { DiscoverySnapshot, DiscoverySnapshotItem } from './discovery.types';
+import type {
+  DiscoverySnapshot,
+  DiscoverySnapshotItem,
+  DiscoverySnapshotStream,
+} from './discovery.types';
 
 const db = () => prisma;
 type StoredSnapshot = Omit<DiscoverySnapshot, 'version' | 'createdAt' | 'expiresAt'> & {
@@ -56,7 +60,7 @@ export async function materializeDiscoverySnapshot(
           Prisma.sql`INSERT INTO post_discovery_snapshots (id,key,"filterHash","createdAt","expiresAt",count) VALUES (${id},${key},${filterHash},${now},${expires},0)`,
         );
         const count = await tx.$executeRaw(
-          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",ordinal,"postId","authorId","announcementSlot") SELECT ${id}, ordinal, "postId", "authorId", "announcementSlot" FROM (${candidates}) ranked`,
+          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",ordinal,"postId","authorId","announcementSlot","recruitmentCandidate") SELECT ${id}, ordinal, "postId", "authorId", "announcementSlot", "recruitmentCandidate" FROM (${candidates}) ranked`,
         );
         await checkDiscoverySnapshotItemBudget(tx, count);
         await tx.$executeRaw(
@@ -90,16 +94,21 @@ export async function readStoredDiscoveryItems(
   snapshotId: string,
   after: number,
   take = 100,
-  announcements?: boolean,
+  stream?: DiscoverySnapshotStream,
 ): Promise<DiscoverySnapshotItem[]> {
-  const stream =
-    announcements === undefined
+  // Boolean streams retain the two-way contract used by pre-mix cursors.
+  const streamFilter =
+    stream === undefined
       ? Prisma.empty
-      : announcements
+      : stream === true || stream === 'announcements'
         ? Prisma.sql`AND "announcementSlot" IS NOT NULL`
-        : Prisma.sql`AND "announcementSlot" IS NULL`;
+        : stream === 'recruitment'
+          ? Prisma.sql`AND "announcementSlot" IS NULL AND "recruitmentCandidate" IS TRUE`
+          : stream === 'ordinary'
+            ? Prisma.sql`AND "announcementSlot" IS NULL AND "recruitmentCandidate" IS NOT TRUE`
+            : Prisma.sql`AND "announcementSlot" IS NULL`;
   return db().$queryRaw<DiscoverySnapshotItem[]>(
-    Prisma.sql`SELECT ordinal,"postId","authorId","announcementSlot" FROM post_discovery_snapshot_items WHERE "snapshotId" = ${snapshotId} AND ordinal > ${after} ${stream} ORDER BY ordinal ASC LIMIT ${take}`,
+    Prisma.sql`SELECT ordinal,"postId","authorId","announcementSlot","recruitmentCandidate" FROM post_discovery_snapshot_items WHERE "snapshotId" = ${snapshotId} AND ordinal > ${after} ${streamFilter} ORDER BY ordinal ASC LIMIT ${take}`,
   );
 }
 

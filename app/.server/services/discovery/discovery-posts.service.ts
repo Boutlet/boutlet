@@ -27,8 +27,13 @@ import {
 } from './discovery-cache';
 import { filterCurrentDiscoveryClassification } from './discovery-classification';
 import { hydrateDiscoveryRows } from './discovery-hydrate';
-import { discoveryAccessWhere } from './discovery-policy';
+import { discoveryAccessWhere, discoveryRecruitmentWhere } from './discovery-policy';
 import { buildDiscoveryCandidateSql } from './discovery-query';
+import {
+  isRecruitmentMixFeed,
+  readRecruitmentMixPage,
+  type RecruitmentMixCursorState,
+} from './discovery-recruitment-mix';
 import { materializeDiscoverySnapshot } from './discovery-snapshot.store';
 export type { DiscoveryPostsArgs } from './discovery.types';
 
@@ -116,6 +121,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
   let snapshot: DiscoverySnapshot;
   let position = 0;
   let announcementState: AnnouncementCursorState | undefined;
+  let recruitmentMix: RecruitmentMixCursorState | undefined;
   if (args.cursor) {
     let cursor;
     try {
@@ -128,18 +134,26 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
     }
     if (cursor.announcements && !isHomeAnnouncementFeed(args))
       throw new HttpException(409, 'INVALID_DISCOVERY_CURSOR');
+    if (cursor.recruitmentMix && !isRecruitmentMixFeed(args))
+      throw new HttpException(409, 'INVALID_DISCOVERY_CURSOR');
     const saved = await readDiscoverySnapshot(cursor.snapshot);
     if (
       !saved ||
       saved.filterHash !== filterHash ||
       ![
-        discoverySnapshotKey(filters, 'public', !cursor.announcements),
+        discoverySnapshotKey(
+          filters,
+          'public',
+          !cursor.announcements && !cursor.recruitmentMix,
+          !!cursor.recruitmentMix,
+        ),
         ...(args.userId && ['home', 'channel', 'search'].includes(args.surface)
           ? [
               discoverySnapshotKey(
                 filters,
                 { viewer: args.userId, memberships },
-                !cursor.announcements,
+                !cursor.announcements && !cursor.recruitmentMix,
+                !!cursor.recruitmentMix,
               ),
             ]
           : []),
@@ -148,14 +162,30 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
       cursor.position > saved.count ||
       (cursor.announcements &&
         (cursor.announcements.position > saved.count ||
-          cursor.announcements.emitted > saved.count))
+          cursor.announcements.emitted > saved.count)) ||
+      (cursor.recruitmentMix &&
+        (cursor.recruitmentMix.recruitmentPosition > saved.count ||
+          cursor.recruitmentMix.announcementPosition > saved.count ||
+          cursor.recruitmentMix.emitted > saved.count ||
+          (!isHomeAnnouncementFeed(args) &&
+            cursor.recruitmentMix.announcementPosition !== 0)))
     )
       throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
     snapshot = saved;
     position = cursor.position;
     announcementState = cursor.announcements;
+    recruitmentMix = cursor.recruitmentMix;
   } else {
-    if (isHomeAnnouncementFeed(args)) announcementState = { position: 0, emitted: 0 };
+    if (isRecruitmentMixFeed(args))
+      recruitmentMix = {
+        v: 1,
+        recruitmentPosition: 0,
+        announcementPosition: 0,
+        emitted: 0,
+        windowHasRecruitment: false,
+      };
+    else if (isHomeAnnouncementFeed(args))
+      announcementState = { position: 0, emitted: 0 };
     const freshness = filters.keyword
       ? 20000
       : filters.sort === 'latest'
@@ -196,7 +226,77 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
   const seenAuthors = new Set<string | null>();
   let nextPosition = position;
   let hasMore = false;
-  if (announcementState) {
+  let mixedResult: Awaited<ReturnType<typeof hydrateDiscoveryRows>> | undefined;
+  if (recruitmentMix) {
+    const initialMix = recruitmentMix;
+    const dropped = new Set<string>();
+    const now = new Date();
+    // Usually one pass. If a post disappears during final hydration, recompose
+    // from the same snapshot/counters so notices and recruitment keep their slots.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const page = await readRecruitmentMixPage({
+        limit,
+        position,
+        mix: initialMix,
+        readBatch: (after, stream) => readDiscoverySnapshotItems(snapshot, after, stream),
+        visibleIds: async (rows) => {
+          args.signal?.throwIfAborted();
+          const visible = await db().post.findMany({
+            where: { AND: [where, { id: { in: rows.map((row) => row.postId) } }] },
+            select: { id: true },
+          });
+          return filterCurrentDiscoveryClassification(
+            visible.map((row) => row.id).filter((id) => !dropped.has(id)),
+            args,
+            db(),
+          );
+        },
+        promotableIds: async (rows) => {
+          args.signal?.throwIfAborted();
+          const open = await db().post.findMany({
+            where: {
+              AND: [
+                where,
+                { id: { in: rows.map((row) => row.postId) } },
+                {
+                  signal: { is: null },
+                  publishedAt: { gte: new Date(now.getTime() - 28 * 86400000), lte: now },
+                },
+                discoveryRecruitmentWhere(now),
+              ],
+            },
+            select: { id: true },
+          });
+          return open.map((row) => row.id);
+        },
+        signal: args.signal,
+      });
+      accepted = page.ids;
+      mixedResult = await hydrateDiscoveryRows(accepted, where, {
+        ...args,
+        accessibleChannelIds: memberships,
+      });
+      const hydrated = new Set(mixedResult.items.map((item) => item.id));
+      nextPosition = page.position;
+      hasMore = page.hasMore;
+      recruitmentMix = { ...page.mix };
+      // Even repeated concurrent deletions cannot count as displayed cards.
+      let emitted = initialMix.emitted;
+      let windowHasRecruitment = initialMix.windowHasRecruitment;
+      for (const item of page.items) {
+        if (!hydrated.has(item.postId)) {
+          dropped.add(item.postId);
+          continue;
+        }
+        emitted += 1;
+        windowHasRecruitment =
+          emitted % 9 !== 0 && (windowHasRecruitment || item.promotable);
+      }
+      recruitmentMix.emitted = emitted;
+      recruitmentMix.windowHasRecruitment = windowHasRecruitment;
+      if (hydrated.size === accepted.length) break;
+    }
+  } else if (announcementState) {
     const page = await readHomeAnnouncementPage({
       limit,
       position,
@@ -255,10 +355,12 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
       if (hasMore) break;
     }
   }
-  const result = await hydrateDiscoveryRows(accepted, where, {
-    ...args,
-    accessibleChannelIds: memberships,
-  });
+  const result =
+    mixedResult ??
+    (await hydrateDiscoveryRows(accepted, where, {
+      ...args,
+      accessibleChannelIds: memberships,
+    }));
   // Hydration rechecks visibility; a concurrent deletion must not count as a shown item.
   if (announcementState)
     announcementState.emitted -= accepted.length - result.items.length;
@@ -288,6 +390,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
           position: nextPosition,
           expires: snapshot.expiresAt,
           ...(announcementState ? { announcements: announcementState } : {}),
+          ...(recruitmentMix ? { recruitmentMix } : {}),
         })
       : null,
   };

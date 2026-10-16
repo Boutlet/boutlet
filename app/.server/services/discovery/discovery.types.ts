@@ -45,10 +45,19 @@ export interface DiscoverySnapshot {
   count: number;
 }
 
+/** Booleans preserve the original announcement reader for in-flight cursors. */
+export type DiscoverySnapshotStream =
+  | boolean
+  | 'ordinary'
+  | 'recruitment'
+  | 'announcements';
+
 export interface DiscoverySnapshotItem {
   ordinal: number;
   postId: string;
   authorId: string | null;
   /** Desired feed position for scheduled official notices; absent on legacy snapshots. */
   announcementSlot?: number | null;
+  /** Frozen open/recent recruitment classification for disjoint mixed-feed streams. */
+  recruitmentCandidate?: boolean | null;
 }
