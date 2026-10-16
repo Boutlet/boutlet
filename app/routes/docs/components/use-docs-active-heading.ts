@@ -2,6 +2,8 @@ import { type RefObject, useEffect, useState } from 'react';
 
 import type { CompiledDoc } from '~/lib/docs/types';
 
+import { getDocsReadingTop } from './docs-scroll';
+
 export function findActiveDocsHeading(
   headings: { id: string; top: number }[],
   viewport: { top: number; bottom: number; atEnd: boolean },
@@ -37,10 +39,7 @@ export function useDocsActiveHeading(
       frame = 0;
       const rootTop = root.getBoundingClientRect().top + root.clientTop;
       const bottom = rootTop + root.clientHeight;
-      const anchorOffset =
-        parseFloat(getComputedStyle(headings[0].element).scrollMarginTop) || 0;
-      const headerBottom = header?.getBoundingClientRect().bottom ?? rootTop;
-      const top = Math.max(rootTop + anchorOffset, headerBottom + 16);
+      const top = getDocsReadingTop(root, headings[0].element);
       const positions = headings.flatMap(({ id, element }) =>
         element.getClientRects().length > 0
           ? [{ id, top: element.getBoundingClientRect().top }]

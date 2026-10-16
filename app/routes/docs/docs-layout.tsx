@@ -1,12 +1,6 @@
 import { Menu } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import {
-  isRouteErrorResponse,
-  Link,
-  Outlet,
-  useLocation,
-  useNavigationType,
-} from 'react-router';
+import { useState } from 'react';
+import { isRouteErrorResponse, Link, Outlet, useLocation } from 'react-router';
 
 import {
   docsLayoutLoader,
@@ -47,10 +41,11 @@ import { useUiLanguage } from '~/lib/i18n/context';
 import type { Route } from './+types/docs-layout';
 import { DocsNavigation } from './components/docs-navigation';
 import { DocsSearchForm } from './components/docs-search-form';
+import { useDocsScrollRestoration } from './components/use-docs-scroll-restoration';
 import docsStyles from './docs.css?url';
 import type { DocsOutletContext } from './docs.types';
 
-export const handle = { suppressPublicShell: true };
+export const handle = { suppressPublicShell: true, manualScrollRestoration: true };
 export const loader = docsLayoutLoader;
 export const headers = docsPageHeaders;
 export const links = () => [{ rel: 'stylesheet', href: docsStyles }];
@@ -61,50 +56,11 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
   const [theme, setTheme] = useTheme();
   const [, setLanguage, changingLanguage] = useLanguage();
   const location = useLocation();
-  const navigationType = useNavigationType();
   const searching = location.pathname.endsWith('/search');
   const query = new URLSearchParams(location.search).get('q') ?? '';
   const context = { locale, copy, documents } satisfies DocsOutletContext;
 
-  useEffect(() => {
-    const container = document.getElementById('root');
-    if (!container) return;
-    const storageKey = `boutlet:docs-scroll:${location.key}:${location.pathname}${location.search}${location.hash}`;
-    const hash = location.hash.slice(1);
-    let anchor: HTMLElement | null = null;
-    try {
-      anchor = hash ? document.getElementById(decodeURIComponent(hash)) : null;
-    } catch {
-      /* Invalid URL fragment has no target. */
-    }
-    let saved: number | undefined;
-    try {
-      const value = sessionStorage.getItem(storageKey);
-      if (value !== null && Number.isFinite(Number(value))) saved = Number(value);
-    } catch {
-      /* Documents remain usable when session storage is disabled. */
-    }
-    const frame = requestAnimationFrame(() => {
-      if (navigationType === 'POP' && saved !== undefined)
-        container.scrollTo({ top: saved, behavior: 'instant' });
-      else if (anchor) anchor.scrollIntoView({ block: 'start', behavior: 'instant' });
-      else container.scrollTo({ top: 0, behavior: 'instant' });
-    });
-    const save = () => {
-      try {
-        sessionStorage.setItem(storageKey, String(container.scrollTop));
-      } catch {
-        /* Storage is optional. */
-      }
-    };
-    container.addEventListener('scroll', save, { passive: true });
-    window.addEventListener('pagehide', save);
-    return () => {
-      cancelAnimationFrame(frame);
-      container.removeEventListener('scroll', save);
-      window.removeEventListener('pagehide', save);
-    };
-  }, [location.key, location.pathname, location.search, location.hash, navigationType]);
+  useDocsScrollRestoration();
 
   return (
     <div
@@ -252,6 +208,7 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  useDocsScrollRestoration();
   const language = useUiLanguage();
   const copy =
     language === 'ko'

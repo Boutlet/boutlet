@@ -90,7 +90,7 @@ test('document navigation renders localized ordinary links and current-page stat
 });
 
 test('the initial table of contents uses normal fragment links with escaped text', () => {
-  const html = renderToStaticMarkup(
+  const html = renderRoute(
     <DocsToc
       title="On this page"
       toc={[
@@ -99,9 +99,10 @@ test('the initial table of contents uses normal fragment links with escaped text
         { id: 'signal', title: '<script>Signal</script>', depth: 3 },
       ]}
     />,
+    '/docs/en/overview?from=ko',
   );
-  assert.match(html, /href="#participation-and-rewards"/);
-  assert.match(html, /href="#シグナル"/);
+  assert.match(html, /href="\/docs\/en\/overview\?from=ko#participation-and-rewards"/);
+  assert.match(decodeURI(html), /href="\/docs\/en\/overview\?from=ko#シグナル"/);
   assert.ok(html.includes('Participation &amp; rewards'));
   assert.ok(html.includes('&lt;script&gt;Signal&lt;/script&gt;'));
   assert.doesNotMatch(html, /<script>/);
