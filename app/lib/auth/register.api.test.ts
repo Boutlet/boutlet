@@ -29,6 +29,10 @@ test('name rejects missing, length, starting character, jamo, and symbols', () =
   assert.equal(nameError('ㄱ가'), ValidityStatus.PATTERN_MISMATCH);
   assert.equal(nameError('이름!'), ValidityStatus.PATTERN_MISMATCH);
   assert.equal(nameError(' 바울 '), null);
+  for (const name of [' First Last ', '김 하람', '山田 太郎'])
+    assert.equal(nameError(name), null);
+  for (const name of ['First  Last', 'First\tLast', 'First\nLast'])
+    assert.equal(nameError(name), ValidityStatus.PATTERN_MISMATCH);
 });
 
 test('handle format rejects length, case start, underscores, and symbols before the network', () => {
