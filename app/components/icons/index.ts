@@ -8,6 +8,7 @@ export { ComposeIcon } from './compose-icon';
 export { DeleteIcon } from './delete-icon';
 export { EditIcon } from './edit-icon';
 export { ExploreIcon } from './explore-icon';
+export { FilterIcon } from './filter-icon';
 export { FlagIcon } from './flag-icon';
 export { GlobeIcon } from './globe-icon';
 export { GridIcon } from './grid-icon';

@@ -24,6 +24,11 @@ type Session = {
 type Gate = { id: string | null; phase: Phase | 'idle'; locationKey: string | null };
 const IDLE: Gate = { id: null, phase: 'idle', locationKey: null };
 
+export type NativeMobileOverlayGateOptions = {
+  /** Keep query-driven controls open while navigating within the same pathname. */
+  navigationScope?: 'entry' | 'pathname';
+};
+
 function createGateStore() {
   let snapshot = IDLE;
   const subscribers = new Set<() => void>();
@@ -47,8 +52,13 @@ export function useNativeMobileOverlayGate(
   requestedOpen: boolean,
   onCancel: () => void,
   shellKey?: string | boolean,
+  { navigationScope = 'entry' }: NativeMobileOverlayGateOptions = {},
 ) {
-  const { key: locationKey } = useLocation();
+  const location = useLocation();
+  const locationKey =
+    navigationScope === 'pathname'
+      ? `pathname:${location.pathname}`
+      : `entry:${location.key}`;
   const supported = hasNativeMobileBarOverlayProtocol();
   // The snapshot follows an external native lease, including ACK and teardown.
   const store = useMemo(() => createGateStore(), []);

@@ -12,7 +12,10 @@ import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
 import type { DiscoveryFeedSelection, DiscoverySort } from '~/lib/posts/discovery-posts';
 
-import { DiscoveryFeedFilters } from './discovery-feed-filters';
+import {
+  DiscoveryFeedFilters,
+  DiscoveryFeedFilterSummary,
+} from './discovery-feed-filters';
 
 export type HomeFeedLayout = PostFeedLayout;
 
@@ -23,6 +26,7 @@ type HomeFeedToolbarProps = {
   sort?: DiscoverySort;
   onSortChange?: (sort: DiscoverySort) => void;
   selection?: DiscoveryFeedSelection;
+  filterMode?: 'all' | 'post-type';
   onSelectionChange?: (patch: Partial<DiscoveryFeedSelection>) => void;
 };
 
@@ -33,6 +37,7 @@ export function HomeFeedToolbar({
   sort = 'recommended',
   onSortChange,
   selection,
+  filterMode = 'all',
   onSelectionChange,
 }: HomeFeedToolbarProps) {
   const ui = useUiTranslation();
@@ -50,7 +55,7 @@ export function HomeFeedToolbar({
         inert={mode === 'hidden' || undefined}
         aria-hidden={mode === 'hidden' || undefined}
         className={cn(
-          'flex min-w-0 items-center justify-between gap-3 px-0 py-0 t:px-3 t:py-3',
+          'min-w-0 px-0 py-0 t:px-3 t:py-3',
           mode !== 'inline' &&
             'z-30 bg-background shadow-sm ring-1 ring-border-subtle/60 d:bg-surface/75 d:backdrop-blur-lg d:backdrop-saturate-100',
           animate &&
@@ -58,54 +63,67 @@ export function HomeFeedToolbar({
           mode === 'hidden' && 'pointer-events-none -translate-y-[calc(100%+0.75rem)]',
         )}
       >
-        {filterContent ?? (
-          <div
-            role="group"
-            aria-label={ui('shared.sortFeed_01eac')}
-            className="flex min-w-0 flex-wrap items-center gap-2"
-          >
-            <Button
-              type="button"
-              tone="neutral"
-              appearance={sort === 'recommended' ? 'solid' : 'outline'}
-              aria-pressed={sort === 'recommended'}
-              onClick={() => onSortChange?.('recommended')}
-              className="h-10 rounded-full px-5 shadow-none"
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          {filterContent ?? (
+            <div
+              role="group"
+              aria-label={ui('shared.sortFeed_01eac')}
+              className="flex min-w-0 flex-wrap items-center gap-2"
             >
-              {ui('shared.recommended_4b0ea')}
-            </Button>
-            <Button
-              type="button"
-              tone="neutral"
-              appearance={sort === 'latest' ? 'solid' : 'outline'}
-              aria-pressed={sort === 'latest'}
-              onClick={() => onSortChange?.('latest')}
-              className="h-10 rounded-full px-5"
-            >
-              {ui('shared.latest_d14e2')}
-            </Button>
-            {selection && (
               <Button
                 type="button"
                 tone="neutral"
-                appearance={sort === 'popular' ? 'solid' : 'outline'}
-                aria-pressed={sort === 'popular'}
-                onClick={() => onSortChange?.('popular')}
-                className="h-10 rounded-full px-4"
+                appearance={sort === 'recommended' ? 'solid' : 'outline'}
+                aria-pressed={sort === 'recommended'}
+                onClick={() => onSortChange?.('recommended')}
+                className="h-11 rounded-full px-4 shadow-none t:h-10 t:px-5"
               >
-                {ui('shared.discoveryPopular')}
+                {ui('shared.recommended_4b0ea')}
               </Button>
-            )}
-            {selection && onSelectionChange && (
-              <DiscoveryFeedFilters selection={selection} onChange={onSelectionChange} />
-            )}
-          </div>
+              <Button
+                type="button"
+                tone="neutral"
+                appearance={sort === 'latest' ? 'solid' : 'outline'}
+                aria-pressed={sort === 'latest'}
+                onClick={() => onSortChange?.('latest')}
+                className="h-11 rounded-full px-4 t:h-10 t:px-5"
+              >
+                {ui('shared.latest_d14e2')}
+              </Button>
+              {selection && (
+                <Button
+                  type="button"
+                  tone="neutral"
+                  appearance={sort === 'popular' ? 'solid' : 'outline'}
+                  aria-pressed={sort === 'popular'}
+                  onClick={() => onSortChange?.('popular')}
+                  className="h-11 rounded-full px-3 t:h-10 t:px-4"
+                >
+                  {ui('shared.discoveryPopular')}
+                </Button>
+              )}
+              {selection && onSelectionChange && (
+                <DiscoveryFeedFilters
+                  selection={selection}
+                  onChange={onSelectionChange}
+                  mode={filterMode}
+                />
+              )}
+            </div>
+          )}
+          <PostFeedLayoutToggle
+            layout={layout}
+            onLayoutChange={onLayoutChange}
+            className="hidden t:block"
+          />
+        </div>
+        {!filterContent && selection && onSelectionChange && (
+          <DiscoveryFeedFilterSummary
+            selection={selection}
+            onChange={onSelectionChange}
+            mode={filterMode}
+          />
         )}
-        <PostFeedLayoutToggle
-          layout={layout}
-          onLayoutChange={onLayoutChange}
-          className="hidden t:block"
-        />
       </div>
     </div>
   );

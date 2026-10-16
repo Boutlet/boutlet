@@ -4,6 +4,7 @@ import {
   type HeadersFunction,
   type ShouldRevalidateFunction,
   useLocation,
+  useNavigation,
   useRevalidator,
   useRouteLoaderData,
   useSearchParams,
@@ -102,10 +103,16 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
 
 export default function HomePage({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
+  const navigation = useNavigation();
   const ui = useUiTranslation();
   const client = useQueryClient();
   const { sort, selection, filters } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
+  const activeSearchParams =
+    navigation.state !== 'idle' && navigation.location?.pathname === location.pathname
+      ? new URLSearchParams(navigation.location.search)
+      : searchParams;
+  const activeSelection = getDiscoverySelection(activeSearchParams);
   const layout = useHomeFeedView((state) => state.layout);
   const setLayout = useHomeFeedView((state) => state.setLayout);
   const root = useRouteLoaderData<typeof rootLoader>('root');
@@ -122,7 +129,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   }, [matchesViewer, revalidator.state, reload]);
   const generation = 'generation' in loaderData ? loaderData.generation : undefined;
   const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
-    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+    setSearchParams(updateDiscoveryParams(activeSearchParams, patch), {
       preventScrollReset: true,
     });
   };
@@ -141,9 +148,9 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
       <HomeFeedToolbar
         layout={layout}
         onLayoutChange={setLayout}
-        sort={sort}
+        sort={activeSelection.sort}
         onSortChange={changeSort}
-        selection={selection}
+        selection={activeSelection}
         onSelectionChange={changeSelection}
       />
       {matchesViewer ? (

@@ -30,7 +30,11 @@ import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Avatar, AvatarBlurhash } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ChannelFeedSort } from '~/lib/channels/channel-feed';
+import {
+  type ChannelFeedSort,
+  getChannelFeedSelection,
+  updateChannelFeedParams,
+} from '~/lib/channels/channel-feed';
 import { isChannelWritable } from '~/lib/channels/channel-posting-policy';
 import {
   getChannelCategoryLabels,
@@ -41,10 +45,7 @@ import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { formatCount } from '~/lib/numbers/format-count';
-import {
-  type DiscoveryFeedSelection,
-  updateDiscoveryParams,
-} from '~/lib/posts/discovery-posts';
+import type { DiscoveryFeedSelection } from '~/lib/posts/discovery-posts';
 import { postListKey } from '~/lib/posts/post-list';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
@@ -161,13 +162,19 @@ function ChannelAvatar({ channel, name }: { channel: ChannelData; name: string }
 
 export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
-  const { scope, channel, sort, selection, filters, posts } = loaderData;
+  const { scope, channel, selection, filters, posts } = loaderData;
   const root = useRootLoaderData();
   const client = useQueryClient();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const changingFilters =
+    navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
+  const activeSearchParams = changingFilters
+    ? new URLSearchParams(navigation.location.search)
+    : searchParams;
+  const activeSelection = getChannelFeedSelection(activeSearchParams);
   const layout = usePostFeedView((state) => state.layout);
   const setLayout = usePostFeedView((state) => state.setLayout);
   const category = CURATED_CHANNELS.find((item) => item.slug === channel.slug)?.category;
@@ -205,14 +212,12 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
   const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
-    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+    setSearchParams(updateChannelFeedParams(activeSearchParams, patch), {
       preventScrollReset: true,
     });
   };
   const changeSort = (sort: ChannelFeedSort) => changeSelection({ sort });
   const fallback = <PostFeedSkeleton layout={layout} />;
-  const changingSort =
-    navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
 
   return (
     <section
@@ -297,12 +302,13 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
         key={channel.id}
         layout={layout}
         onLayoutChange={setLayout}
-        sort={sort}
+        sort={activeSelection.sort}
         onSortChange={changeSort}
-        selection={selection}
+        selection={activeSelection}
+        filterMode="post-type"
         onSelectionChange={changeSelection}
       />
-      <div aria-busy={changingSort || undefined}>
+      <div aria-busy={changingFilters || undefined}>
         {matchesViewer ? (
           <StreamedInfiniteListBoundary
             key={JSON.stringify([scope, channel.id, selection])}

@@ -55,6 +55,11 @@
   "discoveryOrdinaryPosts": "일반 포스트",
   "discoveryRecruitments": "함께 알아보기",
   "discoverySignals": "참여글",
-  "discoveryOpenOnly": "참여 가능한 모집",
-  "discoveryRewardOnly": "보상 있는 모집"
+  "discoveryOpenOnly": "참여 가능",
+  "discoveryRewardOnly": "보상 있음",
+  "discoveryRecruitmentConditions": "모집 조건",
+  "discoveryDone": "완료",
+  "discoveryAppliedFilters": "적용된 필터",
+  "discoveryRemoveFilter": "{{label}} 필터 해제",
+  "discoveryFilterCount": "필터 {{count}}개 적용됨"
 }

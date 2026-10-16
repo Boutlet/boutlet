@@ -5,6 +5,8 @@ import { runInNewContext } from 'node:vm';
 
 import ts from 'typescript';
 
+import type { NativeMobileOverlayGateOptions } from './use-native-mobile-overlay-gate';
+
 type Effect = {
   setup: () => void | (() => void);
   cleanup?: () => void;
@@ -22,7 +24,7 @@ type Lease = {
 };
 
 /** Exercise the real hook's commit/effect ordering without a DOM-only runner. */
-function harness(supported = true) {
+function harness(supported = true, options?: NativeMobileOverlayGateOptions) {
   const values: unknown[] = [];
   const effects: Effect[] = [];
   const leases: Lease[] = [];
@@ -32,6 +34,8 @@ function harness(supported = true) {
   let pending: number[] = [];
   let requested = false;
   let locationKey = 'home';
+  let pathname = '/';
+  let search = '';
   let shellKey = true;
   let cancellations = 0;
   let notifications = 0;
@@ -98,7 +102,8 @@ function harness(supported = true) {
           useLayoutEffect: (setup: Effect['setup'], deps: unknown[]) =>
             register(true, setup, deps),
         };
-      if (id === 'react-router') return { useLocation: () => ({ key: locationKey }) };
+      if (id === 'react-router')
+        return { useLocation: () => ({ key: locationKey, pathname, search }) };
       if (id === '~/lib/native/mobile-bar-overlay')
         return {
           hasNativeMobileBarOverlayProtocol: () => supported,
@@ -138,6 +143,7 @@ function harness(supported = true) {
         dirty = true;
       },
       shellKey,
+      options,
     );
     return result;
   };
@@ -182,6 +188,13 @@ function harness(supported = true) {
       render();
       if (commitNow) flush();
       return result;
+    },
+    navigate: (next: { key: string; pathname: string; search?: string }) => {
+      locationKey = next.key;
+      pathname = next.pathname;
+      search = next.search ?? '';
+      render();
+      flush();
     },
     flush,
     layout: () => {
@@ -322,6 +335,57 @@ test('route changes close and release even if an old ACK arrives afterwards', as
   app.flush();
   assert.equal(app.open, false);
   assert.equal(app.leases.length, 1);
+  app.unmount();
+});
+
+test('pathname-scoped filters stay open and retain their native lease during query changes', async () => {
+  const app = harness(true, { navigationScope: 'pathname' });
+  app.set(true);
+  await app.ack();
+  app.flush();
+  app.navigate({ key: 'type-filter', pathname: '/', search: '?type=recruitment' });
+  app.navigate({
+    key: 'topic-filter',
+    pathname: '/',
+    search: '?type=recruitment&topic=crypto',
+  });
+  assert.equal(app.open, true);
+  assert.equal(app.cancellations, 0);
+  assert.equal(app.leases.length, 1);
+  assert.equal(app.leases[0].released, false);
+  app.set(false);
+  assert.equal(app.leases[0].released, false);
+  app.complete();
+  assert.equal(app.leases[0].released, true);
+  app.unmount();
+});
+
+test('pathname-scoped filters accept an ACK after a query change but close on a different page', async () => {
+  const app = harness(true, { navigationScope: 'pathname' });
+  app.set(true);
+  const lease = app.leases[0];
+  app.navigate({ key: 'type-filter', pathname: '/', search: '?type=signal' });
+  assert.equal(lease.released, false);
+  await app.ack(lease);
+  app.flush();
+  assert.equal(app.open, true);
+  app.navigate({ key: 'channel', pathname: '/channels/ai-frontier' });
+  assert.equal(app.open, false);
+  assert.equal(app.cancellations, 1);
+  assert.equal(lease.released, true);
+  app.unmount();
+});
+
+test('pathname-scoped browser filters survive queries and close when leaving their page', () => {
+  const app = harness(false, { navigationScope: 'pathname' });
+  app.set(true);
+  app.navigate({ key: 'topic-filter', pathname: '/', search: '?topic=ai' });
+  assert.equal(app.open, true);
+  assert.equal(app.cancellations, 0);
+  assert.equal(app.leases.length, 0);
+  app.navigate({ key: 'explore', pathname: '/explore' });
+  assert.equal(app.open, false);
+  assert.equal(app.cancellations, 1);
   app.unmount();
 });
 

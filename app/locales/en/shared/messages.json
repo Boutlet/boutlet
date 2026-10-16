@@ -55,6 +55,11 @@
   "discoveryOrdinaryPosts": "Posts",
   "discoveryRecruitments": "Explore together",
   "discoverySignals": "Contributions",
-  "discoveryOpenOnly": "Open for contributions",
-  "discoveryRewardOnly": "With rewards"
+  "discoveryOpenOnly": "Open to join",
+  "discoveryRewardOnly": "With rewards",
+  "discoveryRecruitmentConditions": "Participation",
+  "discoveryDone": "Done",
+  "discoveryAppliedFilters": "Applied filters",
+  "discoveryRemoveFilter": "Remove {{label}} filter",
+  "discoveryFilterCount": "Filters: {{count}} applied"
 }

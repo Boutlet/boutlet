@@ -56,5 +56,10 @@
   "discoveryRecruitments": "一緒に調べる",
   "discoverySignals": "参加投稿",
   "discoveryOpenOnly": "参加受付中",
-  "discoveryRewardOnly": "報酬あり"
+  "discoveryRewardOnly": "報酬あり",
+  "discoveryRecruitmentConditions": "募集条件",
+  "discoveryDone": "完了",
+  "discoveryAppliedFilters": "適用中のフィルター",
+  "discoveryRemoveFilter": "「{{label}}」のフィルターを解除",
+  "discoveryFilterCount": "{{count}}件のフィルターを適用中"
 }

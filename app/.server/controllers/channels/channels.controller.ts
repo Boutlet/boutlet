@@ -15,12 +15,11 @@ import { loadDiscoveryFeedPage } from '~/.server/services/posts/discovery-feed.s
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
 import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
 import type { ChannelHighlights } from '~/lib/channels/channel-directory.types';
-import { channelPostsFilter } from '~/lib/channels/channel-feed';
+import { channelPostsFilter, getChannelFeedSelection } from '~/lib/channels/channel-feed';
 import {
   CURATED_CHANNELS,
   type CuratedChannelSlug,
 } from '~/lib/channels/curated-channels';
-import { getDiscoverySelection } from '~/lib/posts/discovery-posts';
 
 export const channelsLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'channelsLoader' },
@@ -68,7 +67,7 @@ export const channelDetailLoader = withControllerErrorLog(
     const scope = await getHomePostsScope(getRequestContext(context));
     const channel = await loadChannelDetail({ scope, slug, signal: request.signal });
     if (!channel) throw notFound();
-    const selection = getDiscoverySelection(new URL(request.url).searchParams);
+    const selection = getChannelFeedSelection(new URL(request.url).searchParams);
     const { sort } = selection;
     const filters = channelPostsFilter(slug, sort, selection);
     const posts = createStreamedList({

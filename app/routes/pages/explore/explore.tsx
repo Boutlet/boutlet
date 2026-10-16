@@ -84,10 +84,10 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
     scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
   const changingFilters =
     navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
-  const pendingSearch =
-    changingFilters && navigation.location
-      ? getExploreParams(new URLSearchParams(navigation.location.search))
-      : null;
+  const activeSearchParams = changingFilters
+    ? new URLSearchParams(navigation.location.search)
+    : searchParams;
+  const pendingSearch = changingFilters ? getExploreParams(activeSearchParams) : null;
   const loading = !matchesViewer || changingFilters;
   const refreshing = revalidator.state !== 'idle';
   const reload = useCallback(() => {
@@ -108,14 +108,12 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
     setSearchParams(params);
   };
   const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
-    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+    setSearchParams(updateDiscoveryParams(activeSearchParams, patch), {
       preventScrollReset: true,
     });
   };
   const changeSort = (sort: HomeFeedSort) => changeSelection({ sort });
-  const selection = getDiscoverySelection(
-    new URLSearchParams(changingFilters ? navigation.location?.search : location.search),
-  );
+  const selection = getDiscoverySelection(activeSearchParams);
   const showSearch = pendingSearch ? !!pendingSearch.query : loaderData.mode === 'search';
   const sort =
     pendingSearch?.sort ??
