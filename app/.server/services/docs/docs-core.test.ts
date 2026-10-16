@@ -38,6 +38,25 @@ test('Markdown is the exact raw source and SSR includes safe GFM content and hea
   assert.ok(!document.html.includes('<!-- docs:'));
 });
 
+test('CJK emphasis next to particles preserves the supplied Markdown and renders searchable text', () => {
+  const markdown = source(
+    'ko',
+    '## **시즌(Season)**은 운영 기간입니다\n\n**보상 모집(Bounty)**이 열립니다.',
+  );
+  const indexed = compileDoc(markdown, 'ko', 'overview');
+  assert.equal(indexed.document.markdown, markdown);
+  assert.ok(indexed.document.html.includes('<strong>시즌(Season)</strong>은'));
+  assert.ok(indexed.document.html.includes('<strong>보상 모집(Bounty)</strong>이'));
+  assert.equal(indexed.document.toc[0].title, '시즌(Season)은 운영 기간입니다');
+  assert.ok(!indexed.document.html.includes('**'));
+  assert.ok(searchIndexedDocs([indexed], 'ko', '보상 모집')[0]);
+
+  const japanese = source('ja', '**報酬募集（Bounty）**があります。');
+  const translated = compileDoc(japanese, 'ja', 'overview').document;
+  assert.equal(translated.markdown, japanese);
+  assert.ok(translated.html.includes('<strong>報酬募集（Bounty）</strong>があります。'));
+});
+
 test('heading ids remain unique across repeats, colliding names, punctuation and CJK', () => {
   const { document } = compileDoc(
     source(
@@ -276,7 +295,7 @@ test('all shipped Overview translations compile, expose matching translations an
   );
   const corpus = compileDocsSources(sources);
   assert.equal(corpus.length, 3);
-  const queries = { en: 'social', ja: 'シグナル', ko: '시그널' };
+  const queries = { en: 'private keys', ja: '秘密鍵', ko: '비밀 키' };
   for (const { code } of DOCS_LOCALES) {
     const indexed = corpus.find(({ document }) => document.locale === code);
     assert.ok(indexed);

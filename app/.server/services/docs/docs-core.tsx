@@ -2,6 +2,7 @@ import type { Heading, Root, RootContent } from 'mdast';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
+import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
@@ -146,7 +147,11 @@ export function compileDoc(
     throw new Error(`Document locale does not match path: ${locale}/${slug}`);
 
   const body = markdown.slice(metadataMatch[0].length);
-  const tree = unified().use(remarkParse).use(remarkGfm).parse(body);
+  const tree = unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkCjkFriendly)
+    .parse(body);
   assignHeadingIds(tree);
   const titles = tree.children.filter(
     (node): node is Heading => node.type === 'heading' && node.depth === 1,
@@ -170,7 +175,7 @@ export function compileDoc(
   const html = renderToStaticMarkup(
     <ReactMarkdown
       skipHtml
-      remarkPlugins={[remarkGfm, remarkDocumentHeadingIds]}
+      remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkDocumentHeadingIds]}
       urlTransform={(url, key) =>
         key === 'href' ? resolveMarkdownLink(url, locale, slug) : defaultUrlTransform(url)
       }
