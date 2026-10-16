@@ -9,12 +9,11 @@ import {
   reportControllerError,
   withControllerErrorLog,
 } from '~/.server/services/logs/error-log.service';
+import { loadDiscoveryFeedPage } from '~/.server/services/posts/discovery-feed.service';
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
-import {
-  getHomePostsScope,
-  loadHomePostsPage,
-} from '~/.server/services/posts/home-posts.service';
+import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
 import { getExploreParams } from '~/lib/explore/explore-filters';
+import { getDiscoverySelection } from '~/lib/posts/discovery-posts';
 
 export const exploreLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'exploreLoader' },
@@ -34,10 +33,17 @@ export const exploreLoader = withControllerErrorLog(
         }),
     });
     const result = await loadExploreData(
-      { scope, category, query, sort, signal: request.signal },
+      {
+        scope,
+        category,
+        query,
+        sort,
+        selection: getDiscoverySelection(new URL(request.url).searchParams),
+        signal: request.signal,
+      },
       {
         loadDiscoveryPage: loadExplorePosts,
-        loadPage: loadHomePostsPage,
+        loadPage: loadDiscoveryFeedPage,
         reportError: (error, operation) =>
           reportControllerError(error, {
             request,

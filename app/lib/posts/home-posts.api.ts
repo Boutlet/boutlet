@@ -2,6 +2,7 @@ import { postsList } from '~/lib/api/posts/posts-list.api';
 import { type FetchJsonResult, safeFetch } from '~/lib/fetch';
 import { uiText } from '~/lib/i18n';
 import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
+import { webSessionGet } from '~/lib/web-session-fetch';
 
 import { isRecord, toHomePostsPage } from './home-posts.dto';
 import {
@@ -23,6 +24,13 @@ export class ListScopeChangedError extends Error {
   }
 }
 
+export class DiscoveryCursorExpiredError extends Error {
+  constructor() {
+    super('Discovery snapshot expired');
+    this.name = 'DiscoveryCursorExpiredError';
+  }
+}
+
 function requestOptions(scope: HomePostsScope, signal: AbortSignal): RequestInit {
   return {
     signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
@@ -37,12 +45,13 @@ function requestOptions(scope: HomePostsScope, signal: AbortSignal): RequestInit
 
 function readResponse(response: FetchJsonResult<unknown>, scope: HomePostsScope) {
   if (response.ok === false) {
-    if (
-      response.status === 409 &&
-      isRecord(response.data) &&
-      response.data.code === 'LIST_SCOPE_CHANGED'
-    ) {
-      throw new ListScopeChangedError();
+    if (response.status === 409 && isRecord(response.data)) {
+      const code =
+        response.data.code ??
+        (isRecord(response.data.error) ? response.data.error.code : undefined);
+      if (code === 'LIST_SCOPE_CHANGED') throw new ListScopeChangedError();
+      if (code === 'DISCOVERY_CURSOR_EXPIRED' || code === 'INVALID_DISCOVERY_CURSOR')
+        throw new DiscoveryCursorExpiredError();
     }
     if (response.cause) throw response.cause;
     throw new Error(
@@ -89,10 +98,24 @@ export async function fetchPostListPage(
   filters: PostListFilters = HOME_POSTS_QUERY,
 ): Promise<HomePostsPage> {
   signal.throwIfAborted();
-  const response = await postsList(
-    { ...filters, ...(cursor && { cursor }) },
-    requestOptions(scope, signal),
-  );
+  const query = new URLSearchParams();
+  if (filters.discovery) {
+    for (const [key, value] of Object.entries({
+      ...filters.discovery,
+      limit: filters.limit ?? 20,
+    })) {
+      if (Array.isArray(value)) {
+        for (const item of value) query.append(key, item);
+      } else if (value != null) query.set(key, String(value));
+    }
+    if (cursor) query.set('cursor', cursor);
+  }
+  const response = filters.discovery
+    ? await webSessionGet(`/api/posts/discovery?${query}`, requestOptions(scope, signal))
+    : await postsList(
+        { ...filters, ...(cursor && { cursor }) },
+        requestOptions(scope, signal),
+      );
   signal.throwIfAborted();
   if (
     filters.connectedToPostId &&

@@ -6,17 +6,12 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 import { toCursor } from '~/.server/db/prisma/search/cursor';
-import { searchPrisma } from '~/.server/db/prisma/search/search';
 import {
   EXPLORE_ISSUES_LIMIT,
   EXPLORE_RECRUITMENTS_LIMIT,
   EXPLORE_TOPIC_DEFINITIONS,
 } from '~/lib/explore/explore-filters';
 
-import {
-  parseWindowedPostsCursor,
-  selectWindowedPostIds,
-} from '../posts/utils/select-windowed-posts';
 import {
   explorePostsWhere,
   exploreTopicWhere,
@@ -448,19 +443,18 @@ describe('Explore classification topic predicates', () => {
 
 describe('Explore endpoint request validation', () => {
   const cursor = toCursor({ id: 'next-post', publishedAt: past, createdAt: past });
-  it('accepts valid categories and exact latest-post cursors', () => {
+  it('accepts valid categories and bounded opaque cursors; discovery validates their scope', () => {
     for (const category of ['all', 'crypto', 'finance', 'ai', 'society'])
       assert.deepEqual(
         parseExplorePostsQuery(
           new URLSearchParams({ category, section: 'participation', cursor }),
-          now,
         ),
         {
           request: { category, section: 'participation' },
           cursor,
         },
       );
-    assert.deepEqual(parseExplorePostsQuery(new URLSearchParams(), now), {
+    assert.deepEqual(parseExplorePostsQuery(new URLSearchParams()), {
       request: { category: 'all', section: 'issues' },
       cursor: null,
     });
@@ -479,7 +473,7 @@ describe('Explore endpoint request validation', () => {
     const cursor = toCursor(value);
     assert.equal(isValidExplorePostsCursor(cursor, 'issues', now), true);
     assert.deepEqual(
-      parseExplorePostsQuery(new URLSearchParams({ section: 'issues', cursor }), now),
+      parseExplorePostsQuery(new URLSearchParams({ section: 'issues', cursor })),
       {
         request: { category: 'all', section: 'issues' },
         cursor,
@@ -507,10 +501,10 @@ describe('Explore endpoint request validation', () => {
       'limit=100',
       'channelId=private',
       'cursor=',
-      'section=participation&cursor=not-json',
-      `section=issues&cursor=${cursor}`,
+      'section=participation&cursor=not%20base64url',
+      `section=issues&cursor=${'a'.repeat(1501)}`,
     ])
-      assert.equal(parseExplorePostsQuery(new URLSearchParams(query), now), null, query);
+      assert.equal(parseExplorePostsQuery(new URLSearchParams(query)), null, query);
   });
 
   it('rejects partial, extra-key, invalid-date and future recruitment cursors', () => {
@@ -530,261 +524,111 @@ describe('Explore endpoint request validation', () => {
 
 function service(loadPage: (args: any) => Promise<any>) {
   return moduleFrom(new URL('explore-posts.service.ts', here), {
-    '~/.server/lib/exceptions': { InvalidException: Error },
+    '~/.server/services/discovery/discovery-posts.service': {
+      searchDiscoveryPosts: loadPage,
+    },
     '~/lib/explore/explore-filters': { EXPLORE_ISSUES_LIMIT, EXPLORE_RECRUITMENTS_LIMIT },
     '../posts/home-posts.dto': { toHomePostsPage: (value: any) => value },
-    '../posts/posts-list.service': { searchPostsList: loadPage },
-    './explore-posts-policy': { explorePostsWhere, isValidExplorePostsCursor },
   }).loadExplorePosts;
 }
 
-/** Run the real keyset helpers against fixtures, including their emitted predicates. */
-function pagedReader(rows: any[]) {
-  return {
-    async findMany(args: any) {
-      return rows
-        .filter((row) => matches(row, args.where ?? {}))
-        .sort((left, right) => {
-          for (const order of args.orderBy) {
-            const [key, direction] = Object.entries(order)[0];
-            const comparison =
-              left[key] < right[key] ? -1 : left[key] > right[key] ? 1 : 0;
-            if (comparison) return direction === 'desc' ? -comparison : comparison;
-          }
-          return 0;
-        })
-        .slice(0, args.take)
-        .map((row) =>
-          args.select
-            ? Object.fromEntries(Object.keys(args.select).map((key) => [key, row[key]]))
-            : row,
-        );
-    },
-  };
-}
-
-describe('Explore hydrated post pages', () => {
-  it('filters roles/topics before limiting, preserving ordinary/Signal issue resources', async () => {
-    const candidates = [
-      ...Array.from({ length: 8 }, (_, i) => post({ id: `bout-${i}`, boutRoot: bout() })),
-      post({ id: 'ordinary' }),
-      post({ id: 'signal', signal: { status: 'ACTIVE', bout: bout(), missionId: null } }),
-    ];
+describe('Explore discovery post pages', () => {
+  it('uses stories for ordinary posts and Signal with the same typed topic/ranking policy on SSR and continuation', async () => {
+    const calls: any[] = [];
+    const resultPage = {
+      ...page([{ id: 'ordinary' }, { id: 'signal' }]),
+      nextCursor: 'snapshot-next-page',
+    };
     const load = service(async (args: any) => {
-      assert.equal(args.limit, 20);
-      assert.equal(args.orderBy, 'three-day-engagement-desc');
-      assert.equal(args.userId, 'viewer');
-      assert.equal(args.excludeBlockedUsers, true);
-      assert.equal(args.channelSlugs, undefined);
-      return {
-        ...page(
-          candidates
-            .filter((item) => matches(item, args.additionalWhere))
-            .slice(0, args.limit),
-        ),
-        nextCursor: 'ranked-next-page',
-      };
+      calls.push(args);
+      return resultPage;
     });
-    const result = await load({
-      scope,
-      request: { category: 'all', section: 'issues' },
-      signal: new AbortController().signal,
-      now,
-    });
-    assert.deepEqual(
-      result.items.map((item: any) => item.id),
-      ['ordinary', 'signal'],
-    );
-    assert.strictEqual(result.resources, resources);
-    assert.equal(result.nextCursor, 'ranked-next-page');
+    const signal = new AbortController().signal;
+    for (const cursor of [null, 'snapshot-next-page']) {
+      const result = await load({
+        scope,
+        request: { category: 'ai', section: 'issues' },
+        cursor,
+        signal,
+      });
+      assert.strictEqual(result, resultPage);
+      assert.deepEqual(calls.at(-1), {
+        surface: 'explore',
+        sort: 'recommended',
+        type: 'stories',
+        topic: 'ai',
+        openOnly: false,
+        userId: scope.viewerId,
+        limit: 20,
+        cursor,
+        signal,
+      });
+    }
   });
-
-  it('passes recruitment cursors through with 20-row latest pagination and all access constraints', async () => {
-    const cursor = toCursor({ id: 'next-post', publishedAt: past, createdAt: past });
+  it('uses one combined open recruitment query for Bout and Mission instead of separately truncating them', async () => {
     const load = service(async (args: any) => {
+      assert.equal(args.surface, 'explore');
+      assert.equal(args.type, 'recruitment');
+      assert.equal(args.sort, 'recommended');
+      assert.equal(args.topic, 'crypto');
+      assert.equal(args.openOnly, true);
       assert.equal(args.limit, 20);
-      assert.equal(args.orderBy, 'desc');
-      assert.equal(args.cursor, cursor);
-      assert.deepEqual(args.additionalWhere, where('participation', 'crypto'));
-      return { ...page([{ id: 'mission' }]), nextCursor: cursor };
+      assert.equal(args.cursor, 'snapshot-recruitment-page');
+      assert.equal(args.additionalWhere, undefined);
+      return { ...page([{ id: 'bout' }, { id: 'mission' }]), nextCursor: 'next' };
     });
     const result = await load({
       scope,
       request: { category: 'crypto', section: 'participation' },
-      cursor,
+      cursor: 'snapshot-recruitment-page',
       signal: new AbortController().signal,
-      now,
     });
-    assert.equal(result.nextCursor, cursor);
-    assert.strictEqual(result.resources, resources);
-  });
-
-  it('pages one globally ordered Bout/Mission stream without duplicates at tied publication times', async () => {
-    const candidates = Array.from({ length: 47 }, (_, index) =>
-      post({
-        id: `item-${String(index).padStart(2, '0')}`,
-        publishedAt: new Date(now.getTime() - Math.floor(index / 2) * 1000),
-        ...(index % 2 ? { mission: mission() } : { boutRoot: bout() }),
-      }),
-    );
-    const reader = pagedReader([
-      post({ id: 'ordinary-newer', publishedAt: now }),
-      ...candidates.slice().reverse(),
-      post({
-        id: 'closed-newer',
-        publishedAt: now,
-        mission: mission({ status: 'CLOSED' }),
-      }),
-    ]);
-    let calls = 0;
-    const load = service(async (args: any) => {
-      calls++;
-      assert.equal(args.limit, 20);
-      assert.equal(args.orderBy, 'desc');
-      const result = await searchPrisma(reader, {
-        where: args.additionalWhere,
-        orderBy: [{ publishedAt: 'desc' }, { createdAt: 'asc' }, { id: 'asc' }],
-        limit: args.limit,
-        cursor: args.cursor,
-      });
-      return { ...page(result.items), nextCursor: result.cursor };
-    });
-    let cursor: string | null = null;
-    const seen: string[] = [];
-    const sizes: number[] = [];
-    do {
-      const result = await load({
-        scope,
-        request: { category: 'all', section: 'participation' },
-        cursor,
-        now,
-        signal: new AbortController().signal,
-      });
-      sizes.push(result.items.length);
-      seen.push(...result.items.map((item: any) => item.id));
-      cursor = result.nextCursor;
-      assert(calls <= 3, 'keyset paging must terminate');
-    } while (cursor);
-    assert.deepEqual(sizes, [20, 20, 7]);
     assert.deepEqual(
-      seen,
-      candidates.map(({ id }) => id),
+      result.items.map((item: any) => item.id),
+      ['bout', 'mission'],
     );
-    assert.equal(new Set(seen).size, 47);
-    assert.equal(
-      calls,
-      3,
-      'each page is one merged query, never two separately truncated lists',
-    );
+    assert.strictEqual(result.resources, resources);
+    assert.equal(result.nextCursor, 'next');
   });
-
-  it('pages ordinary and Signal issues with the same recommendation anchor across windows', async () => {
-    const day = 86_400_000;
-    const candidates = Array.from({ length: 45 }, (_, index) =>
-      post({
-        id: `issue-${String(index).padStart(2, '0')}`,
-        publishedAt: new Date(now.getTime() - (Math.floor(index / 15) * 3 + 1) * day),
-        reactionCount: index % 7,
-        readCount: index % 3,
-        commentCount: index % 2,
-        ...(index % 2
-          ? { signal: { status: 'ACTIVE', bout: bout(), missionId: null } }
-          : {}),
-      }),
-    );
-    const rows = [
-      ...candidates,
-      post({
-        id: 'excluded-bout',
-        boutRoot: bout(),
-        publishedAt: now,
-        reactionCount: 9999,
-        readCount: 9999,
-        commentCount: 9999,
-      }),
-    ];
-    const reader = pagedReader(rows);
-    let queryNow = now;
-    const load = service(async (args: any) => {
-      assert.equal(args.limit, 20);
-      assert.equal(args.orderBy, 'three-day-engagement-desc');
-      const ranked = await selectWindowedPostIds({
-        reader,
-        where: args.additionalWhere,
-        limit: args.limit,
-        cursor: args.cursor,
-        windowDays: 3,
-        now: queryNow,
-      });
-      return {
-        ...page(ranked.ids.map((id) => rows.find((row) => row.id === id))),
-        nextCursor: ranked.cursor,
-      };
+  it('propagates snapshot invalidation without a legacy-query fallback', async () => {
+    const expired = Object.assign(new Error('Snapshot expired'), { status: 409 });
+    let calls = 0;
+    const load = service(async () => {
+      calls++;
+      throw expired;
     });
-    let cursor: string | null = null;
-    const seen: string[] = [];
-    const sizes: number[] = [];
-    do {
-      const result = await load({
-        scope,
-        request: { category: 'all', section: 'issues' },
-        cursor,
-        now: queryNow,
-        signal: new AbortController().signal,
-      });
-      sizes.push(result.items.length);
-      seen.push(...result.items.map((item: any) => item.id));
-      cursor = result.nextCursor;
-      if (cursor)
-        assert.deepEqual(parseWindowedPostsCursor(cursor, queryNow, 3).asOf, now);
-      if (sizes.length === 1) {
-        rows.push(
-          post({
-            id: 'arrived-later',
-            publishedAt: new Date(now.getTime() + day),
-            reactionCount: 10000,
-            readCount: 10000,
-            commentCount: 10000,
-          }),
-        );
-        queryNow = new Date(now.getTime() + 7 * day);
-      }
-      assert(sizes.length <= 3, 'keyset paging must terminate');
-    } while (cursor);
-    assert.deepEqual(sizes, [20, 20, 5]);
-    assert.equal(new Set(seen).size, 45);
-    assert.deepEqual([...seen].sort(), candidates.map(({ id }) => id).sort());
-    assert(
-      seen.slice(0, 15).every((id) => Number(id.slice(6)) < 15),
-      'newest recommendation window stays first',
-    );
-    assert(
-      seen
-        .slice(15, 30)
-        .every((id) => Number(id.slice(6)) >= 15 && Number(id.slice(6)) < 30),
-    );
-    assert.equal(seen.includes('arrived-later'), false);
-  });
-
-  it('rejects invalid cursors and cancellation before querying', async () => {
-    const load = service(async () => assert.fail('Must not query'));
     await assert.rejects(
       load({
         scope,
-        request: { category: 'all', section: 'participation' },
-        cursor: 'invalid',
+        request: { category: 'all', section: 'issues' },
+        cursor: 'old',
         signal: new AbortController().signal,
-        now,
       }),
+      (error) => error === expired,
     );
+    assert.equal(calls, 1);
+  });
+  it('does not query after cancellation and discards late responses', async () => {
     const controller = new AbortController();
     controller.abort();
     await assert.rejects(
-      load({
+      service(async () => assert.fail('Must not query'))({
         scope,
         request: { category: 'all', section: 'issues' },
         signal: controller.signal,
-        now,
+      }),
+      { name: 'AbortError' },
+    );
+    const pendingController = new AbortController();
+    const load = service(async () => {
+      pendingController.abort();
+      return page();
+    });
+    await assert.rejects(
+      load({
+        scope,
+        request: { category: 'all', section: 'issues' },
+        signal: pendingController.signal,
       }),
       { name: 'AbortError' },
     );
@@ -792,7 +636,7 @@ describe('Explore hydrated post pages', () => {
 });
 
 describe('Explore resource scope isolation', () => {
-  function controller() {
+  function controller(failure?: Error) {
     const calls: any[] = [];
     const { explorePostsLoader } = moduleFrom(
       new URL('../../controllers/explore/explore-posts.controller.ts', here),
@@ -804,6 +648,7 @@ describe('Explore resource scope isolation', () => {
         '~/.server/services/explore/explore-posts.service': {
           loadExplorePosts: async (args: any) => {
             calls.push(args);
+            if (failure) throw failure;
             return page();
           },
         },
@@ -846,6 +691,18 @@ describe('Explore resource scope isolation', () => {
     assert.equal((await f.load(undefined, '{broken')).status, 400);
     assert.equal((await f.load('section=unknown')).status, 400);
     assert.equal(f.calls.length, 0);
+  });
+  it('preserves retriable discovery 409 and 503 status codes in resource responses', async () => {
+    for (const [status, code] of [
+      [409, 'DISCOVERY_CURSOR_EXPIRED'],
+      [503, 'DISCOVERY_INDEX_NOT_READY'],
+    ] as const) {
+      const f = controller(Object.assign(new Error(code), { status }));
+      const response = await f.load();
+      assert.equal(response.status, status);
+      assert.deepEqual(await response.json(), { code });
+      assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+    }
   });
   it('returns scoped private/no-store pages varying by language and cookie', async () => {
     const f = controller();

@@ -2,14 +2,13 @@ import { ChannelStatus, ChannelVisibility } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { getNowUtc } from '~/.server/lib/utils';
+import { searchDiscoveryPosts } from '~/.server/services/discovery/discovery-posts.service';
 import {
   serializeListValue,
   toHomePostsPage,
 } from '~/.server/services/posts/home-posts.dto';
-import { searchPostsList } from '~/.server/services/posts/posts-list.service';
 import type { ChannelData } from '~/common/types/data.types';
 import type { ChannelHighlightPost } from '~/lib/channels/channel-directory.types';
-import { channelPostsFilter } from '~/lib/channels/channel-feed';
 import {
   CURATED_CHANNELS,
   type CuratedChannelSlug,
@@ -89,9 +88,12 @@ export async function loadCuratedChannelHighlight({
   signal,
 }: ChannelLoadArgs & { slug: CuratedChannelSlug }): Promise<ChannelHighlightPost | null> {
   signal.throwIfAborted();
-  const result = await searchPostsList({
+  const result = await searchDiscoveryPosts({
     userId: scope.viewerId ?? undefined,
-    ...channelPostsFilter(slug, 'recommended'),
+    surface: 'channel',
+    channelSlug: slug,
+    sort: 'recommended',
+    summary: true,
     limit: 1,
     signal,
   });

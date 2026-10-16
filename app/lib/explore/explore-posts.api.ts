@@ -1,6 +1,9 @@
 import { safeFetch } from '~/lib/fetch';
 import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
-import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
+import {
+  DiscoveryCursorExpiredError,
+  ListScopeChangedError,
+} from '~/lib/posts/home-posts.api';
 import { isRecord, toHomePostsPage } from '~/lib/posts/home-posts.dto';
 import {
   HOME_POSTS_SCOPE_HEADER,
@@ -64,7 +67,12 @@ export async function fetchExplorePostsPage(
   });
   signal.throwIfAborted();
   if (response.ok === false) {
-    if (response.status === 409) throw new ListScopeChangedError();
+    if (response.status === 409) {
+      const code = isRecord(response.data) ? response.data.code : undefined;
+      if (code === 'DISCOVERY_CURSOR_EXPIRED' || code === 'INVALID_DISCOVERY_CURSOR')
+        throw new DiscoveryCursorExpiredError();
+      throw new ListScopeChangedError();
+    }
     throw (
       response.cause ?? new Error(`Explore unavailable (${response.status ?? 'network'})`)
     );

@@ -109,9 +109,11 @@ describe('Fastify home list transport', () => {
     );
     const [url] = fetch.mock.calls[0].arguments;
     const parsed = new URL(String(url), 'https://boutlet.test');
-    assert.equal(parsed.searchParams.get('orderBy'), 'desc');
+    assert.equal(parsed.pathname, '/api/posts/discovery');
+    assert.equal(parsed.searchParams.get('sort'), 'latest');
+    assert.equal(parsed.searchParams.get('surface'), 'home');
     assert.equal(parsed.searchParams.get('limit'), '20');
-    assert.equal(parsed.searchParams.get('excludeBlockedUsers'), 'true');
+    assert.equal(parsed.searchParams.get('type'), 'all');
     assert.deepEqual(page.items, raw.items);
     assert.deepEqual(
       page.items.map((post) => post.boutContext?.role ?? 'POST'),

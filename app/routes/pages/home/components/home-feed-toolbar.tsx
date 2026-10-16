@@ -10,6 +10,9 @@ import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
+import type { DiscoveryFeedSelection, DiscoverySort } from '~/lib/posts/discovery-posts';
+
+import { DiscoveryFeedFilters } from './discovery-feed-filters';
 
 export type HomeFeedLayout = PostFeedLayout;
 
@@ -17,8 +20,10 @@ type HomeFeedToolbarProps = {
   layout: HomeFeedLayout;
   onLayoutChange: (layout: HomeFeedLayout) => void;
   filterContent?: ReactNode;
-  sort?: 'recommended' | 'latest';
-  onSortChange?: (sort: 'recommended' | 'latest') => void;
+  sort?: DiscoverySort;
+  onSortChange?: (sort: DiscoverySort) => void;
+  selection?: DiscoveryFeedSelection;
+  onSelectionChange?: (patch: Partial<DiscoveryFeedSelection>) => void;
 };
 
 export function HomeFeedToolbar({
@@ -27,6 +32,8 @@ export function HomeFeedToolbar({
   filterContent,
   sort = 'recommended',
   onSortChange,
+  selection,
+  onSelectionChange,
 }: HomeFeedToolbarProps) {
   const ui = useUiTranslation();
   const desktop = useDesktopQuery();
@@ -55,7 +62,7 @@ export function HomeFeedToolbar({
           <div
             role="group"
             aria-label={ui('shared.sortFeed_01eac')}
-            className="flex items-center gap-2"
+            className="flex min-w-0 flex-wrap items-center gap-2"
           >
             <Button
               type="button"
@@ -77,6 +84,21 @@ export function HomeFeedToolbar({
             >
               {ui('shared.latest_d14e2')}
             </Button>
+            {selection && (
+              <Button
+                type="button"
+                tone="neutral"
+                appearance={sort === 'popular' ? 'solid' : 'outline'}
+                aria-pressed={sort === 'popular'}
+                onClick={() => onSortChange?.('popular')}
+                className="h-10 rounded-full px-4"
+              >
+                {ui('shared.discoveryPopular')}
+              </Button>
+            )}
+            {selection && onSelectionChange && (
+              <DiscoveryFeedFilters selection={selection} onChange={onSelectionChange} />
+            )}
           </div>
         )}
         <PostFeedLayoutToggle

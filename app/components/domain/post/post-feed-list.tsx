@@ -24,7 +24,10 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { uiText, useUiTranslation } from '~/lib/i18n';
 import { uniqueListItems } from '~/lib/lists/infinite-list';
 import { getPostBookmarkState } from '~/lib/posts/bookmarks/bookmark-state';
-import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
+import {
+  DiscoveryCursorExpiredError,
+  ListScopeChangedError,
+} from '~/lib/posts/home-posts.api';
 import { type HomePostsPage, type HomePostsScope } from '~/lib/posts/home-posts.types';
 import { HOME_POSTS_QUERY } from '~/lib/posts/home-posts.types';
 import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
@@ -350,7 +353,16 @@ function PostFeedListContent({
               {ui('posts.loadingMorePosts_e8c75')}
             </span>
           ) : query.isFetchNextPageError ? (
-            <Button appearance="outline" size="sm" onClick={() => void loadMore()}>
+            <Button
+              appearance="outline"
+              size="sm"
+              disabled={query.isFetching}
+              onClick={() => {
+                if (query.error instanceof DiscoveryCursorExpiredError)
+                  void query.refetch();
+                else void loadMore();
+              }}
+            >
               {ui('posts.retryLoadingMorePosts_3c8eb')}
             </Button>
           ) : query.hasNextPage ? (

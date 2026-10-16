@@ -25,7 +25,7 @@ export function ExploreSearchForm({
   viewerId?: string | null;
 }) {
   const ui = useUiTranslation();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [value, setValue] = useState(query);
   const [focused, setFocused] = useState(false);
   const compositionRef = useRef(false);
@@ -79,9 +79,12 @@ export function ExploreSearchForm({
     recent.add(keyword);
     setValue(keyword);
     setFocused(false);
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(search);
     if (keyword) params.set('q', keyword);
-    if (sort === 'latest') params.set('sort', sort);
+    else params.delete('q');
+    if (sort !== 'recommended') params.set('sort', sort);
+    else params.delete('sort');
+    params.delete('cursor');
     void submit(params, { method: 'get', action: pathname });
   };
   const focusResults = () => {
@@ -151,7 +154,7 @@ export function ExploreSearchForm({
           className="size-5 shrink-0 text-brand-text"
           strokeWidth={1.75}
         />
-        {sort === 'latest' && <input type="hidden" name="sort" value={sort} />}
+        {sort !== 'recommended' && <input type="hidden" name="sort" value={sort} />}
         <Input
           ref={inputRef}
           name="q"

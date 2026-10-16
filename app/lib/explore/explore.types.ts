@@ -1,3 +1,4 @@
+import type { DiscoveryFeedSelection } from '~/lib/posts/discovery-posts';
 import type {
   HomeFeedSort,
   HomePostsPage,
@@ -41,6 +42,7 @@ export type ExploreSearchData = {
   scope: HomePostsScope;
   query: string;
   sort: HomeFeedSort;
+  selection?: DiscoveryFeedSelection;
   filters: PostListFilters;
   posts: HomePostsPage | null;
   postsError: boolean;

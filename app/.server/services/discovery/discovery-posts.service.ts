@@ -1,0 +1,244 @@
+import { Prisma } from '@prisma/client';
+
+import { prisma } from '~/.server/db/prisma/prisma';
+import { HttpException, InvalidException } from '~/.server/lib/exceptions';
+
+import { buildQuotePostPolicy } from '../posts/utils/build-quote-post-policy';
+import { readConnectedPostTarget } from '../posts/utils/read-connected-post-target';
+import {
+  decodeDiscoveryCursor,
+  DISCOVERY_MAX_LIMIT,
+  DiscoveryBusyError,
+  discoveryHash,
+  discoverySnapshotKey,
+  encodeDiscoveryCursor,
+  normalizedDiscoveryFilters,
+} from './discovery.core';
+import type { DiscoveryPostsArgs, DiscoverySnapshot } from './discovery.types';
+import {
+  getDiscoverySnapshot,
+  readDiscoverySnapshot,
+  readDiscoverySnapshotItems,
+} from './discovery-cache';
+import { filterCurrentDiscoveryClassification } from './discovery-classification';
+import { hydrateDiscoveryRows } from './discovery-hydrate';
+import { discoveryAccessWhere } from './discovery-policy';
+import { buildDiscoveryCandidateSql } from './discovery-query';
+import { materializeDiscoverySnapshot } from './discovery-snapshot.store';
+export type { DiscoveryPostsArgs } from './discovery.types';
+
+const db = () => prisma;
+let readyUntil = 0;
+export async function isDiscoveryReady(): Promise<boolean> {
+  if (process.env.DISCOVERY_FEED_ENABLED === 'false') return false;
+  if (Date.now() < readyUntil) return true;
+  try {
+    const rows = await db().$queryRaw<Array<{ ready: boolean }>>(
+      Prisma.sql`SELECT ("readyAt" IS NOT NULL) AS ready FROM post_discovery_state WHERE id = 'repair'`,
+    );
+    if (rows[0]?.ready) {
+      readyUntil = Date.now() + 10000;
+      return true;
+    }
+  } catch {
+    /* Deployment gate: missing migration must not fall back to the heavy legacy query. */
+  }
+  return false;
+}
+async function channelMemberships(userId?: string): Promise<string[]> {
+  if (!userId) return [];
+  return (
+    await db().channelMember.findMany({
+      where: { userId, status: 'ACTIVE' },
+      select: { channelId: true },
+    })
+  )
+    .map((item) => item.channelId)
+    .sort();
+}
+function validate(args: DiscoveryPostsArgs) {
+  if (
+    !['home', 'explore', 'search', 'channel', 'sidebar'].includes(args.surface) ||
+    (args.sort && !['recommended', 'latest', 'popular'].includes(args.sort)) ||
+    (args.type &&
+      !['all', 'post', 'stories', 'recruitment', 'signal'].includes(args.type)) ||
+    (args.topic && !['all', 'crypto', 'finance', 'ai', 'society'].includes(args.topic)) ||
+    (args.keyword && args.keyword.length > 200) ||
+    (args.limit !== undefined &&
+      (!Number.isInteger(args.limit) ||
+        args.limit < 1 ||
+        args.limit > DISCOVERY_MAX_LIMIT)) ||
+    (args.recentDays !== undefined &&
+      (!Number.isInteger(args.recentDays) ||
+        args.recentDays < 1 ||
+        args.recentDays > 3650))
+  )
+    throw new InvalidException('Invalid discovery filters');
+}
+
+export async function hydrateDiscoveryPostIds(
+  ids: string[],
+  args: DiscoveryPostsArgs & { allowAccessibleSource?: boolean },
+) {
+  validate(args);
+  const memberships = await channelMemberships(args.userId);
+  const where = await discoveryAccessWhere(args, db(), memberships);
+  return hydrateDiscoveryRows([...new Set(ids)].slice(0, 100), where, {
+    ...args,
+    accessibleChannelIds: memberships,
+  });
+}
+
+export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
+  validate(args);
+  const startedAt = Date.now();
+  if (process.env.DISCOVERY_FEED_ENABLED === 'false')
+    throw new HttpException(503, 'DISCOVERY_DISABLED');
+  args.signal?.throwIfAborted();
+  if (!(await isDiscoveryReady()))
+    throw new HttpException(503, 'DISCOVERY_INDEX_NOT_READY');
+  const memberships = await channelMemberships(args.userId);
+  const filters = normalizedDiscoveryFilters(args);
+  const filterHash = discoveryHash(filters);
+  const scope = discoveryHash({ filters, viewer: args.userId ?? null, memberships });
+  const connectedTarget = args.connectedToPostId
+    ? await readConnectedPostTarget(
+        db(),
+        args.connectedToPostId,
+        buildQuotePostPolicy({ userId: args.userId, accessibleChannelIds: memberships }),
+      )
+    : undefined;
+  let snapshot: DiscoverySnapshot;
+  let position = 0;
+  if (args.cursor) {
+    let cursor;
+    try {
+      cursor = decodeDiscoveryCursor(args.cursor, scope);
+    } catch (error) {
+      throw new HttpException(
+        409,
+        error instanceof Error ? error.message : 'INVALID_DISCOVERY_CURSOR',
+      );
+    }
+    const saved = await readDiscoverySnapshot(cursor.snapshot);
+    if (
+      !saved ||
+      saved.filterHash !== filterHash ||
+      ![
+        discoverySnapshotKey(filters),
+        ...(args.userId && ['home', 'channel', 'search'].includes(args.surface)
+          ? [discoverySnapshotKey(filters, { viewer: args.userId, memberships })]
+          : []),
+      ].includes(saved.key) ||
+      saved.expiresAt !== cursor.expires ||
+      cursor.position > saved.count
+    )
+      throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
+    snapshot = saved;
+    position = cursor.position;
+  } else {
+    const freshness = filters.keyword
+      ? 20000
+      : filters.sort === 'latest'
+        ? 12000
+        : filters.type === 'recruitment' || args.surface === 'sidebar'
+          ? 30000
+          : 60000;
+    let privateChannels: string[] | undefined;
+    if (args.userId && ['home', 'channel', 'search'].includes(args.surface)) {
+      const rows = await db().$queryRaw<Array<{ exists: boolean }>>(
+        Prisma.sql`SELECT EXISTS(SELECT 1 FROM post_discovery_index d WHERE d."isEligible" = true AND d."isPublic" = false AND (d."authorId" = ${args.userId} OR d."channelId" = ANY(${memberships}::text[]))) AS exists`,
+      );
+      if (rows[0]?.exists) privateChannels = memberships;
+    }
+    const key = discoverySnapshotKey(
+      filters,
+      privateChannels ? { viewer: args.userId, memberships } : 'public',
+    );
+    try {
+      snapshot = await getDiscoverySnapshot(key, freshness, () =>
+        materializeDiscoverySnapshot(
+          key,
+          filterHash,
+          freshness,
+          buildDiscoveryCandidateSql(args, { privateChannels, connectedTarget }),
+        ),
+      );
+    } catch (error) {
+      if (error instanceof DiscoveryBusyError)
+        throw new HttpException(503, error.message);
+      throw error;
+    }
+  }
+  const where = await discoveryAccessWhere(args, db(), memberships);
+  const limit = args.limit ?? 20;
+  const accepted: string[] = [];
+  // Author discovery is a single short page; do not leak internal operators through author cards.
+  const seenAuthors = new Set<string | null>();
+  let nextPosition = position;
+  let hasMore = false;
+  while (position < snapshot.count && accepted.length <= limit) {
+    args.signal?.throwIfAborted();
+    const batch = await readDiscoverySnapshotItems(snapshot, position);
+    if (!batch.length) throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
+    const visibleIds = (
+      await db().post.findMany({
+        where: { AND: [where, { id: { in: batch.map((row) => row.postId) } }] },
+        select: { id: true },
+      })
+    ).map((row) => row.id);
+    const allowed = new Set(
+      await filterCurrentDiscoveryClassification(visibleIds, args, db()),
+    );
+    for (const row of batch) {
+      position = row.ordinal;
+      if (
+        !allowed.has(row.postId) ||
+        (args.distinctAuthors && seenAuthors.has(row.authorId))
+      ) {
+        if (accepted.length < limit) nextPosition = position;
+        continue;
+      }
+      if (accepted.length === limit) {
+        hasMore = true;
+        break;
+      }
+      accepted.push(row.postId);
+      seenAuthors.add(row.authorId);
+      nextPosition = position;
+    }
+    if (hasMore) break;
+  }
+  const result = await hydrateDiscoveryRows(accepted, where, {
+    ...args,
+    accessibleChannelIds: memberships,
+  });
+  args.signal?.throwIfAborted();
+  if (process.env.DISCOVERY_QUERY_LOG === 'true')
+    console.info(
+      JSON.stringify({
+        event: 'discovery.query',
+        version: 1,
+        surface: args.surface,
+        sort: filters.sort,
+        type: filters.type,
+        topic: filters.topic,
+        hasSearch: !!filters.keyword,
+        snapshot: snapshot.id,
+        count: result.items.length,
+        durationMs: Date.now() - startedAt,
+      }),
+    );
+  return {
+    ...result,
+    cursor: hasMore
+      ? encodeDiscoveryCursor({
+          v: 1,
+          snapshot: snapshot.id,
+          scope,
+          position: nextPosition,
+          expires: snapshot.expiresAt,
+        })
+      : null,
+  };
+}

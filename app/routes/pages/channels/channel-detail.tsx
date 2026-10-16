@@ -41,6 +41,10 @@ import { CURATED_CHANNELS } from '~/lib/channels/curated-channels';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { formatCount } from '~/lib/numbers/format-count';
+import {
+  type DiscoveryFeedSelection,
+  updateDiscoveryParams,
+} from '~/lib/posts/discovery-posts';
 import { postListKey } from '~/lib/posts/post-list';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
@@ -157,7 +161,7 @@ function ChannelAvatar({ channel, name }: { channel: ChannelData; name: string }
 
 export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) {
   const ui = useUiTranslation();
-  const { scope, channel, sort, filters, posts } = loaderData;
+  const { scope, channel, sort, selection, filters, posts } = loaderData;
   const root = useRootLoaderData();
   const client = useQueryClient();
   const revalidator = useRevalidator();
@@ -188,20 +192,24 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
     isChannelWritable(channel.postingPolicy, channel.members?.[0]);
   const reload = useCallback(() => {
     void client.invalidateQueries({
-      queryKey: ['lists', 'posts', scope, { channelSlug: channel.slug }],
+      queryKey: [
+        'lists',
+        'posts',
+        scope,
+        { discovery: { surface: 'channel', channelSlug: channel.slug } },
+      ],
     });
     void revalidator.revalidate();
   }, [client, revalidator, scope, channel.slug]);
   useEffect(() => {
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
-  const changeSort = (next: ChannelFeedSort) => {
-    if (next === sort) return;
-    const params = new URLSearchParams(searchParams);
-    if (next === 'recommended') params.delete('sort');
-    else params.set('sort', next);
-    setSearchParams(params, { preventScrollReset: true });
+  const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
+    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+      preventScrollReset: true,
+    });
   };
+  const changeSort = (sort: ChannelFeedSort) => changeSelection({ sort });
   const fallback = <PostFeedSkeleton layout={layout} />;
   const changingSort =
     navigation.state !== 'idle' && navigation.location?.pathname === location.pathname;
@@ -291,11 +299,13 @@ export default function ChannelDetailPage({ loaderData }: Route.ComponentProps) 
         onLayoutChange={setLayout}
         sort={sort}
         onSortChange={changeSort}
+        selection={selection}
+        onSelectionChange={changeSelection}
       />
       <div aria-busy={changingSort || undefined}>
         {matchesViewer ? (
           <StreamedInfiniteListBoundary
-            key={JSON.stringify([scope, channel.id, sort])}
+            key={JSON.stringify([scope, channel.id, selection])}
             queryKey={postListKey(scope, filters)}
             page={posts}
             fallback={fallback}

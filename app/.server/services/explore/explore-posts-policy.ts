@@ -173,7 +173,6 @@ export function isValidExplorePostsCursor(
 
 export function parseExplorePostsQuery(
   params: URLSearchParams,
-  now = new Date(),
 ): { request: ExplorePostsRequest; cursor: string | null } | null {
   if (
     [...params.keys()].some(
@@ -192,7 +191,8 @@ export function parseExplorePostsQuery(
     return null;
   const request = { category, section } as ExplorePostsRequest;
   const cursor = params.get('cursor');
-  return isValidExplorePostsCursor(cursor, request.section, now)
+  return cursor === null ||
+    (cursor.length > 0 && cursor.length <= 1500 && /^[A-Za-z0-9_-]+$/.test(cursor))
     ? { request, cursor }
     : null;
 }

@@ -41,17 +41,28 @@ export const explorePostsLoader = withControllerErrorLog(
         );
       }
     }
-    const page = await createStreamedList({
-      signal: args.request.signal,
-      load: (signal) => loadExplorePosts({ scope, ...query, signal }),
-      reportError: (error) =>
-        reportControllerError(error, {
-          ...args,
-          kind: 'loader',
-          operation: 'explorePostsLoader.page',
-        }),
-    });
-    const result: ExplorePostsResponse = { scope, request: query.request, page };
-    return Response.json(result, { headers });
+    try {
+      const page = await createStreamedList({
+        signal: args.request.signal,
+        load: (signal) => loadExplorePosts({ scope, ...query, signal }),
+        reportError: (error) =>
+          reportControllerError(error, {
+            ...args,
+            kind: 'loader',
+            operation: 'explorePostsLoader.page',
+          }),
+      });
+      const result: ExplorePostsResponse = { scope, request: query.request, page };
+      return Response.json(result, { headers });
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        'status' in error &&
+        (error.status === 409 || error.status === 503)
+      ) {
+        return Response.json({ code: error.message }, { status: error.status, headers });
+      }
+      throw error;
+    }
   },
 );

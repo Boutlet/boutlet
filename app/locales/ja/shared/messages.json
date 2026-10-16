@@ -46,5 +46,15 @@
   "carouselPrevious": "前のスライド",
   "carouselNext": "次のスライド",
   "carouselPosition": "{{total}}枚中{{current}}枚目のスライド",
-  "carouselGoToSlide": "{{number}}枚目のスライドに移動"
+  "carouselGoToSlide": "{{number}}枚目のスライドに移動",
+  "discoveryPopular": "反応が多い",
+  "discoveryFilters": "フィルター",
+  "discoveryPostType": "投稿の種類",
+  "discoveryTopic": "トピック",
+  "discoveryAllTypes": "すべて",
+  "discoveryOrdinaryPosts": "通常の投稿",
+  "discoveryRecruitments": "一緒に調べる",
+  "discoverySignals": "参加投稿",
+  "discoveryOpenOnly": "参加受付中",
+  "discoveryRewardOnly": "報酬あり"
 }

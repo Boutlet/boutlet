@@ -16,7 +16,11 @@ import { useUiTranslation } from '~/lib/i18n';
 import { uiLanguage } from '~/lib/i18n/translate';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
-  getHomeFeedSort,
+  type DiscoveryFeedSelection,
+  getDiscoverySelection,
+  updateDiscoveryParams,
+} from '~/lib/posts/discovery-posts';
+import {
   type HomeFeedSort,
   homePostsFilter,
   homePostsKey,
@@ -73,12 +77,13 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
 
 export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {
   const client = getQueryClient();
-  const sort = getHomeFeedSort(new URL(request.url).searchParams.get('sort'));
-  const filters = homePostsFilter(sort);
+  const selection = getDiscoverySelection(new URL(request.url).searchParams);
+  const { sort } = selection;
+  const filters = homePostsFilter(sort, selection);
   const result = await loadCachedList({
     client,
     request,
-    queryKey: (scope) => homePostsKey(scope, sort),
+    queryKey: (scope) => homePostsKey(scope, sort, selection),
     force: consumeHomePostsReload(client),
     serverLoader: async () => {
       const { scope, posts } = await serverLoader();
@@ -88,6 +93,7 @@ export async function clientLoader({ serverLoader, request }: Route.ClientLoader
   return {
     scope: result.scope,
     sort,
+    selection,
     filters,
     posts: result.page,
     generation: result.generation,
@@ -98,7 +104,7 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
   const location = useLocation();
   const ui = useUiTranslation();
   const client = useQueryClient();
-  const { sort, filters } = loaderData;
+  const { sort, selection, filters } = loaderData;
   const [searchParams, setSearchParams] = useSearchParams();
   const layout = useHomeFeedView((state) => state.layout);
   const setLayout = useHomeFeedView((state) => state.setLayout);
@@ -115,13 +121,12 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
     if (!matchesViewer && revalidator.state === 'idle') reload();
   }, [matchesViewer, revalidator.state, reload]);
   const generation = 'generation' in loaderData ? loaderData.generation : undefined;
-  const changeSort = (next: HomeFeedSort) => {
-    if (next === sort) return;
-    const params = new URLSearchParams(searchParams);
-    if (next === 'recommended') params.delete('sort');
-    else params.set('sort', next);
-    setSearchParams(params, { preventScrollReset: true });
+  const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
+    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+      preventScrollReset: true,
+    });
   };
+  const changeSort = (sort: HomeFeedSort) => changeSelection({ sort });
   return (
     <section
       aria-label={ui('shared.homeFeed_ed71c')}
@@ -138,11 +143,13 @@ export default function HomePage({ loaderData }: Route.ComponentProps) {
         onLayoutChange={setLayout}
         sort={sort}
         onSortChange={changeSort}
+        selection={selection}
+        onSelectionChange={changeSelection}
       />
       {matchesViewer ? (
         <StreamedInfiniteListBoundary
-          key={JSON.stringify([scope, sort])}
-          queryKey={homePostsKey(scope, sort)}
+          key={JSON.stringify([scope, selection])}
+          queryKey={homePostsKey(scope, sort, selection)}
           page={loaderData.posts}
           generation={generation}
           fallback={<HomePostsSkeleton layout={layout} />}

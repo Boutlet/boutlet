@@ -1,4 +1,4 @@
-import { InvalidException } from '~/.server/lib/exceptions';
+import { searchDiscoveryPosts } from '~/.server/services/discovery/discovery-posts.service';
 import type { ExplorePostsRequest } from '~/lib/explore/explore.types';
 import {
   EXPLORE_ISSUES_LIMIT,
@@ -7,16 +7,13 @@ import {
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 
 import { toHomePostsPage } from '../posts/home-posts.dto';
-import { searchPostsList } from '../posts/posts-list.service';
-import { explorePostsWhere, isValidExplorePostsCursor } from './explore-posts-policy';
 
-/** Shared by the initial Explore loader and its scoped retry/pagination endpoint. */
+/** SSR, retries and pagination share exactly the same discovery query. */
 export async function loadExplorePosts({
   scope,
   request,
   cursor,
   signal,
-  now = new Date(),
 }: {
   scope: HomePostsScope;
   request: ExplorePostsRequest;
@@ -25,17 +22,17 @@ export async function loadExplorePosts({
   now?: Date;
 }): Promise<HomePostsPage> {
   signal.throwIfAborted();
-  if (!isValidExplorePostsCursor(cursor, request.section, now))
-    throw new InvalidException('Invalid Explore posts cursor');
   const issues = request.section === 'issues';
-  const result = await searchPostsList({
+  const result = await searchDiscoveryPosts({
+    surface: 'explore',
+    sort: 'recommended',
+    type: issues ? 'stories' : 'recruitment',
+    topic: request.category,
+    openOnly: !issues,
     userId: scope.viewerId ?? undefined,
-    excludeBlockedUsers: true,
-    orderBy: issues ? 'three-day-engagement-desc' : 'desc',
     limit: issues ? EXPLORE_ISSUES_LIMIT : EXPLORE_RECRUITMENTS_LIMIT,
     cursor,
     signal,
-    additionalWhere: explorePostsWhere(request, scope.viewerId ?? undefined, now),
   });
   signal.throwIfAborted();
   return toHomePostsPage(result);

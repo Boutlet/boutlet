@@ -46,5 +46,15 @@
   "carouselPrevious": "이전 슬라이드",
   "carouselNext": "다음 슬라이드",
   "carouselPosition": "{{total}}개 중 {{current}}번째 슬라이드",
-  "carouselGoToSlide": "{{number}}번째 슬라이드로 이동"
+  "carouselGoToSlide": "{{number}}번째 슬라이드로 이동",
+  "discoveryPopular": "반응 많은",
+  "discoveryFilters": "필터",
+  "discoveryPostType": "포스트 유형",
+  "discoveryTopic": "주제",
+  "discoveryAllTypes": "전체",
+  "discoveryOrdinaryPosts": "일반 포스트",
+  "discoveryRecruitments": "함께 알아보기",
+  "discoverySignals": "참여글",
+  "discoveryOpenOnly": "참여 가능한 모집",
+  "discoveryRewardOnly": "보상 있는 모집"
 }

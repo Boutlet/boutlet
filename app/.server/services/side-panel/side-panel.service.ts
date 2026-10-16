@@ -1,10 +1,7 @@
-import type { Prisma } from '@prisma/client';
-
 import { prisma } from '~/.server/db/prisma/prisma';
 import type { ChannelData } from '~/common/types/data.types';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
 import {
-  SIDE_PANEL_ISSUES_FILTER,
   SIDE_PANEL_ISSUES_LIMIT,
   SIDE_PANEL_RECRUITMENTS_LIMIT,
 } from '~/lib/posts/post-side-panel';
@@ -15,19 +12,14 @@ import type {
 } from '~/lib/side-panel/side-panel.types';
 
 import { loadCuratedChannels } from '../channels/curated-channels.service';
-import { toHomePostsPage } from '../posts/home-posts.dto';
-import { searchPostsList } from '../posts/posts-list.service';
-import { buildAccessibleConnectedPostWhere } from '../posts/utils/build-connected-post-where';
-import { publicQuoteMediaUrl } from '../posts/utils/build-post-bout-context';
-import { buildQuotePostPolicy } from '../posts/utils/build-quote-post-policy';
-import { readPostDetailRewardInfo } from '../posts/utils/read-post-detail-reward-info';
 import {
-  discoverableSidebarPostWhere,
-  nonEmptySidebarPage,
-  selectSidebarTopics,
-  sidebarRecruitmentWhere,
-  visibleSidebarAuthorWhere,
-} from './side-panel-policy';
+  hydrateDiscoveryPostIds,
+  searchDiscoveryPosts,
+} from '../discovery/discovery-posts.service';
+import { toHomePostsPage } from '../posts/home-posts.dto';
+import { publicQuoteMediaUrl } from '../posts/utils/build-post-bout-context';
+import { readPostDetailRewardInfo } from '../posts/utils/read-post-detail-reward-info';
+import { nonEmptySidebarPage, selectSidebarTopics } from './side-panel-policy';
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -82,13 +74,6 @@ export async function loadSidePanelData({
 }): Promise<SidePanelData> {
   signal.throwIfAborted();
   const userId = scope.viewerId ?? undefined;
-  const discoverable = discoverableSidebarPostWhere(userId, now);
-  const accessible = buildAccessibleConnectedPostWhere(
-    buildQuotePostPolicy({ userId, now }),
-  );
-  const recent = {
-    publishedAt: { gte: new Date(now.getTime() - 7 * 86_400_000), lte: now },
-  } satisfies Prisma.PostWhereInput;
   const result: SidePanelData = {
     scope,
     context: request.context,
@@ -119,22 +104,30 @@ export async function loadSidePanelData({
     }
   };
   const page = async (
-    where: Prisma.PostWhereInput,
-    limit = 3,
-    extra: Partial<Parameters<typeof searchPostsList>[0]> = {},
+    query: Omit<Parameters<typeof searchDiscoveryPosts>[0], 'userId' | 'signal'>,
   ) => {
     signal.throwIfAborted();
-    const data = await searchPostsList({
+    const data = await searchDiscoveryPosts({
+      surface: 'sidebar',
+      sort: 'recommended',
+      limit: 3,
+      summary: true,
+      ...query,
       userId,
-      excludeBlockedUsers: true,
-      orderBy: 'desc',
-      limit,
       signal,
-      ...extra,
-      additionalWhere: where,
     });
     signal.throwIfAborted();
-    return nonEmptySidebarPage(toHomePostsPage(data), limit);
+    return nonEmptySidebarPage(toHomePostsPage(data), query.limit ?? 3);
+  };
+  const byId = async (postId: string) => {
+    const data = await hydrateDiscoveryPostIds([postId], {
+      surface: 'sidebar',
+      userId,
+      summary: true,
+      allowAccessibleSource: true,
+      signal,
+    });
+    return nonEmptySidebarPage(toHomePostsPage(data), 1);
   };
   const rewardPage = async (data: HomePostsPage | null) => {
     if (!data) return null;
@@ -154,100 +147,92 @@ export async function loadSidePanelData({
       )
       .slice(0, 2)
       .map((channel) => sidebarChannel(channel, scope.language));
-  const topics = async (where: Prisma.PostWhereInput) => {
-    const posts = await prisma.post.findMany({
-      where,
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
-      take: 80,
-      select: { categories: true, tags: true },
+  const topics = async (
+    query: Partial<Parameters<typeof searchDiscoveryPosts>[0]> = {},
+  ) => {
+    // Reuse the shared candidate cache, then derive labels only from access-checked posts.
+    const candidates = await page({
+      surface: 'sidebar',
+      sort: 'latest',
+      recentDays: 7,
+      limit: 80,
+      metadataOnly: true,
+      ...query,
     });
-    signal.throwIfAborted();
-    return selectSidebarTopics(posts);
+    return selectSidebarTopics(candidates?.items ?? []);
   };
-  const authors = async (where: Prisma.PostWhereInput, channelId?: string) => {
-    const authorWhere: Prisma.PostWhereInput = {
-      AND: [where, recent, visibleSidebarAuthorWhere()],
-    };
-    const posts = await prisma.post.findMany({
-      where: authorWhere,
-      orderBy: [{ publishedAt: 'desc' }, { id: 'asc' }],
-      distinct: ['authorId'],
-      take: 3,
-      select: { id: true },
+  const authors = (channelId?: string) =>
+    page({
+      surface: channelId ? 'channel' : 'sidebar',
+      channelId,
+      recentDays: 7,
+      distinctAuthors: true,
+      requireVisibleAuthor: true,
+      limit: 3,
     });
-    signal.throwIfAborted();
-    return posts.length
-      ? page(
-          { AND: [authorWhere, { id: { in: posts.map(({ id }) => id) } }] },
-          3,
-          channelId ? { channelId } : {},
-        )
-      : null;
-  };
   if (request.context === 'default') {
-    // Resolve both lists in one response so a slower recruitment lookup cannot push issues down.
-    const issueWhere: Prisma.PostWhereInput = {
-      AND: [discoverable, { boutRoot: { is: null }, mission: { is: null } }],
-    };
     [result.recruitments, result.stories] = await Promise.all([
       partial('recruitments', () =>
-        page(sidebarRecruitmentWhere(userId, now), SIDE_PANEL_RECRUITMENTS_LIMIT),
+        page({
+          surface: 'sidebar',
+          type: 'recruitment',
+          openOnly: true,
+          limit: SIDE_PANEL_RECRUITMENTS_LIMIT,
+        }),
       ),
       partial('issues', () =>
-        page(issueWhere, SIDE_PANEL_ISSUES_LIMIT, {
-          orderBy: SIDE_PANEL_ISSUES_FILTER.orderBy,
+        page({
+          surface: 'sidebar',
+          type: 'stories',
+          limit: SIDE_PANEL_ISSUES_LIMIT,
         }),
       ),
     ]);
   } else if (request.context === 'explore') {
-    result.topics =
-      (await partial('topics', () => topics({ AND: [discoverable, recent] }))) ?? [];
+    result.topics = (await partial('topics', () => topics())) ?? [];
   } else if (request.context === 'channel') {
-    // Exact-channel requests still pass the normal channel membership gate during hydration.
-    const channelWhere: Prisma.PostWhereInput = request.channelId
-      ? { channelId: request.channelId }
-      : { channelId: { not: null } };
     [result.recruitments, result.authors] = await Promise.all([
       partial('recruitments', () =>
-        page(
-          { AND: [sidebarRecruitmentWhere(userId, now), channelWhere] },
-          2,
-          request.channelId ? { channelId: request.channelId } : {},
-        ),
+        page({
+          surface: request.channelId ? 'channel' : 'sidebar',
+          channelId: request.channelId,
+          type: 'recruitment',
+          openOnly: true,
+          limit: 2,
+        }),
       ),
-      partial('authors', () =>
-        authors(
-          { AND: [request.channelId ? accessible : discoverable, channelWhere] },
-          request.channelId,
-        ),
-      ),
+      partial('authors', () => authors(request.channelId)),
     ]);
     if (!request.channelId) result.channels = (await partial('channels', channels)) ?? [];
   } else if (request.context === 'market') {
-    const assetWhere: Prisma.PostWhereInput = request.symbol
-      ? { relatedAssets: { has: request.symbol } }
-      : { NOT: { relatedAssets: { isEmpty: true } } };
-    const extra = request.symbol ? { relatedAssets: [request.symbol] } : {};
-    const observationWhere: Prisma.PostWhereInput = {
-      boutRoot: { is: null },
-      mission: { is: null },
-    };
-    [result.recruitments, result.stories] = await Promise.all([
+    const assets = request.symbol
+      ? { relatedAssets: [request.symbol] }
+      : { hasAssets: true };
+    [result.recruitments, result.stories, result.topics] = await Promise.all([
       partial('recruitments', () =>
-        page({ AND: [sidebarRecruitmentWhere(userId, now), assetWhere] }, 2, extra),
+        page({
+          surface: 'sidebar',
+          ...assets,
+          type: 'recruitment',
+          openOnly: true,
+          limit: 2,
+        }),
       ),
       partial('stories', () =>
-        page({ AND: [discoverable, assetWhere, recent, observationWhere] }, 3, extra),
+        page({
+          surface: 'sidebar',
+          ...assets,
+          type: 'stories',
+          recentDays: 7,
+          limit: 3,
+        }),
       ),
+      partial('topics', () => topics(assets)).then((value) => value ?? []),
     ]);
-    result.topics =
-      (await partial('topics', () =>
-        topics({ AND: [discoverable, assetWhere, recent] }),
-      )) ?? [];
   } else if (request.context === 'post' && request.postId) {
     // Hydrate the current post before following any relationship; identifiers alone never grant access.
     result.source = await partial('source', async () =>
-      rewardPage(await page({ AND: [accessible, { id: request.postId }] }, 1)),
+      rewardPage(await byId(request.postId!)),
     );
     const source = result.source?.items[0];
     if (!source) return result;
@@ -264,16 +249,18 @@ export async function loadSidePanelData({
       type: 'signal' | 'mission' | 'quote',
       excludeId?: string,
     ) =>
-      page({ AND: [accessible, ...(excludeId ? [{ id: { not: excludeId } }] : [])] }, 3, {
+      page({
+        surface: 'sidebar',
+        sort: 'latest',
+        limit: 3,
         connectedToPostId: postId,
         connectedPostType: type,
+        excludeIds: excludeId ? [excludeId] : undefined,
       });
     const tasks: Array<Promise<void>> = [];
     if (parentId)
       tasks.push(
-        partial('parent', async () =>
-          rewardPage(await page({ AND: [accessible, { id: parentId }] }, 1)),
-        ).then((value) => {
+        partial('parent', async () => rewardPage(await byId(parentId))).then((value) => {
           result.parent = value;
         }),
       );

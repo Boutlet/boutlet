@@ -8,6 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 import type { SafePost } from '~/common/types/data.types';
+import { discoveryPostListFilter } from '~/lib/posts/discovery-posts';
 import {
   authorOtherPostsFilter,
   relatedPostsFilter,
@@ -67,10 +68,15 @@ function fixture(post: SafePost) {
     '~/hooks/use-media-query': { useDesktopQuery: () => desktop },
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     '~/lib/posts/home-posts-cache': {
-      postListOptions: (_client: unknown, _scope: unknown, filter: Filter) => ({
-        filter,
+      postListOptions: (
+        _client: unknown,
+        _scope: unknown,
+        filter: Filter & { discovery?: Filter },
+      ) => ({
+        filter: filter.discovery ?? filter,
       }),
     },
+    '~/lib/posts/discovery-posts': { discoveryPostListFilter },
     '~/lib/posts/post-connections': {
       connectedPostsPath: (id: string) => `/posts/${id}/connections`,
     },

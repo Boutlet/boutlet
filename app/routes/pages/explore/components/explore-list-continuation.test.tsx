@@ -9,6 +9,7 @@ import ts from 'typescript';
 
 const requirePackage = createRequire(import.meta.url);
 class ScopeError extends Error {}
+class SnapshotError extends Error {}
 
 type Query = {
   data: { pages: unknown[] };
@@ -37,7 +38,10 @@ function fixture() {
       EXPLORE_AUTO_LOAD_LIMIT: 100,
       EXPLORE_ISSUES_LIMIT: 20,
     },
-    '~/lib/posts/home-posts.api': { ListScopeChangedError: ScopeError },
+    '~/lib/posts/home-posts.api': {
+      ListScopeChangedError: ScopeError,
+      DiscoveryCursorExpiredError: SnapshotError,
+    },
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     '~/components/ui/primitives/button': {
       Button: ({
@@ -256,4 +260,17 @@ it('keeps two lists independent when one reaches the limit before the other', as
   assert.deepEqual([firstLoads, secondLoads], [0, 1]);
   test.buttons[0].onClick();
   assert.deepEqual([firstLoads, secondLoads], [1, 1]);
+});
+
+it('restarts expired discovery snapshots from the head instead of retrying the expired next cursor', () => {
+  const test = fixture();
+  test.render(40, {
+    isError: true,
+    isFetchNextPageError: true,
+    error: new SnapshotError(),
+  });
+  test.buttons[0].onClick();
+  assert.equal(test.refetches(), 1);
+  assert.equal(test.nextCalls.length, 0);
+  assert.equal(test.reloads(), 0);
 });

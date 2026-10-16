@@ -46,5 +46,15 @@
   "carouselPrevious": "Previous slide",
   "carouselNext": "Next slide",
   "carouselPosition": "Slide {{current}} of {{total}}",
-  "carouselGoToSlide": "Go to slide {{number}}"
+  "carouselGoToSlide": "Go to slide {{number}}",
+  "discoveryPopular": "Popular",
+  "discoveryFilters": "Filters",
+  "discoveryPostType": "Post type",
+  "discoveryTopic": "Topic",
+  "discoveryAllTypes": "All posts",
+  "discoveryOrdinaryPosts": "Posts",
+  "discoveryRecruitments": "Explore together",
+  "discoverySignals": "Contributions",
+  "discoveryOpenOnly": "Open for contributions",
+  "discoveryRewardOnly": "With rewards"
 }

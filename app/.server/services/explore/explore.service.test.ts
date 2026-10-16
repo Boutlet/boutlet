@@ -173,10 +173,17 @@ describe('Explore search feed', () => {
     assert.equal(result.sort, 'recommended');
     assert.deepEqual(requests, [
       {
-        orderBy: 'weekly-engagement-desc',
         limit: 20,
         excludeBlockedUsers: true,
-        keyword: '지갑',
+        discovery: {
+          surface: 'search',
+          sort: 'recommended',
+          type: 'all',
+          topic: 'ai',
+          openOnly: false,
+          rewardOnly: false,
+          keyword: '지갑',
+        },
       },
     ]);
     assert.strictEqual(result.filters, requests[0]);
@@ -192,8 +199,8 @@ describe('Explore search feed', () => {
         loadDiscoveryPage: async () =>
           assert.fail('Search must not load discovery lists'),
         loadPage: async ({ filters }) => {
-          assert.equal(filters.orderBy, 'desc');
-          assert.equal(filters.keyword?.length, 120);
+          assert.equal(filters.discovery?.sort, 'latest');
+          assert.equal(filters.discovery?.keyword?.length, 120);
           assert.equal('channelSlug' in filters, false);
           assert.equal('channelSlugs' in filters, false);
           return page('latest');
@@ -236,7 +243,7 @@ describe('Explore search feed', () => {
     assert(result.mode === 'search');
     assert.equal(result.posts, null);
     assert.equal(result.postsError, true);
-    assert.equal(result.filters.keyword, 'AI');
+    assert.equal(result.filters.discovery?.keyword, 'AI');
     assert.deepEqual(errors, ['search']);
   });
 

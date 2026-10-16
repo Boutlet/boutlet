@@ -1,8 +1,9 @@
 import {
-  getHomeFeedSort,
-  type HomeFeedSort,
-  homePostsFilter,
-} from '~/lib/posts/home-posts.types';
+  DEFAULT_DISCOVERY_SELECTION,
+  discoveryFeedFilter,
+  type DiscoveryFeedSelection,
+} from '~/lib/posts/discovery-posts';
+import { getHomeFeedSort, type HomeFeedSort } from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
 import { EXPLORE_CATEGORIES, type ExploreCategory } from './explore.types';
@@ -158,7 +159,7 @@ export const EXPLORE_TOPIC_DEFINITIONS = {
 
 export function getExploreParams(searchParams: URLSearchParams) {
   // Preserve old shared Explore URLs after replacing the trading category.
-  const value = searchParams.get('category');
+  const value = searchParams.get('topic') ?? searchParams.get('category');
   const categoryValue = value === 'trading' ? 'crypto' : value;
   const category: ExploreCategory =
     EXPLORE_CATEGORIES.find(({ value }) => value === categoryValue)?.value ?? 'all';
@@ -167,10 +168,11 @@ export function getExploreParams(searchParams: URLSearchParams) {
   return { category, query, sort };
 }
 
-/** Search all accessible posts, independently of discovery topic selection. */
+/** Search uses the same sort/type/topic policy as the home feed. */
 export function exploreSearchFilter(
   query: string,
   sort: HomeFeedSort = 'recommended',
+  selection: DiscoveryFeedSelection = DEFAULT_DISCOVERY_SELECTION,
 ): PostListFilters {
-  return { ...homePostsFilter(sort), keyword: query };
+  return discoveryFeedFilter('search', { ...selection, sort }, { keyword: query });
 }

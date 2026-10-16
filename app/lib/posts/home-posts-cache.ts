@@ -13,6 +13,7 @@ import {
 } from './home-posts.api';
 import {
   HOME_POSTS_QUERY,
+  homePostsFilter,
   type HomePostsPage,
   type HomePostsScope,
 } from './home-posts.types';
@@ -89,4 +90,8 @@ export function consumeHomePostsReload(client: QueryClient) {
   return force;
 }
 
-export const homePostsOptions = postListOptions;
+export const homePostsOptions = (
+  client: QueryClient,
+  scope: HomePostsScope,
+  filters: PostListFilters = homePostsFilter('recommended'),
+) => postListOptions(client, scope, filters);

@@ -262,10 +262,10 @@ describe('home post requests and signed file cache', () => {
       'cursor with spaces',
     );
     const urlParts = new URL(String(url), 'https://boutlet.example');
-    assert.equal(urlParts.pathname, '/api/posts');
+    assert.equal(urlParts.pathname, '/api/posts/discovery');
     assert.equal(urlParts.searchParams.get('limit'), '20');
-    assert.equal(urlParts.searchParams.get('orderBy'), 'weekly-engagement-desc');
-    assert.equal(urlParts.searchParams.get('excludeBlockedUsers'), 'true');
+    assert.equal(urlParts.searchParams.get('sort'), 'recommended');
+    assert.equal(urlParts.searchParams.get('surface'), 'home');
     assert.equal(init?.credentials, 'include');
     assert.equal(init?.cache, 'no-store');
     assert.equal(
@@ -279,18 +279,26 @@ describe('home post requests and signed file cache', () => {
 });
 
 describe('home feed sort selection', () => {
-  it('defaults to weekly recommendations and reserves chronological order for latest', () => {
+  it('normalizes three discovery sort options without changing legacy default filters', () => {
     for (const value of [null, '', 'recommended', 'unknown']) {
       const sort = getHomeFeedSort(value);
       assert.equal(sort, 'recommended');
       assert.deepEqual(homePostsFilter(sort), {
-        orderBy: 'weekly-engagement-desc',
         limit: 20,
         excludeBlockedUsers: true,
+        discovery: {
+          surface: 'home',
+          sort: 'recommended',
+          type: 'all',
+          topic: 'all',
+          openOnly: false,
+          rewardOnly: false,
+        },
       });
     }
     assert.equal(getHomeFeedSort('latest'), 'latest');
-    assert.equal(homePostsFilter('latest').orderBy, 'desc');
+    assert.equal(homePostsFilter('latest').discovery?.sort, 'latest');
+    assert.equal(getHomeFeedSort('popular'), 'popular');
   });
 
   it('keeps initial loads, continuation cursors and cached return navigation separate for each sort', async (t) => {
@@ -301,7 +309,7 @@ describe('home feed sort selection', () => {
     t.mock.method(globalThis, 'fetch', async (input: string | URL | Request) => {
       const url = new URL(String(input), 'https://boutlet.example');
       requests.push(url);
-      const order = url.searchParams.get('orderBy');
+      const order = url.searchParams.get('sort');
       const cursor = url.searchParams.get('cursor');
       return Response.json(
         restPage(
@@ -316,30 +324,30 @@ describe('home feed sort selection', () => {
       assert.deepEqual(options.queryKey, homePostsKey(scope, sort));
       assert.equal(client.getQueryData(options.queryKey), undefined);
       const result = await client.fetchInfiniteQuery({ ...options, pages: 2 });
-      assert.deepEqual(result.pageParams, [null, `${filters.orderBy}+/=`]);
+      assert.deepEqual(result.pageParams, [null, `${filters.discovery?.sort}+/=`]);
       assert.deepEqual(
         result.pages.map((value) => value.items[0].id),
-        [`${filters.orderBy}-first`, `${filters.orderBy}-second`],
+        [`${filters.discovery?.sort}-first`, `${filters.discovery?.sort}-second`],
       );
       assert.equal(result.pages[1].nextCursor, null);
     }
     assert.deepEqual(
       requests.map((url) => [
         url.pathname,
-        url.searchParams.get('orderBy'),
+        url.searchParams.get('sort'),
         url.searchParams.get('cursor'),
       ]),
       [
-        ['/api/posts', 'weekly-engagement-desc', null],
-        ['/api/posts', 'weekly-engagement-desc', 'weekly-engagement-desc+/='],
-        ['/api/posts', 'desc', null],
-        ['/api/posts', 'desc', 'desc+/='],
+        ['/api/posts/discovery', 'recommended', null],
+        ['/api/posts/discovery', 'recommended', 'recommended+/='],
+        ['/api/posts/discovery', 'latest', null],
+        ['/api/posts/discovery', 'latest', 'latest+/='],
       ],
     );
     for (const url of requests) {
       assert.equal(url.searchParams.get('channelSlug'), null);
       assert.equal(url.searchParams.get('limit'), '20');
-      assert.equal(url.searchParams.get('excludeBlockedUsers'), 'true');
+      assert.equal(url.searchParams.get('surface'), 'home');
     }
     for (const search of ['', '?sort=latest', '']) {
       const request = new Request(`https://boutlet.example/${search}`);

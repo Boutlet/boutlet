@@ -1,0 +1,50 @@
+/** Server-owned discovery contract. Legacy profile/bookmark/connection feeds are unchanged. */
+export type DiscoverySort = 'recommended' | 'latest' | 'popular';
+export type DiscoveryType = 'all' | 'post' | 'stories' | 'recruitment' | 'signal';
+export type DiscoveryTopic = 'all' | 'crypto' | 'finance' | 'ai' | 'society';
+export interface DiscoveryPostsArgs {
+  surface: 'home' | 'explore' | 'search' | 'channel' | 'sidebar';
+  sort?: DiscoverySort;
+  type?: DiscoveryType;
+  topic?: DiscoveryTopic;
+  openOnly?: boolean;
+  rewardOnly?: boolean;
+  keyword?: string;
+  userId?: string;
+  channelId?: string;
+  channelSlug?: string;
+  channelSlugs?: string[];
+  relatedAssets?: string[];
+  hasAssets?: boolean;
+  recentDays?: number;
+  authorId?: string;
+  excludeIds?: string[];
+  excludeAuthorIds?: string[];
+  distinctAuthors?: boolean;
+  requireReaction?: boolean;
+  requireVisibleAuthor?: boolean;
+  connectedToPostId?: string;
+  connectedPostType?: 'all' | 'mission' | 'signal' | 'quote';
+  limit?: number;
+  cursor?: string | null;
+  theme?: 'light' | 'dark';
+  signal?: AbortSignal;
+  summary?: boolean;
+  /** Internal metadata queries: no resource/context hydration. */
+  metadataOnly?: boolean;
+}
+export interface DiscoverySnapshot {
+  version: 1;
+  id: string;
+  key: string;
+  filterHash: string;
+  createdAt: number;
+  expiresAt: number;
+  count: number;
+}
+
+export interface DiscoverySnapshotItem {
+  ordinal: number;
+  postId: string;
+  authorId: string | null;
+}

@@ -6,21 +6,17 @@ import { SidePanelPostSection } from '~/components/domain/post/side-panel-sectio
 import { SidePanelSectionSkeleton } from '~/components/domain/post/side-panel-skeleton';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useUiTranslation } from '~/lib/i18n';
+import { discoveryPostListFilter } from '~/lib/posts/discovery-posts';
 import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
 import { postListOptions } from '~/lib/posts/home-posts-cache';
 import { connectedPostsPath, type ConnectedPostType } from '~/lib/posts/post-connections';
-import {
-  authorOtherPostsFilter,
-  relatedPostsFilter,
-  selectOtherPosts,
-} from '~/lib/posts/post-side-panel';
+import { selectOtherPosts } from '~/lib/posts/post-side-panel';
 import { PageSidePanel } from '~/routes/layouts/components/side-panel/side-panel-context';
 
 import {
   getSidePanelAuthorId,
   getSidePanelParent,
   selectSidePanelConnections,
-  sidePanelConnectionsFilter,
 } from './post-side-panel-context';
 import { PostSidePanelRecruitment } from './post-side-panel-recruitment';
 import { PostTableOfContents } from './post-table-of-contents';
@@ -173,7 +169,17 @@ function useConnectedPosts(
 ) {
   const client = useQueryClient();
   const query = useInfiniteQuery({
-    ...postListOptions(client, scope, sidePanelConnectionsFilter(sourceId, type)),
+    ...postListOptions(
+      client,
+      scope,
+      discoveryPostListFilter({
+        surface: 'sidebar',
+        sort: 'latest',
+        summary: true,
+        connectedToPostId: sourceId,
+        connectedPostType: type,
+      }),
+    ),
     enabled,
     refetchOnMount: true,
   });
@@ -230,7 +236,15 @@ function ChannelRecommendations({
   const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useInfiniteQuery({
-    ...postListOptions(client, scope, { ...relatedPostsFilter(channelId), limit: 8 }),
+    ...postListOptions(client, scope, {
+      ...discoveryPostListFilter({
+        surface: 'sidebar',
+        channelId,
+        sort: 'recommended',
+        summary: true,
+      }),
+      limit: 8,
+    }),
     enabled,
     refetchOnMount: true,
   });
@@ -286,7 +300,15 @@ function AuthorPosts({
   const ui = useUiTranslation();
   const client = useQueryClient();
   const query = useInfiniteQuery({
-    ...postListOptions(client, scope, { ...authorOtherPostsFilter(authorId), limit: 8 }),
+    ...postListOptions(client, scope, {
+      ...discoveryPostListFilter({
+        surface: 'sidebar',
+        authorId,
+        sort: 'latest',
+        summary: true,
+      }),
+      limit: 8,
+    }),
     enabled,
     refetchOnMount: true,
   });

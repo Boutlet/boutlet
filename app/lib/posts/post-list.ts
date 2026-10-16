@@ -1,8 +1,11 @@
 import type { PostsListArgs } from '~/lib/api/posts/types/post.types';
 
+import type { DiscoveryPostFilters } from './discovery-posts';
 import { HOME_POSTS_QUERY, type HomePostsScope } from './home-posts.types';
 
-export type PostListFilters = Omit<PostsListArgs, 'cursor'>;
+export type PostListFilters = Omit<PostsListArgs, 'cursor'> & {
+  discovery?: DiscoveryPostFilters;
+};
 export const postListKey = (
   scope: HomePostsScope,
   filters: PostListFilters = HOME_POSTS_QUERY,

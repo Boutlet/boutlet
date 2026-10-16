@@ -1,0 +1,116 @@
+/// Public discovery candidates only; every response still applies live viewer access rules.
+/// Deliberately independent of Post relations so hard deletion can be repaired by the dirty queue.
+model PostDiscoveryIndex {
+  postId            String   @id @db.VarChar(32)
+  authorId          String?  @db.VarChar(32)
+  channelId         String?  @db.VarChar(32)
+  role              String   @db.VarChar(16)
+  boutId            String?  @db.VarChar(32)
+  missionId         String?  @db.VarChar(32)
+  publishedAt       DateTime @db.Timestamptz
+  topicKeys         String[] @default([]) @db.VarChar(32)
+  categories        String[] @default([]) @db.VarChar(50)
+  tags              String[] @default([]) @db.VarChar(50)
+  relatedAssets     String[] @default([]) @db.VarChar(50)
+  searchText        String   @db.Text
+  isPublic          Boolean  @default(false)
+  isEligible        Boolean  @default(false)
+  recruitmentOpen   Boolean  @default(false)
+  hasBounty         Boolean  @default(false)
+  recruitmentCohort Int
+  reactionCount     Int      @default(0)
+  commentCount      Int      @default(0)
+  readCount         Int      @default(0)
+  viewCount         Int      @default(0)
+  signalCount       Int      @default(0)
+  participantCount  Int      @default(0)
+  recommendedScore  Float    @default(0)
+  popularScore      Float    @default(0)
+  recruitmentScore  Float    @default(0)
+  scoreVersion      Int      @default(1)
+  indexedAt         DateTime @default(now()) @db.Timestamptz
+  metricsAt         DateTime @default(now()) @db.Timestamptz
+
+  @@index([isPublic, isEligible, recommendedScore(sort: Desc), publishedAt(sort: Desc), postId], map: "discovery_recommended_idx")
+  @@index([isPublic, isEligible, popularScore(sort: Desc), publishedAt(sort: Desc), postId], map: "discovery_popular_idx")
+  @@index([isPublic, isEligible, publishedAt(sort: Desc), postId], map: "discovery_latest_idx")
+  @@index([role, recruitmentOpen, recruitmentCohort(sort: Desc), recruitmentScore(sort: Desc), postId], map: "discovery_recruitment_idx")
+  @@index([channelId, isEligible, publishedAt(sort: Desc), postId], map: "discovery_channel_idx")
+  @@index([authorId], map: "discovery_author_idx")
+  @@index([boutId], map: "discovery_bout_idx")
+  @@index([missionId], map: "discovery_mission_idx")
+  @@index([topicKeys], type: Gin, map: "discovery_topics_idx")
+  @@index([relatedAssets], type: Gin, map: "discovery_assets_idx")
+  @@index([categories], type: Gin, map: "discovery_categories_idx")
+  @@index([tags], type: Gin, map: "discovery_tags_idx")
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "discovery_search_idx")
+  @@map("post_discovery_index")
+}
+
+/// Transactional, coalescing outbox. SQL triggers also see raw reaction/read counter updates.
+model PostDiscoveryDirty {
+  postId        String    @id @db.VarChar(32)
+  generation    BigInt    @default(1)
+  changedAt     DateTime  @default(now()) @db.Timestamptz
+  claimToken    String?   @db.VarChar(36)
+  leaseUntil    DateTime? @db.Timestamptz
+  nextAttemptAt DateTime  @default(now()) @db.Timestamptz
+  attempts      Int       @default(0)
+  lastError     String?   @db.VarChar(500)
+
+  @@index([nextAttemptAt, leaseUntil, changedAt], map: "discovery_dirty_ready_idx")
+  @@map("post_discovery_dirty")
+}
+
+/// Hourly samples make recent engagement independent of Post.updatedAt.
+model PostDiscoveryMetricSample {
+  postId        String   @db.VarChar(32)
+  bucketAt      DateTime @db.Timestamptz
+  reactionCount Int
+  commentCount  Int
+  readCount     Int
+  viewCount     Int
+
+  @@id([postId, bucketAt])
+  @@index([bucketAt], map: "discovery_samples_retention_idx")
+  @@map("post_discovery_metric_samples")
+}
+
+/// Survives BullMQ obliteration/restarts; readyAt means the historical sweep and its pending work completed.
+model PostDiscoveryState {
+  id           String    @id @db.VarChar(32)
+  cursorPostId String?   @db.VarChar(32)
+  nextRunAt    DateTime  @default(now()) @db.Timestamptz
+  backfilledAt DateTime? @db.Timestamptz
+  readyAt      DateTime? @db.Timestamptz
+  updatedAt    DateTime  @default(now()) @db.Timestamptz
+
+  @@map("post_discovery_state")
+}
+
+/// Immutable candidate order; viewer-specific access is applied when each page is hydrated.
+model PostDiscoverySnapshot {
+  id         String                      @id @db.VarChar(36)
+  key        String                      @db.VarChar(160)
+  filterHash String                      @db.VarChar(64)
+  createdAt  DateTime                    @default(now()) @db.Timestamptz
+  expiresAt  DateTime                    @db.Timestamptz
+  count      Int                         @default(0)
+  items      PostDiscoverySnapshotItem[]
+
+  @@index([key, createdAt(sort: Desc)], map: "discovery_snapshot_key_idx")
+  @@index([expiresAt], map: "discovery_snapshot_expiry_idx")
+  @@map("post_discovery_snapshots")
+}
+
+model PostDiscoverySnapshotItem {
+  snapshotId String                @db.VarChar(36)
+  ordinal    Int
+  postId     String                @db.VarChar(32)
+  authorId   String?               @db.VarChar(32)
+  snapshot   PostDiscoverySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@id([snapshotId, ordinal])
+  @@index([postId], map: "discovery_snapshot_post_idx")
+  @@map("post_discovery_snapshot_items")
+}

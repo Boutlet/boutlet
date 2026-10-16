@@ -64,23 +64,38 @@ describe('Explore topic selection', () => {
 describe('Explore search filters', () => {
   it('parses the home feed sort and defaults unsupported values to recommended', () => {
     assert.equal(getExploreParams(new URLSearchParams('sort=latest')).sort, 'latest');
-    for (const sort of ['', 'popular', 'constructor']) {
+    assert.equal(getExploreParams(new URLSearchParams('sort=popular')).sort, 'popular');
+    for (const sort of ['', 'constructor']) {
       assert.equal(getExploreParams(new URLSearchParams({ sort })).sort, 'recommended');
     }
   });
 
-  it('keeps search independent of discovery topics', () => {
+  it('uses the same typed discovery contract as home without a channel restriction', () => {
     assert.deepEqual(exploreSearchFilter('에이전트'), {
-      orderBy: 'weekly-engagement-desc',
       limit: 20,
       excludeBlockedUsers: true,
-      keyword: '에이전트',
+      discovery: {
+        surface: 'search',
+        sort: 'recommended',
+        type: 'all',
+        topic: 'all',
+        openOnly: false,
+        rewardOnly: false,
+        keyword: '에이전트',
+      },
     });
     assert.deepEqual(exploreSearchFilter('에이전트', 'latest'), {
-      orderBy: 'desc',
       limit: 20,
       excludeBlockedUsers: true,
-      keyword: '에이전트',
+      discovery: {
+        surface: 'search',
+        sort: 'latest',
+        type: 'all',
+        topic: 'all',
+        openOnly: false,
+        rewardOnly: false,
+        keyword: '에이전트',
+      },
     });
   });
 });

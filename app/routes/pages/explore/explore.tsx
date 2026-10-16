@@ -22,6 +22,11 @@ import type { ExploreCategory } from '~/lib/explore/explore.types';
 import { getExploreParams } from '~/lib/explore/explore-filters';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
+import {
+  type DiscoveryFeedSelection,
+  getDiscoverySelection,
+  updateDiscoveryParams,
+} from '~/lib/posts/discovery-posts';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
@@ -102,13 +107,15 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
     if (value) params.set('q', value);
     setSearchParams(params);
   };
-  const changeSort = (next: HomeFeedSort) => {
-    const params = new URLSearchParams(searchParams);
-    params.delete('category');
-    if (next === 'recommended') params.delete('sort');
-    else params.set('sort', next);
-    setSearchParams(params, { preventScrollReset: true });
+  const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
+    setSearchParams(updateDiscoveryParams(searchParams, patch), {
+      preventScrollReset: true,
+    });
   };
+  const changeSort = (sort: HomeFeedSort) => changeSelection({ sort });
+  const selection = getDiscoverySelection(
+    new URLSearchParams(changingFilters ? navigation.location?.search : location.search),
+  );
   const showSearch = pendingSearch ? !!pendingSearch.query : loaderData.mode === 'search';
   const sort =
     pendingSearch?.sort ??
@@ -187,12 +194,14 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
             onLayoutChange={setLayout}
             sort={sort}
             onSortChange={changeSort}
+            selection={selection}
+            onSelectionChange={changeSelection}
           />
           {loading || loaderData.mode !== 'search' ? (
             <PostFeedSkeleton layout={layout} />
           ) : (
             <ExploreSearchFeed
-              key={JSON.stringify([scope, query, loaderData.sort])}
+              key={JSON.stringify([scope, query, loaderData.filters])}
               data={loaderData}
               layout={layout}
               reload={reload}

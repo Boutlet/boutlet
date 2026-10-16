@@ -9,7 +9,10 @@ import {
 } from '~/lib/explore/explore-filters';
 import type { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
-import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
+import {
+  DiscoveryCursorExpiredError,
+  ListScopeChangedError,
+} from '~/lib/posts/home-posts.api';
 
 export function ExploreListContinuation({
   query,
@@ -47,6 +50,7 @@ export function ExploreListContinuation({
   const sentinel = useInfiniteListSentinel({ enabled: autoLoad, loadMore });
   const retry = () => {
     if (query.error instanceof ListScopeChangedError) reload();
+    else if (query.error instanceof DiscoveryCursorExpiredError) void query.refetch();
     else if (query.isFetchNextPageError) void loadMore();
     else void query.refetch();
   };

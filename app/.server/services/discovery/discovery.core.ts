@@ -1,0 +1,116 @@
+import { createHash } from 'node:crypto';
+
+import type { DiscoveryPostsArgs } from './discovery.types';
+
+export const DISCOVERY_VERSION = 1;
+export const DISCOVERY_SNAPSHOT_TTL_MS = 30 * 60 * 1000;
+export const DISCOVERY_MAX_LIMIT = 100;
+export const discoveryHash = (value: unknown) =>
+  createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+export function normalizedDiscoveryFilters(args: DiscoveryPostsArgs) {
+  const sorted = (values?: string[]) => [...new Set(values ?? [])].sort();
+  return {
+    surface: args.surface,
+    sort: args.sort ?? 'recommended',
+    type: args.type ?? 'all',
+    topic: args.topic ?? 'all',
+    openOnly: args.openOnly === true,
+    rewardOnly: args.rewardOnly === true,
+    keyword: args.keyword?.normalize('NFKC').trim().toLowerCase() || '',
+    channelId: args.channelId ?? '',
+    channelSlug: args.channelSlug ?? '',
+    channelSlugs: sorted(args.channelSlugs),
+    relatedAssets: sorted(args.relatedAssets?.map((v) => v.toUpperCase())),
+    hasAssets: args.hasAssets === true,
+    recentDays: args.recentDays ?? null,
+    authorId: args.authorId ?? '',
+    excludeIds: sorted(args.excludeIds),
+    excludeAuthorIds: sorted(args.excludeAuthorIds),
+    distinctAuthors: args.distinctAuthors === true,
+    requireReaction: args.requireReaction === true,
+    requireVisibleAuthor: args.requireVisibleAuthor === true,
+    connectedToPostId: args.connectedToPostId ?? '',
+    connectedPostType: args.connectedPostType ?? 'all',
+  };
+}
+
+export interface DiscoveryCursor {
+  v: 1;
+  snapshot: string;
+  scope: string;
+  position: number;
+  expires: number;
+}
+export function encodeDiscoveryCursor(value: DiscoveryCursor) {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+export function decodeDiscoveryCursor(
+  raw: string,
+  scope: string,
+  now = Date.now(),
+): DiscoveryCursor {
+  if (raw.length > 1500 || !/^[a-zA-Z0-9_-]+$/.test(raw))
+    throw new Error('INVALID_DISCOVERY_CURSOR');
+  let value: DiscoveryCursor;
+  try {
+    value = JSON.parse(Buffer.from(raw, 'base64url').toString());
+  } catch {
+    throw new Error('INVALID_DISCOVERY_CURSOR');
+  }
+  if (
+    value.v !== 1 ||
+    !/^[a-f0-9-]{36}$/.test(value.snapshot) ||
+    value.scope !== scope ||
+    !Number.isSafeInteger(value.position) ||
+    value.position < 0 ||
+    !Number.isSafeInteger(value.expires)
+  )
+    throw new Error('INVALID_DISCOVERY_CURSOR');
+  if (value.expires <= now) throw new Error('DISCOVERY_CURSOR_EXPIRED');
+  return value;
+}
+
+export class DiscoveryBusyError extends Error {
+  readonly status = 503;
+  constructor() {
+    super('DISCOVERY_BUSY');
+  }
+}
+export function discoverySnapshotKey(
+  filters: ReturnType<typeof normalizedDiscoveryFilters>,
+  visibility: unknown = 'public',
+) {
+  return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version: 1, filters, visibility })}`;
+}
+export function discoverySnapshotPolicy(
+  key: string,
+  env: Record<string, string | undefined> = process.env,
+) {
+  const search = key.startsWith('search:');
+  const number = (
+    value: string | undefined,
+    fallback: number,
+    min: number,
+    max: number,
+  ) => {
+    const parsed = Number(value);
+    return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max
+      ? parsed
+      : fallback;
+  };
+  return {
+    search,
+    ttlMs: search
+      ? number(
+          env.DISCOVERY_SEARCH_SNAPSHOT_TTL_MS,
+          300000,
+          60000,
+          DISCOVERY_SNAPSHOT_TTL_MS,
+        )
+      : DISCOVERY_SNAPSHOT_TTL_MS,
+    capacity: number(env.DISCOVERY_SEARCH_SNAPSHOT_CAP, 256, 1, 4096),
+    totalCapacity: number(env.DISCOVERY_SNAPSHOT_CAP, 8192, 1, 100000),
+    itemCapacity: number(env.DISCOVERY_SNAPSHOT_ITEM_CAP, 10000000, 1, 1000000000),
+  };
+}

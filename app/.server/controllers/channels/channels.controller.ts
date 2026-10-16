@@ -11,17 +11,16 @@ import {
   reportControllerError,
   withControllerErrorLog,
 } from '~/.server/services/logs/error-log.service';
+import { loadDiscoveryFeedPage } from '~/.server/services/posts/discovery-feed.service';
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
-import {
-  getHomePostsScope,
-  loadHomePostsPage,
-} from '~/.server/services/posts/home-posts.service';
+import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
 import type { ChannelHighlights } from '~/lib/channels/channel-directory.types';
-import { channelPostsFilter, getChannelFeedSort } from '~/lib/channels/channel-feed';
+import { channelPostsFilter } from '~/lib/channels/channel-feed';
 import {
   CURATED_CHANNELS,
   type CuratedChannelSlug,
 } from '~/lib/channels/curated-channels';
+import { getDiscoverySelection } from '~/lib/posts/discovery-posts';
 
 export const channelsLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'channelsLoader' },
@@ -69,11 +68,12 @@ export const channelDetailLoader = withControllerErrorLog(
     const scope = await getHomePostsScope(getRequestContext(context));
     const channel = await loadChannelDetail({ scope, slug, signal: request.signal });
     if (!channel) throw notFound();
-    const sort = getChannelFeedSort(new URL(request.url).searchParams.get('sort'));
-    const filters = channelPostsFilter(slug, sort);
+    const selection = getDiscoverySelection(new URL(request.url).searchParams);
+    const { sort } = selection;
+    const filters = channelPostsFilter(slug, sort, selection);
     const posts = createStreamedList({
       signal: request.signal,
-      load: (signal) => loadHomePostsPage({ scope, filters, signal }),
+      load: (signal) => loadDiscoveryFeedPage({ scope, filters, signal }),
       reportError: (error) =>
         reportControllerError(error, {
           request,
@@ -83,7 +83,7 @@ export const channelDetailLoader = withControllerErrorLog(
         }),
     });
     return data(
-      { scope, channel, sort, filters, posts },
+      { scope, channel, sort, selection, filters, posts },
       { headers: PRIVATE_LIST_HEADERS },
     );
   },

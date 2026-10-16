@@ -86,11 +86,21 @@ function fixture(
       },
     },
     '../posts/home-posts.dto': { toHomePostsPage: (value: any) => value },
-    '../posts/posts-list.service': {
-      searchPostsList: async (args: any) => {
+    '../discovery/discovery-posts.service': {
+      searchDiscoveryPosts: async (args: any) => {
         calls.push({ kind: 'page', ...args });
-        return overrides.loadPage ? overrides.loadPage(args) : page();
+        return overrides.loadPage
+          ? overrides.loadPage(args)
+          : page(overrides.candidates ?? []);
       },
+      hydrateDiscoveryPostIds: async (ids: string[], args: any) => {
+        calls.push({ kind: 'source', ids, ...args });
+        return overrides.loadPage ? overrides.loadPage({ ...args, ids }) : page();
+      },
+    },
+    '../posts/utils/build-post-bout-context': {
+      publicQuoteMediaUrl: (value: unknown) =>
+        typeof value === 'string' && value.startsWith('https://') ? value : null,
     },
     '../posts/utils/read-post-detail-reward-info': {
       readPostDetailRewardInfo: async () => null,
@@ -268,151 +278,77 @@ describe('sidebar recruitment and discovery', () => {
 });
 
 describe('sidebar data sections', () => {
-  it('omits empty sections and never loads the removed season card', async () => {
-    const f = fixture({ season: { id: 'active-season', title: 'Season 0' } });
+  it('uses separate cached recruitment and story queries and omits empty sections', async () => {
+    const f = fixture();
     const result = await f.load({ context: 'default' });
-    assert.equal(result.season, null);
     assert.equal(result.recruitments, null);
     assert.equal(result.stories, null);
-    assert.equal(result.authors, null);
-    assert.deepEqual(result.scope, scope);
-    assert.equal(f.calls.filter((call) => call.kind === 'page').length, 2);
-    assert.equal(
-      f.calls.some((call) => call.kind === 'season'),
-      false,
-    );
-  });
-
-  it('returns three recruitments and up to five ranked ordinary/Signal issues, excluding all Bouts and Missions', async () => {
-    const recruitments = Array.from({ length: 4 }, (_, index) => ({
-      id: `join-${index}`,
-    }));
-    const candidates = [
-      { id: 'bout-open', boutRoot: { status: 'OPEN' }, mission: null },
-      { id: 'ordinary-1', boutRoot: null, mission: null },
-      { id: 'mission-open', boutRoot: null, mission: { status: 'OPEN' } },
-      { id: 'signal-1', boutRoot: null, mission: null, signal: { id: 'signal-1' } },
-      { id: 'bout-closed', boutRoot: { status: 'CLOSED' }, mission: null },
-      { id: 'ordinary-2', boutRoot: null, mission: null },
-      { id: 'mission-closed', boutRoot: null, mission: { status: 'CLOSED' } },
-      { id: 'signal-2', boutRoot: null, mission: null, signal: { id: 'signal-2' } },
-      { id: 'ordinary-3', boutRoot: null, mission: null },
-      { id: 'ordinary-4', boutRoot: null, mission: null },
-    ];
-    const f = fixture({
-      loadPage: async ({ orderBy, additionalWhere }) =>
-        page(
-          orderBy === 'three-day-engagement-desc'
-            ? candidates.filter((post) => matches(post, additionalWhere.AND[1]))
-            : recruitments,
-        ),
-    });
-    const result = await f.load({ context: 'default' });
-    assert.deepEqual(result.recruitments.items, recruitments.slice(0, 3));
-    assert.deepEqual(
-      result.stories.items.map(({ id }: { id: string }) => id),
-      ['ordinary-1', 'signal-1', 'ordinary-2', 'signal-2', 'ordinary-3'],
-    );
-    const calls = f.calls.filter((call) => call.kind === 'page');
-    assert.deepEqual(
-      calls.map((call) => call.limit),
-      [3, 5],
-    );
-    for (const call of calls) {
-      assert.equal(call.userId, 'viewer');
-      assert.equal(call.excludeBlockedUsers, true);
+    assert.equal(result.season, null);
+    assert.equal(f.calls.length, 2);
+    const [recruitments, stories] = f.calls;
+    assert.equal(recruitments.type, 'recruitment');
+    assert.equal(recruitments.openOnly, true);
+    assert.equal(recruitments.limit, 3);
+    assert.equal(stories.type, 'stories');
+    assert.equal(stories.limit, 5);
+    for (const call of f.calls) {
+      assert.equal(call.userId, scope.viewerId);
+      assert.equal(call.surface, 'sidebar');
+      assert.equal(call.summary, true);
+      assert.equal(call.sort, 'recommended');
     }
-    assert.deepEqual(
-      calls[1].additionalWhere.AND[0],
-      f.discoverableSidebarPostWhere('viewer', now),
-    );
-    assert.equal(result.stories.nextCursor, null);
   });
-
-  for (const slowSection of ['recruitments', 'issues']) {
-    it(`waits for slower ${slowSection} before publishing either default list`, async () => {
+  for (const slowType of ['recruitment', 'stories']) {
+    it(`reveals both sections together after slower ${slowType} settles`, async () => {
       let release!: () => void;
       const wait = new Promise<void>((resolve) => {
         release = resolve;
       });
       const f = fixture({
-        loadPage: async ({ orderBy }) => {
-          const section =
-            orderBy === 'three-day-engagement-desc' ? 'issues' : 'recruitments';
-          if (section === slowSection) await wait;
-          return page([{ id: section }]);
+        loadPage: async ({ type }) => {
+          if (type === slowType) await wait;
+          return page([{ id: type }]);
         },
       });
       let settled = false;
-      const response = f.load({ context: 'default' }).then((result: any) => {
+      const response = f.load({ context: 'default' }).then((data: any) => {
         settled = true;
-        return result;
+        return data;
       });
       await new Promise<void>((resolve) => setImmediate(resolve));
-      assert.equal(f.calls.filter((call) => call.kind === 'page').length, 2);
       assert.equal(settled, false);
+      assert.equal(f.calls.length, 2);
       release();
-      const result = await response;
-      assert.equal(result.recruitments.items[0].id, 'recruitments');
-      assert.equal(result.stories.items[0].id, 'issues');
+      const data = await response;
+      assert.equal(data.recruitments.items[0].id, 'recruitment');
+      assert.equal(data.stories.items[0].id, 'stories');
     });
   }
-
-  it('omits issues when only Bout and Mission candidates are available', async () => {
-    const candidates = [
-      { id: 'bout', boutRoot: { status: 'OPEN' }, mission: null },
-      { id: 'mission', boutRoot: null, mission: { status: 'OPEN' } },
-    ];
+  it('keeps successful sections when another query fails and bounds returned cards', async () => {
     const f = fixture({
-      loadPage: async ({ orderBy, additionalWhere }) =>
-        page(
-          orderBy === 'three-day-engagement-desc'
-            ? candidates.filter((post) => matches(post, additionalWhere.AND[1]))
-            : candidates,
-        ),
+      loadPage: async ({ type }) => {
+        if (type === 'recruitment') throw new Error('unavailable');
+        return page(Array.from({ length: 8 }, (_, index) => ({ id: `${index}` })));
+      },
     });
-    const result = await f.load({ context: 'default' });
-    assert.equal(result.recruitments.items.length, 2);
-    assert.equal(result.stories, null);
+    const data = await f.load({ context: 'default' });
+    assert.equal(data.recruitments, null);
+    assert.equal(data.stories.items.length, 5);
+    assert.equal(data.stories.nextCursor, null);
+    assert.deepEqual(f.errors, ['recruitments']);
   });
-
-  for (const failedSection of ['recruitments', 'issues']) {
-    it(`keeps the other list when ${failedSection} fails`, async () => {
-      const f = fixture({
-        loadPage: async ({ orderBy }) => {
-          const section =
-            orderBy === 'three-day-engagement-desc' ? 'issues' : 'recruitments';
-          if (section === failedSection) throw new Error('database timeout');
-          return page([{ id: section }]);
-        },
-      });
-      const result = await f.load({ context: 'default' });
-      assert.equal(result.season, null);
-      assert.equal(
-        result.recruitments?.items[0].id ?? null,
-        failedSection === 'recruitments' ? null : 'recruitments',
-      );
-      assert.equal(
-        result.stories?.items[0].id ?? null,
-        failedSection === 'issues' ? null : 'issues',
-      );
-      assert.deepEqual(f.errors, [failedSection]);
-    });
-  }
-
-  it('does not follow parent or child IDs when the current post is inaccessible', async () => {
+  it('never follows relationships from an inaccessible source', async () => {
     const f = fixture();
-    const result = await f.load({ context: 'post', postId: 'hidden-source' });
-    assert.equal(result.source, null);
-    assert.equal(result.parent, null);
-    assert.equal(f.calls.filter((call) => call.kind === 'page').length, 1);
+    const data = await f.load({ context: 'post', postId: 'hidden' });
+    assert.equal(data.source, null);
+    assert.equal(f.calls.length, 1);
+    assert.equal(f.calls[0].kind, 'source');
+    assert.deepEqual(f.calls[0].ids, ['hidden']);
   });
-
-  it('loads sibling Signals from the actual parent and excludes the current Signal', async () => {
-    let count = 0;
+  it('scopes Signal siblings to the actual parent and excludes the current post', async () => {
     const f = fixture({
-      loadPage: async () =>
-        count++ === 0
+      loadPage: async ({ ids }) =>
+        ids?.[0] === 'signal-post'
           ? page([
               {
                 id: 'signal-post',
@@ -428,40 +364,50 @@ describe('sidebar data sections', () => {
     await f.load({ context: 'post', postId: 'signal-post' });
     const siblings = f.calls.find((call) => call.connectedPostType === 'signal');
     assert.equal(siblings.connectedToPostId, 'mission-post');
-    assert.ok(JSON.stringify(siblings.additionalWhere).includes('signal-post'));
+    assert.deepEqual(siblings.excludeIds, ['signal-post']);
     assert.equal(
       f.calls.find((call) => call.connectedPostType === 'quote').connectedToPostId,
       'signal-post',
     );
   });
-
-  it('loads only recent public topics for explore without querying channel recommendations', async () => {
-    const f = fixture({
-      candidates: [{ categories: ['bitcoin'], tags: ['#시장'] }],
-      channels: [{ id: 'unused-channel' }],
-    });
-    const result = await f.load({ context: 'explore' });
-    assert.deepEqual(result.topics, [
+  it('derives topics only from recently access-checked cached candidates', async () => {
+    const f = fixture({ candidates: [{ categories: ['bitcoin'], tags: ['#시장'] }] });
+    const data = await f.load({ context: 'explore' });
+    assert.deepEqual(data.topics, [
       { value: 'bitcoin', kind: 'category' },
       { value: '시장', kind: 'tag' },
     ]);
-    assert.deepEqual(result.channels, []);
     assert.equal(f.calls.length, 1);
-    const candidate = f.calls[0];
-    assert.equal(candidate.kind, 'candidates');
-    assert.deepEqual(candidate.where.AND, [
-      f.discoverableSidebarPostWhere('viewer', now),
-      { publishedAt: { gte: new Date(now.getTime() - 7 * 86_400_000), lte: now } },
-    ]);
-    assert.equal(candidate.take, 80);
-    assert.deepEqual(candidate.select, { categories: true, tags: true });
+    assert.equal(f.calls[0].recentDays, 7);
+    assert.equal(f.calls[0].limit, 80);
+    assert.deepEqual(data.channels, []);
   });
-
-  it('retains curated channel recommendations on the channel directory', async () => {
+  it('keeps all market candidate queries isolated by asset', async () => {
+    const f = fixture();
+    await f.load({ context: 'market', symbol: 'BTC' });
+    assert.equal(f.calls.length, 3);
+    for (const call of f.calls) assert.deepEqual(call.relatedAssets, ['BTC']);
+    assert.deepEqual(
+      f.calls.map((call) => call.limit),
+      [2, 3, 80],
+    );
+  });
+  it('uses membership-aware channel scope and distinct public author identities', async () => {
+    const f = fixture();
+    await f.load({ context: 'channel', channelId: 'private-channel' });
+    for (const call of f.calls) {
+      assert.equal(call.surface, 'channel');
+      assert.equal(call.channelId, 'private-channel');
+    }
+    const authors = f.calls.find((call) => call.distinctAuthors);
+    assert.equal(authors.requireVisibleAuthor, true);
+    assert.equal(authors.limit, 3);
+  });
+  it('retains curated channel recommendations only on the channel directory', async () => {
     const f = fixture({
       channels: [
         {
-          id: 'channel-one',
+          id: 'channel',
           slug: 'research',
           name: 'Research',
           shortDescription: null,
@@ -470,37 +416,14 @@ describe('sidebar data sections', () => {
         },
       ],
     });
-    const result = await f.load({ context: 'channel' });
+    const data = await f.load({ context: 'channel' });
     assert.deepEqual(
-      result.channels.map((channel: any) => channel.id),
-      ['channel-one'],
+      data.channels.map((channel: any) => channel.id),
+      ['channel'],
     );
-    const recommendations = f.calls.filter((call) => call.kind === 'channels');
-    assert.equal(recommendations.length, 1);
-    assert.deepEqual(recommendations[0].scope, scope);
+    assert.equal(f.calls.filter((call) => call.kind === 'channels').length, 1);
   });
-
-  it('scopes all market candidate queries to the chosen asset', async () => {
-    const f = fixture();
-    await f.load({ context: 'market', symbol: 'BTC' });
-    for (const call of f.calls)
-      assert.ok(JSON.stringify(call.additionalWhere ?? call.where).includes('BTC'));
-    assert.equal(f.calls.filter((call) => call.kind === 'page').length, 2);
-  });
-
-  it('keeps exact-channel recent authors behind membership checks and hydrates a bounded distinct set', async () => {
-    const f = fixture({ candidates: [{ id: 'post-one' }, { id: 'post-two' }] });
-    await f.load({ context: 'channel', channelId: 'private-channel' });
-    const candidate = f.calls.find((call) => call.kind === 'candidates');
-    assert.deepEqual(candidate.distinct, ['authorId']);
-    assert.equal(candidate.take, 3);
-    assert.ok(JSON.stringify(candidate.where).includes('members'));
-    assert.ok(JSON.stringify(candidate.where).includes('private-channel'));
-    for (const call of f.calls.filter((call) => call.kind === 'page'))
-      assert.equal(call.channelId, 'private-channel');
-  });
-
-  it('propagates request cancellation instead of silently returning empty data', async () => {
+  it('propagates cancellation without returning stale or empty data', async () => {
     const f = fixture();
     const controller = new AbortController();
     controller.abort();

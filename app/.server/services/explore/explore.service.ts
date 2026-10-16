@@ -8,6 +8,10 @@ import {
   EXPLORE_QUERY_MAX_LENGTH,
   exploreSearchFilter,
 } from '~/lib/explore/explore-filters';
+import {
+  DEFAULT_DISCOVERY_SELECTION,
+  type DiscoveryFeedSelection,
+} from '~/lib/posts/discovery-posts';
 import type {
   HomeFeedSort,
   HomePostsPage,
@@ -20,6 +24,7 @@ export type ExploreLoadArgs = {
   category: ExploreCategory;
   query: string;
   sort?: HomeFeedSort;
+  selection?: DiscoveryFeedSelection;
   signal: AbortSignal;
 };
 
@@ -40,7 +45,14 @@ type ExploreLoadDependencies = {
 
 /** Search is independent; browse sections resolve concurrently and fail independently. */
 export async function loadExploreData(
-  { scope, category, query: rawQuery, sort = 'recommended', signal }: ExploreLoadArgs,
+  {
+    scope,
+    category,
+    query: rawQuery,
+    sort = 'recommended',
+    selection = { ...DEFAULT_DISCOVERY_SELECTION, topic: category },
+    signal,
+  }: ExploreLoadArgs,
   { loadDiscoveryPage, loadPage, reportError, timeoutMs }: ExploreLoadDependencies,
 ): Promise<ExploreData> {
   signal.throwIfAborted();
@@ -54,8 +66,8 @@ export async function loadExploreData(
     });
 
   if (query) {
-    const filters = exploreSearchFilter(query, sort);
-    const search = { mode: 'search' as const, scope, query, sort, filters };
+    const filters = exploreSearchFilter(query, sort, selection);
+    const search = { mode: 'search' as const, scope, query, sort, selection, filters };
     try {
       const posts = await load('search', (signal) =>
         loadPage({ scope, filters, signal }),
