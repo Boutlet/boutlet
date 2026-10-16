@@ -42,6 +42,10 @@ export function SidePanelFooter() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-2">
+          <Link to="/docs" prefetch="none" className={linkClassName}>
+            {labels.docs}
+          </Link>
+          <span aria-hidden="true">·</span>
           <Link to="/terms" className={linkClassName}>
             {labels.terms}
           </Link>

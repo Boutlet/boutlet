@@ -1,0 +1,111 @@
+@reference '../../app.css';
+
+[data-docs-workspace] {
+  .docs-skip-link {
+    @apply fixed top-3 left-3 z-50 -translate-y-20 rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-brand-fg focus:translate-y-0;
+  }
+
+  .docs-text-link {
+    @apply rounded-sm text-brand-text underline decoration-brand-text/40 underline-offset-4 outline-none hover:decoration-brand-text focus-visible:ring-2 focus-visible:ring-ring;
+  }
+
+  #docs-main,
+  .docs-prose [id] {
+    scroll-margin-top: 10rem;
+    @media (width >= 1280px) {
+      scroll-margin-top: 7rem;
+    }
+  }
+
+  .docs-prose {
+    @apply min-w-0 text-base leading-8 wrap-anywhere text-foreground/85;
+    h1 {
+      @apply mb-6 text-4xl leading-tight font-bold tracking-tight text-foreground t:text-5xl;
+    }
+    h2 {
+      @apply mt-12 mb-5 border-t border-border pt-10 text-2xl leading-snug font-semibold tracking-tight text-foreground;
+    }
+    h3 {
+      @apply mt-8 mb-4 text-lg leading-snug font-semibold text-foreground;
+    }
+    h4,
+    h5,
+    h6 {
+      @apply mt-6 mb-3 font-semibold text-foreground;
+    }
+    p {
+      @apply my-5;
+    }
+    h1 + p {
+      @apply mb-8 text-lg leading-8 text-muted-foreground;
+    }
+    strong {
+      @apply font-semibold text-foreground;
+    }
+    a {
+      @apply rounded-sm text-brand-text underline decoration-brand-text/40 underline-offset-4 outline-none hover:decoration-brand-text focus-visible:ring-2 focus-visible:ring-ring;
+    }
+    ul {
+      @apply my-5 list-disc space-y-2 pl-6;
+    }
+    ol {
+      @apply my-5 list-decimal space-y-3 pl-6;
+    }
+    li > p {
+      @apply my-2;
+    }
+    li::marker {
+      @apply text-muted-foreground;
+    }
+    blockquote {
+      @apply my-7 rounded-r-xl border-l-2 border-brand-border bg-brand-soft/40 px-5 py-1 text-muted-foreground;
+    }
+    hr {
+      @apply my-10 border-border;
+    }
+    img {
+      @apply my-6 h-auto max-w-full rounded-xl;
+    }
+    .docs-table {
+      @apply my-7 overflow-x-auto rounded-xl border border-border;
+    }
+    table {
+      @apply w-full border-collapse text-sm leading-7;
+    }
+    th {
+      @apply border-b border-border bg-muted px-4 py-3 text-left font-semibold text-foreground;
+    }
+    td {
+      @apply border-t border-border px-4 py-3 align-top;
+    }
+    pre {
+      @apply my-6 overflow-x-auto rounded-xl border border-border bg-muted p-5 text-sm leading-7;
+    }
+    :not(pre) > code {
+      @apply rounded-md bg-muted px-1.5 py-0.5 text-sm text-foreground;
+    }
+    code,
+    pre,
+    pre * {
+      font-family: var(--font-mono) !important;
+    }
+    > :first-child {
+      margin-top: 0;
+    }
+  }
+}
+
+@media print {
+  [data-docs-workspace] header,
+  [data-docs-workspace] aside,
+  [data-docs-workspace] details,
+  [data-docs-workspace] footer {
+    display: none !important;
+  }
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+  }
+}

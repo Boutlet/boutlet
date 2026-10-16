@@ -109,3 +109,18 @@ test('only exact localized home entries save the UI preference', () => {
     assert.equal(getHomePathLanguage(path), null, path);
   }
 });
+
+test('document locale paths localize the UI without joining public locale prefixes', () => {
+  for (const [path, language] of [
+    ['/docs/en/overview', Language.EN],
+    ['/docs/ja/search?q=Signal', Language.JA],
+    ['/docs/ko/raw/overview.md', Language.KO],
+  ] as const) {
+    assert.equal(getUiRouteLanguage(path), language);
+    assert.equal(getSitePathLanguage(path), null);
+    assert.equal(getHomePathLanguage(path), null);
+    assert.equal(getLocalizedSitePath(path, 'ja'), path);
+  }
+  assert.equal(getUiRouteLanguage('/docs/fr/overview'), null);
+  assert.equal(getUiRouteLanguage('/docs'), null);
+});

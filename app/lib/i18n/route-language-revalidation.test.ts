@@ -3,6 +3,25 @@ import test from 'node:test';
 
 import { shouldRevalidateRouteLanguage } from './route-language-revalidation';
 
+test('root revalidates when document language changes within the same route module', () => {
+  assert.equal(
+    shouldRevalidateRouteLanguage(
+      new URL('https://boutlet.test/docs/ko/overview'),
+      new URL('https://boutlet.test/docs/ja/overview'),
+      false,
+    ),
+    true,
+  );
+  assert.equal(
+    shouldRevalidateRouteLanguage(
+      new URL('https://boutlet.test/docs/ko/overview'),
+      new URL('https://boutlet.test/docs/ko/search?q=post'),
+      false,
+    ),
+    false,
+  );
+});
+
 const url = (path: string) => new URL(path, 'https://www.boutlet.io');
 
 test('root revalidates language navigation even when static route prefixes have no params', () => {

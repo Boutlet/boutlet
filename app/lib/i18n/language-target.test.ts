@@ -3,6 +3,22 @@ import test from 'node:test';
 
 import { getLanguageTargetPath } from './language-target';
 
+test('document language selection preserves the document and query without stale translated anchors', () => {
+  assert.equal(
+    getLanguageTargetPath('/docs/en/overview#social', 'ko'),
+    '/docs/ko/overview',
+  );
+  assert.equal(
+    getLanguageTargetPath('/docs/ja/search?q=Signal', 'en'),
+    '/docs/en/search?q=Signal',
+  );
+  assert.equal(
+    getLanguageTargetPath('/docs/ko/participation/signals', 'ja'),
+    '/docs/ja/participation/signals',
+  );
+  assert.equal(getLanguageTargetPath('/docs/ko/overview', 'fr'), '/docs/ko/overview');
+});
+
 test('global language settings retain public route and legal page state', () => {
   assert.equal(
     getLanguageTargetPath('/ja/explore?q=test#results', 'ko'),

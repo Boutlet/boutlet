@@ -33,6 +33,7 @@ function renderFooter(path: string) {
                 footer: '사이트 정보',
                 terms: '이용약관',
                 privacy: '개인정보처리방침',
+                docs: '문서',
               },
             },
           },
@@ -57,6 +58,7 @@ test('footer keeps neutral legal links without language preference controls on e
     assert.doesNotMatch(html, /<button|English|日本語|한국어/);
     assert.match(html, /href="\/terms"[^>]*>이용약관<\/a>/);
     assert.match(html, /href="\/privacy"[^>]*>개인정보처리방침<\/a>/);
+    assert.match(html, /href="\/docs"[^>]*>문서<\/a>/);
     assert.doesNotMatch(html, /href="\/posts|href="\/(?:en|ja|ko)(?:\/|" )/);
   }
 });

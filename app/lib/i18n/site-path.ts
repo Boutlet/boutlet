@@ -29,11 +29,13 @@ export function getSitePathLanguage(path: string): Language | null {
   return isPublicPathname(base) ? (match[1].toLowerCase() as Language) : null;
 }
 
-/** Public page and legal document URLs localize the UI; post suffixes localize content only. */
+/** Public/document URLs localize the UI; post suffixes localize content only. */
 export function getUiRouteLanguage(path: string): Language | null {
   const prefixed = getSitePathLanguage(path);
   if (prefixed) return prefixed;
-  const match = /^\/(?:terms|privacy)\/([^/]+)\/?$/i.exec(pathnameOf(path));
+  const match =
+    /^\/docs\/([^/]+)(?:\/|$)/i.exec(pathnameOf(path)) ??
+    /^\/(?:terms|privacy)\/([^/]+)\/?$/i.exec(pathnameOf(path));
   const language = match?.[1]?.toLowerCase().split('-')[0] as Language | undefined;
   return language && SITE_LANGUAGES.includes(language) ? language : null;
 }
