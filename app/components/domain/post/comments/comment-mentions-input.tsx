@@ -1,4 +1,5 @@
 import {
+  type ComponentPropsWithoutRef,
   type KeyboardEvent,
   type RefObject,
   useCallback,
@@ -14,14 +15,26 @@ import { type CommentAuthor, findMentionUsers } from '~/lib/posts/comments';
 
 import { CommentAvatar } from './comment-avatar';
 
-type Props = {
+type Props = Pick<
+  ComponentPropsWithoutRef<'textarea'>,
+  | 'id'
+  | 'name'
+  | 'placeholder'
+  | 'rows'
+  | 'aria-label'
+  | 'aria-describedby'
+  | 'aria-invalid'
+> & {
   value: string;
   onChange: (value: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   disabled?: boolean;
   onFocus?: () => void;
   onBlur?: () => void;
-  onSubmit: () => void;
+  /** Omit to keep Enter as a newline in larger comment forms. */
+  onSubmit?: () => void;
+  /** Keep suggestions above scroll clipping while inside a dialog. */
+  suggestionsPortalHost?: Element | null;
   searchUsers?: typeof findMentionUsers;
 };
 export function CommentMentionsInput({
@@ -33,6 +46,14 @@ export function CommentMentionsInput({
   onBlur,
   onSubmit,
   searchUsers = findMentionUsers,
+  suggestionsPortalHost,
+  id,
+  name,
+  rows = 1,
+  placeholder,
+  'aria-label': ariaLabel,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
 }: Props) {
   const ui = useUiTranslation();
   const container = useRef<HTMLDivElement>(null);
@@ -86,17 +107,18 @@ export function CommentMentionsInput({
     },
     [searchUsers],
   );
+  const minHeight = 32 + (Math.max(1, rows) - 1) * 24;
   const resizeToContent = useCallback(() => {
     const input = inputRef.current;
     const wrapper = container.current;
     if (!input || !wrapper) return;
     // Reset before measuring so deleting text can shrink the composer too.
-    wrapper.style.setProperty('--comment-input-height', '32px');
+    wrapper.style.setProperty('--comment-input-height', `${minHeight}px`);
     wrapper.style.setProperty(
       '--comment-input-height',
-      `${Math.min(128, Math.max(32, input.scrollHeight))}px`,
+      `${Math.min(Math.max(128, minHeight), Math.max(minHeight, input.scrollHeight))}px`,
     );
-  }, [inputRef]);
+  }, [inputRef, minHeight]);
   useLayoutEffect(resizeToContent, [value, resizeToContent]);
   useLayoutEffect(() => {
     const wrapper = container.current;
@@ -115,7 +137,7 @@ export function CommentMentionsInput({
   ) => {
     if (composing.current || event.nativeEvent.isComposing || event.keyCode === 229)
       return;
-    if (event.key === 'Enter' && !event.shiftKey && !event.defaultPrevented) {
+    if (onSubmit && event.key === 'Enter' && !event.shiftKey && !event.defaultPrevented) {
       event.preventDefault();
       onSubmit();
     }
@@ -141,6 +163,8 @@ export function CommentMentionsInput({
       }}
     >
       <MentionsInput
+        id={id}
+        name={name}
         value={value}
         inputRef={inputRef}
         onChange={(_event, next) => onChange(next)}
@@ -150,16 +174,19 @@ export function CommentMentionsInput({
         }}
         onKeyDown={handleKeyDown}
         disabled={disabled}
-        placeholder={ui('comments.leaveAComment_4f195')}
-        rows={1}
-        aria-label={ui('comments.commentText_7cf36')}
+        placeholder={placeholder ?? ui('comments.leaveAComment_4f195')}
+        rows={rows}
+        aria-label={ariaLabel ?? ui('comments.commentText_7cf36')}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+        suggestionsPortalHost={suggestionsPortalHost ?? undefined}
         a11ySuggestionsListLabel={ui('comments.chooseSomeoneToMention_9c0cf')}
         allowSuggestionsAboveCursor
         forceSuggestionsAboveCursor
         style={{
           control: {
-            height: 'var(--comment-input-height, 32px)',
-            minHeight: 32,
+            height: `var(--comment-input-height, ${minHeight}px)`,
+            minHeight,
             fontSize: 16,
             lineHeight: '24px',
           },
@@ -193,7 +220,7 @@ export function CommentMentionsInput({
           },
           suggestions: {
             backgroundColor: 'transparent',
-            zIndex: 10,
+            zIndex: suggestionsPortalHost ? 20 : 10,
             list: {
               maxHeight: 200,
               overflowY: 'auto',

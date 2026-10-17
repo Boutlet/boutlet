@@ -1,0 +1,21 @@
+enum NotificationSourceEventKind {
+  POST_PUBLISHED
+  COMMENT_CREATED
+}
+
+/// Durable publication handoff; only Server turns these events into notifications and push.
+/// Scalar source IDs intentionally survive source deletion so stale jobs can be acknowledged.
+model NotificationSourceEvent {
+  id               String                      @id @db.VarChar(80)
+  kind             NotificationSourceEventKind
+  postId           String                      @db.VarChar(32)
+  commentId        String?                     @db.VarChar(32)
+  actorUserId      String                      @db.VarChar(32)
+  createdAt        DateTime                    @default(now()) @db.Timestamptz
+  processedAt      DateTime?                   @db.Timestamptz
+  nextDispatchAt   DateTime                    @default(now()) @db.Timestamptz
+  dispatchAttempts Int                         @default(0)
+
+  @@index([processedAt, nextDispatchAt, createdAt], map: "notification_source_events_pending_idx")
+  @@map("notification_source_events")
+}
