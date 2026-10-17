@@ -111,5 +111,3 @@ Check the post's current instructions to see whether you can write a new contrib
 ---
 
 When you find a topic that interests you, read its background and connected Requests. Once you have chosen something you can investigate, use **“Write a contribution”** to share your experience and findings.
-
-The next document, “Writing and submitting contributions,” explains how to use the composer and write a contribution that others can understand and verify.

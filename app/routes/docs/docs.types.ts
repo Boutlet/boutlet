@@ -15,6 +15,9 @@ export type DocsCopy = {
   closeNavigation: string;
   language: string;
   onThisPage: string;
+  pageNavigation: string;
+  previousPage: string;
+  nextPage: string;
   skipToContent: string;
   readMarkdown: string;
   markdownHint: string;

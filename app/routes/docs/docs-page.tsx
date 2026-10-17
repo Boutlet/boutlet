@@ -19,6 +19,7 @@ import { docsPath, docsRawPath } from '~/lib/docs/paths';
 import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
 
 import type { Route } from './+types/docs-page';
+import { DocsPager } from './components/docs-pager';
 import { DocsToc } from './components/docs-toc';
 import { useDocsActiveHeading } from './components/use-docs-active-heading';
 import type { DocsOutletContext } from './docs.types';
@@ -40,7 +41,7 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
 
 export default function DocsPage({ loaderData }: Route.ComponentProps) {
   const { document, canonicalUrl, alternateUrls } = loaderData;
-  const { locale, copy } = useOutletContext<DocsOutletContext>();
+  const { locale, copy, documents } = useOutletContext<DocsOutletContext>();
   const contentRef = useRef<HTMLElement | null>(null);
   const activeId = useDocsActiveHeading(document.toc, contentRef);
   const articleHtml = useMemo(() => ({ __html: document.html }), [document.html]);
@@ -108,6 +109,12 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
           ref={contentRef}
           className="docs-prose"
           dangerouslySetInnerHTML={articleHtml}
+        />
+        <DocsPager
+          locale={locale}
+          copy={copy}
+          documents={documents}
+          currentId={document.id}
         />
       </div>
       <aside className="sticky top-28 hidden max-h-[calc(100dvh-9rem)] self-start overflow-y-auto py-2 d:block">

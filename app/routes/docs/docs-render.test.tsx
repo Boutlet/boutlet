@@ -11,6 +11,7 @@ import { DOCS_LOCALES, type DocsLocale } from '~/lib/docs/locales';
 import type { DocSummary } from '~/lib/docs/types';
 
 import { DocsNavigation } from './components/docs-navigation';
+import { DocsPager } from './components/docs-pager';
 import { DocsSearchForm } from './components/docs-search-form';
 import { DocsToc } from './components/docs-toc';
 
@@ -116,6 +117,81 @@ test('document navigation keeps the planned section order and omits empty sectio
       [copy.sections.start, copy.sections.participation],
     );
   }
+});
+
+test('document pagers follow the sidebar order with localized SSR links across sections', () => {
+  for (const { code } of DOCS_LOCALES) {
+    const copy = getDocsCopy(code);
+    const documents = [
+      { ...summary(code, 'signals', 'participation'), order: 20, title: 'Signals' },
+      { ...summary(code, 'season-0', 'rewards'), order: 1, title: 'Season 0' },
+      {
+        ...summary(code, 'bouts-and-missions', 'participation'),
+        order: 10,
+        title: 'Bouts & missions',
+      },
+      { ...summary(code, 'overview', 'start'), order: 10 },
+    ];
+    const html = renderRoute(
+      <DocsPager
+        locale={code}
+        copy={copy}
+        documents={documents}
+        currentId="bouts-and-missions"
+      />,
+      `/docs/${code}/bouts-and-missions`,
+    );
+    assert.ok(html.includes(`aria-label="${copy.pageNavigation}"`));
+    assert.match(
+      html,
+      new RegExp(`<a(?=[^>]*href="/docs/${code}/overview")(?=[^>]*rel="prev")[^>]*>`),
+    );
+    assert.match(
+      html,
+      new RegExp(`<a(?=[^>]*href="/docs/${code}/signals")(?=[^>]*rel="next")[^>]*>`),
+    );
+    assert.ok(html.includes(`>${copy.previousPage}</span>`));
+    assert.ok(html.includes(`>${copy.nextPage}</span>`));
+    assert.ok(html.includes(`${code} Overview`));
+    assert.ok(html.includes('Signals'));
+    assert.doesNotMatch(html, /<button|role="button"|rel="(?:prefetch|modulepreload)"/);
+    const sidebar = renderRoute(
+      <DocsNavigation locale={code} copy={copy} documents={documents} />,
+      `/docs/${code}/bouts-and-missions`,
+    );
+    assert.deepEqual(
+      [...sidebar.matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
+      ['overview', 'bouts-and-missions', 'signals', 'season-0'].map(
+        (slug) => `/docs/${code}/${slug}`,
+      ),
+    );
+    const acrossSection = renderRoute(
+      <DocsPager locale={code} copy={copy} documents={documents} currentId="signals" />,
+      `/docs/${code}/signals`,
+    );
+    assert.ok(acrossSection.includes(`href="/docs/${code}/bouts-and-missions"`));
+    assert.ok(acrossSection.includes(`href="/docs/${code}/season-0"`));
+    assert.ok(acrossSection.includes('Bouts &amp; missions'));
+  }
+});
+
+test('document pagers omit unavailable directions and do not invent missing documents', () => {
+  const copy = getDocsCopy('en');
+  const documents = [
+    summary('en', 'overview', 'start'),
+    summary('en', 'signals', 'participation'),
+  ];
+  const pager = (currentId: string, pages = documents) =>
+    renderRoute(
+      <DocsPager locale="en" copy={copy} documents={pages} currentId={currentId} />,
+      `/docs/en/${currentId}`,
+    );
+  assert.doesNotMatch(pager('overview'), /rel="prev"/);
+  assert.match(pager('overview'), /rel="next"/);
+  assert.match(pager('signals'), /rel="prev"/);
+  assert.doesNotMatch(pager('signals'), /rel="next"/);
+  assert.equal(pager('missing'), '');
+  assert.equal(pager('overview', documents.slice(0, 1)), '');
 });
 
 test('the initial table of contents uses normal fragment links with escaped text', () => {
