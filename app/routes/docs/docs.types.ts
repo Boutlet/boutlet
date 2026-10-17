@@ -13,6 +13,7 @@ export type DocsCopy = {
   searchEnglish: string;
   navigation: string;
   closeNavigation: string;
+  previewDocument: string;
   language: string;
   onThisPage: string;
   pageNavigation: string;

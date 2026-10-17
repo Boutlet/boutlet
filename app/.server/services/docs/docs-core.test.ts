@@ -38,6 +38,31 @@ test('Markdown is the exact raw source and SSR includes safe GFM content and hea
   assert.ok(!document.html.includes('<!-- docs:'));
 });
 
+test('preview metadata survives compilation and summaries while unmarked documents stay unchanged', () => {
+  const markdown = source('en', 'Planned capabilities.', {
+    id: 'extensions',
+    status: 'preview',
+  });
+  const { document } = compileDoc(markdown, 'en', 'extensions');
+  assert.equal(document.markdown, markdown);
+  assert.equal(document.status, 'preview');
+  const summary = summarizeDoc(document);
+  assert.equal(summary.status, 'preview');
+  assert.ok(!('html' in summary));
+  assert.ok(!('markdown' in summary));
+  assert.ok(!('toc' in summary));
+  assert.ok(
+    !(
+      'status' in compileDoc(source('en', 'Published guide.'), 'en', 'overview').document
+    ),
+  );
+  assert.throws(
+    () =>
+      compileDoc(source('en', 'Guide.', { status: 'unrecognized' }), 'en', 'overview'),
+    /Invalid docs metadata/,
+  );
+});
+
 test('CJK emphasis next to particles preserves the supplied Markdown and renders searchable text', () => {
   const markdown = source(
     'ko',

@@ -90,6 +90,35 @@ test('document navigation renders localized ordinary links and current-page stat
   }
 });
 
+test('preview documents have one localized status marker while ordinary menu entries stay icon-free', () => {
+  for (const { code } of DOCS_LOCALES) {
+    const copy = getDocsCopy(code);
+    const html = renderRoute(
+      <DocsNavigation
+        locale={code}
+        copy={copy}
+        documents={[
+          summary(code, 'overview', 'start'),
+          { ...summary(code, 'extensions', 'start'), status: 'preview' },
+        ]}
+      />,
+      `/docs/${code}/extensions`,
+    );
+    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((match) => match[0]);
+    const preview = links.find((link) =>
+      link.includes(`href="/docs/${code}/extensions"`),
+    );
+    const ordinary = links.find((link) => link.includes(`href="/docs/${code}/overview"`));
+    assert.ok(preview);
+    assert.ok(ordinary);
+    assert.ok(preview.includes(`title="${copy.previewDocument}"`));
+    assert.ok(preview.includes(` ${copy.previewDocument}</span>`));
+    assert.match(preview, /<svg[^>]*aria-hidden="true"/);
+    assert.equal((html.match(/<svg\b/g) ?? []).length, 1);
+    assert.doesNotMatch(ordinary, /<svg|title=/);
+  }
+});
+
 test('document navigation keeps the planned section order and omits empty sections', () => {
   for (const { code } of DOCS_LOCALES) {
     const copy = getDocsCopy(code);

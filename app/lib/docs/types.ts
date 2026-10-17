@@ -8,6 +8,7 @@ export interface DocSummary {
   description: string;
   section: string;
   order: number;
+  status?: 'preview';
   aliases: string[];
   availableLanguages: DocsLocale[];
 }
