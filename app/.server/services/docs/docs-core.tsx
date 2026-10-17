@@ -12,10 +12,13 @@ import { DOCS_LOCALES, type DocsLocale, isDocsLocale } from '~/lib/docs/locales'
 import { docsPath } from '~/lib/docs/paths';
 import type {
   CompiledDoc,
+  DocContentSegment,
   DocSearchResult,
   DocSummary,
   DocTocEntry,
 } from '~/lib/docs/types';
+
+import { getEditorExample } from './editor-examples';
 
 const metadataSchema = z.object({
   id: z.string().min(1),
@@ -86,6 +89,90 @@ function remarkDocumentHeadingIds() {
   return assignHeadingIds;
 }
 
+const POST_EXAMPLE_MARKER = /^<!--\s*post-example:\s*([a-z][a-z0-9-]*)\s*-->\s*$/u;
+
+/** A repository-authored marker, never arbitrary HTML or executable MDX. */
+function remarkPostExamples() {
+  return (tree: Root) => {
+    tree.children = tree.children.map((node) => {
+      const id = node.type === 'html' && node.value.match(POST_EXAMPLE_MARKER)?.[1];
+      return id
+        ? {
+            type: 'paragraph' as const,
+            children: [],
+            data: {
+              hName: 'div',
+              hProperties: { 'data-docs-post-example': id },
+            },
+          }
+        : node;
+    });
+  };
+}
+
+function collectPostExamples(tree: Root, locale: DocsLocale) {
+  const examples = new Map<string, ReturnType<typeof getEditorExample>>();
+  for (const node of tree.children) {
+    if (node.type !== 'html') continue;
+    const id = node.value.match(POST_EXAMPLE_MARKER)?.[1];
+    if (!id) {
+      if (/^<!--\s*post-example:/u.test(node.value))
+        throw new Error('Invalid post example marker');
+      continue;
+    }
+    if (examples.has(id)) throw new Error(`Duplicate post example: ${id}`);
+    examples.set(id, getEditorExample(locale, id));
+  }
+  return examples;
+}
+
+function expandPostExampleMarkdown(
+  body: string,
+  tree: Root,
+  examples: ReturnType<typeof collectPostExamples>,
+) {
+  let expanded = body;
+  for (const node of [...tree.children].reverse()) {
+    if (node.type !== 'html') continue;
+    const id = node.value.match(POST_EXAMPLE_MARKER)?.[1];
+    const example = id && examples.get(id);
+    if (!example) continue;
+    const start = node.position?.start.offset;
+    const end = node.position?.end.offset;
+    if (start === undefined || end === undefined)
+      throw new Error('Post example marker has no source position');
+    expanded =
+      expanded.slice(0, start) +
+      `**${example.label}**\n\n${example.markdown}` +
+      expanded.slice(end);
+  }
+  return expanded;
+}
+
+function buildDocContent(
+  html: string,
+  examples: ReturnType<typeof collectPostExamples>,
+): DocContentSegment[] | undefined {
+  if (examples.size === 0) return undefined;
+  const content: DocContentSegment[] = [];
+  let start = 0;
+  for (const match of html.matchAll(
+    /<div data-docs-post-example="([a-z][a-z0-9-]*)"><\/div>/gu,
+  )) {
+    if (match.index > start)
+      content.push({ kind: 'html', html: html.slice(start, match.index) });
+    const example = examples.get(match[1]);
+    if (!example) throw new Error(`Unresolved post example: ${match[1]}`);
+    const { markdown: _markdown, ...preview } = example;
+    content.push({ kind: 'post-example', example: preview });
+    start = match.index + match[0].length;
+  }
+  if (content.filter((part) => part.kind === 'post-example').length !== examples.size)
+    throw new Error('Post example placeholders did not render');
+  if (start < html.length) content.push({ kind: 'html', html: html.slice(start) });
+  return content;
+}
+
 function headingId(node: Heading) {
   return String(node.data?.hProperties?.id ?? '');
 }
@@ -154,6 +241,7 @@ export function compileDoc(
     .use(remarkCjkFriendly)
     .parse(body);
   assignHeadingIds(tree);
+  const examples = collectPostExamples(tree, locale);
   const titles = tree.children.filter(
     (node): node is Heading => node.type === 'heading' && node.depth === 1,
   );
@@ -176,7 +264,12 @@ export function compileDoc(
   const html = renderToStaticMarkup(
     <ReactMarkdown
       skipHtml
-      remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkDocumentHeadingIds]}
+      remarkPlugins={[
+        remarkGfm,
+        remarkCjkFriendly,
+        remarkDocumentHeadingIds,
+        remarkPostExamples,
+      ]}
       urlTransform={(url, key) =>
         key === 'href' ? resolveMarkdownLink(url, locale, slug) : defaultUrlTransform(url)
       }
@@ -213,6 +306,12 @@ export function compileDoc(
     </ReactMarkdown>,
   );
 
+  const content = buildDocContent(html, examples);
+  const exportedMarkdown = examples.size
+    ? markdown.slice(0, metadataMatch[0].length) +
+      expandPostExampleMarkdown(body, tree, examples)
+    : markdown;
+
   return {
     document: {
       id: metadata.id,
@@ -226,10 +325,10 @@ export function compileDoc(
       aliases: [...new Set([...metadata.aliases, ...metadata.keywords])],
       availableLanguages: [locale],
       html,
-      // Relative .md links also resolve naturally under /docs/:locale/raw/.
-      // Return the exact source so code examples and agent consumers lose nothing.
-      markdown,
+      // Ordinary pages keep their exact source; examples export canonical Post Markdown.
+      markdown: exportedMarkdown,
       toc,
+      ...(content ? { content } : {}),
     },
     sections: splitSections(tree.children),
   };
@@ -273,7 +372,13 @@ export function compileDocsSources(sources: Record<string, string>): IndexedDoc[
 }
 
 export function summarizeDoc(document: CompiledDoc): DocSummary {
-  const { html: _html, markdown: _markdown, toc: _toc, ...summary } = document;
+  const {
+    html: _html,
+    markdown: _markdown,
+    toc: _toc,
+    content: _content,
+    ...summary
+  } = document;
   return summary;
 }
 

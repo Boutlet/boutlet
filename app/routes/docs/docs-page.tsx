@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { useMemo, useRef } from 'react';
+import { lazy, Suspense, useRef } from 'react';
 import {
   isRouteErrorResponse,
   Link,
@@ -25,6 +25,7 @@ import { useDocsActiveHeading } from './components/use-docs-active-heading';
 import type { DocsOutletContext } from './docs.types';
 
 export const handle = pageSeoRouteHandle;
+const DocsPostExample = lazy(() => import('./components/docs-post-example'));
 export const loader = docsDocumentLoader;
 export const headers = docsPageHeaders;
 export const meta: Route.MetaFunction = ({ loaderData, error }) => {
@@ -44,7 +45,6 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
   const { locale, copy, documents } = useOutletContext<DocsOutletContext>();
   const contentRef = useRef<HTMLElement | null>(null);
   const activeId = useDocsActiveHeading(document.toc, contentRef);
-  const articleHtml = useMemo(() => ({ __html: document.html }), [document.html]);
   const [params] = useSearchParams();
   const from = params.get('from');
   return (
@@ -105,11 +105,35 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
             <DocsToc toc={document.toc} title={copy.onThisPage} activeId={activeId} />
           </div>
         </details>
-        <article
-          ref={contentRef}
-          className="docs-prose"
-          dangerouslySetInnerHTML={articleHtml}
-        />
+        <article ref={contentRef} className="docs-content">
+          {document.content ? (
+            document.content.map((part, index) =>
+              part.kind === 'html' ? (
+                <div
+                  key={index}
+                  className="docs-prose"
+                  dangerouslySetInnerHTML={{ __html: part.html }}
+                />
+              ) : (
+                <Suspense
+                  key={part.example.id}
+                  fallback={
+                    <div className="docs-post-example" role="status">
+                      {part.example.label}
+                    </div>
+                  }
+                >
+                  <DocsPostExample example={part.example} locale={locale} />
+                </Suspense>
+              ),
+            )
+          ) : (
+            <div
+              className="docs-prose"
+              dangerouslySetInnerHTML={{ __html: document.html }}
+            />
+          )}
+        </article>
         <DocsPager
           locale={locale}
           copy={copy}

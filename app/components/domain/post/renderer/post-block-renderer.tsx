@@ -94,6 +94,7 @@ export function PostBlockRenderer({
           isFirstDocumentBlock={isFirstDocumentBlock}
           size={headingSize}
           measurement={measurement}
+          visual={presentation?.headingMode === 'visual'}
         />
       );
 

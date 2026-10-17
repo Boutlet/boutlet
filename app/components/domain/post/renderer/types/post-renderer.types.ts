@@ -52,6 +52,8 @@ export interface PostContentTranslation {
 
 export interface PostPresentationOptions {
   variant?: 'article' | 'feed';
+  /** Docs examples retain post typography without becoming document headings. */
+  headingMode?: 'semantic' | 'visual';
   mentionMode?: 'link' | 'none';
   /** Feed widget clicks open this post detail path. Omit for interactive standalone previews. */
   feedEmbedLinkTo?: string;

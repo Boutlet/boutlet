@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "converter": {
+    "sourceHash": "16989a368a6d18c757c4fd2bedc56beb19728abc5694d5b0840e156c125a1439",
+    "sources": [
+      "src/services/posts/utils/post-document-derived.ts",
+      "src/services/posts/utils/post-markdown-files.ts",
+      "src/services/posts/utils/post-markdown-blocks.ts",
+      "src/services/posts/schema/post-editor-schema.ts"
+    ]
+  },
+  "entries": {
+    "ko/headings": {
+      "fixtureHash": "8bd8d091e9807a8eb074660dc426cbcf76ad6c4e33f5bc62ddcff08e7e2b1475",
+      "markdown": "# 직접 확인한 결과\n\n## 사용한 환경\n\n### 진행한 과정\n\n#### 발견한 차이\n\n##### 참고한 자료\n\n###### 남은 질문"
+    },
+    "ko/formatting": {
+      "fixtureHash": "f65df08de7cb7e88a1e6996d27d8c2357bbef2e26960f6c9005427b034ea0e23",
+      "markdown": "**강조할 내용** · *덧붙일 생각* · 중요한 부분 · ~~수정 전 표현~~ · `함수 이름`  \n[Boutlet 둘러보기](https://www.boutlet.io/)"
+    },
+    "ko/quote": {
+      "fixtureHash": "49895faa663e09624b6512ab22fd25cfeb7a7b94aed48bf263c4337f12f531d9",
+      "markdown": "> 같은 과정을 시도해도 사용한 환경에 따라 결과가 달랐어요."
+    },
+    "ko/lists": {
+      "fixtureHash": "41949705f078c312667bd9bd458f20bf34d83a04024d2fed7811c76c235a930f",
+      "markdown": "- 확인한 화면을 정리해요.\n- 차이가 나는 부분을 비교해요.\n\n1. 사용한 환경을 기록해요.\n2. 과정과 결과를 정리해요.\n\n- [x] 자료의 출처 확인\n- [ ] 다른 환경에서도 확인"
+    },
+    "ko/code": {
+      "fixtureHash": "9938d4676298a7b502f752d3956791ce8a7e0bffde56ba3a00774afadca4f249",
+      "markdown": "```typescript\ntype Observation = { setup: string; result: string };\n\nconst observation: Observation = {\n  setup: \"mobile\",\n  result: \"checked\",\n};\n```\n\n```javascript\nconst observations = [\"first attempt\", \"second attempt\"];\n\nobservations.forEach((item) => console.log(item));\n```"
+    },
+    "ko/table": {
+      "fixtureHash": "379383387934591e514f237c034e72d3c2a49c285b9590c0dc3ef5f06a6ee9cc",
+      "markdown": "| 확인 항목 | 첫 번째 시도 | 두 번째 시도 |\n| 안내 문구 | 짧은 설명 | 예시가 있는 설명 |\n| 이해하기 어려운 점 | 요청 목적 | 추가 확인 필요 |"
+    },
+    "ko/divider": {
+      "fixtureHash": "7473587175651de47112b71c461f4a393c1a81450a85e27185169dbc84cf67d9",
+      "markdown": "여기까지 직접 확인한 내용을 정리했어요.\n\n---\n\n이어서 아직 확인하지 못한 점을 적어볼게요."
+    },
+    "ko/image": {
+      "fixtureHash": "49bb69de73b0dad56a67eb168c3b637acebbc06bb672cbd3fcba57ff2f5c8df6",
+      "markdown": "![관찰한 내용과 확인할 근거를 연결한 도식](/docs/editor/observation.svg)\n\n> Caption: 관찰한 내용에 관련 자료를 함께 연결해보세요."
+    },
+    "ko/gallery": {
+      "fixtureHash": "1979977ce71904ee437610b8101cdb575826cf955174c931527d5ec6b3a61066",
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"imageCarousel\",\"align\":\"center\"} -->\n\n- ![확인할 항목을 나란히 비교한 도식](/docs/editor/comparison.svg)\n\n  > 비교할 항목을 같은 기준으로 나눠요\\.\n\n- ![관찰과 자료의 연결을 보여주는 도식](/docs/editor/observation.svg)\n\n  > 각 결과를 뒷받침하는 자료를 연결해요\\.\n\n<!-- boutlet:block:end -->"
+    },
+    "ko/video": {
+      "fixtureHash": "77d3b048cf011e70c271a07881bc46bdd1ec1c68f0d78460c628e515b74b30bf",
+      "markdown": "[짧은 화면 기록으로 변화 과정을 보여줄 수 있어요.](/docs/editor/demo.mp4)"
+    },
+    "ko/link": {
+      "fixtureHash": "c1476e523b22f1d5396e1930e5dab8deb8212acfb97e269e5b0816915b84752e",
+      "markdown": "[Boutlet — 관심 있는 이야기에서 대화로](https://www.boutlet.io/)"
+    },
+    "ko/youtube": {
+      "fixtureHash": "bdec330737d4a395916efac3489225f508fc93ac954d6f477a2d593d914e8606",
+      "markdown": "[YouTube 동영상 임베드 예시](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
+    },
+    "en/headings": {
+      "fixtureHash": "0664c94afd8f3a85293eb68f6fdaa3e932d26e557da2c5d9a40bb92a7e69ac3f",
+      "markdown": "# What I found\n\n## My setup\n\n### Steps I tried\n\n#### Differences I noticed\n\n##### Sources I checked\n\n###### Open questions"
+    },
+    "en/formatting": {
+      "fixtureHash": "530fa04a3a7a2d69fc9e81f0fdf217f4c7cecda8c9924bc0caf431cf54aad072",
+      "markdown": "**An important point** · *An extra thought* · A detail to note · ~~Earlier wording~~ · `functionName`  \n[Explore Boutlet](https://www.boutlet.io/)"
+    },
+    "en/quote": {
+      "fixtureHash": "6bea88a90a6269e722a54f6e23e23877b10e2836f90d88fd1d6a5756a3e75f92",
+      "markdown": "> The same steps gave different results in different setups."
+    },
+    "en/lists": {
+      "fixtureHash": "19f438794b3720ce2cbeec0209bd99f4cae632f380f4b73d1499bb8f4b6b3fa0",
+      "markdown": "- Keep a record of the screens you checked.\n- Compare the differences you noticed.\n\n1. Describe your setup.\n2. Explain your steps and results.\n\n- [x] Check the sources\n- [ ] Try another setup"
+    },
+    "en/code": {
+      "fixtureHash": "ed1f1fd65a53fffbe7dc3db31f0971d90428c71155b4be8de6bdc954fa024015",
+      "markdown": "```typescript\ntype Observation = { setup: string; result: string };\n\nconst observation: Observation = {\n  setup: \"mobile\",\n  result: \"checked\",\n};\n```\n\n```javascript\nconst observations = [\"first attempt\", \"second attempt\"];\n\nobservations.forEach((item) => console.log(item));\n```"
+    },
+    "en/table": {
+      "fixtureHash": "95188c518e92e84c75d1234c5dff586d3d08bf1ed2e1fcd1b4379b767732c159",
+      "markdown": "| What I checked | First attempt | Second attempt |\n| On-screen guidance | A short description | An explanation with an example |\n| What was unclear | The purpose of the request | Needs another check |"
+    },
+    "en/divider": {
+      "fixtureHash": "8122ed606c417d85d27ae15423de051669e9c78a80b3c1f8899fb7b36d59a8a1",
+      "markdown": "That covers what I checked directly.\n\n---\n\nNext are the questions I still need to look into."
+    },
+    "en/image": {
+      "fixtureHash": "42975ad0ccc50e4e6ff7721fa72dfa27487cf72b3cb480df1beaf8fd715d6f6f",
+      "markdown": "![A diagram linking an observation with supporting evidence](/docs/editor/observation.svg)\n\n> Caption: Connect what you observed with the material that supports it."
+    },
+    "en/gallery": {
+      "fixtureHash": "df817837df5e8a8a73d39f7ad01e518dfcdd5981a46e5514e472a4cb9683a9cd",
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"imageCarousel\",\"align\":\"center\"} -->\n\n- ![A diagram comparing two sets of observations](/docs/editor/comparison.svg)\n\n  > Compare both attempts using the same criteria\\.\n\n- ![A diagram connecting observations and evidence](/docs/editor/observation.svg)\n\n  > Connect each result with its supporting material\\.\n\n<!-- boutlet:block:end -->"
+    },
+    "en/video": {
+      "fixtureHash": "c3c075cb8d75438aefef774d2a12053633dcfa8f64a1ed051f9501d3686329e0",
+      "markdown": "[A short recording can show how something changes over time.](/docs/editor/demo.mp4)"
+    },
+    "en/link": {
+      "fixtureHash": "98e633ea63eb649c53a08d800765338bf4d6945219eb4f6afc00f09ad5683c89",
+      "markdown": "[Boutlet — Discover stories. Start a conversation.](https://www.boutlet.io/)"
+    },
+    "en/youtube": {
+      "fixtureHash": "63e74fc6038e465b0849876561f40808fbaccee53960ceb59fe39888c943c05d",
+      "markdown": "[YouTube embed example](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
+    },
+    "ja/headings": {
+      "fixtureHash": "886cd8a1ba026f71c74d398fb7a5d3a42e8e17be7bfc9ca8960cc15cc66a5ac7",
+      "markdown": "# 実際に確認した結果\n\n## 使用した環境\n\n### 試した手順\n\n#### 気づいた違い\n\n##### 参考にした資料\n\n###### まだ分からないこと"
+    },
+    "ja/formatting": {
+      "fixtureHash": "600d06f5d852c49234b56db20dae62c80985d629cbb3f0c9d24a8efb1bde7027",
+      "markdown": "**強調したい内容** · *補足したい考え* · 注目したい点 · ~~修正前の表現~~ · `関数名`  \n[Boutletを見てみる](https://www.boutlet.io/)"
+    },
+    "ja/quote": {
+      "fixtureHash": "4fb7df2bdf7f9d4ca5ec2f174f9dffa60e2e9fa04bfa8fcdee6d79d3ad00a2ab",
+      "markdown": "> 同じ手順でも、使用する環境によって結果が異なりました。"
+    },
+    "ja/lists": {
+      "fixtureHash": "b926be2b9824f5fae6d11f070253c8e1aaceb18c9d5974d9f61dab3e63e7136b",
+      "markdown": "- 確認した画面を整理します。\n- 違いのある部分を比べます。\n\n1. 使用した環境を記録します。\n2. 手順と結果をまとめます。\n\n- [x] 資料の出典を確認する\n- [ ] 別の環境でも確かめる"
+    },
+    "ja/code": {
+      "fixtureHash": "600e50c2c43e40d5834eb1d829145563eafdff19e991d251aca4ec4689463991",
+      "markdown": "```typescript\ntype Observation = { setup: string; result: string };\n\nconst observation: Observation = {\n  setup: \"mobile\",\n  result: \"checked\",\n};\n```\n\n```javascript\nconst observations = [\"first attempt\", \"second attempt\"];\n\nobservations.forEach((item) => console.log(item));\n```"
+    },
+    "ja/table": {
+      "fixtureHash": "55fdec2293455505bd391581f02aff66ca8db23a543912cd55d410f69f7574f8",
+      "markdown": "| 確認した項目 | 1回目 | 2回目 |\n| 画面の説明 | 短い説明 | 例を添えた説明 |\n| 分かりにくかった点 | リクエストの目的 | 追加の確認が必要 |"
+    },
+    "ja/divider": {
+      "fixtureHash": "4d9979fa6c991e13924725e3778aaddc206c143e6f95e58a07761a208ff82513",
+      "markdown": "ここまでが、実際に確認できた内容です。\n\n---\n\n続いて、まだ確認できていない点をまとめます。"
+    },
+    "ja/image": {
+      "fixtureHash": "db63d41ac2d9852ea5c66a91639ce96fe694af91030ecfc5b1fb65021c9e6c89",
+      "markdown": "![観察した内容と根拠となる資料をつなぐ図](/docs/editor/observation.svg)\n\n> Caption: 観察した内容に、根拠となる資料を添えてみましょう。"
+    },
+    "ja/gallery": {
+      "fixtureHash": "aa72c3c6118b630083d83106780672da9dbcf8a08827664bbe71c1f2e6f5f7f1",
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"imageCarousel\",\"align\":\"center\"} -->\n\n- ![確認した内容を並べて比較する図](/docs/editor/comparison.svg)\n\n  > 同じ基準で比較する項目を整理します。\n\n- ![観察した内容と資料のつながりを示す図](/docs/editor/observation.svg)\n\n  > それぞれの結果に根拠となる資料を添えます。\n\n<!-- boutlet:block:end -->"
+    },
+    "ja/video": {
+      "fixtureHash": "acaa7c6b2b62026a30ff1bd80539642e060266a6fb3ec66bc29fe8dfd4c43862",
+      "markdown": "[短い画面録画で、変化の様子を伝えられます。](/docs/editor/demo.mp4)"
+    },
+    "ja/link": {
+      "fixtureHash": "8260a8fb4d2f5a959c6fcd4977b0efc260d566dcf4f0553c37283a7c8a67b9dd",
+      "markdown": "[Boutlet — 気になる話題から、会話が広がる。](https://www.boutlet.io/)"
+    },
+    "ja/youtube": {
+      "fixtureHash": "3a84a3c4554a0fbc5cb4bffccf1033181cf331322815ed8a475ce595a7e3b3d1",
+      "markdown": "[YouTubeの埋め込み表示例](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
+    }
+  }
+}

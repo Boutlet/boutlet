@@ -38,6 +38,7 @@ export function PostHeadingBlock({
   isFirstDocumentBlock = false,
   size = 'normal',
   measurement = false,
+  visual = false,
 }: {
   block: HeadingBlock;
   className?: string;
@@ -47,13 +48,14 @@ export function PostHeadingBlock({
   isFirstDocumentBlock?: boolean;
   size?: 'normal' | 'feed';
   measurement?: boolean;
+  visual?: boolean;
 }) {
-  const Tag = `h${block.level}` as keyof JSX.IntrinsicElements;
+  const Tag = (visual ? 'div' : `h${block.level}`) as keyof JSX.IntrinsicElements;
 
   return (
     <Tag
       id={measurement ? undefined : block.anchorId || block.id}
-      tabIndex={measurement ? undefined : -1}
+      tabIndex={measurement || visual ? undefined : -1}
       className={cn(
         headingVariants({ level: block.level, size }),
         'scroll-mt-24 focus:outline-none',

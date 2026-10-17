@@ -10,11 +10,15 @@
   }
 
   #docs-main,
-  .docs-prose [id] {
+  .docs-content [id] {
     scroll-margin-top: 10rem;
     @media (width >= 1280px) {
       scroll-margin-top: 7rem;
     }
+  }
+
+  .docs-post-example {
+    @apply my-7 min-w-0 rounded-xl border border-border bg-surface p-5 t:p-6;
   }
 
   .docs-prose {

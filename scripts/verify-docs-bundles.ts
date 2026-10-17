@@ -148,6 +148,86 @@ export function auditManifestIsolation(
   return { docsRouteCount: docsRoutes.length, routes };
 }
 
+/** Ordinary docs stay lightweight; only example pages load the post renderer. */
+export function auditDocsPreviewIsolation(
+  manifest: ViteManifest,
+  browserManifest: BrowserManifest,
+  moduleMap: DocsModuleMap = {},
+) {
+  const fileToKey = new Map(
+    Object.entries(manifest).map(([key, chunk]) => [chunk.file, key]),
+  );
+  const previewPattern =
+    /(?:^|\/)app\/routes\/docs\/components\/docs-post-example\.[cm]?[jt]sx?(?:\?|$)/;
+  const rendererPattern =
+    /(?:^|\/)app\/components\/domain\/post\/renderer\/post-document-renderer\.[cm]?[jt]sx?(?:\?|$)/;
+  const editorPattern = /(?:^|\/)app\/components\/domain\/post\/editor(?:\/|\.|$)/;
+  const sourcesFor = (key: string) => {
+    const chunk = manifest[key];
+    return [key, chunk.src ?? '', ...(moduleMap[chunk.file] ?? [])];
+  };
+  const keyForModule = (url: string) => {
+    const key = fileToKey.get(assetFile(url));
+    assert(key, `No Vite manifest entry for React Router module ${url}`);
+    return key;
+  };
+  const docsRoutes = Object.values(browserManifest.routes).filter((route) =>
+    route.id.startsWith('routes/docs/'),
+  );
+
+  for (const initialRoute of docsRoutes) {
+    const entries = [keyForModule(browserManifest.entry.module)];
+    for (const url of browserManifest.entry.imports ?? []) {
+      entries.push(keyForModule(url));
+    }
+    const seenParents = new Set<string>();
+    let route: BrowserRoute | undefined = initialRoute;
+    while (route) {
+      assert(!seenParents.has(route.id), `Cyclic route ancestry at ${route.id}`);
+      seenParents.add(route.id);
+      entries.push(keyForModule(route.module));
+      for (const url of route.imports ?? []) entries.push(keyForModule(url));
+      if (!route.parentId) break;
+      const parent = browserManifest.routes[route.parentId];
+      assert(parent, `Missing parent ${route.parentId} of ${route.id}`);
+      route = parent;
+    }
+    for (const key of staticClosure(manifest, entries)) {
+      for (const source of sourcesFor(key)) {
+        assert(
+          !previewPattern.test(source) && !rendererPattern.test(source),
+          `Post example renderer ${source} is eagerly loaded by document route ${initialRoute.id}; keep examples behind a dynamic import.`,
+        );
+        assert(
+          !editorPattern.test(source),
+          `Post editor module ${source} is eagerly loaded by document route ${initialRoute.id}.`,
+        );
+      }
+    }
+  }
+
+  const previewKeys = Object.keys(manifest).filter((key) =>
+    sourcesFor(key).some((source) => previewPattern.test(source)),
+  );
+  const previewClosure = staticClosure(manifest, previewKeys);
+  for (const key of previewClosure) {
+    for (const source of sourcesFor(key)) {
+      assert(
+        !editorPattern.test(source),
+        `Post editor module ${source} is imported by a document post example; use the read-only post renderer.`,
+      );
+    }
+  }
+  return {
+    initialDocsRoutesChecked: docsRoutes.length,
+    previewChunks: previewKeys.map((key) => manifest[key].file).sort(),
+    previewJavaScriptFiles: [...previewClosure]
+      .map((key) => manifest[key].file)
+      .filter((file) => file.endsWith('.js'))
+      .sort(),
+  };
+}
+
 async function filesIn(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(
@@ -231,6 +311,11 @@ export async function verifyDocsBundles(options: DocsBundleAuditOptions = {}) {
     manifestSource.slice(prefix.length).replace(/;\s*$/, ''),
   );
   const isolation = auditManifestIsolation(manifest, browserManifest, moduleMap);
+  const previewIsolation = auditDocsPreviewIsolation(
+    manifest,
+    browserManifest,
+    moduleMap,
+  );
   const documentClientChunks = Object.entries(moduleMap)
     .map(([file, modules]) => ({
       file,
@@ -300,6 +385,7 @@ export async function verifyDocsBundles(options: DocsBundleAuditOptions = {}) {
   );
   return {
     docsRouteCount: isolation.docsRouteCount,
+    previewIsolation,
     moduleMapChunksChecked: Object.keys(moduleMap).length,
     documentClientChunks,
     markdownDocumentsChecked: markdownFiles.length,

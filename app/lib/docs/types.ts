@@ -1,3 +1,6 @@
+import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { PostRenderAssets } from '~/components/domain/post/renderer/types/post-renderer.types';
+
 import type { DocsLocale } from './locales';
 
 export interface DocSummary {
@@ -23,7 +26,20 @@ export interface CompiledDoc extends DocSummary {
   html: string;
   markdown: string;
   toc: DocTocEntry[];
+  /** Present only for guides that embed approved, localized post examples. */
+  content?: DocContentSegment[];
 }
+
+export interface DocPostExample {
+  id: string;
+  label: string;
+  document: PostDocumentV1;
+  assets: PostRenderAssets;
+}
+
+export type DocContentSegment =
+  | { kind: 'html'; html: string }
+  | { kind: 'post-example'; example: DocPostExample };
 
 export interface DocSearchResult {
   document: DocSummary;
