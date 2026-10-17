@@ -32,7 +32,8 @@ const copy: Record<DocsLocale, DocsCopy> = {
     sections: {
       start: 'Start here',
       guides: 'Guides',
-      participation: 'Participation & rewards',
+      participation: 'Taking part',
+      rewards: 'Seasons & rewards',
       developers: 'Developers',
     },
   },
@@ -65,7 +66,8 @@ const copy: Record<DocsLocale, DocsCopy> = {
     sections: {
       start: 'はじめに',
       guides: 'ガイド',
-      participation: '参加と報酬',
+      participation: '一緒に参加する',
+      rewards: 'シーズンと報酬',
       developers: '開発者向け',
     },
   },
@@ -98,7 +100,8 @@ const copy: Record<DocsLocale, DocsCopy> = {
     sections: {
       start: '시작하기',
       guides: '사용 가이드',
-      participation: '참여와 보상',
+      participation: '함께 참여하기',
+      rewards: '시즌과 보상',
       developers: '개발자 문서',
     },
   },

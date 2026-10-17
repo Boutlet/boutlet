@@ -4,13 +4,17 @@ import { docsPath } from '~/lib/docs/paths';
 
 import type { DocsOutletContext } from '../docs.types';
 
+const SECTION_ORDER = ['start', 'participation', 'rewards'];
+
 export function DocsNavigation({
   locale,
   copy,
   documents,
   onNavigate,
 }: DocsOutletContext & { onNavigate?: () => void }) {
-  const sections = [...new Set(documents.map((document) => document.section))];
+  const sections = [
+    ...new Set([...SECTION_ORDER, ...documents.map((document) => document.section)]),
+  ].filter((section) => documents.some((document) => document.section === section));
   return (
     <nav aria-label={copy.navigation} className="space-y-7">
       {sections.map((section) => (

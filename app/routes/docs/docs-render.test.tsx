@@ -89,6 +89,35 @@ test('document navigation renders localized ordinary links and current-page stat
   }
 });
 
+test('document navigation keeps the planned section order and omits empty sections', () => {
+  for (const { code } of DOCS_LOCALES) {
+    const copy = getDocsCopy(code);
+    const documents = [
+      summary(code, 'seasons/season-0', 'rewards'),
+      summary(code, 'bouts-and-missions', 'participation'),
+      summary(code, 'overview', 'start'),
+    ];
+    const html = renderRoute(
+      <DocsNavigation locale={code} copy={copy} documents={documents} />,
+      `/docs/${code}/bouts-and-missions`,
+    );
+    assert.deepEqual(
+      [...html.matchAll(/<p\b[^>]*>([^<]+)<\/p>/g)].map((match) => match[1]),
+      [copy.sections.start, copy.sections.participation, copy.sections.rewards].map(
+        (label) => label.replaceAll('&', '&amp;'),
+      ),
+    );
+    const withoutRewards = renderRoute(
+      <DocsNavigation locale={code} copy={copy} documents={documents.slice(1)} />,
+      `/docs/${code}/bouts-and-missions`,
+    );
+    assert.deepEqual(
+      [...withoutRewards.matchAll(/<p\b[^>]*>([^<]+)<\/p>/g)].map((match) => match[1]),
+      [copy.sections.start, copy.sections.participation],
+    );
+  }
+});
+
 test('the initial table of contents uses normal fragment links with escaped text', () => {
   const html = renderRoute(
     <DocsToc
