@@ -93,7 +93,13 @@ export function createPostEditorLinkPreviewController(
                   url,
                   uiText('googleWorkspaceEmbed.openOriginal'),
                 )
-              : createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads'))),
+              : parseThreadsShareUrl(url)
+                ? createPlainThreadsLink(url, uiText('threadsEmbed.viewOnThreads'))
+                : {
+                    type: 'paragraph' as const,
+                    content: [{ type: 'link' as const, href: url, content: url }],
+                    children: [],
+                  }),
         });
     };
     void fetchMetadata(url, attempt.controller.signal)
@@ -216,11 +222,12 @@ export function createPostEditorLinkPreviewController(
         block.type === 'linkPreview' &&
         (parseNotionResolvableUrl(block.props.url) ||
           parseThreadsShareUrl(block.props.url) ||
-          parseGoogleFormsShareUrl(block.props.url))
+          parseGoogleFormsShareUrl(block.props.url) ||
+          (block.props.status === 'pending' && !block.props.linkPreviewId))
       ) {
         const key = `${block.id}:${notionAwarePreviewDedupKey(block.props.url)}`;
         if (pending.has(block.id) || failed.has(key)) return true;
-        // Reopened legacy share cards and pasted shares use the same lookup.
+        // Reopened share cards and all newly pasted pending cards use the same lookup.
         if (block.props.status !== 'pending')
           editor.updateBlock(block.id, { props: { status: 'pending' } });
         lookup(block, block.props.url);
