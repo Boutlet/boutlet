@@ -82,7 +82,7 @@ If a reward round is connected, check the **Reward guide** on the post and in th
 - **One contribution is not automatically submitted to multiple related rounds.**
 - Publishing a contribution or submitting it to a round does not confirm a reward.
 
-The “Seasons and reward rounds” document explains reward round requirements and the review process in more detail.
+The [Seasons and reward rounds](seasons-and-bounties.md) document explains reward round requirements and the review process in more detail.
 
 ## Frequently asked questions
 
