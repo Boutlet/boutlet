@@ -46,7 +46,7 @@ export function PostCommentsSection({ composeRequest = 0 }: { composeRequest?: n
         ref={section}
         id="post-comments"
         aria-label={text('comments.postComments_4dcec')}
-        className="mt-8 min-h-40 shrink-0 grow scroll-mt-5 px-1 pb-6"
+        className="mt-8 min-h-40 shrink-0 grow scroll-mt-5 px-1 pb-6 d:px-5"
       >
         <h2 className="mb-6 text-lg font-semibold">{text('comments.comment_6d4e9')}</h2>
         <PostCommentsList scrollElement={root} autoLoad={Boolean(root)} />
