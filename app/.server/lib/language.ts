@@ -1,5 +1,7 @@
 import { PostLang } from '@prisma/client';
 
+import { stripUrlsForLanguageDetection } from '~/common/utils/language-text';
+
 /** Content detection mirrors Server src/lib/language.ts; request preferences are separate. */
 export enum Language {
   EN = 'en',
@@ -60,7 +62,7 @@ export const detectTextLang = (
   const counts: LangStats = { en: 0, ko: 0, ja: 0, zh: 0 };
   let total = 0;
 
-  for (const ch of input) {
+  for (const ch of stripUrlsForLanguageDetection(input)) {
     const cp = ch.codePointAt(0)!;
 
     if (isHangul(cp)) {

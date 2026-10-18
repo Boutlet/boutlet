@@ -25,9 +25,48 @@ const samples = [
   mixed(50, 50, 0, 0),
   mixed(0, 50, 0, 50),
   mixed(0, 0, 50, 50),
+  '한글 본문 https://example.com/long-english-path?campaign=weekly-newsletter',
+  '한글 제목https://example.com/long-english-path',
+  'https://example.com/한글/あいう/中文?source=english',
+  "한글 본문 https://example.com/what's-new-in-a-very-long-english-title",
+  '日本語の本文 www.example.com/long-english-path',
+  '中文正文 //example.com/long-english-path',
 ];
 
 describe('content language detection', () => {
+  it('classifies prose without counting URL paths, queries or embed addresses', () => {
+    const body = '오늘의 소식과 생각을 함께 나누어 보세요.';
+    const expected = detectPostLang(body);
+    for (const url of [
+      'https://example.com/international/technology/long-english-path?campaign=weekly-newsletter',
+      'HTTPS://EXAMPLE.COM/LONG-ENGLISH-PATH#section',
+      'www.example.com/long-english-path',
+      '//example.com/long-english-path',
+      'https://x.com/some_english_handle/status/123456789',
+      'https://example.com/한글/あいう/中文?source=english',
+      "https://example.com/what's-new-in-a-very-long-english-title",
+    ]) {
+      assert.deepEqual(detectPostLang(`${body} ${url}`), expected, url);
+    }
+  });
+
+  it('returns UNKNOWN when only URLs remain, including Unicode addresses', () => {
+    const result = detectPostLang(
+      'https://example.com/한국어/日本語/中文 www.example.com/news //x.com/english/status/123',
+    );
+    assert.equal(result.lang, PostLang.UNKNOWN);
+    assert.equal(result.langDetails.total, 0);
+    assert.equal(result.langDetails.reason, 'empty');
+  });
+
+  it('preserves real English prose while excluding the address letters', () => {
+    const body = 'Share the latest community news.';
+    assert.deepEqual(
+      detectPostLang(`${body} https://example.com/한국어/日本語/中文`),
+      detectPostLang(body),
+    );
+  });
+
   it('recognizes each supported script and preserves its character counts', () => {
     const cases = [
       ['AaZz', Language.EN, 4],
@@ -148,6 +187,11 @@ it(
         source.indexOf('export enum Language'),
         source.indexOf('// * language 검증'),
       ) +
+      readFileSync(
+        new URL('../../../../server/src/common/utils/language-text.ts', import.meta.url),
+        'utf8',
+      ) +
+      '\n' +
       source.slice(source.indexOf('// * 언어 감지'));
     const module = {
       exports: {} as {

@@ -1,3 +1,5 @@
+import { stripUrlsForLanguageDetection } from '~/common/utils/language-text';
+
 // app/lib/i18n/detectTextLang.ts
 export type SupportedLang = 'en' | 'ko' | 'ja' | 'zh';
 export type DetectedLang = SupportedLang | 'unknown';
@@ -60,7 +62,7 @@ export const detectTextLang = (
   let total = 0;
 
   // for..of 는 코드포인트 단위(서로게이트 안전)
-  for (const ch of input) {
+  for (const ch of stripUrlsForLanguageDetection(input)) {
     const cp = ch.codePointAt(0)!;
 
     if (isHangul(cp)) {
