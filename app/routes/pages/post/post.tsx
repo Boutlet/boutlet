@@ -57,6 +57,7 @@ import {
   PostDetailUnavailableError,
 } from '~/lib/posts/post-detail';
 import { validateCachedPostDetailLocale } from '~/lib/posts/post-detail-locale';
+import { isParticipationSource } from '~/lib/posts/post-participations';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
 import { getQueryClient } from '~/lib/query-client';
 import { getPostRouteSeo } from '~/lib/seo/post-route-seo';
@@ -66,6 +67,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
+import { PostParticipations } from './components/post-participations';
 import { PostSidePanel } from './components/post-side-panel';
 
 export const handle = {
@@ -133,12 +135,14 @@ export async function clientLoader({
         postId,
         page,
         comments: undefined,
+        participations: undefined,
         generation,
         contentLanguage: locale.contentLanguage,
       };
   }
   const result = await serverLoader();
   void result.comments.catch(() => undefined);
+  void result.participations?.catch(() => undefined);
   request.signal.throwIfAborted();
   if (!isListGenerationCurrent(client, generation))
     throw new Response(uiText('posts.yourAccountDetailsHaveChanged_d2fb5'), {
@@ -250,6 +254,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   ]);
   const navigationType = useNavigationType();
   const [composeRequest, setComposeRequest] = useState(0);
+  const [participationsReady, setParticipationsReady] = useState(false);
   const [scrollState, setScrollState] = useState<DetailScrollState>({
     ready: false,
     itemCount: 1,
@@ -266,7 +271,10 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
   const listRef = useListScrollRestoration({
     queryKey: postDetailKey(scope, postId),
     scopeKey: hashKey([scope.viewerId]),
-    ready: navigationType !== 'POP' || scrollState.ready,
+    // Late participation streams can change the geometry above a saved comment.
+    ready:
+      navigationType !== 'POP' ||
+      (scrollState.ready && (!isParticipationSource(post) || participationsReady)),
     itemCount: scrollState.itemCount,
     viewKey: 'detail',
   });
@@ -343,6 +351,13 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
             />
           </div>
         </PostReactionMenuProvider>
+        <PostParticipations
+          post={post}
+          scope={scope}
+          page={data.participations}
+          generation={'generation' in data ? data.generation : undefined}
+          onReadyChange={setParticipationsReady}
+        />
         <StreamedPostComments scope={scope} postId={postId} page={data.comments}>
           {(initialPage) => (
             <PostCommentsProvider

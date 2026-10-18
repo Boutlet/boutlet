@@ -14,13 +14,20 @@ import {
   PRIVATE_LIST_HEADERS,
   serializeListValue,
 } from '~/.server/services/posts/home-posts.dto';
-import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
+import {
+  getHomePostsScope,
+  loadHomePostsPage,
+} from '~/.server/services/posts/home-posts.service';
 import { findPostDetails } from '~/.server/services/posts/post-details.service';
 import {
   getPostLocalization,
   resolvePostLocaleRoute,
 } from '~/common/utils/post-localization';
 import { toPostDetailPage } from '~/lib/posts/post-detail';
+import {
+  isParticipationSource,
+  postParticipationsFilter,
+} from '~/lib/posts/post-participations';
 
 export const postLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'postLoader' },
@@ -73,8 +80,36 @@ export const postLoader = withControllerErrorLog(
           operation: 'postLoader.comments',
         }),
     });
+    // Preview the same direct Signal connections as ?type=signal. This is separate
+    // from sidebar discovery, whose ranking and official-author exclusions differ.
+    // Stream alongside comments so a slow secondary query never holds up the post.
+    const participations = isParticipationSource(post)
+      ? createStreamedList({
+          signal: request.signal,
+          load: (signal) =>
+            loadHomePostsPage({
+              scope,
+              filters: postParticipationsFilter(postId),
+              signal,
+            }),
+          reportError: (error) =>
+            reportControllerError(error, {
+              request,
+              context,
+              kind: 'loader',
+              operation: 'postLoader.participations',
+            }),
+        })
+      : undefined;
     return data(
-      { scope, page, comments, postId, contentLanguage: policy.contentLocale },
+      {
+        scope,
+        page,
+        comments,
+        participations,
+        postId,
+        contentLanguage: policy.contentLocale,
+      },
       { headers: { ...PRIVATE_LIST_HEADERS, Vary: 'Cookie, Accept-Language' } },
     );
   },

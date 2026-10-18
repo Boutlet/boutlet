@@ -235,5 +235,9 @@
   "sidePanelViewConnections": "View connected posts",
   "sidePanelRecruitmentOpen": "Open for contributions",
   "sidePanelRecruitmentReviewing": "Under review",
-  "sidePanelRecruitmentFinalizing": "Finalizing results"
+  "sidePanelRecruitmentFinalizing": "Finalizing results",
+  "participationsViewAll": "View all",
+  "participationsEmpty": "Be the first to share a contribution.",
+  "participationsLoading": "Loading contributions",
+  "participationsError": "We couldn’t load the contributions."
 }

@@ -235,5 +235,9 @@
   "sidePanelViewConnections": "つながった投稿を見る",
   "sidePanelRecruitmentOpen": "募集中",
   "sidePanelRecruitmentReviewing": "審査中",
-  "sidePanelRecruitmentFinalizing": "結果の確定中"
+  "sidePanelRecruitmentFinalizing": "結果の確定中",
+  "participationsViewAll": "すべて見る",
+  "participationsEmpty": "最初の参加投稿をしてみましょう。",
+  "participationsLoading": "参加投稿を読み込み中",
+  "participationsError": "参加投稿を読み込めませんでした。"
 }

@@ -235,5 +235,9 @@
   "sidePanelViewConnections": "연결된 포스트 보기",
   "sidePanelRecruitmentOpen": "모집 중",
   "sidePanelRecruitmentReviewing": "검토 중",
-  "sidePanelRecruitmentFinalizing": "결과 확정 중"
+  "sidePanelRecruitmentFinalizing": "결과 확정 중",
+  "participationsViewAll": "전체 보기",
+  "participationsEmpty": "첫 참여글로 이야기를 이어가 보세요.",
+  "participationsLoading": "참여글을 불러오는 중",
+  "participationsError": "참여글을 불러오지 못했어요."
 }

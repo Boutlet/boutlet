@@ -8,6 +8,7 @@ import ts from 'typescript';
 import * as searchCursor from '~/.server/db/prisma/search/cursor';
 import * as postIndexability from '~/common/utils/post-indexability';
 import * as postLocalization from '~/common/utils/post-localization';
+import * as participationPolicy from '~/lib/posts/post-participations';
 
 import { sanitizeNotificationTemplateData } from '../notifications/notification-privacy';
 import { serializeListValue, toHomePostsPage } from '../posts/home-posts.dto';
@@ -274,6 +275,7 @@ it('post and user-post loaders serialize public authors, including streamed post
     '~/lib/posts/post-detail': {
       toPostDetailPage: (result: any) => toHomePostsPage({ items: [result.post] }),
     },
+    '~/lib/posts/post-participations': participationPolicy,
     '~/.server/services/users/user-profile-route.service': {
       loadUserProfile: (_request: any, handle: string) =>
         users.findUserPostsDataByHandle(handle.slice(1)),

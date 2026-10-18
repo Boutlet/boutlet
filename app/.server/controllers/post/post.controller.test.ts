@@ -8,7 +8,9 @@ import ts from 'typescript';
 import type { SafePost } from '~/common/types/data.types';
 import * as localization from '~/common/utils/post-localization';
 import { toPostDetailPage } from '~/lib/posts/post-detail';
+import * as participationPolicy from '~/lib/posts/post-participations';
 
+import { createStreamedList } from '../../lib/create-streamed-list';
 import {
   PRIVATE_LIST_HEADERS,
   serializeListValue,
@@ -42,14 +44,18 @@ function fixture({
   paywallsByKey = {},
   lockedPaywallsByKey = {},
   requestHeaders = { Cookie: 'language=ja', 'Accept-Language': 'ja' },
+  loadParticipations = async () => ({ items: [] }),
 }: {
   post?: SafePost;
   language?: string;
   paywallsByKey?: Record<string, unknown>;
   lockedPaywallsByKey?: Record<string, unknown>;
   requestHeaders?: HeadersInit;
+  loadParticipations?: () => Promise<unknown>;
 } = {}) {
   const calls: string[] = [];
+  const participationRequests: unknown[] = [];
+  const reports: string[] = [];
   const { outputText } = ts.transpileModule(
     readFileSync(new URL('./post.controller.ts', import.meta.url), 'utf8'),
     {
@@ -59,21 +65,23 @@ function fixture({
   const mocks: Record<string, unknown> = {
     'react-router': { data, redirect },
     '~/.server/lib/create-streamed-list': {
-      createStreamedList: () => {
-        calls.push('comments');
-        return Promise.resolve({ items: [] });
-      },
+      createStreamedList,
     },
     '~/.server/lib/request-context': { getRequestContext: (context: unknown) => context },
     '~/.server/services/comments/post-comments-page.service': {
       requirePublishedCommentPost: async () => {
         calls.push('permission');
       },
-      loadPostCommentsPage: async () => ({ items: [] }),
+      loadPostCommentsPage: async () => {
+        calls.push('comments');
+        return { items: [] };
+      },
     },
     '~/.server/services/logs/error-log.service': {
       withControllerErrorLog: (_info: unknown, handler: unknown) => handler,
-      reportControllerError: () => {},
+      reportControllerError: (_error: unknown, info: { operation: string }) => {
+        reports.push(info.operation);
+      },
     },
     '~/.server/services/posts/home-posts.dto': {
       PRIVATE_LIST_HEADERS,
@@ -81,6 +89,11 @@ function fixture({
     },
     '~/.server/services/posts/home-posts.service': {
       getHomePostsScope: async () => ({ viewerId: null, language }),
+      loadHomePostsPage: async (args: unknown) => {
+        calls.push('participations');
+        participationRequests.push(args);
+        return loadParticipations();
+      },
     },
     '~/.server/services/posts/post-details.service': {
       findPostDetails: async () => {
@@ -90,6 +103,7 @@ function fixture({
     },
     '~/common/utils/post-localization': localization,
     '~/lib/posts/post-detail': { toPostDetailPage },
+    '~/lib/posts/post-participations': participationPolicy,
   };
   const module = {
     exports: {} as {
@@ -98,6 +112,7 @@ function fixture({
           contentLanguage: string | null;
           scope: { language: string };
           comments: Promise<unknown>;
+          participations?: Promise<unknown>;
         };
         init?: ResponseInit;
       }>;
@@ -113,6 +128,8 @@ function fixture({
   );
   return {
     calls,
+    participationRequests,
+    reports,
     load: (lang?: string) =>
       module.exports.postLoader({
         request: new Request(
@@ -289,4 +306,65 @@ test('a neutral image post retains the UI preference and redirects former langua
   assert.equal(result.data.scope.language, 'ko');
   await rejection(fixture({ post: media, language: 'ko' }), 'en', 302, '/posts/post-1');
   await rejection(fixture({ post: media, language: 'ko' }), 'xx', 404);
+});
+
+test('Bout and Mission start three-item participation streams using the same source and viewer language', async () => {
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    const post = {
+      ...source,
+      boutContext: { role, connectedSignalCount: 0 },
+    } as unknown as SafePost;
+    const current = fixture({ post, language: 'ja' });
+    const result = await current.load('en');
+    assert.deepEqual(await result.data.participations, { items: [] });
+    assert.equal(result.data.contentLanguage, 'en');
+    assert.equal(current.participationRequests.length, 1);
+    const request = current.participationRequests[0] as {
+      scope: unknown;
+      filters: unknown;
+      signal: AbortSignal;
+    };
+    assert.deepEqual(request.scope, { viewerId: null, language: 'ja' });
+    assert.deepEqual(
+      request.filters,
+      participationPolicy.postParticipationsFilter(source.id),
+    );
+    assert.ok(request.signal instanceof AbortSignal);
+    assert.deepEqual(current.calls, ['permission', 'post', 'comments', 'participations']);
+  }
+});
+
+test('ordinary posts and Signals do not request a participation stream', async () => {
+  for (const boutContext of [null, { role: 'SIGNAL' }]) {
+    const current = fixture({ post: { ...source, boutContext } as SafePost });
+    const result = await current.load();
+    assert.equal(result.data.participations, undefined);
+    assert.deepEqual(current.participationRequests, []);
+  }
+});
+
+test('locale redirects on a Bout never start secondary participation requests', async () => {
+  const current = fixture({
+    post: { ...source, boutContext: { role: 'BOUT' } } as SafePost,
+  });
+  await rejection(current, 'ja', 302, '/posts/post-1');
+  assert.deepEqual(current.participationRequests, []);
+});
+
+test('slow or failed participation queries never prevent the post and comments from rendering', async () => {
+  let reject: (error: Error) => void;
+  const pending = new Promise<never>((_resolve, fail) => {
+    reject = fail;
+  });
+  const current = fixture({
+    post: { ...source, boutContext: { role: 'MISSION' } } as SafePost,
+    loadParticipations: () => pending,
+  });
+  const result = await current.load();
+  assert.deepEqual(await result.data.comments, { items: [] });
+  assert.equal(current.calls.at(-1), 'participations');
+  reject!(new Error('participation source unavailable'));
+  await assert.rejects(result.data.participations!, /participation source unavailable/);
+  await Promise.resolve();
+  assert.deepEqual(current.reports, ['postLoader.participations']);
 });
