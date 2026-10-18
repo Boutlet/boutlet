@@ -13,6 +13,9 @@ import type { RenderFilesById } from '../types/post-renderer.types';
 import { resolvePostMediaLayout, resolvePostVideo } from '../utils/post-media';
 import { PostInlineRenderer } from './post-inline-renderer';
 
+/** Native clips shorter than this replay from the start. YouTube is a separate embed. */
+const SHORT_CLIP_LOOP_SECONDS = 60;
+
 type PostVideoBlockProps = {
   block: VideoBlock;
   filesById?: RenderFilesById;
@@ -49,6 +52,7 @@ function PostVideoAsset({
   const playbackRef = useRef<{ src: string; play: () => void } | null>(null);
   const pendingControlsFocusSrc = useRef<string | null>(null);
   const [manualPlaySrc, setManualPlaySrc] = useState<string | null>(null);
+  const [shortClipSrc, setShortClipSrc] = useState<string | null>(null);
   const [controlsState, setControlsState] = useState({ src, revealed: false });
   const [snapshot, setSnapshot] = useState<{
     src: string;
@@ -172,6 +176,19 @@ function PostVideoAsset({
     };
   }, [src, autoPlayInViewport]);
 
+  const rememberShortClip = () => {
+    const duration = videoRef.current?.duration;
+    const short =
+      typeof duration === 'number' &&
+      Number.isFinite(duration) &&
+      duration > 0 &&
+      duration < SHORT_CLIP_LOOP_SECONDS;
+    setShortClipSrc((current) => {
+      if (short) return src;
+      return current === src ? null : current;
+    });
+  };
+
   const handleError = async () => {
     if (refreshing.current) return;
     if (!onRefreshFile || refreshAttempted.current) {
@@ -213,7 +230,9 @@ function PostVideoAsset({
         controls={controlsVisible}
         controlsList="nodownload"
         autoPlay={!autoPlayInViewport && !!block.autoplay}
-        loop={block.loop}
+        loop={!!block.loop || shortClipSrc === src}
+        onLoadedMetadata={rememberShortClip}
+        onDurationChange={rememberShortClip}
         muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
         playsInline
         preload="metadata"

@@ -72,6 +72,7 @@ function harness({
   class Video {
     props: Record<string, unknown> = {};
     readyState = cachedFrame ? 2 : 0;
+    duration = Number.NaN;
     pauses = 0;
     focuses = 0;
     focusOptions: { preventScroll?: boolean }[] = [];
@@ -312,12 +313,18 @@ function harness({
       return stateUpdatesAfterUnmount;
     },
     enter: (visible = true) => observers.at(-1)!.callback([{ isIntersecting: visible }]),
-    emit: (event: 'loadeddata' | 'canplay' | 'error') => {
+    emit: (
+      event: 'loadeddata' | 'canplay' | 'error' | 'loadedmetadata' | 'durationchange',
+    ) => {
       const video = videos.get(src)!;
       if (event !== 'error') video.readyState = 2;
-      const name = { loadeddata: 'onLoadedData', canplay: 'onCanPlay', error: 'onError' }[
-        event
-      ];
+      const name = {
+        loadeddata: 'onLoadedData',
+        canplay: 'onCanPlay',
+        error: 'onError',
+        loadedmetadata: 'onLoadedMetadata',
+        durationchange: 'onDurationChange',
+      }[event];
       (video.props[name] as () => void)();
       video.listeners.get(event)?.forEach((listener) => listener());
     },
@@ -498,6 +505,43 @@ it('retains loaded-frame detection for cached videos and disables the play fallb
   failed.unmount();
 });
 
+it('replays a native clip under one minute and leaves longer or unknown durations alone', async () => {
+  const f = harness();
+  await f.flush();
+  assert.equal(f.video.props.loop, false);
+  for (const duration of [Number.NaN, Number.POSITIVE_INFINITY, 0, 60, 90]) {
+    f.video.duration = duration;
+    f.emit('loadedmetadata');
+    await f.flush();
+    assert.equal(f.video.props.loop, false, `duration ${duration} must not loop`);
+  }
+  f.video.duration = 59.9;
+  f.emit('durationchange');
+  await f.flush();
+  assert.equal(f.video.props.loop, true);
+  f.video.duration = 60;
+  f.emit('loadedmetadata');
+  await f.flush();
+  assert.equal(f.video.props.loop, false);
+  f.changeSource('/video-b.mp4');
+  await f.flush();
+  assert.equal(f.video.props.loop, false, 'a new source waits for its own duration');
+  f.video.duration = 12;
+  f.emit('loadedmetadata');
+  await f.flush();
+  assert.equal(f.video.props.loop, true);
+  f.unmount();
+
+  const authored = harness({ documentBlock: { ...block, loop: true } });
+  await authored.flush();
+  assert.equal(authored.video.props.loop, true);
+  authored.video.duration = 180;
+  authored.emit('loadedmetadata');
+  await authored.flush();
+  assert.equal(authored.video.props.loop, true);
+  authored.unmount();
+});
+
 it('omits native video controls in the first server render for viewport and block autoplay', () => {
   const file: RenderFile = {
     id: block.fileId,
@@ -516,6 +560,7 @@ it('omits native video controls in the first server render for viewport and bloc
     );
     assert.match(html, /<video\b/);
     assert.doesNotMatch(html, /<video\b[^>]*\bcontrols(?:\s|=|>)/);
+    assert.doesNotMatch(html, /<video\b[^>]*\bloop(?:\s|=|>)/);
   }
 });
 
