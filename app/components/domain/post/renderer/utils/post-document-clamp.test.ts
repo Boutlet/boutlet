@@ -65,18 +65,134 @@ describe('post document clamp planning', () => {
     assert.equal(result.hasHidden, true);
   });
 
-  it('does not partially render an atomic block or skip ahead to later text', () => {
+  it('does not partially render an unrelated atomic block or skip ahead to later text', () => {
     const result = buildClampPlan({
       blocks: [
         paragraph('first'),
-        { id: 'photo', type: 'image', fileId: 'file' },
+        { id: 'html', type: 'html', html: '<p>본문</p>' },
         paragraph('later'),
       ],
       measuredBlockMeta: new Map([['first', { textLines: 4 }]]),
     });
     assert.deepEqual(result.plan.slice(1), [
-      { blockId: 'photo', mode: 'hidden' },
+      { blockId: 'html', mode: 'hidden' },
       { blockId: 'later', mode: 'hidden' },
+    ]);
+  });
+
+  for (const block of [
+    { id: 'photo', type: 'image' as const, fileId: 'file' },
+    {
+      id: 'photos',
+      type: 'imageCarousel' as const,
+      items: [{ id: 'slide', fileId: 'file' }],
+    },
+    { id: 'clip', type: 'video' as const, fileId: 'file' },
+    { id: 'link', type: 'linkPreview' as const, url: 'https://example.com' },
+    {
+      id: 'youtube',
+      type: 'embed' as const,
+      provider: 'youtube' as const,
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+    },
+  ]) {
+    it(`keeps one ${block.type === 'embed' ? 'youtube' : block.type} after text that still fits`, () => {
+      const result = buildClampPlan({
+        blocks: [paragraph('first'), block, paragraph('later')],
+        measuredBlockMeta: new Map([['first', { textLines: 5 }]]),
+        options: { lines: 7 },
+      });
+      assert.deepEqual(result.plan, [
+        { blockId: 'first', mode: 'full' },
+        { blockId: block.id, mode: 'full' },
+        { blockId: 'later', mode: 'hidden' },
+      ]);
+      assert.equal(result.hasHidden, true);
+    });
+  }
+
+  it('keeps one companion block after text that uses the whole line budget', () => {
+    const result = buildClampPlan({
+      blocks: [
+        paragraph('first'),
+        { id: 'link', type: 'linkPreview', url: 'https://example.com' },
+      ],
+      measuredBlockMeta: new Map([['first', { textLines: 7 }]]),
+      options: { lines: 7 },
+    });
+    assert.deepEqual(result, {
+      plan: [
+        { blockId: 'first', mode: 'full' },
+        { blockId: 'link', mode: 'full' },
+      ],
+      hasHidden: false,
+    });
+  });
+
+  it('reveals only the first companion block once the line budget is exhausted', () => {
+    const result = buildClampPlan({
+      blocks: [
+        paragraph('first'),
+        { id: 'clip', type: 'video', fileId: 'file' },
+        { id: 'link', type: 'linkPreview', url: 'https://example.com' },
+      ],
+      measuredBlockMeta: new Map([['first', { textLines: 5 }]]),
+      options: { lines: 7 },
+    });
+    assert.deepEqual(result.plan, [
+      { blockId: 'first', mode: 'full' },
+      { blockId: 'clip', mode: 'full' },
+      { blockId: 'link', mode: 'hidden' },
+    ]);
+  });
+
+  it('hides the following media block when the leading text block is itself clamped', () => {
+    const result = buildClampPlan({
+      blocks: [
+        paragraph('first'),
+        {
+          id: 'youtube',
+          type: 'embed',
+          provider: 'youtube',
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+        },
+      ],
+      measuredBlockMeta: new Map([['first', { textLines: 8 }]]),
+      options: { lines: 7 },
+    });
+    assert.deepEqual(result.plan, [
+      { blockId: 'first', mode: 'lines', lines: 7 },
+      { blockId: 'youtube', mode: 'hidden' },
+    ]);
+    assert.equal(result.hasHidden, true);
+  });
+
+  it('does not keep a non-youtube embed after fitting text', () => {
+    const result = buildClampPlan({
+      blocks: [
+        paragraph('first'),
+        { id: 'x', type: 'embed', provider: 'x', url: 'https://x.com/jack/status/20' },
+      ],
+      measuredBlockMeta: new Map([['first', { textLines: 5 }]]),
+      options: { lines: 7 },
+    });
+    assert.deepEqual(result.plan, [
+      { blockId: 'first', mode: 'full' },
+      { blockId: 'x', mode: 'hidden' },
+    ]);
+  });
+
+  it('does not keep an image after a non-text block that used up the budget', () => {
+    const result = buildClampPlan({
+      blocks: [
+        { id: 'embed', type: 'embed', provider: 'youtube', url: 'https://example.com' },
+        { id: 'photo', type: 'image', fileId: 'file' },
+      ],
+      options: { lines: 4 },
+    });
+    assert.deepEqual(result.plan, [
+      { blockId: 'embed', mode: 'full' },
+      { blockId: 'photo', mode: 'hidden' },
     ]);
   });
 

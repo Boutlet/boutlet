@@ -103,6 +103,32 @@ export function getMeasurementBlocks(
   return candidates;
 }
 
+function isCompanionPreviewBlock(block: PostBlock) {
+  return (
+    block.type === 'image' ||
+    block.type === 'imageCarousel' ||
+    block.type === 'video' ||
+    block.type === 'linkPreview' ||
+    (block.type === 'embed' && block.provider === 'youtube')
+  );
+}
+
+/** Text that already fits can keep the next media block; a clamped text block cannot. */
+function textBeforeFits(
+  plan: ClampPlanItem[],
+  blocksById: ReadonlyMap<string, PostBlock>,
+) {
+  let hasText = false;
+  for (const item of plan) {
+    if (item.mode !== 'full') return false;
+    const previous = blocksById.get(item.blockId);
+    if (!previous || previous.type === 'divider') continue;
+    if (!isTextClampableBlock(previous)) return false;
+    hasText = true;
+  }
+  return hasText;
+}
+
 export function buildClampPlan({
   blocks,
   measuredBlockMeta = new Map(),
@@ -113,13 +139,25 @@ export function buildClampPlan({
   options?: PostClampOptions;
 }) {
   const resolved = resolveClampOptions(options);
+  const blocksById = new Map(blocks.map((block) => [block.id, block]));
   const plan: ClampPlanItem[] = [];
   let remaining = resolved.lines;
   let stopped = false;
   let hasHidden = false;
 
+  // Narrow masonry columns wrap the same text into more lines than the list.
+  // Keep one following media block visible when that text still fits in the line budget.
+  const revealCompanionBlock = (block: PostBlock) => {
+    if (!isCompanionPreviewBlock(block) || !textBeforeFits(plan, blocksById))
+      return false;
+    plan.push({ blockId: block.id, mode: 'full' });
+    stopped = true;
+    return true;
+  };
+
   for (const block of blocks) {
     if (stopped || remaining <= 0) {
+      if (!stopped && revealCompanionBlock(block)) continue;
       plan.push({ blockId: block.id, mode: 'hidden' });
       hasHidden = true;
       stopped = true;
@@ -153,6 +191,8 @@ export function buildClampPlan({
       remaining -= cost;
       continue;
     }
+
+    if (revealCompanionBlock(block)) continue;
 
     plan.push(
       isTextClampableBlock(block)
