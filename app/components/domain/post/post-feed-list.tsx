@@ -9,11 +9,7 @@ import {
 } from '~/components/data/virtual-masonry';
 import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
 import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
-import {
-  PostArticleItem,
-  PostItem,
-  PostReactionMenuProvider,
-} from '~/components/domain/post/post-item';
+import { PostReactionMenuProvider } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
@@ -30,8 +26,7 @@ import {
 } from '~/lib/posts/home-posts.api';
 import { type HomePostsPage, type HomePostsScope } from '~/lib/posts/home-posts.types';
 import { HOME_POSTS_QUERY } from '~/lib/posts/home-posts.types';
-import { postListOptions, refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
-import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
+import { postListOptions } from '~/lib/posts/home-posts-cache';
 import {
   mergePinnedPosts,
   type PostListFilters,
@@ -39,10 +34,11 @@ import {
 } from '~/lib/posts/post-list';
 import type { PostListInitialPage } from '~/lib/posts/post-list-refresh';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
-import { usePostFeedView } from '~/stores/use-post-feed-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
+import { PostFeedCard } from './post-feed-card';
 import type { PostFeedLayout } from './post-feed-layout-toggle';
+import { createPostFeedSizeEstimator } from './post-feed-size-estimate';
 
 export function PostFeedSkeleton({ layout = 'masonry' }: { layout?: PostFeedLayout }) {
   const ui = useUiTranslation();
@@ -183,8 +179,6 @@ function PostFeedListContent({
   const scrollElement = useRootScrollStore((state) => state.rootEl);
   const { viewStore, registerExposure } = usePostViews(scrollElement);
   const virtualizerRef = useRef<VirtualMasonryHandle>(null);
-  const expandedPosts = usePostFeedView((state) => state.expandedPosts);
-  const setPostExpanded = usePostFeedView((state) => state.setPostExpanded);
   const items = useMemo(() => {
     const posts = mergePinnedPosts(
       pinnedItems,
@@ -231,54 +225,24 @@ function PostFeedListContent({
     return result;
   }, [query.data, pinnedFilters, pins.data]);
   const renderPost = useCallback(
-    (post: SafePost) => {
-      if (getPostFeedPresentation(post) === 'article') {
-        return (
-          <PostArticleItem
-            post={post}
-            pinned={pinnedIds.has(post.id)}
-            allowPin={allowPin}
-            scope={scope}
-            language={scope.language}
-            filesById={resources.filesById}
-            resources={resources}
-            refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
-            viewStore={viewStore}
-            registerExposure={registerExposure}
-            onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
-          />
-        );
-      }
-      const expansionKey = JSON.stringify([scope.viewerId, post.id, post.updatedAt]);
-      return (
-        <PostItem
-          post={post}
-          pinned={pinnedIds.has(post.id)}
-          allowPin={allowPin}
-          scope={scope}
-          onCommentClick={(trigger) => openComments(post, resources, 'write', trigger)}
-          viewStore={viewStore}
-          registerExposure={registerExposure}
-          language={scope.language}
-          resources={resources}
-          refreshFiles={() => refreshCachedPostFiles(client, scope, post.id)}
-          expanded={expandedPosts.has(expansionKey)}
-          onExpandedChange={(expanded) => setPostExpanded(expansionKey, expanded)}
-        />
-      );
-    },
-    [
-      client,
-      scope,
-      resources,
-      expandedPosts,
-      setPostExpanded,
-      viewStore,
-      registerExposure,
-      openComments,
-      pinnedIds,
-      allowPin,
-    ],
+    (post: SafePost) => (
+      <PostFeedCard
+        key={post.id}
+        post={post}
+        pinned={pinnedIds.has(post.id)}
+        allowPin={allowPin}
+        scope={scope}
+        resources={resources}
+        viewStore={viewStore}
+        registerExposure={registerExposure}
+        openComments={openComments}
+      />
+    ),
+    [scope, resources, viewStore, registerExposure, openComments, pinnedIds, allowPin],
+  );
+  const estimatePostSize = useMemo(
+    () => createPostFeedSizeEstimator(items, resources, scope.language, pinnedIds),
+    [items, resources, scope.language, pinnedIds],
   );
   // Authentication mismatches must not leave protected cached content on screen.
   if (
@@ -330,7 +294,7 @@ function PostFeedListContent({
             minColumnWidth={300}
             maxColumns={3}
             gap={itemGap}
-            estimateSize={450}
+            estimateSize={estimatePostSize}
             virtualizerRef={virtualizerRef}
             cacheKey={hashKey([postListKey(scope, filters), layout])}
           />

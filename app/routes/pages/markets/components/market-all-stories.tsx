@@ -165,7 +165,6 @@ function MarketAllStoriesContent({
             maxColumns={3}
             gap={itemGap}
             estimateSize={450}
-            overscan={stories.length}
             cacheKey={hashKey(['markets', 'stories', scope, symbol, from, to, layout])}
             renderItem={(story) => {
               if (story.kind === 'news')

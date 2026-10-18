@@ -58,14 +58,18 @@ class ScrollRoot extends Surface {
 
 class Content {
   isConnected = true;
+  queryCount = 0;
+  rectCount = 0;
   constructor(
     readonly root: ScrollRoot,
     readonly items: { id: string; offset: number; height: number }[] = [],
   ) {}
   querySelectorAll() {
+    this.queryCount++;
     return this.items.map((item) => ({
       dataset: { listItemId: item.id },
       getBoundingClientRect: () => {
+        this.rectCount++;
         const top = 102 + item.offset - this.root.scrollTop;
         return { top, bottom: top + item.height, height: item.height };
       },
@@ -293,6 +297,72 @@ test('a deeply scrolled market list opens detail at the top and browser POP rest
   app.unmount();
 });
 
+test('scroll and virtual commits share one geometry capture per frame', () => {
+  const app = harness();
+  const content = app.rows();
+  let notifyGeometry: (() => void) | undefined;
+  const options = listOptions({
+    virtualizerRef: {
+      current: {
+        getItemOffset: () => null,
+        subscribe: (listener) => {
+          notifyGeometry = listener;
+          return () => {
+            notifyGeometry = undefined;
+          };
+        },
+      },
+    },
+  });
+  app.mount({ key: 'list-entry', pathname: '/markets', options }, content);
+  const initialQueries = content.queryCount;
+  const initialRects = content.rectCount;
+
+  app.root.emit('wheel');
+  app.scroll(1_100);
+  app.scroll(1_850);
+  notifyGeometry?.();
+  notifyGeometry?.();
+  assert.equal(content.queryCount, initialQueries, 'scroll never reads item layout');
+  assert.equal(content.rectCount, initialRects);
+  assert.equal(app.frames.size, 1);
+  assert.equal(app.snapshot('list-entry', options)?.scrollTop, 1_850);
+  assert.equal(app.snapshot('list-entry', options)?.anchorId, 'asset-9');
+  assert.equal(app.snapshot('list-entry', options)?.anchorOffset, -50);
+
+  app.flushFrames();
+  assert.equal(content.queryCount, initialQueries + 1);
+  assert.equal(content.rectCount, initialRects + content.items.length);
+  assert.equal(app.frames.size, 0);
+  app.unmount();
+});
+
+test('an immediate navigation saves the latest scroll without reading removed content', () => {
+  const app = harness();
+  const content = app.rows();
+  const options = listOptions();
+  app.mount({ key: 'list-entry', pathname: '/markets', options }, content);
+  const initialQueries = content.queryCount;
+  app.scroll(1_850);
+  assert.equal(app.frames.size, 1);
+
+  app.mount(
+    { key: 'detail-entry', pathname: '/markets/BTC', options: detailOptions() },
+    app.detail(),
+  );
+  assert.equal(content.queryCount, initialQueries);
+  assert.equal(app.frames.size, 0, 'cleanup cancels the obsolete geometry capture');
+  assert.equal(app.snapshot('list-entry', options)?.scrollTop, 1_850);
+  assert.equal(app.snapshot('list-entry', options)?.anchorId, 'asset-9');
+
+  app.mount(
+    { key: 'list-entry', pathname: '/markets', navigationType: 'POP', options },
+    app.rows(),
+  );
+  assert.equal(app.root.scrollTop, 1_850);
+  app.unmount();
+});
+
 test('an explicit list-return PUSH restores its originating entry and saves the new history entry', () => {
   const app = harness();
   const options = listOptions();
@@ -476,9 +546,14 @@ test('delayed readiness and resize realign a restored list as enough content bec
   );
   returnedList.items.push(...app.rows().items.slice(4));
   app.root.scrollHeight = 10_000;
+  const initialQueries = returnedList.queryCount;
   app.resize();
+  app.resize();
+  assert.equal(app.frames.size, 1, 'resize notifications share the restore frame');
+  assert.equal(returnedList.queryCount, initialQueries);
   app.flushFrames();
   assert.equal(app.root.scrollTop, 1_800);
+  assert.equal(returnedList.queryCount, initialQueries + 1);
   app.finishRestoreWindow();
   assert.equal(app.observers.filter((observer) => observer.active).length, 0);
   app.unmount();
@@ -497,6 +572,7 @@ test('user input cancels pending resize restoration and keeps the user-selected 
       app.detail(),
     );
     app.root.scrollHeight = 900;
+    const returnedList = app.rows();
     app.mount(
       {
         key: 'list-origin',
@@ -504,11 +580,15 @@ test('user input cancels pending resize restoration and keeps the user-selected 
         navigationType: 'POP',
         options: listOptions(),
       },
-      app.rows(),
+      returnedList,
     );
     assert.equal(app.root.scrollTop, 300);
+    const beforeCancellation = returnedList.rectCount;
     if (input === 'keydown') app.document.emit(input);
     else app.root.emit(input);
+    assert.equal(app.snapshot('list-origin', listOptions())?.scrollTop, 300);
+    assert.equal(returnedList.rectCount, beforeCancellation + returnedList.items.length);
+    assert.equal(app.frames.size, 0, 'cancellation consumes the queued restore frame');
     app.scroll(160);
     app.root.scrollHeight = 10_000;
     app.resize();
@@ -519,6 +599,76 @@ test('user input cancels pending resize restoration and keeps the user-selected 
     assert.equal(app.observers.filter((observer) => observer.active).length, 0);
     app.unmount();
   }
+});
+
+test('the virtualizer yields anchor correction until route restoration stops', () => {
+  for (const exit of ['input', 'window', 'unmount'] as const) {
+    const app = harness();
+    const states: boolean[] = [];
+    const options = listOptions({
+      virtualizerRef: {
+        current: {
+          getItemOffset: () => null,
+          setScrollRestorationActive: (active) => states.push(active),
+        },
+      },
+    });
+    app.mount({ key: 'list-origin', pathname: '/markets', options }, app.rows());
+    app.scroll(1_850);
+    app.mount(
+      { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+      app.detail(),
+    );
+    app.mount(
+      { key: 'list-origin', pathname: '/markets', navigationType: 'POP', options },
+      app.rows(),
+    );
+    assert.equal(states.at(-1), true, 'the route restore owns anchor correction');
+
+    if (exit === 'input') app.root.emit('wheel');
+    else if (exit === 'window') app.finishRestoreWindow();
+    else app.unmount();
+    assert.equal(states.at(-1), false, `ownership is released on ${exit}`);
+    if (exit !== 'unmount') app.unmount();
+  }
+});
+
+test('an adapter replacement transfers active route restoration and releases the old adapter', () => {
+  const app = harness();
+  const oldStates: boolean[] = [];
+  const newStates: boolean[] = [];
+  const virtualizerRef = {
+    current: {
+      getItemOffset: () => null,
+      setScrollRestorationActive: (active: boolean) => oldStates.push(active),
+    },
+  };
+  const options = listOptions({ virtualizerRef });
+  app.mount({ key: 'list-origin', pathname: '/markets', options }, app.rows());
+  app.scroll(1_850);
+  app.mount(
+    { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+    app.detail(),
+  );
+  const page = {
+    key: 'list-origin',
+    pathname: '/markets',
+    navigationType: 'POP' as const,
+    options,
+  };
+  app.mount(page, app.rows());
+  assert.equal(oldStates.at(-1), true);
+
+  virtualizerRef.current = {
+    getItemOffset: () => null,
+    setScrollRestorationActive: (active: boolean) => newStates.push(active),
+  };
+  app.update({ ...page, options: { ...options, dataRevision: 'new-adapter' } });
+  assert.equal(oldStates.at(-1), false);
+  assert.equal(newStates.at(-1), true);
+  app.finishRestoreWindow();
+  assert.equal(newStates.at(-1), false);
+  app.unmount();
 });
 
 test('same-count data refresh keeps the current anchor after items reorder', () => {
@@ -542,6 +692,39 @@ test('same-count data refresh keeps the current anchor after items reorder', () 
   assert.equal(app.observers.filter((observer) => observer.active).length, 0);
   assert.equal(app.timers.size, 0, 'a data refresh does not restart route restoration');
   app.unmount();
+});
+
+test('append and prepend refreshes retain a pending scroll anchor and consume its queued capture', () => {
+  for (const insertAtStart of [false, true]) {
+    const app = harness();
+    const content = app.rows();
+    const options = listOptions({ dataRevision: 'original-order' });
+    const page = { key: 'list-entry', pathname: '/markets', options };
+    app.mount(page, content);
+    app.scroll(1_850);
+    assert.equal(app.frames.size, 1);
+
+    const newItem = { id: 'new-item', offset: 8_000, height: 200 };
+    if (insertAtStart) {
+      for (const item of content.items) item.offset += 200;
+      newItem.offset = 0;
+      content.items.unshift(newItem);
+    } else {
+      content.items.push(newItem);
+    }
+    app.update({
+      ...page,
+      options: { ...options, itemCount: 41, dataRevision: 'refreshed-order' },
+    });
+    assert.equal(app.root.scrollTop, insertAtStart ? 2_050 : 1_850);
+    assert.equal(app.snapshot(page.key, options)?.anchorId, 'asset-9');
+    assert.equal(app.snapshot(page.key, options)?.anchorOffset, -50);
+    assert.equal(app.frames.size, 0);
+    const capturedRects = content.rectCount;
+    app.flushFrames();
+    assert.equal(content.rectCount, capturedRects, 'the refresh already captured layout');
+    app.unmount();
+  }
 });
 
 test('unchanged data revision does not reset or realign a list on an unrelated render', () => {

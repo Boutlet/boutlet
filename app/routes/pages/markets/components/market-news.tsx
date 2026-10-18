@@ -66,7 +66,6 @@ export function MarketNews({
             maxColumns={3}
             gap={itemGap}
             estimateSize={layout === 'list' ? 180 : 360}
-            overscan={items.length}
             cacheKey={hashKey(['markets', 'news', scope, symbol, range, layout])}
             renderItem={(item) => (
               <MarketNewsItem item={item} language={scope.language} layout={layout} />

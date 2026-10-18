@@ -6,6 +6,7 @@ import {
   captureListScrollSnapshot,
   createListScrollKey,
   getListScrollTarget,
+  type ListItemGeometry,
   type ListScrollSnapshot,
   listScrollSnapshots,
 } from '~/lib/lists/list-scroll-snapshot';
@@ -26,6 +27,8 @@ export type ListVirtualScrollAdapter = {
   getItemOffset: (id: string) => number | null;
   /** Notify after virtual positions change without a container resize. */
   subscribe?: (listener: () => void) => () => void;
+  /** Suspend competing anchor corrections while this hook restores a route. */
+  setScrollRestorationActive?: (active: boolean) => void;
 };
 
 type ListScrollOptions = {
@@ -113,6 +116,14 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     let unsubscribeVirtualizer: (() => void) | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
     let animationFrame = 0;
+    let measuredGeometry:
+      | {
+          scrollTop: number;
+          viewportTop: number;
+          viewportHeight: number;
+          items: ListItemGeometry[];
+        }
+      | undefined;
 
     const ownsScroll = () => scrollOwners.get(rootEl) === owner;
     const viewportTop = () => rootEl.getBoundingClientRect().top + rootEl.clientTop;
@@ -121,16 +132,20 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
         listRef.current?.querySelectorAll<HTMLElement>('[data-list-item-id]') ?? [],
       );
 
+    const canRemember = () =>
+      ownsScroll() && initialized && !restoreTarget && listRef.current?.isConnected;
+    const cancelFrame = () => {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+    };
+    const saveSnapshot = (snapshot: ListScrollSnapshot) => {
+      lastSnapshot = snapshot;
+      listScrollSnapshots.set(snapshotKey, scopeKey, snapshot);
+    };
     const remember = () => {
-      if (
-        !ownsScroll() ||
-        !initialized ||
-        restoreTarget ||
-        !listRef.current?.isConnected
-      ) {
-        return;
-      }
-      lastSnapshot = captureListScrollSnapshot({
+      if (!canRemember()) return;
+      cancelFrame();
+      measuredGeometry = {
         scrollTop: rootEl.scrollTop,
         viewportTop: viewportTop(),
         viewportHeight: rootEl.clientHeight,
@@ -138,8 +153,8 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
           const rect = item.getBoundingClientRect();
           return { id: item.dataset.listItemId!, top: rect.top, bottom: rect.bottom };
         }),
-      });
-      listScrollSnapshots.set(snapshotKey, scopeKey, lastSnapshot);
+      };
+      saveSnapshot(captureListScrollSnapshot(measuredGeometry));
     };
 
     const align = (snapshot: ListScrollSnapshot) => {
@@ -161,26 +176,50 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     };
 
     const stopRestoring = () => {
+      subscribedVirtualizer?.setScrollRestorationActive?.(false);
       restoreTarget = undefined;
       resizeObserver?.disconnect();
       resizeObserver = undefined;
       clearTimeout(timeoutId);
-      cancelAnimationFrame(animationFrame);
+      cancelFrame();
     };
 
     const onGeometryChange = () => {
-      cancelAnimationFrame(animationFrame);
+      if (animationFrame || !ownsScroll()) return;
       animationFrame = requestAnimationFrame(() => {
+        animationFrame = 0;
         if (restoreTarget) align(restoreTarget);
         else remember();
       });
+    };
+
+    const onScroll = () => {
+      if (!canRemember()) return;
+      if (measuredGeometry) {
+        // Keep immediate navigation safe without reading layout for every scroll.
+        // Moving the cached viewport gives the same anchor/offset as moving all
+        // cached item rects by the scroll delta. The frame refreshes virtual items.
+        saveSnapshot(
+          captureListScrollSnapshot({
+            ...measuredGeometry,
+            scrollTop: rootEl.scrollTop,
+            viewportTop:
+              measuredGeometry.viewportTop +
+              rootEl.scrollTop -
+              measuredGeometry.scrollTop,
+          }),
+        );
+      }
+      onGeometryChange();
     };
 
     const subscribeToVirtualizer = () => {
       const adapter = virtualizerRef?.current ?? null;
       if (adapter === subscribedVirtualizer) return;
       unsubscribeVirtualizer?.();
+      subscribedVirtualizer?.setScrollRestorationActive?.(false);
       subscribedVirtualizer = adapter;
+      adapter?.setScrollRestorationActive?.(Boolean(restoreTarget));
       // A scroll event can precede the newly visible virtual range's commit.
       // Capture after that commit, while allowing parent layout effects to
       // retain the previous anchor first when items were inserted above it.
@@ -190,6 +229,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     const startRestoring = (snapshot: ListScrollSnapshot) => {
       stopRestoring();
       restoreTarget = snapshot;
+      subscribedVirtualizer?.setScrollRestorationActive?.(true);
       // A return link creates a new history entry. It must already have a snapshot
       // if the user traverses history again before the resize-settling window ends.
       listScrollSnapshots.set(snapshotKey, scopeKey, {
@@ -211,15 +251,17 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
 
     const onUserInput = () => {
       interacted = true;
-      stopRestoring();
-      remember();
+      if (restoreTarget) {
+        stopRestoring();
+        remember();
+      }
     };
     const inputEvents = ['wheel', 'touchstart', 'pointerdown'] as const;
     for (const name of inputEvents) {
       rootEl.addEventListener(name, onUserInput, { passive: true, capture: true });
     }
     document.addEventListener('keydown', onUserInput, true);
-    rootEl.addEventListener('scroll', remember, { passive: true });
+    rootEl.addEventListener('scroll', onScroll, { passive: true });
 
     // The old page can already be gone by cleanup. Save during scroll, never read its
     // replacement's geometry from cleanup and overwrite this history entry.
@@ -263,7 +305,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
       stopRestoring();
       for (const name of inputEvents) rootEl.removeEventListener(name, onUserInput, true);
       document.removeEventListener('keydown', onUserInput, true);
-      rootEl.removeEventListener('scroll', remember);
+      rootEl.removeEventListener('scroll', onScroll);
       if (ownsScroll()) {
         scrollOwners.delete(rootEl);
         controllerRef.current = null;

@@ -1,6 +1,7 @@
 import { type Range, useVirtualizer } from '@tanstack/react-virtual';
 import {
   type CSSProperties,
+  memo,
   type ReactNode,
   type Ref,
   useCallback,
@@ -18,12 +19,15 @@ import {
 } from './layout';
 import { masonryMeasurements } from './measurement-cache';
 import { getMountedMasonryIndexes } from './range';
+import { MasonryScrollAnchor, scrollMasonryTo } from './scroll-policy';
 import { VirtualItemRetentionBoundary } from './use-virtual-item-retention';
 
 export type VirtualMasonryHandle = {
   /** Absolute offset in the supplied scroll element, even for an unmounted item. */
   getItemOffset: (id: string) => number | null;
   subscribe: (listener: () => void) => () => void;
+  /** History restoration owns its saved anchor until settling or user input. */
+  setScrollRestorationActive: (active: boolean) => void;
 };
 
 export type VirtualMasonryProps<T> = {
@@ -36,7 +40,7 @@ export type VirtualMasonryProps<T> = {
   minColumnWidth?: number;
   maxColumns?: number;
   gap?: number;
-  estimateSize?: number | ((item: T, index: number) => number);
+  estimateSize?: number | ((item: T, index: number, columnWidth?: number) => number);
   overscan?: number;
   /** Bound rich card mounting before measurement, including warm-cache returns. */
   initialItemCount?: number;
@@ -72,6 +76,7 @@ export function VirtualMasonry<T>({
   const elementRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<Pick<VirtualMasonryHandle, 'getItemOffset'> | null>(null);
   const listeners = useRef(new Set<() => void>());
+  const restorationActive = useRef(false);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
 
   const notify = useCallback(() => {
@@ -88,6 +93,9 @@ export function VirtualMasonry<T>({
           listeners.current.delete(listener);
         };
       },
+      setScrollRestorationActive(active) {
+        restorationActive.current = active;
+      },
     }),
     [],
   );
@@ -97,6 +105,7 @@ export function VirtualMasonry<T>({
     if (!element || !scrollElement) return;
     let frame = 0;
     const readGeometry = () => {
+      frame = 0;
       const rect = element.getBoundingClientRect();
       const next = {
         width: rect.width,
@@ -109,15 +118,30 @@ export function VirtualMasonry<T>({
       };
       setGeometry((previous) =>
         previous &&
-        Math.abs(previous.width - next.width) < 0.1 &&
-        Math.abs(previous.scrollMargin - next.scrollMargin) < 0.1
+        // Fractional scrollbars / display scaling can wobble subpixel widths.
+        // Retain geometry only within half a CSS pixel and the same lane count.
+        Math.abs(previous.width - next.width) < 0.5 &&
+        getMasonryLayout({
+          width: previous.width,
+          columns,
+          minColumnWidth,
+          maxColumns,
+          gap,
+        }).columns ===
+          getMasonryLayout({
+            width: next.width,
+            columns,
+            minColumnWidth,
+            maxColumns,
+            gap,
+          }).columns &&
+        Math.abs(previous.scrollMargin - next.scrollMargin) < 0.5
           ? previous
           : next,
       );
     };
     const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(readGeometry);
+      if (!frame) frame = requestAnimationFrame(readGeometry);
     };
     readGeometry();
     const observer =
@@ -131,7 +155,7 @@ export function VirtualMasonry<T>({
       observer?.disconnect();
       window.removeEventListener('resize', schedule);
     };
-  }, [scrollElement]);
+  }, [scrollElement, columns, minColumnWidth, maxColumns, gap]);
 
   const layout = getMasonryLayout({
     width: geometry?.width ?? 0,
@@ -176,6 +200,7 @@ export function VirtualMasonry<T>({
           cacheKey={cacheKey ? signature : undefined}
           handleRef={innerRef}
           notify={notify}
+          restorationActive={restorationActive}
         />
       ) : (
         // Server and initial hydration use the same readable DOM without guessing
@@ -202,7 +227,7 @@ export function VirtualMasonry<T>({
               aria-setsize={items.length}
               style={{ minWidth: 0 }}
             >
-              {renderItem(item, index)}
+              <MasonryItemContent item={item} index={index} renderItem={renderItem} />
             </div>
           ))}
         </div>
@@ -220,6 +245,7 @@ type MeasuredProps<T> = Pick<
   scrollMargin: number;
   handleRef: Ref<Pick<VirtualMasonryHandle, 'getItemOffset'>>;
   notify: () => void;
+  restorationActive: { current: boolean };
 };
 
 function MeasuredMasonry<T>({
@@ -234,12 +260,14 @@ function MeasuredMasonry<T>({
   cacheKey,
   handleRef,
   notify,
+  restorationActive,
 }: MeasuredProps<T>) {
   'use no memo'; // TanStack Virtual exposes mutable instance measurements.
 
   const [initialMeasurements] = useState(() =>
     cacheKey ? masonryMeasurements.get(cacheKey) : undefined,
   );
+  const [scrollAnchor] = useState(() => new MasonryScrollAnchor());
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
   const [retainedItems, setRetainedItems] = useState<ReadonlyMap<string, number>>(
     () => new Map(),
@@ -273,11 +301,11 @@ function MeasuredMasonry<T>({
     (index: number) => {
       const height =
         typeof estimateSize === 'function'
-          ? estimateSize(items[index], index)
+          ? estimateSize(items[index], index, layout.columnWidth)
           : estimateSize;
       return Number.isFinite(height) && height! > 0 ? height! : 450;
     },
-    [estimateSize, items],
+    [estimateSize, items, layout.columnWidth],
   );
   const rangeExtractor = useCallback(
     (range: Range) =>
@@ -292,7 +320,9 @@ function MeasuredMasonry<T>({
     getItemKey: keyAt,
     estimateSize: estimate,
     lanes: layout.columns,
-    laneAssignmentMode: 'measured',
+    // Lock lanes even when the first measured height equals its estimate.
+    // Measured assignment can move newly visible cards between columns.
+    laneAssignmentMode: 'estimate',
     gap: layout.gap,
     overscan,
     scrollMargin,
@@ -300,10 +330,56 @@ function MeasuredMasonry<T>({
     initialRect: { width: scrollElement.clientWidth, height: scrollElement.clientHeight },
     initialMeasurementsCache: initialMeasurements,
     rangeExtractor,
-    useAnimationFrameWithResizeObserver: true,
+    useAnimationFrameWithResizeObserver: false,
+    scrollToFn: (offset, options, instance) => {
+      if (options.adjustments) scrollAnchor.expectScroll(offset + options.adjustments);
+      scrollMasonryTo(instance.scrollElement, offset, options);
+    },
   });
+  virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
+    layout.columns > 1
+      ? (item, _delta, instance) =>
+          !restorationActive.current &&
+          scrollAnchor.shouldAdjust(
+            item,
+            instance.getVirtualItems(),
+            instance.scrollOffset ?? scrollElement.scrollTop,
+            instance.scrollRect?.height ?? scrollElement.clientHeight,
+          )
+      : (item, _delta, instance) => {
+          if (restorationActive.current) return false;
+          // Preserve core's one-column correction policy, with live restoration ownership.
+          const offset = (instance.scrollOffset ?? 0) + instance.scrollAdjustments;
+          return !instance.itemSizeCache.has(item.key)
+            ? item.start < offset
+            : item.start + (instance.itemSizeCache.get(item.key) ?? item.size) <=
+                offset && instance.scrollDirection !== 'backward';
+        };
   const virtualItems = virtualizer.getVirtualItems();
   const height = virtualizer.getTotalSize();
+
+  useLayoutEffect(() => {
+    const onScroll = () => scrollAnchor.onScroll(scrollElement.scrollTop);
+    const onInput = () => scrollAnchor.reset();
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(
+          event.key,
+        )
+      )
+        onInput();
+    };
+    scrollElement.addEventListener('scroll', onScroll, { passive: true });
+    for (const name of ['wheel', 'touchstart', 'pointerdown'] as const)
+      scrollElement.addEventListener(name, onInput, { passive: true, capture: true });
+    scrollElement.ownerDocument.addEventListener('keydown', onKey, true);
+    return () => {
+      scrollElement.removeEventListener('scroll', onScroll);
+      for (const name of ['wheel', 'touchstart', 'pointerdown'] as const)
+        scrollElement.removeEventListener(name, onInput, true);
+      scrollElement.ownerDocument.removeEventListener('keydown', onKey, true);
+    };
+  }, [scrollAnchor, scrollElement]);
 
   useImperativeHandle(
     handleRef,
@@ -368,7 +444,11 @@ function MeasuredMasonry<T>({
               itemKey={keyAt(virtualItem.index)}
               retainItem={retainItem}
             >
-              {renderItem(items[virtualItem.index], virtualItem.index)}
+              <MasonryItemContent
+                item={items[virtualItem.index]}
+                index={virtualItem.index}
+                renderItem={renderItem}
+              />
             </VirtualItemRetentionBoundary>
           </div>
         );
@@ -376,3 +456,20 @@ function MeasuredMasonry<T>({
     </div>
   );
 }
+
+// Scroll range changes update row positions without rerendering unchanged rich content.
+const MasonryItemContent = memo(function MasonryItemContent<T>({
+  item,
+  index,
+  renderItem,
+}: {
+  item: T;
+  index: number;
+  renderItem: (item: T, index: number) => ReactNode;
+}) {
+  return renderItem(item, index);
+}) as <T>(props: {
+  item: T;
+  index: number;
+  renderItem: (item: T, index: number) => ReactNode;
+}) => ReactNode;
