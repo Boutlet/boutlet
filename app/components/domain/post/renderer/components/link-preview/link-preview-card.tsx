@@ -110,11 +110,16 @@ export function LinkPreviewCard({
         </div>
       ) : null}
 
-      <div className="absolute top-3 left-3 rounded-sm bg-background/40 p-1">
+      <div
+        className={cn(
+          'absolute top-3 rounded-sm bg-background/40 p-1',
+          image?.url ? 'left-3' : 'right-3',
+        )}
+      >
         <LuExternalLink className="size-4 text-foreground/60" />
       </div>
 
-      <div className="space-y-1.75 p-3">
+      <div className={cn('space-y-1.75 p-3', !image?.url && 'pr-12')}>
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {data.faviconUrl ? (
             <Avatar
@@ -213,11 +218,16 @@ export function LinkPreviewEditorBlockCard({
         </div>
       ) : null}
 
-      <div className="absolute top-3 left-3 rounded-sm bg-(--bn-colors-background-40) p-1">
+      <div
+        className={cn(
+          'absolute top-3 rounded-sm bg-(--bn-colors-background-40) p-1',
+          image?.url ? 'left-3' : 'right-3',
+        )}
+      >
         <LuExternalLink className="size-4 text-(--bn-colors-muted-foreground)" />
       </div>
 
-      <div className="space-y-1.5 p-3">
+      <div className={cn('space-y-1.5 p-3', !image?.url && 'pr-12')}>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {data.faviconUrl ? (
             <img
