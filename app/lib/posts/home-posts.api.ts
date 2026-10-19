@@ -98,6 +98,8 @@ export async function fetchPostListPage(
   filters: PostListFilters = HOME_POSTS_QUERY,
 ): Promise<HomePostsPage> {
   signal.throwIfAborted();
+  if (filters.participationPreview && (!filters.connectedToPostId || cursor))
+    throw new TypeError('Participation previews require a source without pagination');
   const query = new URLSearchParams();
   if (filters.discovery) {
     for (const [key, value] of Object.entries({
@@ -110,12 +112,20 @@ export async function fetchPostListPage(
     }
     if (cursor) query.set('cursor', cursor);
   }
-  const response = filters.discovery
-    ? await webSessionGet(`/api/posts/discovery?${query}`, requestOptions(scope, signal))
-    : await postsList(
-        { ...filters, ...(cursor && { cursor }) },
+  const response = filters.participationPreview
+    ? await webSessionGet(
+        `/resources/post-participations?${new URLSearchParams({ postId: filters.connectedToPostId! })}`,
         requestOptions(scope, signal),
-      );
+      )
+    : filters.discovery
+      ? await webSessionGet(
+          `/api/posts/discovery?${query}`,
+          requestOptions(scope, signal),
+        )
+      : await postsList(
+          { ...filters, ...(cursor && { cursor }) },
+          requestOptions(scope, signal),
+        );
   signal.throwIfAborted();
   if (
     filters.connectedToPostId &&

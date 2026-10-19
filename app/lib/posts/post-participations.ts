@@ -11,10 +11,11 @@ export function isParticipationSource(
   return post?.boutContext?.role === 'BOUT' || post?.boutContext?.role === 'MISSION';
 }
 
-/** Keep the preview's access rules and direct relationships identical to its full list. */
+/** Same direct relationships/access as the full list, with a separate recommended cache. */
 export function postParticipationsFilter(postId: string): PostListFilters {
   return {
     ...postConnectionsFilter(postId, 'signal', 'latest'),
+    participationPreview: true,
     limit: POST_PARTICIPATIONS_LIMIT,
   };
 }

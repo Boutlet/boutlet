@@ -5,6 +5,8 @@ import { HOME_POSTS_QUERY, type HomePostsScope } from './home-posts.types';
 
 export type PostListFilters = Omit<PostsListArgs, 'cursor'> & {
   discovery?: DiscoveryPostFilters;
+  /** Web-owned, fixed-size recommended Signal preview; never sent to the posts API. */
+  participationPreview?: true;
 };
 export const postListKey = (
   scope: HomePostsScope,

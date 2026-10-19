@@ -80,8 +80,8 @@ export const postLoader = withControllerErrorLog(
           operation: 'postLoader.comments',
         }),
     });
-    // Preview the same direct Signal connections as ?type=signal. This is separate
-    // from sidebar discovery, whose ranking and official-author exclusions differ.
+    // Recommend three direct Signal connections using current-version evaluation
+    // quality and engagement; sidebar and the full connected list keep their sorts.
     // Stream alongside comments so a slow secondary query never holds up the post.
     const participations = isParticipationSource(post)
       ? createStreamedList({

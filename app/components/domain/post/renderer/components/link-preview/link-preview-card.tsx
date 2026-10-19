@@ -110,12 +110,7 @@ export function LinkPreviewCard({
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          'absolute top-3 rounded-sm bg-background/40 p-1',
-          image?.url ? 'left-3' : 'right-3',
-        )}
-      >
+      <div className="absolute top-3 right-3 rounded-sm bg-background/40 p-1">
         <LuExternalLink className="size-4 text-foreground/60" />
       </div>
 
@@ -218,12 +213,7 @@ export function LinkPreviewEditorBlockCard({
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          'absolute top-3 rounded-sm bg-(--bn-colors-background-40) p-1',
-          image?.url ? 'left-3' : 'right-3',
-        )}
-      >
+      <div className="absolute top-3 right-3 rounded-sm bg-(--bn-colors-background-40) p-1">
         <LuExternalLink className="size-4 text-(--bn-colors-muted-foreground)" />
       </div>
 

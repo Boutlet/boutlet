@@ -20,15 +20,20 @@ test('only Bout and Mission detail posts expose a participation preview', () => 
   }
 });
 
-test('preview uses the full connected Signal list policy with an independent three-item cache', () => {
+test('preview keeps direct Signal policy with its own recommended three-item cache', () => {
   const scope = { viewerId: 'viewer', language: 'ko' };
   const filter = postParticipationsFilter('source');
   assert.equal(POST_PARTICIPATIONS_LIMIT, 3);
-  assert.deepEqual(filter, { ...postConnectionsFilter('source', 'signal'), limit: 3 });
+  assert.deepEqual(filter, {
+    ...postConnectionsFilter('source', 'signal'),
+    participationPreview: true,
+    limit: 3,
+  });
   assert.equal(filter.discovery, undefined);
   const key = postListKey(scope, filter);
   for (const other of [
     postListKey(scope, postConnectionsFilter('source', 'signal')),
+    postListKey(scope, { ...postConnectionsFilter('source', 'signal'), limit: 3 }),
     postListKey(scope, postParticipationsFilter('other')),
     postListKey({ ...scope, viewerId: null }, filter),
     postListKey({ ...scope, language: 'ja' }, filter),
@@ -40,7 +45,7 @@ test('preview uses the full connected Signal list policy with an independent thr
   );
 });
 
-test('cached detail visits request the same three latest Signals through the existing API', async (t) => {
+test('cached detail visits request the same recommended preview through its scoped resource', async (t) => {
   const scope = { viewerId: 'viewer', language: 'ja' };
   const fetch = t.mock.method(
     globalThis,
@@ -56,10 +61,62 @@ test('cached detail visits request the same three latest Signals through the exi
   );
   const [url, options] = fetch.mock.calls[0].arguments;
   const params = new URL(String(url), 'https://test.invalid').searchParams;
-  assert.equal(params.get('connectedToPostId'), 'source');
-  assert.equal(params.get('connectedPostType'), 'signal');
-  assert.equal(params.get('limit'), '3');
-  assert.equal(params.get('orderBy'), 'desc');
-  assert.equal(params.get('excludeBlockedUsers'), 'true');
+  assert.equal(
+    new URL(String(url), 'https://test.invalid').pathname,
+    '/resources/post-participations',
+  );
+  assert.equal(params.get('postId'), 'source');
+  assert.equal(params.size, 1);
   assert.equal(options?.cache, 'no-store');
+});
+
+test('the recommendation resource retains flattened post resources and source access errors', async (t) => {
+  const scope = { viewerId: 'viewer', language: 'ko' };
+  const resource = { file: { id: 'file', url: '/signed-file' } };
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      items: [{ id: 'signal' }],
+      cursor: null,
+      totalCount: 7,
+      filesById: resource,
+      meta: { scope, fetchedAt: 100 },
+    }),
+  );
+  const page = await fetchPostListPage(
+    scope,
+    null,
+    new AbortController().signal,
+    postParticipationsFilter('source'),
+  );
+  assert.deepEqual(page.resources.filesById, resource);
+  assert.equal(page.totalCount, 7);
+  assert.equal(page.nextCursor, null);
+  fetch.mock.mockImplementation(async () =>
+    Response.json({ error: 'unavailable' }, { status: 404 }),
+  );
+  await assert.rejects(
+    fetchPostListPage(
+      scope,
+      null,
+      new AbortController().signal,
+      postParticipationsFilter('source'),
+    ),
+    { name: 'PostConnectionsUnavailableError' },
+  );
+});
+
+test('recommended previews do not accidentally paginate or send their marker to the general API', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => {
+    throw new Error('must not fetch');
+  });
+  await assert.rejects(
+    fetchPostListPage(
+      { viewerId: null, language: 'en' },
+      'cursor',
+      new AbortController().signal,
+      postParticipationsFilter('source'),
+    ),
+    /without pagination/,
+  );
+  assert.equal(fetch.mock.calls.length, 0);
 });
