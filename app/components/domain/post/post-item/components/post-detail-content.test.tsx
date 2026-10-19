@@ -18,7 +18,11 @@ import { PostDetailTranslationViewProvider } from '~/stores/post-detail-translat
 
 import PostItem from '../post-item';
 
-function render(post: SafePost, language = 'ko') {
+function render(
+  post: SafePost,
+  language = 'ko',
+  presentation: 'article' | 'feed' = 'article',
+) {
   return renderToStaticMarkup(
     <UiLocaleProvider language={language}>
       <MemoryRouter>
@@ -27,7 +31,7 @@ function render(post: SafePost, language = 'ko') {
             post={post}
             language={language}
             resources={postStoryResources}
-            presentation="article"
+            presentation={presentation}
             seoSnapshotAt={POST_STORY_SNAPSHOT_AT}
             refreshFiles={async () => {}}
             expanded
@@ -183,6 +187,55 @@ it('keeps full long documents and their own title without copying metadata or ad
   assert.ok(
     html.indexOf('data-slot="post-detail-reference"') < html.indexOf(post.previewText!),
   );
+});
+
+it('does not repeat a Bout or Mission title already shown by a lower document heading', () => {
+  for (const presentation of ['article', 'feed'] as const) {
+    for (const variant of ['bout', 'mission'] as const) {
+      const fixture = createPostCardFixture(variant, 'ARTICLE');
+      const document = fixture.document.structure as unknown as PostDocumentV1;
+      const post = {
+        ...fixture,
+        document: {
+          ...fixture.document,
+          structure: {
+            ...document,
+            blocks: document.blocks.map((block) =>
+              block.type === 'heading' ? { ...block, level: 2 } : block,
+            ),
+          },
+        },
+      } as unknown as SafePost;
+      const html = render(post, 'ko', presentation);
+      assert.doesNotMatch(html, /data-slot="post-representative-title"/);
+      assert.equal(html.split(post.title!).length - 1, presentation === 'feed' ? 2 : 1);
+    }
+  }
+});
+
+it('keeps the representative title when a lower heading is a different section', () => {
+  const fixture = createPostCardFixture('bout', 'ARTICLE');
+  const document = fixture.document.structure as unknown as PostDocumentV1;
+  const post = {
+    ...fixture,
+    document: {
+      ...fixture.document,
+      structure: {
+        ...document,
+        blocks: document.blocks.map((block) =>
+          block.type === 'heading'
+            ? { ...block, level: 2, content: [{ type: 'text', text: '다른 소제목' }] }
+            : block,
+        ),
+      },
+    },
+  } as unknown as SafePost;
+  for (const presentation of ['article', 'feed'] as const) {
+    const html = render(post, 'ko', presentation);
+    assert.match(html, /data-slot="post-representative-title"/);
+    assert.match(html, /다른 소제목/);
+    assert.equal(html.split(post.title!).length - 1, presentation === 'feed' ? 2 : 1);
+  }
 });
 
 it('keeps a representative ARTICLE title when its document has no title block', () => {

@@ -13,6 +13,7 @@ import { PostPublicAccessContext } from '~/components/domain/post/renderer/compo
 import { getPostContentTranslation } from '~/components/domain/post/renderer/utils/post-document-i18n';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { HomePostsPage } from '~/lib/posts/home-posts.types';
+import { getPostOutlineText } from '~/lib/posts/post-outline';
 import type { ReadContentState } from '~/lib/posts/reads/read-policy';
 import { getPostPublicAccess, POST_PAID_CONTENT_CLASS } from '~/lib/seo/post-access';
 
@@ -39,6 +40,22 @@ export type PostItemContentProps = {
   /** Response snapshot also used by the detail page's JSON-LD. */
   seoSnapshotAt?: number;
 };
+
+function documentSuppliesRoleTitle(
+  document: PostDocumentV1 | null | undefined,
+  title: string | null | undefined,
+) {
+  if (document?.version !== 1 || !Array.isArray(document.blocks)) return false;
+  const expected = title?.replace(/\s+/gu, ' ').trim() ?? '';
+  return document.blocks.some((block) => {
+    if (block.type !== 'heading') return false;
+    // An H1 is the document title. A lower heading is too when it repeats the metadata title.
+    return (
+      block.level === 1 ||
+      (expected.length > 0 && getPostOutlineText(block.content) === expected)
+    );
+  });
+}
 
 /** Shared author information and document, without card decoration or actions. */
 export function PostItemContent({
@@ -76,7 +93,7 @@ export function PostItemContent({
   const localizedRoleTitle =
     post.type === 'ARTICLE' &&
     (post.boutContext?.role === 'BOUT' || post.boutContext?.role === 'MISSION') &&
-    !document?.blocks?.some((block) => block.type === 'heading' && block.level === 1)
+    !documentSuppliesRoleTitle(document, post.title)
       ? getPostArticlePreview(post, language).title
       : null;
   const roleTitle = localizedRoleTitle
