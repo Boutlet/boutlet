@@ -66,6 +66,7 @@ function PostVideoAsset({
   const controlsVisible =
     controlsEnabled &&
     (!automaticPlayback || (controlsState.src === src && controlsState.revealed));
+  const quietPlayback = automaticPlayback && !controlsVisible;
   // Reset before committing a replacement source, including A -> B -> A.
   // Keep the video mounted so revealing controls preserves its playback position.
   if (controlsState.src !== src) setControlsState({ src, revealed: false });
@@ -143,7 +144,11 @@ function PostVideoAsset({
           video.pause();
           setManualPlaySrc(src);
         }
-      } else play();
+      } else if (video.paused) {
+        // Loop seeks may emit canplay again. A running clip needs no new play()
+        // request, which can wake browser-owned media affordances each cycle.
+        play();
+      }
     };
     const observer =
       typeof IntersectionObserver === 'undefined'
@@ -228,7 +233,10 @@ function PostVideoAsset({
         aria-label={ui('posts.postVideo_b3587')}
         aria-busy={(!loaded && !failed) || undefined}
         controls={controlsVisible}
-        controlsList="nodownload"
+        data-post-video-quiet={quietPlayback ? '' : undefined}
+        controlsList={quietPlayback ? 'nodownload noremoteplayback' : 'nodownload'}
+        disablePictureInPicture={quietPlayback}
+        disableRemotePlayback={quietPlayback}
         autoPlay={!autoPlayInViewport && !!block.autoplay}
         loop={!!block.loop || shortClipSrc === src}
         onLoadedMetadata={rememberShortClip}

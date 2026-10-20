@@ -3,6 +3,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Quiet feed playback must not flash browser-owned overlays on every loop.
+   A deliberate controls reveal removes this marker; native fullscreen and other
+   players retain their own controls. Keep vendor rules separate for CSS parsing. */
+[data-post-media='video']
+  video[data-post-video-quiet]:not([controls]):not(:fullscreen)::-webkit-media-controls {
+  display: none !important;
+}
+[data-post-media='video']
+  video[data-post-video-quiet]:not([controls]):not(
+    :fullscreen
+  )::-webkit-media-controls-overlay-enclosure {
+  display: none !important;
+}
+
 @theme {
   /* * 미디어쿼리 breakpoint */
   --breakpoint-n: 420px; /* Note */

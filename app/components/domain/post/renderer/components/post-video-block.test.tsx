@@ -73,6 +73,7 @@ function harness({
     props: Record<string, unknown> = {};
     readyState = cachedFrame ? 2 : 0;
     duration = Number.NaN;
+    paused = true;
     pauses = 0;
     focuses = 0;
     focusOptions: { preventScroll?: boolean }[] = [];
@@ -580,6 +581,41 @@ it('keeps controls hidden throughout cached-frame and automatic playback readine
     assert.equal(f.playButtons().length, 0);
     f.unmount();
   }
+});
+
+it('keeps looping autoplay quiet without restarting a clip that is already playing', async () => {
+  const f = harness({ cachedFrame: true });
+  await f.flush();
+  f.video.duration = 12;
+  f.emit('loadedmetadata');
+  f.enter();
+  f.video.requests[0].resolve();
+  await f.flush();
+  f.video.paused = false;
+  const requests = f.video.requests.length;
+  for (let loop = 0; loop < 3; loop++) {
+    f.emit('canplay');
+    await f.flush();
+    assert.equal(f.video.props.loop, true);
+    assert.equal(f.video.props.controls, false);
+    assert.equal(f.video.props['data-post-video-quiet'], '');
+    assert.equal(f.video.props.disablePictureInPicture, true);
+    assert.equal(f.video.props.disableRemotePlayback, true);
+    assert.equal(f.video.props.controlsList, 'nodownload noremoteplayback');
+    assert.equal(f.video.requests.length, requests);
+  }
+  f.revealControls();
+  await f.flush();
+  assert.equal(f.video.props.controls, true);
+  assert.equal(f.video.props['data-post-video-quiet'], undefined);
+  assert.equal(f.video.props.disablePictureInPicture, false);
+  assert.equal(f.video.props.disableRemotePlayback, false);
+  assert.equal(f.video.props.controlsList, 'nodownload');
+  f.enter(false);
+  await f.flush();
+  assert.equal(f.video.props['data-post-video-quiet'], '');
+  assert.equal(f.video.props.disablePictureInPicture, true);
+  f.unmount();
 });
 
 it('uses an accessible localized button to reveal controls without toggling playback or opening the feed card', async () => {
