@@ -43,7 +43,10 @@ import {
 import { createPushGeneration } from '~/lib/native/push-bridge';
 import { PUSH_CATEGORY_KINDS } from '~/lib/notifications/push.api';
 import { userProfilePath } from '~/lib/users/user-profile.types';
-import { openLoginDialog } from '~/stores/use-login-dialog-store';
+import {
+  openAccountSwitchDialog,
+  openLoginDialog,
+} from '~/stores/use-login-dialog-store';
 
 const ShellContext = createContext<{
   available: boolean;
@@ -508,8 +511,10 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
           if (user || !latest.current.loginAvailable || activeSurface.current)
             throw new Error('UNAVAILABLE');
           openLoginDialog();
-        } else if (value.id === 'switch-account') openLoginDialog();
-        else {
+        } else if (value.id === 'switch-account') {
+          if (!user || activeSurface.current) throw new Error('UNAVAILABLE');
+          openAccountSwitchDialog();
+        } else {
           const paths: Partial<Record<typeof value.id, string>> = {
             leaderboard: '/leaderboard',
             activity: '/activity',

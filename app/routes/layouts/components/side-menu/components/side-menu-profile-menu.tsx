@@ -2,7 +2,7 @@ import { LogOutIcon, UserRoundPlusIcon } from 'lucide-react';
 
 import { logoutCopy } from '~/components/domain/auth/logout-copy';
 import { MenuGroup, MenuItem } from '~/components/ui/primitives/menu';
-import { openLoginDialog } from '~/stores/use-login-dialog-store';
+import { openAccountSwitchDialog } from '~/stores/use-login-dialog-store';
 
 interface Props {
   language: string;
@@ -13,7 +13,7 @@ export default function SideMenuProfileMenu({ language, onLogout }: Props) {
   const copy = logoutCopy(language);
   return (
     <MenuGroup aria-label={copy.accountMenu}>
-      <MenuItem onClick={openLoginDialog}>
+      <MenuItem onClick={openAccountSwitchDialog}>
         <UserRoundPlusIcon aria-hidden="true" />
         {copy.switchAccount}
       </MenuItem>

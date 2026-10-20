@@ -127,6 +127,7 @@ function harness() {
     openSettings() {},
   };
   const loginStates: boolean[] = [];
+  const switchStates: boolean[] = [];
   let uuid = 0;
   const generation = () => `00000000-0000-4000-8000-${String(++uuid).padStart(12, '0')}`;
   const slots: {
@@ -232,6 +233,9 @@ function harness() {
       openLoginDialog() {
         loginStates.push(viewport.inert);
       },
+      openAccountSwitchDialog() {
+        switchStates.push(viewport.inert);
+      },
     },
   };
   const source = ts.transpileModule(
@@ -334,6 +338,7 @@ function harness() {
     categoryWrites,
     permissionRequests: () => permissionRequests,
     loginStates,
+    switchStates,
     failCategory: (clearSharedError = false) => {
       failCategory = true;
       clearCategoryError = clearSharedError;
@@ -788,6 +793,45 @@ test('guest login opens the existing dialog after native close and ignores dupli
     });
     await app.flush();
     assert.equal(app.loginStates.length, 1);
+  } finally {
+    app.dispose();
+  }
+});
+
+test('native account switching requires an authenticated current session and a closed native surface', async () => {
+  const app = harness();
+  try {
+    const current = app.snapshot();
+    const scope = { routeKey: current.routeKey, sessionKey: current.sessionKey };
+    const surface = { ...scope, surface: 'profile-menu' };
+    app.event(protocol.NATIVE_SHELL_OPENED, surface);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'switch-open',
+      id: 'switch-account',
+    });
+    await app.flush();
+    assert.deepEqual(app.switchStates, []);
+    app.event(protocol.NATIVE_SHELL_CLOSED, surface);
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      ...scope,
+      requestId: 'switch-closed',
+      id: 'switch-account',
+    });
+    await app.flush();
+    assert.deepEqual(app.switchStates, [false]);
+    assert.deepEqual(app.loginStates, []);
+    app.setRootUser(null);
+    app.commitVerifiedRoot();
+    const guest = app.snapshot();
+    app.event(protocol.NATIVE_SHELL_ACTION, {
+      routeKey: guest.routeKey,
+      sessionKey: guest.sessionKey,
+      requestId: 'guest-switch',
+      id: 'switch-account',
+    });
+    await app.flush();
+    assert.deepEqual(app.switchStates, [false]);
   } finally {
     app.dispose();
   }
