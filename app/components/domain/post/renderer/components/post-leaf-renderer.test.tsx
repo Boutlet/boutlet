@@ -90,6 +90,39 @@ describe('post renderer leaf contracts', () => {
     assert.doesNotMatch(html, /<button/);
   });
 
+  it('shows available link metadata and omits missing-preview status text', () => {
+    const url = 'https://investors.micron.com/news/press-release/2026/report';
+    const missing = renderToStaticMarkup(
+      <LinkPreviewCard data={{ url, status: 'failed' }} />,
+    );
+    assert.match(missing, /investors\.micron\.com/);
+    assert.match(missing, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.equal((missing.match(/press-release\/2026\/report/g) ?? []).length, 2);
+    assert.doesNotMatch(
+      missing,
+      /미리보기 없음|미리보기 제한|No preview|Preview unavailable|プレビューなし|プレビューを表示できません/,
+    );
+
+    const present = renderToStaticMarkup(
+      <LinkPreviewCard
+        data={{
+          url: 'https://example.com/article',
+          title: '실적 발표',
+          description: '분기 실적',
+          siteName: 'Micron',
+          status: 'blocked',
+        }}
+      />,
+    );
+    assert.match(present, /실적 발표/);
+    assert.match(present, /분기 실적/);
+    assert.match(present, /Micron/);
+    assert.doesNotMatch(
+      present,
+      /미리보기 없음|미리보기 제한|No preview|Preview unavailable/,
+    );
+  });
+
   it('does not emit unsanitized HTML or require a browser DOM during SSR', () => {
     const html = renderToString(
       <PostHtmlBlock

@@ -125,13 +125,6 @@ export function LinkPreviewCard({
             />
           ) : null}
           <span className="truncate">{displaySiteName}</span>
-          {status === 'failed' || status === 'blocked' ? (
-            <span className="shrink-0">
-              {status === 'blocked'
-                ? ui('posts.previewUnavailable_1b610')
-                : ui('posts.noPreview_51dd6')}
-            </span>
-          ) : null}
         </div>
 
         <div className="space-y-0.5">
@@ -143,8 +136,6 @@ export function LinkPreviewCard({
             <p className="line-clamp-2 text-xs text-muted-foreground">
               {data.description}
             </p>
-          ) : status === 'failed' || status === 'blocked' ? (
-            <p className="truncate text-xs text-muted-foreground">{data.url}</p>
           ) : null}
         </div>
       </div>
@@ -227,9 +218,6 @@ export function LinkPreviewEditorBlockCard({
             />
           ) : null}
           <span className="truncate">{displaySiteName}</span>
-          {status === 'failed' || status === 'blocked' ? (
-            <span className="shrink-0 uppercase">{status}</span>
-          ) : null}
         </div>
 
         <p className="line-clamp-2 text-sm font-medium text-(--bn-colors-foreground)">
@@ -238,8 +226,6 @@ export function LinkPreviewEditorBlockCard({
 
         {data.description?.trim() ? (
           <p className="line-clamp-2 text-xs text-muted-foreground">{data.description}</p>
-        ) : status === 'failed' || status === 'blocked' ? (
-          <p className="truncate text-xs text-muted-foreground">{data.url}</p>
         ) : null}
       </div>
     </button>
