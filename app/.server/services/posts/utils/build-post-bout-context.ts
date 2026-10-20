@@ -757,8 +757,20 @@ export async function buildPostBoutContexts(
             boutId: true,
             missionId: true,
             status: true,
+            opensAt: true,
+            submissionsCloseAt: true,
             seasonBout: {
-              select: { season: { select: { unitSymbol: true, unitDecimals: true } } },
+              select: {
+                status: true,
+                season: {
+                  select: {
+                    unitSymbol: true,
+                    unitDecimals: true,
+                    status: true,
+                    submissionsEndAt: true,
+                  },
+                },
+              },
             },
           },
         })
@@ -798,6 +810,15 @@ export async function buildPostBoutContexts(
               budgetUnits: announcement.budgetUnits,
               unitSymbol: announcement.unitSymbol,
               unitDecimals: announcement.unitDecimals,
+              status: roundDisplayStatus(announcedBounty, now),
+              // A budget-only fallback must retain its eligibility boundary: the
+              // season may end before this recruitment round's own deadline.
+              submissionsCloseAt: new Date(
+                Math.min(
+                  announcedBounty.submissionsCloseAt.getTime(),
+                  announcedBounty.seasonBout.season.submissionsEndAt.getTime(),
+                ),
+              ).toISOString(),
             }
           : null;
       const boutOrigin = normalizedPublicationOrigin(bout.publicationOrigin);
@@ -880,6 +901,8 @@ export async function buildPostBoutContexts(
               title: round.title,
               status: roundDisplayStatus(round, now),
               submissionsCloseAt: round.submissionsCloseAt.toISOString(),
+              seasonSubmissionsEndAt:
+                round.seasonBout.season.submissionsEndAt.toISOString(),
               budgetUnits: round.budgetUnits.toFixed(0),
               maxAwardUnits: round.maxAwardUnits?.toFixed(0) ?? null,
               unitSymbol: round.seasonBout.season.unitSymbol,

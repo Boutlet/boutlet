@@ -41,6 +41,19 @@ it('honors an earlier season cutoff and explicit review/finalization states', ()
   );
 });
 
+it('expires feed-card rewards at the season deadline without detail-only rewardInfo', () => {
+  const context = createPostCardFixture('bout', 'NOTE').boutContext!;
+  const earlyCutoff = new Date(cutoff - 1000).toISOString();
+  const input = postRewardSubmissionSource({
+    ...context,
+    rewardInfo: undefined,
+    round: { ...context.round!, ...source, seasonSubmissionsEndAt: earlyCutoff },
+  });
+  assert.equal(rewardSubmissionDeadline(input), cutoff - 1000);
+  assert.equal(isRewardSubmissionClosed(input, cutoff - 1001), false);
+  assert.equal(isRewardSubmissionClosed(input, cutoff - 1000), true);
+});
+
 it('does not reuse a Signal parent or a previous round’s season after recruitment changes', () => {
   assert.equal(
     postRewardSubmissionSource(createPostCardFixture('signal', 'NOTE').boutContext),
@@ -53,4 +66,27 @@ it('does not reuse a Signal parent or a previous round’s season after recruitm
       ?.status,
     'OPEN',
   );
+});
+
+it('recognizes a closed public announcement even when no displayed round is available', () => {
+  const context = createPostCardFixture('bout', 'NOTE').boutContext!;
+  const budget = { budgetUnits: '100000000', unitDecimals: 6, unitSymbol: 'BOUT' };
+  assert.equal(
+    postRewardSubmissionSource({ ...context, round: null, bountyBudget: budget }),
+    null,
+  );
+  for (const status of ['OPEN', 'REVIEWING', 'FINALIZED', 'CLOSED'] as const) {
+    const source = postRewardSubmissionSource({
+      ...context,
+      round: null,
+      bountyBudget: {
+        ...budget,
+        status,
+        submissionsCloseAt: new Date(cutoff).toISOString(),
+      },
+    });
+    assert.ok(source);
+    assert.equal(isRewardSubmissionClosed(source, cutoff), true);
+    assert.equal(isRewardSubmissionClosed(source, cutoff - 1), status !== 'OPEN');
+  }
 });

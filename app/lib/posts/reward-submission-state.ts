@@ -3,6 +3,7 @@ import type { PostBoutContext } from '~/common/types/post-bout-context.types';
 /** Reward intake closes independently from permission to publish a participation Post. */
 export type RewardSubmissionSource = {
   submissionsCloseAt: string;
+  seasonSubmissionsEndAt?: string;
   status?: string;
   season?: { status: string; submissionsEndAt: string };
 };
@@ -11,7 +12,11 @@ export function rewardSubmissionDeadline(
   source: RewardSubmissionSource | null | undefined,
 ) {
   if (!source) return null;
-  const dates = [source.submissionsCloseAt, source.season?.submissionsEndAt]
+  const dates = [
+    source.submissionsCloseAt,
+    source.seasonSubmissionsEndAt,
+    source.season?.submissionsEndAt,
+  ]
     .filter((date): date is string => Boolean(date))
     .map(Date.parse)
     .filter(Number.isFinite);
@@ -35,7 +40,17 @@ export function isRewardSubmissionClosed(
 export function postRewardSubmissionSource(
   context: PostBoutContext | null | undefined,
 ): RewardSubmissionSource | null {
-  if (!context || context.role === 'SIGNAL' || !context.round) return null;
+  if (!context || context.role === 'SIGNAL') return null;
+  if (!context.round) {
+    const budget = context.bountyBudget;
+    // Public budget announcements can outlive the displayed recruitment round.
+    // Legacy amounts contain no intake status and must not imply an open reward.
+    if (!budget || (!budget.status && !budget.submissionsCloseAt)) return null;
+    return {
+      status: budget.status,
+      submissionsCloseAt: budget.submissionsCloseAt ?? '',
+    };
+  }
   return {
     ...context.round,
     season:

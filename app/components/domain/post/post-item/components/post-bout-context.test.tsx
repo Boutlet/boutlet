@@ -781,7 +781,7 @@ it('renders platform-authored rich Bout and Mission documents without duplicatin
   }
 });
 
-it('places an announced budget beside the badge without announcing recruitment or closure', () => {
+it('places an announced budget beside the badge only with confirmed open intake', () => {
   for (const role of ['BOUT', 'MISSION'] as const) {
     const html = render({
       ...post,
@@ -790,12 +790,63 @@ it('places an announced budget beside the badge without announcing recruitment o
         ...context,
         role,
         round: null,
-        bountyBudget: { budgetUnits: '100000000', unitDecimals: 6, unitSymbol: 'BOUT' },
+        bountyBudget: {
+          budgetUnits: '100000000',
+          unitDecimals: 6,
+          unitSymbol: 'BOUT',
+          status: 'OPEN',
+          submissionsCloseAt: context.round!.submissionsCloseAt,
+        },
       },
     });
     assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>100 BOUT<\/span>/);
     assert.match(html, /공개한 보상예산/);
     assert.doesNotMatch(html, /post-bout-round-status|보상 제출 마감|모집 중/);
+  }
+});
+
+it('hides expired or unverified announcement amounts in cards and details without a round', () => {
+  for (const role of ['BOUT', 'MISSION'] as const) {
+    for (const presentation of ['feed', 'article'] as const) {
+      const amount = { budgetUnits: '100000000', unitDecimals: 6, unitSymbol: 'BOUT' };
+      for (const metadata of [
+        {},
+        { status: 'OPEN' as const },
+        { status: 'OPEN' as const, submissionsCloseAt: 'invalid' },
+        {
+          status: 'OPEN' as const,
+          submissionsCloseAt: new Date(snapshotAt).toISOString(),
+        },
+        {
+          status: 'REVIEWING' as const,
+          submissionsCloseAt: context.round!.submissionsCloseAt,
+        },
+        {
+          status: 'FINALIZED' as const,
+          submissionsCloseAt: context.round!.submissionsCloseAt,
+        },
+        {
+          status: 'CLOSED' as const,
+          submissionsCloseAt: context.round!.submissionsCloseAt,
+        },
+      ]) {
+        const html = render(
+          {
+            ...post,
+            type: 'NOTE',
+            boutContext: {
+              ...context,
+              role,
+              round: null,
+              bountyBudget: { ...amount, ...metadata },
+            },
+          },
+          'ko',
+          presentation,
+        );
+        assert.doesNotMatch(html, /post-bout-bounty-amount|post-bout-round-status/);
+      }
+    }
   }
 });
 

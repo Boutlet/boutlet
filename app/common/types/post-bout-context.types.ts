@@ -94,6 +94,10 @@ export type PostBoutContext = {
   season: { id: string; ordinal: number; name: string } | null;
   /** Explicitly announced budget; independent from recruitment eligibility and private drafts. */
   bountyBudget?: {
+    /** Optional on legacy responses; an amount alone does not prove open recruitment. */
+    status?: 'OPEN' | 'REVIEWING' | 'FINALIZING' | 'FINALIZED' | 'CLOSED';
+    /** Effective reward cutoff, including an earlier season deadline. */
+    submissionsCloseAt?: string;
     budgetUnits: string;
     unitSymbol: string;
     unitDecimals: number;
@@ -103,6 +107,8 @@ export type PostBoutContext = {
     title: string;
     status: 'OPEN' | 'REVIEWING' | 'FINALIZING' | 'FINALIZED' | 'CLOSED';
     submissionsCloseAt: string;
+    /** Card payloads also need the season cutoff to expire without a refetch. */
+    seasonSubmissionsEndAt?: string;
     budgetUnits: string;
     maxAwardUnits: string | null;
     unitSymbol: string;

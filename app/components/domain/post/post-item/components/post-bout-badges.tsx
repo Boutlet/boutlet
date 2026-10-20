@@ -25,10 +25,8 @@ export function PostBoutBadges({
   presentation?: 'badge' | 'text';
 }) {
   const ui = useUiTranslation();
-  const rewardSubmissionsClosed = useRewardSubmissionClosed(
-    postRewardSubmissionSource(context),
-    snapshotAt,
-  );
+  const rewardSource = postRewardSubmissionSource(context);
+  const rewardSubmissionsClosed = useRewardSubmissionClosed(rewardSource, snapshotAt);
   if (!context) return null;
   const RoleIcon =
     context.role === 'BOUT'
@@ -43,7 +41,13 @@ export function PostBoutBadges({
         ? 'posts.boutRoleMission'
         : 'posts.boutRoleSignal',
   );
-  const bountyAmount = rewardSubmissionsClosed ? null : getPostBoutBountyAmount(context);
+  // Advertise an amount only when current intake is verifiably open. A legacy
+  // announcement without a deadline/status may be the remains of an expired round.
+  const showRewardAmount =
+    rewardSource?.status === 'OPEN' &&
+    Number.isFinite(Date.parse(rewardSource.submissionsCloseAt)) &&
+    !rewardSubmissionsClosed;
+  const bountyAmount = showRewardAmount ? getPostBoutBountyAmount(context) : null;
   const bountyLabel = ui(
     context.round ? 'posts.boutBountyBudget' : 'posts.boutBountyPlannedBudget',
     { amount: bountyAmount },
