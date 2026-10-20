@@ -638,57 +638,63 @@ it('keeps promoted source Post attribution but gives parent Bout and Mission quo
   }
 });
 
-it('shows the linked bounty budget for Bout and Mission and recruitment text only after closing', () => {
+it('shows the reward amount only while submissions are open in cards and details', () => {
   for (const role of ['BOUT', 'MISSION'] as const) {
-    for (const status of [
-      'OPEN',
-      'REVIEWING',
-      'FINALIZING',
-      'FINALIZED',
-      'CLOSED',
-    ] as const) {
-      const html = render({
-        ...post,
-        type: 'NOTE',
-        boutContext: {
-          ...context,
-          role,
-          quote: { ...linkedBout, kind: 'POST', thumbnail: null },
-          round: { ...context.round!, status },
-        },
-      });
-      assert.match(html, /data-slot="post-bout-bounty-amount"/);
-      assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>1,000 R<\/span>/);
-      assert.doesNotMatch(html, /모집 중|검토 중|정산 중|lazy-image|조건 보고 참여하기/);
-      if (status === 'FINALIZED' || status === 'CLOSED') {
-        assert.match(html, /data-slot="post-bout-round-status"/);
-        assert.match(html, /보상 제출 마감/);
-      } else {
-        assert.doesNotMatch(html, /post-bout-round-status|보상 제출 마감/);
+    for (const presentation of ['feed', 'article'] as const) {
+      for (const status of [
+        'OPEN',
+        'REVIEWING',
+        'FINALIZING',
+        'FINALIZED',
+        'CLOSED',
+      ] as const) {
+        const html = render(
+          {
+            ...post,
+            type: 'NOTE',
+            boutContext: {
+              ...context,
+              role,
+              quote: { ...linkedBout, kind: 'POST', thumbnail: null },
+              round: { ...context.round!, status },
+            },
+          },
+          'ko',
+          presentation,
+        );
+        if (status === 'OPEN') {
+          assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>1,000 R<\/span>/);
+        } else {
+          assert.doesNotMatch(html, /post-bout-bounty-amount/);
+        }
+        assert.doesNotMatch(html, /post-bout-round-status/);
+      }
+      for (const deadline of [snapshotAt - 1, snapshotAt]) {
+        const expired = render(
+          {
+            ...post,
+            type: 'NOTE',
+            boutContext: {
+              ...context,
+              role,
+              round: {
+                ...context.round!,
+                submissionsCloseAt: new Date(deadline).toISOString(),
+              },
+            },
+          },
+          'ko',
+          presentation,
+        );
+        assert.doesNotMatch(expired, /post-bout-bounty-amount|post-bout-round-status/);
       }
     }
   }
-  const expired = render({
-    ...post,
-    type: 'NOTE',
-    boutContext: {
-      ...context,
-      round: {
-        ...context.round!,
-        submissionsCloseAt: new Date(snapshotAt).toISOString(),
-      },
-    },
-  });
-  assert.match(expired, /보상 제출 마감/);
   for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const) {
     const html = render({
       ...post,
       type: 'NOTE',
-      boutContext: {
-        ...context,
-        role,
-        round: role === 'SIGNAL' ? context.round : null,
-      },
+      boutContext: { ...context, role, round: role === 'SIGNAL' ? context.round : null },
     });
     assert.doesNotMatch(html, /post-bout-bounty-amount|post-bout-round-status/);
   }

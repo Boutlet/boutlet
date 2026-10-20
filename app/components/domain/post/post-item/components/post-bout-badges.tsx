@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 
 import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
+import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
-  getPostBoutRoundState,
   type PostBoutContext,
 } from '~/lib/posts/post-bout-presentation';
+import { postRewardSubmissionSource } from '~/lib/posts/reward-submission-state';
 
 export function PostBoutBadges({
   context,
@@ -24,6 +25,10 @@ export function PostBoutBadges({
   presentation?: 'badge' | 'text';
 }) {
   const ui = useUiTranslation();
+  const rewardSubmissionsClosed = useRewardSubmissionClosed(
+    postRewardSubmissionSource(context),
+    snapshotAt,
+  );
   if (!context) return null;
   const RoleIcon =
     context.role === 'BOUT'
@@ -38,9 +43,7 @@ export function PostBoutBadges({
         ? 'posts.boutRoleMission'
         : 'posts.boutRoleSignal',
   );
-  const roundState =
-    context.role === 'SIGNAL' ? null : getPostBoutRoundState(context.round, snapshotAt);
-  const bountyAmount = getPostBoutBountyAmount(context);
+  const bountyAmount = rewardSubmissionsClosed ? null : getPostBoutBountyAmount(context);
   const bountyLabel = ui(
     context.round ? 'posts.boutBountyBudget' : 'posts.boutBountyPlannedBudget',
     { amount: bountyAmount },
@@ -82,17 +85,6 @@ export function PostBoutBadges({
           </span>
         )}
         {roleAccessory}
-        {roundState === 'closed' && (
-          <span
-            data-slot="post-bout-round-status"
-            aria-label={ui('posts.boutRoundStatus', {
-              status: ui('posts.boutRoundClosed'),
-            })}
-            className="font-normal text-muted-foreground"
-          >
-            {ui('posts.boutRoundClosed')}
-          </span>
-        )}
       </div>
       {actions && (
         <div data-slot="post-bout-header-actions" className="shrink-0">
