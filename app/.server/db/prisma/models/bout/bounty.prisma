@@ -399,6 +399,8 @@ model EvaluationDecision {
   stage                          EvaluationDecisionStage
   verdict                        EvaluationVerdict
   scoreBps                       Int
+  // NULL keeps legacy score-based settlement; a proposal is finalized after review.
+  proposedAwardUnits             Decimal?                 @db.Decimal(78, 0)
   criteriaScores                 Json                     @db.JsonB
   // 선택지 비교를 수행한 경우에만 문맥 저장. 같은 제출 버전→Revision→집합→관측 결과를 FK로 묶는다.
   evaluatedSignalRevisionId      String?                  @db.VarChar(32)
