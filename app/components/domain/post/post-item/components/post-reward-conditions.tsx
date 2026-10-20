@@ -7,17 +7,19 @@ import { getPostDetailRewardInfo } from '~/lib/posts/post-detail-reward-info';
 
 export type PostRewardConditionsProps = {
   context: PostBoutContext;
+  snapshotAt?: number;
 };
 
 /** A public reward guide beside the current Bout/Mission participation action. */
-export function PostRewardConditions({ context }: PostRewardConditionsProps) {
+export function PostRewardConditions({ context, snapshotAt }: PostRewardConditionsProps) {
   const ui = useUiTranslation();
   const bounty = getPostDetailRewardInfo(context);
   if (!bounty) return null;
   return (
     <SignalRewardConditionsDialog
       key={bounty.id}
-      bounty={bounty}
+      bounty={{ ...bounty, status: context.round!.status }}
+      snapshotAt={snapshotAt}
       referenceKind={bounty.target.kind}
       description={null}
     >

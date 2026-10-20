@@ -288,7 +288,7 @@
   "rewardTarget": "보상 대상",
   "rewardSeasonCap": "시즌 개인 보상 한도",
   "rewardOpensAt": "모집 시작",
-  "rewardSubmissionsEnd": "제출 마감",
+  "rewardSubmissionsEnd": "보상 제출 마감",
   "rewardReviewsEnd": "검토 마감",
   "rewardDatesUtc": "모든 시각은 UTC 기준입니다.",
   "rewardParticipationConditions": "참여 조건",
@@ -349,5 +349,13 @@
   "signalResubmitClosed": "제출이 마감되었습니다. 저장한 포스트는 유지되며 평가용 제출은 변경되지 않았습니다.",
   "signalResubmitUnavailable": "현재는 평가용 참여글을 재제출할 수 없습니다. 포스트 내용을 저장해도 기존 제출은 유지됩니다.",
   "signalResubmitFailed": "재제출하지 못했습니다. 저장한 내용은 유지됩니다. 다시 시도해 주세요.",
-  "signalResubmitContextFailed": "참여글 재제출 정보를 불러오지 못했습니다."
+  "signalResubmitContextFailed": "참여글 재제출 정보를 불러오지 못했습니다.",
+  "rewardSubmissionsClosedTitle": "보상 제출은 마감됐어요",
+  "rewardParticipationStillOpen": "참여글은 계속 작성할 수 있어요.",
+  "rewardNewParticipationExcluded": "지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요.",
+  "rewardExistingSubmissionsUnaffected": "마감 전에 보상 대상으로 정상 제출한 글에는 기존 심사·보상 기준이 적용돼요.",
+  "rewardSubmissionsClosed": "보상 제출 마감",
+  "rewardClosedTotalBudget": "이번 모집 보상예산",
+  "rewardClosedMaxAward": "이번 모집 1인 최대 보상",
+  "rewardParentBoutClosed": "이 참여 요청에 적용되던 상위 함께 알아보기의 보상 제출이 마감됐어요."
 }

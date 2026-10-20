@@ -288,7 +288,7 @@
   "rewardTarget": "Reward target",
   "rewardSeasonCap": "Season limit per person",
   "rewardOpensAt": "Recruitment opens",
-  "rewardSubmissionsEnd": "Submission deadline",
+  "rewardSubmissionsEnd": "Reward submission deadline",
   "rewardReviewsEnd": "Review deadline",
   "rewardDatesUtc": "All times are shown in UTC.",
   "rewardParticipationConditions": "Participation requirements",
@@ -349,5 +349,13 @@
   "signalResubmitClosed": "Submissions have closed. Your saved post is kept, and the evaluation submission is unchanged.",
   "signalResubmitUnavailable": "This contribution cannot be resubmitted right now. Saving the post will keep the existing evaluation submission.",
   "signalResubmitFailed": "We could not resubmit your contribution. Your saved changes are kept. Please try again.",
-  "signalResubmitContextFailed": "We could not load the resubmission details."
+  "signalResubmitContextFailed": "We could not load the resubmission details.",
+  "rewardSubmissionsClosedTitle": "Reward submissions have closed",
+  "rewardParticipationStillOpen": "You can still write a participation post.",
+  "rewardNewParticipationExcluded": "Posts written now are not eligible for rewards in this round.",
+  "rewardExistingSubmissionsUnaffected": "Posts successfully submitted for rewards before the deadline remain subject to the existing review and reward criteria.",
+  "rewardSubmissionsClosed": "Reward submissions closed",
+  "rewardClosedTotalBudget": "This round’s reward budget",
+  "rewardClosedMaxAward": "This round’s reward cap per person",
+  "rewardParentBoutClosed": "Reward submissions for the parent Bout that applied to this Mission have closed."
 }

@@ -288,7 +288,7 @@
   "rewardTarget": "報酬の対象",
   "rewardSeasonCap": "シーズンの個人報酬上限",
   "rewardOpensAt": "募集開始",
-  "rewardSubmissionsEnd": "投稿締切",
+  "rewardSubmissionsEnd": "報酬対象の提出締め切り",
   "rewardReviewsEnd": "審査締切",
   "rewardDatesUtc": "日時はすべてUTCで表示しています。",
   "rewardParticipationConditions": "参加条件",
@@ -349,5 +349,13 @@
   "signalResubmitClosed": "提出は締め切られました。保存した投稿は保持され、審査用の提出内容は変更されていません。",
   "signalResubmitUnavailable": "現在、この参加投稿は再提出できません。投稿を保存しても既存の審査用の提出内容は維持されます。",
   "signalResubmitFailed": "再提出できませんでした。保存した変更は保持されています。もう一度お試しください。",
-  "signalResubmitContextFailed": "再提出の情報を読み込めませんでした。"
+  "signalResubmitContextFailed": "再提出の情報を読み込めませんでした。",
+  "rewardSubmissionsClosedTitle": "報酬対象の提出は締め切りました",
+  "rewardParticipationStillOpen": "参加投稿は引き続き作成できます。",
+  "rewardNewParticipationExcluded": "今から作成する投稿は、今回の募集の報酬対象には含まれません。",
+  "rewardExistingSubmissionsUnaffected": "締め切り前に報酬対象として正常に提出された投稿には、従来の審査・報酬基準が適用されます。",
+  "rewardSubmissionsClosed": "報酬対象の提出締め切り",
+  "rewardClosedTotalBudget": "今回の募集の報酬予算",
+  "rewardClosedMaxAward": "今回の募集の1人あたり報酬上限",
+  "rewardParentBoutClosed": "この参加リクエストに適用されていた親Boutの報酬対象の提出は締め切りました。"
 }

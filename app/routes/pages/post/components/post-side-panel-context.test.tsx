@@ -162,6 +162,21 @@ it('renders public Bout budget, separate personal cap and its exact shared rewar
   assert.doesNotMatch(render(mismatched), /data-slot="dialog-trigger"/);
 });
 
+it('distinguishes a closed reward round from continuing participation, including review states', () => {
+  for (const role of ['bout', 'mission'] as const) {
+    const post = withPostDetailReward(createPostCardFixture(role, 'NOTE'));
+    for (const status of ['CLOSED', 'REVIEWING', 'FINALIZING', 'FINALIZED'] as const) {
+      post.boutContext!.round!.status = status;
+      const html = render(post);
+      assert.match(html, /보상 제출 마감/);
+      assert.match(html, /참여글은 계속 작성할 수 있어요/);
+      assert.match(html, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+      assert.match(html, /이번 모집 보상예산/);
+      assert.match(html, /data-slot="dialog-trigger"/);
+    }
+  }
+});
+
 it('omits a missing recruitment section and never represents a Signal as receiving the parent budget', () => {
   const bout = createPostCardFixture('bout', 'NOTE');
   assert.equal(

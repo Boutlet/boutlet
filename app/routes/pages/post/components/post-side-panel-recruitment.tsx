@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 import type { SafePost } from '~/common/types/data.types';
 import { SignalRewardConditionsDialog } from '~/components/domain/post/editor/signal-reward-conditions-dialog';
 import { PostBoutBadges } from '~/components/domain/post/post-item/components/post-bout-badges';
+import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
 import { RewardGuideIcon } from '~/components/icons';
 import { DialogTrigger } from '~/components/ui/primitives/dialog';
+import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
@@ -14,6 +16,7 @@ import {
 } from '~/lib/posts/post-bout-presentation';
 import { connectedPostsPath } from '~/lib/posts/post-connections';
 import { getPostDetailRewardInfo } from '~/lib/posts/post-detail-reward-info';
+import { postRewardSubmissionSource } from '~/lib/posts/reward-submission-state';
 
 import { getSidePanelMaxAward, getSidePanelParent } from './post-side-panel-context';
 
@@ -29,6 +32,10 @@ export function PostSidePanelRecruitment({
   const language = useUiLanguage();
   const headingId = useId();
   const context = post.boutContext;
+  const rewardSubmissionsClosed = useRewardSubmissionClosed(
+    postRewardSubmissionSource(context),
+    snapshotAt,
+  );
   if (!context) return null;
   const parent = getSidePanelParent(post, language);
   const isSignal = context.role === 'SIGNAL';
@@ -74,13 +81,24 @@ export function PostSidePanelRecruitment({
         )}
         {roundState && (
           <p className="text-xs font-medium text-muted-foreground">
-            {statusLabels[roundState]}
+            {rewardSubmissionsClosed
+              ? ui('editor.rewardSubmissionsClosed')
+              : statusLabels[roundState]}
           </p>
         )}
+        {rewardSubmissionsClosed && <RewardSubmissionClosedNotice compact />}
         {(budget || maxAward || context.season) && (
           <dl className="space-y-2 text-xs">
             {budget && (
-              <SummaryRow label={ui('editor.rewardTotalBudget')}>{budget}</SummaryRow>
+              <SummaryRow
+                label={ui(
+                  rewardSubmissionsClosed
+                    ? 'editor.rewardClosedTotalBudget'
+                    : 'editor.rewardTotalBudget',
+                )}
+              >
+                {budget}
+              </SummaryRow>
             )}
             {maxAward && (
               <SummaryRow label={ui('editor.rewardMaxAward')}>{maxAward}</SummaryRow>
@@ -95,7 +113,8 @@ export function PostSidePanelRecruitment({
         {reward && (
           <SignalRewardConditionsDialog
             key={reward.id}
-            bounty={reward}
+            bounty={{ ...reward, status: context.round!.status }}
+            snapshotAt={snapshotAt}
             referenceKind={context.role}
             description={null}
           >

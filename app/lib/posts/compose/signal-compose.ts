@@ -38,6 +38,7 @@ export type SignalComposeSeasonInfo = {
 
 export type SignalComposeRewardInfo = {
   id: string;
+  status?: 'OPEN' | 'REVIEWING' | 'FINALIZING' | 'FINALIZED' | 'CLOSED';
   title: string;
   description: string;
   seasonTitle: string;
@@ -77,4 +78,6 @@ export type SignalComposeRewardInfo = {
 export type SignalComposeReward = {
   status: 'AVAILABLE' | 'NONE' | 'CHANGED';
   bounty: SignalComposeRewardInfo | null;
+  /** Closed public reward conditions; never used as publication eligibility. */
+  closedBounty?: SignalComposeRewardInfo;
 };

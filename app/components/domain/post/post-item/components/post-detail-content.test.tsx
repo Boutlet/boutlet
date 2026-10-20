@@ -290,6 +290,31 @@ it('groups the reward guide with participation after the body and keeps it out o
   }
 });
 
+it('explains closed rewards before an enabled participation action for both Bout and Mission', () => {
+  for (const role of ['bout', 'mission'] as const) {
+    const post = withPostDetailReward(createPostCardFixture(role, 'ARTICLE'));
+    post.boutContext!.round!.status = 'CLOSED';
+    const html = render(post);
+    assert.match(html, /보상 제출은 마감됐어요/);
+    assert.match(html, /참여글은 계속 작성할 수 있어요/);
+    assert.match(html, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+    const notice = html.indexOf('data-slot="reward-submission-closed-notice"');
+    assert.ok(notice > html.indexOf('data-slot="post-document"'));
+    assert.ok(notice < html.indexOf('참여글 작성', notice));
+    assert.match(html, /href="\/compose\/signal\?boutId=bui-topic/);
+    assert.match(html, /data-slot="post-reward-conditions"/);
+    assert.doesNotMatch(render(post, 'ko', 'feed'), /reward-submission-closed-notice/);
+  }
+});
+
+it('never announces a reward deadline for a source with no public recruitment', () => {
+  const post = createPostCardFixture('bout', 'NOTE');
+  post.boutContext!.round = null;
+  const html = render(post);
+  assert.doesNotMatch(html, /reward-submission-closed-notice/);
+  assert.match(html, /href="\/compose\/signal\?boutId=bui-topic/);
+});
+
 it('shows an ordinary quote once in the same detail thread as Signal without a participation badge', () => {
   const reference = createPostCardFixture('signal', 'NOTE').boutContext!.quote!;
   for (const type of ['NOTE', 'ARTICLE'] as const) {

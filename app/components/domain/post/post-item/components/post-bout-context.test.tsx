@@ -662,9 +662,9 @@ it('shows the linked bounty budget for Bout and Mission and recruitment text onl
       assert.doesNotMatch(html, /모집 중|검토 중|정산 중|lazy-image|조건 보고 참여하기/);
       if (status === 'FINALIZED' || status === 'CLOSED') {
         assert.match(html, /data-slot="post-bout-round-status"/);
-        assert.match(html, /모집 종료/);
+        assert.match(html, /보상 제출 마감/);
       } else {
-        assert.doesNotMatch(html, /post-bout-round-status|모집 종료/);
+        assert.doesNotMatch(html, /post-bout-round-status|보상 제출 마감/);
       }
     }
   }
@@ -679,7 +679,7 @@ it('shows the linked bounty budget for Bout and Mission and recruitment text onl
       },
     },
   });
-  assert.match(expired, /모집 종료/);
+  assert.match(expired, /보상 제출 마감/);
   for (const role of ['BOUT', 'MISSION', 'SIGNAL'] as const) {
     const html = render({
       ...post,
@@ -789,7 +789,7 @@ it('places an announced budget beside the badge without announcing recruitment o
     });
     assert.match(html, /data-slot="post-bout-bounty-amount"[^>]*>100 BOUT<\/span>/);
     assert.match(html, /공개한 보상예산/);
-    assert.doesNotMatch(html, /post-bout-round-status|모집 종료|모집 중/);
+    assert.doesNotMatch(html, /post-bout-round-status|보상 제출 마감|모집 중/);
   }
 });
 

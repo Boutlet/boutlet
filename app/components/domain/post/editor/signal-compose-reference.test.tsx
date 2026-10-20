@@ -14,6 +14,9 @@ import type {
 
 import { SignalComposeReference, SignalRewardDetails } from './signal-compose-reference';
 
+const activeSnapshot = Date.parse('2026-10-19T00:00:00.000Z');
+const closedSnapshot = Date.parse('2026-10-20T00:00:00.000Z');
+
 const quote: PostBoutQuote = {
   id: 'reference-post',
   kind: 'BOUT',
@@ -82,11 +85,23 @@ function reference(
   source = quote,
   reward: SignalComposeReward = { status: 'AVAILABLE', bounty },
   language = 'ko',
+  snapshotAt = activeSnapshot,
 ) {
-  return render(<SignalComposeReference quote={source} reward={reward} />, language);
+  return render(
+    <SignalComposeReference quote={source} reward={reward} snapshotAt={snapshotAt} />,
+    language,
+  );
 }
-function details(round = bounty, kind: PostBoutQuote['kind'] = 'BOUT', language = 'ko') {
-  return render(<SignalRewardDetails bounty={round} referenceKind={kind} />, language);
+function details(
+  round = bounty,
+  kind: PostBoutQuote['kind'] = 'BOUT',
+  language = 'ko',
+  snapshotAt = activeSnapshot,
+) {
+  return render(
+    <SignalRewardDetails bounty={round} referenceKind={kind} snapshotAt={snapshotAt} />,
+    language,
+  );
 }
 
 it('shows the Bout or Mission role icon beside its label and the total budget, never the personal cap', () => {
@@ -432,5 +447,100 @@ it('localizes role, trigger, recruitment and terms in Korean, English and Japane
       dialog,
       /Evidence quality|Only independent|minimum: 3|3件以上|3개 이상/,
     );
+  }
+});
+
+it('explains free participation at the reward deadline and keeps the historical guide accessible', () => {
+  const before = reference(
+    quote,
+    { status: 'AVAILABLE', bounty },
+    'ko',
+    closedSnapshot - 1,
+  );
+  assert.match(before, /signal-reference-reward/);
+  assert.doesNotMatch(before, /보상 제출은 마감됐어요/);
+  const atDeadline = reference(
+    quote,
+    { status: 'AVAILABLE', bounty },
+    'ko',
+    closedSnapshot,
+  );
+  assert.match(atDeadline, /보상 제출은 마감됐어요/);
+  assert.match(atDeadline, /참여글은 계속 작성할 수 있어요/);
+  assert.match(atDeadline, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+  assert.match(atDeadline, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(atDeadline, /signal-reference-reward|1,000 R/);
+});
+
+it('uses explicit closed recruitment for a fresh composer, including server rendering without a time snapshot', () => {
+  const reward: SignalComposeReward = {
+    status: 'NONE',
+    bounty: null,
+    closedBounty: { ...bounty, status: 'CLOSED' },
+  };
+  const html = render(<SignalComposeReference quote={quote} reward={reward} />);
+  assert.match(html, /보상 제출은 마감됐어요/);
+  assert.match(html, /참여글은 계속 작성할 수 있어요/);
+  assert.match(html, /이번 모집의 보상 대상에 포함되지 않아요/);
+  assert.match(html, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(html, /signal-reference-reward|1,000 R/);
+  assert.doesNotMatch(
+    reference(quote, { status: 'NONE', bounty: null }),
+    /보상 제출은 마감됐어요/,
+  );
+});
+
+it('keeps frozen reward context changes visible instead of implying automatic reward migration', () => {
+  const html = reference(quote, {
+    status: 'CHANGED',
+    bounty: null,
+    closedBounty: { ...bounty, status: 'CLOSED' },
+  });
+  assert.match(html, /보상 모집 정보가 변경되었습니다/);
+  assert.match(html, /이번 모집의 보상 대상에 포함되지 않아요/);
+  assert.match(html, /aria-haspopup="dialog"/);
+  assert.doesNotMatch(html, /signal-reference-reward/);
+});
+
+it('puts closed-recruitment guidance before historical amounts and protects prior submissions', () => {
+  const html = details(bounty, 'BOUT', 'ko', closedSnapshot);
+  const notice = html.indexOf('보상 제출은 마감됐어요');
+  assert.ok(notice >= 0 && notice < html.indexOf('1,000 R'));
+  assert.match(
+    html,
+    /마감 전에 보상 대상으로 정상 제출한 글에는 기존 심사·보상 기준이 적용돼요/,
+  );
+  assert.match(html, /이번 모집 보상예산/);
+  assert.match(html, /이번 모집 1인 최대 보상/);
+  assert.match(html, /1,000 R/);
+  assert.match(html, /125 R/);
+});
+
+it('does not promise Mission parent-round enrollment after the parent reward deadline', () => {
+  const html = details(bounty, 'MISSION', 'ko', closedSnapshot);
+  assert.doesNotMatch(html, /보상 모집으로 접수됩니다/);
+  assert.match(html, /상위 함께 알아보기/);
+  assert.match(html, /보상 제출은 마감됐어요/);
+});
+
+it('shows closure when the season ends before the individual round', () => {
+  const round = {
+    ...bounty,
+    submissionsCloseAt: '2026-11-05T00:00:00.000Z',
+    season: { ...bounty.season!, submissionsEndAt: '2026-10-19T00:00:00.000Z' },
+  };
+  assert.match(details(round), /보상 제출은 마감됐어요/);
+  assert.doesNotMatch(
+    reference(quote, { status: 'AVAILABLE', bounty: round }),
+    /signal-reference-reward/,
+  );
+});
+
+it('localizes the closed-participation explanation in every supported UI language', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const html = details({ ...bounty, status: 'CLOSED' }, 'BOUT', language);
+    assert.doesNotMatch(html, /editor\.reward/);
+    assert.doesNotMatch(html, /보상 모집으로 접수됩니다/);
+    assert.ok(html.indexOf('1,000 R') > 0);
   }
 });

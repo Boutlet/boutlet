@@ -1,6 +1,7 @@
 import { type ReactNode, useRef, useState } from 'react';
 
 import type { PostBoutQuote } from '~/common/types/post-bout-context.types';
+import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
 import { Markdown } from '~/components/ui/patterns/markdown';
 import {
   Accordion,
@@ -18,6 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/primitives/dialog';
+import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
@@ -28,6 +30,7 @@ export type SignalRewardConditionsDialogProps = {
   children: ReactNode;
   /** Detail pages can omit compose-specific publication instructions. */
   description?: ReactNode;
+  snapshotAt?: number;
 };
 
 /** Shared public reward presentation for the composer and the Post detail. */
@@ -36,12 +39,17 @@ export function SignalRewardConditionsDialog({
   referenceKind,
   children,
   description,
+  snapshotAt,
 }: SignalRewardConditionsDialogProps) {
   const ui = useUiTranslation();
   const [open, setOpen] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const descriptionContent =
-    description === undefined ? ui('editor.rewardSubmissionInfo') : description;
+  const closed = useRewardSubmissionClosed(bounty, snapshotAt);
+  const descriptionContent = closed
+    ? null
+    : description === undefined
+      ? ui('editor.rewardSubmissionInfo')
+      : description;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {children}
@@ -59,7 +67,11 @@ export function SignalRewardConditionsDialog({
           )}
         </DialogHeader>
         <DialogBody className="min-h-0 overflow-y-auto pr-1">
-          <SignalRewardDetails bounty={bounty} referenceKind={referenceKind} />
+          <SignalRewardDetails
+            bounty={bounty}
+            referenceKind={referenceKind}
+            snapshotAt={snapshotAt}
+          />
         </DialogBody>
       </DialogContent>
     </Dialog>
@@ -70,12 +82,15 @@ export function SignalRewardConditionsDialog({
 export function SignalRewardDetails({
   bounty,
   referenceKind,
+  snapshotAt,
 }: {
   bounty: SignalComposeRewardInfo;
   referenceKind: PostBoutQuote['kind'];
+  snapshotAt?: number;
 }) {
   const ui = useUiTranslation();
   const language = useUiLanguage();
+  const closed = useRewardSubmissionClosed(bounty, snapshotAt);
   const dates = useClientDateTime(language);
   const translatedTerms = bounty.policy.termsTextI18n?.[uiLanguage(language)];
   const termsText = translatedTerms?.trim() ? translatedTerms : bounty.policy.termsText;
@@ -100,17 +115,20 @@ export function SignalRewardDetails({
   };
   return (
     <div className="space-y-5" data-slot="signal-reward-details">
+      {closed && <RewardSubmissionClosedNotice showExistingSubmissions />}
       <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft">
         <div className="min-w-0">
           <dt className="text-xs text-muted-foreground">
-            {ui('editor.rewardTotalBudget')}
+            {ui(closed ? 'editor.rewardClosedTotalBudget' : 'editor.rewardTotalBudget')}
           </dt>
           <dd className="mt-1 text-xl font-semibold wrap-anywhere">
             {bounty.budget.displayBudget}
           </dd>
         </div>
         <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">{ui('editor.rewardMaxAward')}</dt>
+          <dt className="text-xs text-muted-foreground">
+            {ui(closed ? 'editor.rewardClosedMaxAward' : 'editor.rewardMaxAward')}
+          </dt>
           <dd className="mt-1 text-xl font-semibold wrap-anywhere">
             {bounty.budget.displayMaxAward}
           </dd>
@@ -129,7 +147,7 @@ export function SignalRewardDetails({
       )}
       {referenceKind === 'MISSION' && bounty.target.kind === 'BOUT' && (
         <p className="rounded-lg bg-neutral-soft px-3 py-2 text-sm text-muted-foreground">
-          {ui('editor.rewardParentBout')}
+          {ui(closed ? 'editor.rewardParentBoutClosed' : 'editor.rewardParentBout')}
         </p>
       )}
       <Accordion multiple>

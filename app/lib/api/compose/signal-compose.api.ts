@@ -10,6 +10,7 @@ import { uiText } from '~/lib/i18n';
 import type { ComposeDraftDependencies } from '~/lib/posts/compose/compose-draft-controller';
 import type {
   SignalComposeReward,
+  SignalComposeRewardInfo,
   SignalComposeSeasonInfo,
   SignalComposeTarget,
 } from '~/lib/posts/compose/signal-compose';
@@ -90,8 +91,24 @@ export function isSignalComposeReward(
 ): value is SignalComposeReward {
   if (!record(value) || !['AVAILABLE', 'NONE', 'CHANGED'].includes(String(value.status)))
     return false;
-  if (value.status !== 'AVAILABLE') return value.bounty === null;
-  const bounty = value.bounty;
+  if (value.status !== 'AVAILABLE')
+    return (
+      value.bounty === null &&
+      (!Object.hasOwn(value, 'closedBounty') ||
+        (isSignalComposeRewardInfo(value.closedBounty, target) &&
+          value.closedBounty.status !== undefined &&
+          value.closedBounty.status !== 'OPEN'))
+    );
+  return (
+    !Object.hasOwn(value, 'closedBounty') &&
+    isSignalComposeRewardInfo(value.bounty, target)
+  );
+}
+
+function isSignalComposeRewardInfo(
+  bounty: unknown,
+  target: SignalComposeTarget,
+): bounty is SignalComposeRewardInfo {
   if (
     !record(bounty) ||
     !record(bounty.target) ||
@@ -100,6 +117,11 @@ export function isSignalComposeReward(
     typeof bounty.id !== 'string' ||
     !bounty.id ||
     bounty.id.length > 32 ||
+    (Object.hasOwn(bounty, 'status') &&
+      (typeof bounty.status !== 'string' ||
+        !['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED', 'CLOSED'].includes(
+          bounty.status,
+        ))) ||
     typeof bounty.title !== 'string' ||
     typeof bounty.description !== 'string' ||
     typeof bounty.seasonTitle !== 'string' ||

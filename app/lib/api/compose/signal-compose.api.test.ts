@@ -454,3 +454,69 @@ it('rejects mismatched reward context without updating the reference conditions'
   await assert.rejects(adapter.save({ editorDocument: [] }), TypeError);
   assert.deepEqual(events, []);
 });
+
+it('validates past public conditions separately from reward eligibility and rejects active or foreign closed metadata', () => {
+  const target = { boutId: 'bout', missionId: 'mission' };
+  const closedBounty = { ...rewardInfo.bounty, status: 'CLOSED' };
+  for (const status of ['NONE', 'CHANGED']) {
+    assert.equal(
+      isSignalComposeReward({ status, bounty: null, closedBounty }, target),
+      true,
+    );
+    assert.equal(isSignalComposeReward({ status, bounty: null }, target), true);
+    for (const invalid of [
+      null,
+      undefined,
+      {},
+      rewardInfo.bounty,
+      { ...closedBounty, status: 'OPEN' },
+      { ...closedBounty, status: { toString: () => 'CLOSED' } },
+      { ...closedBounty, target: { kind: 'MISSION', id: 'foreign', title: 'Foreign' } },
+      { ...closedBounty, budget: { ...closedBounty.budget, displayBudget: '999 BOUT' } },
+      { ...closedBounty, policy: { ...closedBounty.policy, minimumScoreBps: -1 } },
+    ])
+      assert.equal(
+        isSignalComposeReward({ status, bounty: null, closedBounty: invalid }, target),
+        false,
+      );
+  }
+  assert.equal(isSignalComposeReward({ ...rewardInfo, closedBounty }, target), false);
+  for (const status of ['REVIEWING', 'FINALIZING', 'FINALIZED', 'CLOSED'])
+    assert.equal(
+      isSignalComposeReward(
+        { status: 'NONE', bounty: null, closedBounty: { ...closedBounty, status } },
+        target,
+      ),
+      true,
+    );
+});
+
+it('preserves closed conditions through autosave and explicit refresh without restoring reward eligibility', async (t) => {
+  const closedBounty = { ...rewardInfo.bounty, status: 'CLOSED' };
+  const events: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(String(init?.body));
+    return Response.json(
+      String(url).endsWith('/draft')
+        ? {
+            ...saved(body.expectedRevision + 1),
+            reward: { status: 'CHANGED', bounty: null, closedBounty },
+          }
+        : {
+            slot: { postId: 'draft', revision: body.expectedRevision + 1 },
+            reward: { status: 'NONE', bounty: null, closedBounty },
+          },
+    );
+  });
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: 'mission' },
+    0,
+    (reward) => events.push(reward),
+  );
+  await adapter.save({ editorDocument: [] });
+  await adapter.recover!('draft');
+  assert.deepEqual(events, [
+    { status: 'CHANGED', bounty: null, closedBounty },
+    { status: 'NONE', bounty: null, closedBounty },
+  ]);
+});
