@@ -20,7 +20,7 @@ type DetectLangResult = {
   ratios: Record<Language, number>;
   counts: LangStats;
   total: number;
-  reason: 'majority' | 'top' | 'empty' | 'below-threshold';
+  reason: 'majority' | 'threshold' | 'top' | 'empty' | 'below-threshold';
 };
 
 type DetectLangOptions = {
@@ -30,6 +30,10 @@ type DetectLangOptions = {
 };
 
 const DEFAULT_TOP_MIN_RATIO = 0.33;
+// English is commonly mixed into Korean and Japanese prose, so either script
+// can be the primary language once it reaches this share. When both qualify,
+// the higher ratio wins. An exact tie keeps Korean, which is listed first.
+const CJK_PRIMARY_MIN_RATIO = 0.35;
 
 const isAsciiLetter = (cp: number) =>
   (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a);
@@ -104,6 +108,23 @@ export const detectTextLang = (
     zh: clamp01(counts.zh / total),
   };
 
+  const cjkPrimary = (
+    [
+      [Language.KO, ratios.ko],
+      [Language.JA, ratios.ja],
+    ] as Array<[Language.KO | Language.JA, number]>
+  ).filter((entry) => entry[1] >= CJK_PRIMARY_MIN_RATIO);
+  if (cjkPrimary.length > 0) {
+    cjkPrimary.sort((a, b) => b[1] - a[1]);
+    return {
+      lang: cjkPrimary[0][0],
+      ratios,
+      counts,
+      total,
+      reason: 'threshold',
+    };
+  }
+
   const jaBoosted = ratios.ja >= 0.15 && ratios.ja + ratios.zh >= majorityThreshold;
   if (jaBoosted) {
     return { lang: Language.JA, ratios, counts, total, reason: 'majority' };
@@ -126,8 +147,12 @@ export const detectTextLang = (
   return { lang: 'unknown', ratios, counts, total, reason: 'below-threshold' };
 };
 
-export function detectPostLang(contentText: string) {
-  const result = detectTextLang(contentText);
+export function detectPostLang(contentText: string, fetchedMetadataText = '') {
+  let result = detectTextLang(contentText);
+  if (result.reason === 'empty' && fetchedMetadataText.trim()) {
+    const fetched = detectTextLang(fetchedMetadataText);
+    if (fetched.lang !== 'unknown') result = fetched;
+  }
 
   const postLang =
     result.lang === 'ko'

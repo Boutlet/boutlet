@@ -77,7 +77,10 @@ describe('content language detection', () => {
     for (const [text, lang, total] of cases) {
       const result = detectTextLang(text);
       assert.equal(result.lang, lang);
-      assert.equal(result.reason, 'majority');
+      assert.equal(
+        result.reason,
+        lang === Language.KO || lang === Language.JA ? 'threshold' : 'majority',
+      );
       assert.equal(result.total, total);
       assert.equal(result.counts[lang], total);
       assert.equal(result.ratios[lang], 1);
@@ -130,25 +133,47 @@ describe('content language detection', () => {
     assert.equal(result.reason, 'top');
   });
 
-  it('uses the same stable English-first tie behavior at exactly 50 percent', () => {
+  it('selects Korean when Korean and English are tied at 50 percent', () => {
     const result = detectTextLang(mixed(50, 50, 0, 0));
-    assert.equal(result.lang, Language.EN);
-    assert.equal(result.reason, 'top');
+    assert.equal(result.lang, Language.KO);
+    assert.equal(result.reason, 'threshold');
   });
 
-  it('respects disabling the top-language fallback', () => {
-    const result = detectTextLang(mixed(50, 50, 0, 0), { allowTopFallback: false });
+  it('respects disabling the top-language fallback below the Korean and Japanese share', () => {
+    const result = detectTextLang(mixed(40, 30, 15, 15), { allowTopFallback: false });
     assert.equal(result.lang, 'unknown');
     assert.equal(result.reason, 'below-threshold');
   });
 
-  it('respects custom majority and top-ratio thresholds', () => {
-    const text = mixed(60, 40, 0, 0);
-    assert.equal(detectTextLang(text, { majorityThreshold: 0.7 }).reason, 'top');
+  it('respects custom majority and top-ratio thresholds below the Korean and Japanese share', () => {
+    const text = mixed(70, 30, 0, 0);
+    assert.equal(detectTextLang(text, { majorityThreshold: 0.8 }).reason, 'top');
     assert.equal(
-      detectTextLang(text, { majorityThreshold: 0.7, topMinRatio: 0.61 }).lang,
+      detectTextLang(text, { majorityThreshold: 0.8, topMinRatio: 0.71 }).lang,
       'unknown',
     );
+  });
+
+  it('selects Korean or Japanese at 35 percent even when English is the majority', () => {
+    assert.equal(detectTextLang('가'.repeat(35) + 'a'.repeat(65)).lang, Language.KO);
+    assert.equal(detectTextLang('あ'.repeat(35) + 'a'.repeat(65)).lang, Language.JA);
+    assert.equal(detectTextLang('가'.repeat(35) + 'a'.repeat(65)).reason, 'threshold');
+    assert.equal(detectTextLang('가'.repeat(34) + 'a'.repeat(66)).lang, Language.EN);
+    assert.equal(
+      detectTextLang('가'.repeat(40) + 'あ'.repeat(45) + 'a'.repeat(15)).lang,
+      Language.JA,
+    );
+    assert.equal(
+      detectTextLang('가'.repeat(40) + 'あ'.repeat(40) + 'a'.repeat(20)).lang,
+      Language.KO,
+    );
+  });
+
+  it('uses fetched metadata only when the authored text has no detectable characters', () => {
+    assert.equal(detectPostLang('오늘 이 글 한번 봐주세요.', 'OpenAI').lang, PostLang.KO);
+    assert.equal(detectPostLang('', '기사 제목').lang, PostLang.KO);
+    assert.equal(detectPostLang('   ', 'OpenAI releases a new model').lang, PostLang.EN);
+    assert.equal(detectPostLang('', '').lang, PostLang.UNKNOWN);
   });
 
   it('maps supported detections to PostLang with the complete langDetails object', () => {
