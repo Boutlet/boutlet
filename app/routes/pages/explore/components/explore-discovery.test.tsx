@@ -52,6 +52,7 @@ function fixture({
 } = {}) {
   const react = requirePackage('react');
   const calls: unknown[] = [];
+  const continuationScopes: string[] = [];
   const mocks: Record<string, unknown> = {
     react: {
       ...react,
@@ -88,7 +89,10 @@ function fixture({
         label: `topic-${value}`,
       })),
     },
-    '@tanstack/react-query': { useQueryClient: () => ({}) },
+    '@tanstack/react-query': { useQueryClient: () => ({}), hashKey: JSON.stringify },
+    '~/lib/explore/explore-posts-cache': {
+      explorePostsKey: (scope: unknown, request: unknown) => ['explore', scope, request],
+    },
     'react-blurhash': { Blurhash: () => null },
     '~/components/ui/patterns/lazy-image': {
       LazyImage: ({ src }: { src: string }) => <img src={src} alt="" />,
@@ -156,30 +160,35 @@ function fixture({
     './explore-list-continuation': {
       ExploreListContinuation: ({
         query,
+        scopeKey,
         itemCount,
         active,
         completeMessage,
         errorMessage,
       }: {
         query: Query;
+        scopeKey: string;
         itemCount: number;
         active: boolean;
         completeMessage: string;
         errorMessage: string;
-      }) => (
-        <div data-continuation-count={itemCount} data-active={active}>
-          {query.isError ? (
-            <div role="alert">
-              {errorMessage}
-              <button>explore.tryAgain</button>
-            </div>
-          ) : query.hasNextPage ? (
-            <button>explore.morePosts</button>
-          ) : itemCount > 0 ? (
-            <p>{completeMessage}</p>
-          ) : null}
-        </div>
-      ),
+      }) => {
+        continuationScopes.push(scopeKey);
+        return (
+          <div data-continuation-count={itemCount} data-active={active}>
+            {query.isError ? (
+              <div role="alert">
+                {errorMessage}
+                <button>explore.tryAgain</button>
+              </div>
+            ) : query.hasNextPage ? (
+              <button>explore.morePosts</button>
+            ) : itemCount > 0 ? (
+              <p>{completeMessage}</p>
+            ) : null}
+          </div>
+        );
+      },
     },
   };
   function load(path: string) {
@@ -228,6 +237,7 @@ function fixture({
   const issues = load('./explore-issues.tsx');
   return {
     calls,
+    continuationScopes,
     issues: (overrides = {}) =>
       renderToStaticMarkup(
         <issues.ExploreIssues
@@ -243,6 +253,7 @@ function fixture({
       renderToStaticMarkup(
         <recruitment.ExploreRecruitments
           scope={scope}
+          category="crypto"
           query={{
             data: { pages: [initialPage] },
             fetchNextPage: () => {},
@@ -496,4 +507,23 @@ it('passes visibility to both list continuations and renders explicit completed 
 it('keeps initial skeletons compact even though each page contains twenty posts', () => {
   const html = fixture({ wide: true, loading: true }).overview();
   assert.equal((html.match(/data-slot="skeleton"/g) ?? []).length, 24);
+});
+
+it('isolates issue and participation preloading by section, category, and viewer scope', () => {
+  const test = fixture();
+  test.issues();
+  test.recruitment();
+  test.issues({ category: 'finance' });
+  test.issues({ scope: { viewerId: 'other', language: 'ja' } });
+  assert.equal(new Set(test.continuationScopes).size, 4);
+  assert.deepEqual(JSON.parse(test.continuationScopes[0]), [
+    'explore',
+    scope,
+    { section: 'issues', category: 'crypto' },
+  ]);
+  assert.deepEqual(JSON.parse(test.continuationScopes[1]), [
+    'explore',
+    scope,
+    { section: 'participation', category: 'crypto' },
+  ]);
 });

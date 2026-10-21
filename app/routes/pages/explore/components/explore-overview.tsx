@@ -163,6 +163,7 @@ export function ExploreOverview({
         <ExploreRecruitments
           key={scopeKey}
           scope={scope}
+          category={category}
           query={participationQuery}
           active={wide || tab === 'participation'}
           reload={reload}

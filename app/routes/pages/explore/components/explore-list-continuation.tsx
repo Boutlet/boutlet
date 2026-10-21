@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { Button } from '~/components/ui/primitives/button';
@@ -17,6 +18,7 @@ import {
 export function ExploreListContinuation({
   query,
   itemCount,
+  scopeKey,
   active = true,
   reload,
   errorMessage,
@@ -25,6 +27,7 @@ export function ExploreListContinuation({
 }: {
   query: ReturnType<typeof useExplorePosts>;
   itemCount: number;
+  scopeKey: string;
   active?: boolean;
   reload: () => void;
   errorMessage: string;
@@ -47,7 +50,20 @@ export function ExploreListContinuation({
     !query.isPending &&
     !query.isFetching &&
     !query.isError;
-  const sentinel = useInfiniteListSentinel({ enabled: autoLoad, loadMore });
+  const sentinel = useInfiniteListSentinel({
+    enabled: autoLoad,
+    loadMore,
+    viewportMultiplier: 1.5,
+    scopeKey,
+    loadedPageCount: query.data?.pages.length ?? 0,
+    itemCount,
+    progressKey: hashKey([
+      query.data?.pages.length,
+      query.data?.pages[0]?.fetchedAt,
+      query.data?.pages.at(-1)?.fetchedAt,
+      query.data?.pages.at(-1)?.nextCursor,
+    ]),
+  });
   const retry = () => {
     if (query.error instanceof ListScopeChangedError) reload();
     else if (query.error instanceof DiscoveryCursorExpiredError) void query.refetch();

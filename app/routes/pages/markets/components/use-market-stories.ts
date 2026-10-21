@@ -15,6 +15,40 @@ type MarketStoriesQueryProps = {
   range?: MarketRange;
 };
 
+/** Keep preloading isolated by the exact viewer, asset, and date-filter cache scope. */
+export function marketPostsKey(
+  scope: HomePostsScope,
+  symbol: string,
+  range?: MarketRange,
+) {
+  return [
+    'lists',
+    'posts',
+    scope,
+    {
+      market: true,
+      relatedAssets: [symbol],
+      from: range?.from ?? null,
+      to: range?.to ?? null,
+      excludeBlockedUsers: true,
+    },
+  ];
+}
+
+export function marketNewsKey(
+  scope: HomePostsScope,
+  symbol: string,
+  range?: MarketRange,
+) {
+  return [
+    'markets',
+    'news',
+    scope,
+    symbol,
+    { from: range?.from ?? null, to: range?.to ?? null },
+  ];
+}
+
 export function useMarketPosts({
   scope,
   symbol,
@@ -24,20 +58,10 @@ export function useMarketPosts({
   const client = useQueryClient();
   const from = range?.from ?? null;
   const to = range?.to ?? null;
+  const queryKey = marketPostsKey(scope, symbol, range);
   const query = useInfiniteQuery({
     ...createInfiniteListOptions<SafePost, HomePostsPage['resources']>({
-      queryKey: [
-        'lists',
-        'posts',
-        scope,
-        {
-          market: true,
-          relatedAssets: [symbol],
-          from,
-          to,
-          excludeBlockedUsers: true,
-        },
-      ],
+      queryKey,
       fetchPage: async ({ cursor, signal }) => {
         const generation = getListSession(client).generation;
         const params = new URLSearchParams({ tab: 'posts' });
@@ -81,7 +105,7 @@ export function useMarketPosts({
     return merged;
   }, [query.data]);
 
-  return { query, items, resources };
+  return { query, queryKey, items, resources };
 }
 
 export function useMarketNews({
@@ -92,8 +116,9 @@ export function useMarketNews({
 }: MarketStoriesQueryProps & { initial: MarketStoriesData['news'] }) {
   const from = range?.from ?? null;
   const to = range?.to ?? null;
+  const queryKey = marketNewsKey(scope, symbol, range);
   const query = useInfiniteQuery({
-    queryKey: ['markets', 'news', scope, symbol, { from, to }],
+    queryKey,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam, signal }) => {
       const params = new URLSearchParams({ tab: 'news' });
@@ -128,5 +153,5 @@ export function useMarketNews({
     [query.data],
   );
 
-  return { query, items };
+  return { query, queryKey, items };
 }

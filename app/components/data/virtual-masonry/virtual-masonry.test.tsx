@@ -10,6 +10,7 @@ import { getListScrollTarget } from '~/lib/lists/list-scroll-snapshot';
 import {
   getMasonryFallbackTemplate,
   getMasonryLayout,
+  getMasonryLoadBoundaryOffset,
   getMasonryScrollMargin,
 } from './layout';
 import { MasonryMeasurementCache } from './measurement-cache';
@@ -98,6 +99,82 @@ describe('masonry geometry', () => {
 });
 
 describe('measured masonry with TanStack Virtual', () => {
+  it('loads at the shortest complete lane, independently of the mounted range', () => {
+    const ids = Array.from({ length: 90 }, (_, index) => `item-${index}`);
+    const virtualizer = createVirtualizer(ids, {
+      laneAssignmentMode: 'estimate',
+    });
+    virtualizer.getTotalSize();
+    virtualizer.resizeItem(0, 1400);
+    virtualizer.resizeItem(1, 100);
+    virtualizer.getTotalSize();
+
+    const loaded = virtualizer.measurementsCache;
+    const laneEnds = [0, 1, 2].map((lane) =>
+      Math.max(...loaded.filter((item) => item.lane === lane).map((item) => item.end)),
+    );
+    const boundary = getMasonryLoadBoundaryOffset(loaded, 3)!;
+    assert.equal(boundary, Math.min(...laneEnds));
+    assert.ok(boundary < Math.max(...laneEnds));
+    assert.ok(!virtualizer.getVirtualItems().some((item) => item.end === boundary));
+    assert.ok(
+      boundary > Math.max(...virtualizer.getVirtualItems().map((item) => item.end)),
+    );
+  });
+
+  it('advances the load boundary on append without moving existing cards', () => {
+    const ids = Array.from({ length: 30 }, (_, index) => `post-${index}`);
+    const virtualizer = createVirtualizer(ids, {
+      laneAssignmentMode: 'estimate',
+    });
+    virtualizer.getTotalSize();
+    const before = virtualizer.measurementsCache;
+    const oldBoundary = getMasonryLoadBoundaryOffset(before, 3)!;
+    ids.push(...Array.from({ length: 20 }, (_, index) => `next-${index}`));
+    virtualizer.setOptions({ ...virtualizer.options, count: ids.length });
+    virtualizer.getTotalSize();
+    assert.ok(
+      getMasonryLoadBoundaryOffset(virtualizer.measurementsCache, 3)! > oldBoundary,
+    );
+    assert.deepEqual(virtualizer.measurementsCache.slice(0, 30), before);
+  });
+
+  it('uses a single list end including its scrollport origin', () => {
+    const virtualizer = createVirtualizer(['one', 'two', 'three'], {
+      lanes: 1,
+      scrollMargin: 80,
+      estimateSize: () => 120,
+      gap: 16,
+    });
+    virtualizer.getTotalSize();
+    assert.equal(getMasonryLoadBoundaryOffset(virtualizer.measurementsCache, 1), 472);
+    virtualizer.resizeItem(2, 200);
+    virtualizer.getTotalSize();
+    assert.equal(getMasonryLoadBoundaryOffset(virtualizer.measurementsCache, 1), 552);
+  });
+
+  it('reuses geometry across scroll ranges and stops once lane tails are found', () => {
+    const ids = Array.from({ length: 90 }, (_, index) => `item-${index}`);
+    const virtualizer = createVirtualizer(ids, {
+      laneAssignmentMode: 'estimate',
+    });
+    virtualizer.getTotalSize();
+    const geometry = virtualizer.measurementsCache;
+    let reads = 0;
+    const counted = new Proxy(geometry, {
+      get(target, property, receiver) {
+        if (typeof property === 'string' && /^\d+$/.test(property)) reads++;
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const expected = getMasonryLoadBoundaryOffset(counted, 3);
+    assert.equal(reads, 3);
+    virtualizer.scrollOffset = 3000;
+    virtualizer.getVirtualItems();
+    assert.equal(virtualizer.measurementsCache, geometry);
+    assert.equal(getMasonryLoadBoundaryOffset(geometry, 3), expected);
+  });
+
   it('keeps existing items in place when a subsequent REST page is appended', () => {
     const ids = Array.from({ length: 30 }, (_, i) => `post-${i}`);
     const virtualizer = createVirtualizer(ids);
@@ -147,6 +224,21 @@ describe('measured masonry with TanStack Virtual', () => {
     assert.ok(restored.measurementsCache[50].start > 600);
     assert.ok(!restored.getVirtualItems().some((item) => item.index === 50));
   });
+});
+
+it('handles empty geometry and ignores lanes with no loaded cards', () => {
+  assert.equal(getMasonryLoadBoundaryOffset([], 3), null);
+  assert.equal(getMasonryLoadBoundaryOffset([{ lane: 0, end: 500 }], 3), 500);
+  assert.equal(
+    getMasonryLoadBoundaryOffset(
+      [
+        { lane: 0, end: 500 },
+        { lane: 1, end: 350 },
+      ],
+      3,
+    ),
+    350,
+  );
 });
 
 describe('bounded masonry measurement snapshots', () => {

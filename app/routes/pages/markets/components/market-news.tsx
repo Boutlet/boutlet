@@ -1,12 +1,17 @@
 import { hashKey } from '@tanstack/react-query';
 import { ArrowUpRight } from 'lucide-react';
+import { useCallback, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
-import { VirtualMasonry } from '~/components/data/virtual-masonry';
+import {
+  VirtualMasonry,
+  type VirtualMasonryHandle,
+} from '~/components/data/virtual-masonry';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
 import AiFillIcon from '~/components/svg/ai/ai-fill.svg?react';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import { Button } from '~/components/ui/primitives/button';
+import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import { getTimeAgo } from '~/lib/date';
 import { useUiTranslation } from '~/lib/i18n';
@@ -35,7 +40,28 @@ export function MarketNews({
   const ui = useUiTranslation();
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const scrollElement = useRootScrollStore((state) => state.rootEl);
-  const { query, items } = useMarketNews({ scope, symbol, range, initial });
+  const { query, queryKey, items } = useMarketNews({ scope, symbol, range, initial });
+  const virtualizerRef = useRef<VirtualMasonryHandle>(null);
+  const { fetchNextPage } = query;
+  const loadMore = useCallback(
+    () => fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
+  const sentinelRef = useInfiniteListSentinel({
+    enabled: Boolean(query.hasNextPage && !query.isFetching && !query.isError),
+    loadMore,
+    viewportMultiplier: layout === 'masonry' ? 2 : 1.5,
+    scopeKey: hashKey(queryKey),
+    loadedPageCount: query.data?.pages.length ?? 0,
+    itemCount: items.length,
+    progressKey: hashKey([
+      query.data?.pages.length,
+      query.data?.pages[0]?.cursor,
+      query.data?.pages.at(-1)?.cursor,
+      query.dataUpdatedAt,
+    ]),
+    boundaryRef: virtualizerRef,
+  });
   if (!query.data)
     return query.isError ? (
       <MarketError retry={() => void query.refetch()} />
@@ -58,6 +84,7 @@ export function MarketNews({
           )}
         >
           <VirtualMasonry
+            virtualizerRef={virtualizerRef}
             items={items}
             getItemKey={(item) => item.id}
             scrollElement={scrollElement}
@@ -75,12 +102,13 @@ export function MarketNews({
       )}
       {query.isError && <MarketError retry={() => void query.refetch()} />}
       {query.hasNextPage && (
-        <div className="flex justify-center">
+        <div ref={sentinelRef} className="flex justify-center">
           <Button
             appearance="outline"
             size="sm"
             loading={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
+            onClick={() => void loadMore()}
+            disabled={query.isFetching}
           >
             {ui('markets.loadMore')}
           </Button>

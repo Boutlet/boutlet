@@ -47,6 +47,41 @@ export function getMasonryScrollMargin({
   return containerTop - scrollElementTop - scrollElementBorderTop + scrollTop;
 }
 
+/**
+ * Earliest loaded lane end in scrollport coordinates. Read the full virtual
+ * geometry, never the mounted range: a focused/retained card or an unmounted
+ * tail must not make the feed look shorter than its loaded contents.
+ */
+export function getMasonryLoadBoundaryOffset(
+  measurements: readonly { lane: number; end: number }[],
+  columns: number,
+): number | null {
+  if (!measurements.length) return null;
+  const lanes = Math.max(1, Math.floor(positive(columns, 1)));
+  const occupiedLanes = Math.min(lanes, measurements.length);
+  const seen = new Set<number>();
+  let boundary = Infinity;
+  // The last item in each lane is its end. Most layouts need only a few tail
+  // entries; stop once every nonempty lane is represented, rather than walking
+  // all loaded cards on every geometry update. Single-column lists read one.
+  for (let index = measurements.length - 1; index >= 0; index--) {
+    const item = measurements[index];
+    if (
+      !item ||
+      !Number.isInteger(item.lane) ||
+      item.lane < 0 ||
+      item.lane >= lanes ||
+      !Number.isFinite(item.end) ||
+      seen.has(item.lane)
+    )
+      continue;
+    seen.add(item.lane);
+    boundary = Math.min(boundary, item.end);
+    if (seen.size === occupiedLanes) break;
+  }
+  return Number.isFinite(boundary) ? boundary : null;
+}
+
 /** CSS can choose the same bounded lane count before the client knows its width. */
 export function getMasonryFallbackTemplate({
   columns,

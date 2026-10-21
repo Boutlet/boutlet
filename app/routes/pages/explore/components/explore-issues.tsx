@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { hashKey, useQueryClient } from '@tanstack/react-query';
 import { Blurhash } from 'react-blurhash';
 import { Link } from 'react-router';
 
@@ -9,6 +9,7 @@ import {
 } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { LazyImage } from '~/components/ui/patterns/lazy-image';
 import type { ExploreCategory } from '~/lib/explore/explore.types';
+import { explorePostsKey } from '~/lib/explore/explore-posts-cache';
 import { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -144,6 +145,7 @@ export function ExploreIssues({
       ) : null}
       <ExploreListContinuation
         query={query}
+        scopeKey={hashKey(explorePostsKey(scope, { section: 'issues', category }))}
         itemCount={entries.length}
         active={active}
         reload={reload}

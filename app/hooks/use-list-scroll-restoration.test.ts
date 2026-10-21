@@ -6,6 +6,7 @@ import { runInNewContext } from 'node:vm';
 import { hashKey } from '@tanstack/react-query';
 import ts from 'typescript';
 
+import * as restorationState from '~/lib/lists/list-restoration-state';
 import * as snapshots from '~/lib/lists/list-scroll-snapshot';
 
 import type { useListScrollRestoration } from './use-list-scroll-restoration';
@@ -139,6 +140,7 @@ function harness() {
         };
       if (id === '~/lib/lists/list-scroll-snapshot')
         return { ...snapshots, listScrollSnapshots: store };
+      if (id === '~/lib/lists/list-restoration-state') return restorationState;
       if (id === '~/stores/use-root-scroll-store')
         return {
           useRootScrollStore: (select: (value: { rootEl: ScrollRoot }) => unknown) =>
@@ -196,6 +198,13 @@ function harness() {
     frames,
     timers,
     observers,
+    isRestoring: () =>
+      restorationState.isListScrollRestoring(root as unknown as HTMLElement),
+    subscribeRestoration: (listener: () => void) =>
+      restorationState.subscribeListScrollRestoration(
+        root as unknown as HTMLElement,
+        listener,
+      ),
     rows: () =>
       new Content(
         root,
@@ -559,6 +568,74 @@ test('delayed readiness and resize realign a restored list as enough content bec
   app.unmount();
 });
 
+test('saved POP restoration gates preloading before data readiness through the settle window', () => {
+  const app = harness();
+  app.mount(
+    { key: 'list-origin', pathname: '/markets', options: listOptions() },
+    app.rows(),
+  );
+  assert.equal(app.isRestoring(), false);
+  app.scroll(1_800);
+  app.mount(
+    { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+    app.detail(),
+  );
+  const changes: boolean[] = [];
+  const unsubscribe = app.subscribeRestoration(() => changes.push(app.isRestoring()));
+  const page = {
+    key: 'list-origin',
+    pathname: '/markets',
+    navigationType: 'POP' as const,
+    options: listOptions({ ready: false }),
+  };
+  app.mount(page, app.rows());
+  assert.equal(app.isRestoring(), true);
+  assert.equal(app.timers.size, 0, 'settling starts after initial data is ready');
+  assert.deepEqual(changes, [true]);
+
+  app.update({ ...page, options: listOptions() });
+  assert.equal(app.root.scrollTop, 1_800);
+  assert.equal(app.isRestoring(), true);
+  assert.equal(app.timers.size, 1);
+  assert.deepEqual(changes, [true], 'starting restore work does not pulse the gate off');
+  app.finishRestoreWindow();
+  assert.equal(app.isRestoring(), false);
+  assert.deepEqual(changes, [true, false]);
+  app.unmount();
+  assert.deepEqual(changes, [true, false]);
+  unsubscribe();
+});
+
+test('user input before initial readiness cancels the pending preload gate and saved restore', () => {
+  for (const input of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    const app = harness();
+    app.mount(
+      { key: 'list-origin', pathname: '/markets', options: listOptions() },
+      app.rows(),
+    );
+    app.scroll(1_800);
+    app.mount(
+      { key: 'detail', pathname: '/markets/BTC', options: detailOptions() },
+      app.detail(),
+    );
+    const page = {
+      key: 'list-origin',
+      pathname: '/markets',
+      navigationType: 'POP' as const,
+      options: listOptions({ ready: false }),
+    };
+    app.mount(page, app.rows());
+    assert.equal(app.isRestoring(), true);
+    if (input === 'keydown') app.document.emit(input);
+    else app.root.emit(input);
+    assert.equal(app.isRestoring(), false);
+    app.update({ ...page, options: listOptions() });
+    assert.equal(app.root.scrollTop, 0, 'readiness cannot resume a cancelled restore');
+    assert.equal(app.timers.size, 0);
+    app.unmount();
+  }
+});
+
 test('user input cancels pending resize restoration and keeps the user-selected position', () => {
   for (const input of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
     const app = harness();
@@ -624,11 +701,13 @@ test('the virtualizer yields anchor correction until route restoration stops', (
       app.rows(),
     );
     assert.equal(states.at(-1), true, 'the route restore owns anchor correction');
+    assert.equal(app.isRestoring(), true);
 
     if (exit === 'input') app.root.emit('wheel');
     else if (exit === 'window') app.finishRestoreWindow();
     else app.unmount();
     assert.equal(states.at(-1), false, `ownership is released on ${exit}`);
+    assert.equal(app.isRestoring(), false, `the preload gate is released on ${exit}`);
     if (exit !== 'unmount') app.unmount();
   }
 });

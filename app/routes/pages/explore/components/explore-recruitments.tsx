@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import { useId } from 'react';
 import { Link } from 'react-router';
 
@@ -6,6 +7,8 @@ import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { getTimeAgo } from '~/lib/date';
+import type { ExploreCategory } from '~/lib/explore/explore.types';
+import { explorePostsKey } from '~/lib/explore/explore-posts-cache';
 import type { useExplorePosts } from '~/lib/explore/use-explore-posts';
 import { useUiTranslation } from '~/lib/i18n';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
@@ -82,11 +85,13 @@ export function getExploreRecruitmentEntries(query: ExploreRecruitmentsQuery) {
 
 export function ExploreRecruitments({
   scope,
+  category,
   query,
   active = true,
   reload,
 }: {
   scope: HomePostsScope;
+  category: ExploreCategory;
   active?: boolean;
   query: ExploreRecruitmentsQuery;
   reload: () => void;
@@ -159,6 +164,7 @@ export function ExploreRecruitments({
       )}
       <ExploreListContinuation
         query={query}
+        scopeKey={hashKey(explorePostsKey(scope, { section: 'participation', category }))}
         itemCount={entries.length}
         active={active}
         reload={reload}

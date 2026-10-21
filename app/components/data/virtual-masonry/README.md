@@ -65,6 +65,14 @@ errors, and infinite-scroll status stay in the caller.
   `subscribe(listener)` for the existing `useListScrollRestoration` hook. The
   handle stays stable while geometry is rebuilt. The hook remains responsible
   for history offsets and user cancellation.
+- The same handle exposes `getLoadBoundaryOffset()` for early page loading. It
+  returns the shortest nonempty lane's loaded end, including the scroll margin,
+  or `null` before measured geometry is available. A list returns its final
+  item's end. It reads the full measured/estimated layout, including unmounted
+  tail items, rather than the currently rendered or retained cards. Its tail
+  scan is reused until geometry changes; preloading neither expands overscan nor
+  measures extra DOM or changes card placement. The caller owns request limits,
+  scroll restoration gating, and loading/error presentation.
 - A stateful child can call `useVirtualItemRetention(active)` to keep its row in
   the mounted range after loading starts. External widgets use this to preserve
   their iframe/SDK instance when scrolled offscreen; rows without active widgets

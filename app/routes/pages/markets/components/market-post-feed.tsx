@@ -1,7 +1,11 @@
 import { hashKey, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
 import { cn } from 'tailwind-variants';
 
-import { VirtualMasonry } from '~/components/data/virtual-masonry';
+import {
+  VirtualMasonry,
+  type VirtualMasonryHandle,
+} from '~/components/data/virtual-masonry';
 import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
 import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
@@ -12,6 +16,7 @@ import {
   PostReactionMenuProvider,
 } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
+import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -51,7 +56,7 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
   const itemGap = useTabletOrDesktopQuery() ? 16 : 24;
   const from = range?.from ?? null;
   const to = range?.to ?? null;
-  const { query, items, resources } = useMarketPosts({
+  const { query, queryKey, items, resources } = useMarketPosts({
     scope,
     symbol,
     range,
@@ -61,6 +66,27 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
   const { viewStore, registerExposure } = usePostViews(scrollElement);
   const expanded = usePostFeedView((state) => state.expandedPosts);
   const setExpanded = usePostFeedView((state) => state.setPostExpanded);
+  const virtualizerRef = useRef<VirtualMasonryHandle>(null);
+  const { fetchNextPage } = query;
+  const loadMore = useCallback(
+    () => fetchNextPage({ cancelRefetch: false }),
+    [fetchNextPage],
+  );
+  const sentinelRef = useInfiniteListSentinel({
+    enabled: Boolean(query.hasNextPage && !query.isFetching && !query.isError),
+    loadMore,
+    viewportMultiplier: layout === 'masonry' ? 2 : 1.5,
+    scopeKey: hashKey(queryKey),
+    loadedPageCount: query.data?.pages.length ?? 0,
+    itemCount: items.length,
+    progressKey: hashKey([
+      query.data?.pages.length,
+      query.data?.pages[0]?.fetchedAt,
+      query.data?.pages.at(-1)?.fetchedAt,
+      query.data?.pages.at(-1)?.nextCursor,
+    ]),
+    boundaryRef: virtualizerRef,
+  });
   if (query.error instanceof ListScopeChangedError)
     return <PostFeedError retry={reload} />;
   if (!query.data)
@@ -83,6 +109,7 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
           )}
         >
           <VirtualMasonry
+            virtualizerRef={virtualizerRef}
             items={items}
             getItemKey={(post) => post.id}
             scrollElement={scrollElement}
@@ -126,13 +153,14 @@ function MarketPostFeedContent({ scope, page, symbol, range, layout, reload }: P
       )}
       {query.isError && <PostFeedError retry={() => void query.refetch()} />}
       {query.hasNextPage && (
-        <div className="flex justify-center pt-2">
+        <div ref={sentinelRef} className="flex justify-center pt-2">
           <Button
             appearance="outline"
             tone="neutral"
             size="sm"
             loading={query.isFetchingNextPage}
-            onClick={() => void query.fetchNextPage({ cancelRefetch: false })}
+            onClick={() => void loadMore()}
+            disabled={query.isFetching}
           >
             {ui('markets.loadMore')}
           </Button>

@@ -1,9 +1,11 @@
 import { hashKey, useQueryClient } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
-import type { SafePost } from '~/common/types/data.types';
-import { VirtualMasonry } from '~/components/data/virtual-masonry';
+import {
+  VirtualMasonry,
+  type VirtualMasonryHandle,
+} from '~/components/data/virtual-masonry';
 import { PostCommentsOverlayProvider } from '~/components/domain/post/comments/post-comments-overlay';
 import { useOpenPostComments } from '~/components/domain/post/comments/post-comments-overlay-context';
 import type { PostFeedLayout } from '~/components/domain/post/post-feed-layout-toggle';
@@ -14,6 +16,7 @@ import {
   PostReactionMenuProvider,
 } from '~/components/domain/post/post-item';
 import { Button } from '~/components/ui/primitives/button';
+import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -23,12 +26,17 @@ import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types
 import { refreshCachedPostFiles } from '~/lib/posts/home-posts-cache';
 import { getPostFeedPresentation } from '~/lib/posts/post-bout-presentation';
 import { usePostViews } from '~/lib/posts/views/use-post-views';
-import type { News } from '~/lib/warehouse/types/news/news.types';
 import { usePostFeedView } from '~/stores/use-post-feed-view';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import { MarketError } from './market-controls';
 import { MarketNewsItem } from './market-news';
+import {
+  mergeMarketStories,
+  orderMarketStories,
+  readMarketStoryOrder,
+  rememberMarketStoryOrder,
+} from './market-story-order';
 import { useMarketNews, useMarketPosts } from './use-market-stories';
 
 type Props = {
@@ -40,15 +48,6 @@ type Props = {
   news: MarketStoriesData['news'];
   reload: () => void;
 };
-
-type CombinedStory =
-  | { id: string; kind: 'post'; publishedAt: string | null; post: SafePost }
-  | { id: string; kind: 'news'; publishedAt: string; news: News };
-
-function storyTimestamp(story: CombinedStory) {
-  const timestamp = story.publishedAt ? Date.parse(story.publishedAt) : NaN;
-  return Number.isFinite(timestamp) ? timestamp : 0;
-}
 
 export function MarketAllStories(props: Props) {
   const root = useRootLoaderData();
@@ -92,28 +91,53 @@ function MarketAllStoriesContent({
     range,
     initial: initialNews,
   });
-  const stories = useMemo<CombinedStory[]>(
-    () =>
-      [
-        ...posts.items.map(
-          (post): CombinedStory => ({
-            id: `post:${post.id}`,
-            kind: 'post',
-            publishedAt: post.publishedAt,
-            post,
-          }),
-        ),
-        ...news.items.map(
-          (item): CombinedStory => ({
-            id: `news:${item.id}`,
-            kind: 'news',
-            publishedAt: item.publishedAt,
-            news: item,
-          }),
-        ),
-      ].sort((a, b) => storyTimestamp(b) - storyTimestamp(a)),
-    [news.items, posts.items],
+  const storyScopeKey = hashKey([posts.queryKey, news.queryKey]);
+  const batchStories = useMemo(
+    () => mergeMarketStories(posts.query.data?.pages, news.query.data?.pages),
+    [posts.query.data, news.query.data],
   );
+  const headRevision = hashKey([
+    posts.query.data?.pages[0]?.fetchedAt,
+    posts.query.data?.pages[0]?.nextCursor,
+    news.query.data?.pages[0]?.cursor,
+    news.query.data?.pages[0]?.items.map((item) => item.id),
+  ]);
+  const waitingForBatch = posts.query.isFetchingNextPage || news.query.isFetchingNextPage;
+  const [mountedOrder, setMountedOrder] = useState<{
+    scopeKey: string;
+    headRevision: string;
+    ids: readonly string[];
+  } | null>(null);
+  const existingOrder =
+    mountedOrder?.scopeKey === storyScopeKey && mountedOrder.headRevision === headRevision
+      ? mountedOrder.ids
+      : readMarketStoryOrder(client, storyScopeKey, headRevision);
+  const stories = useMemo(
+    () => orderMarketStories(batchStories, existingOrder, waitingForBatch),
+    [batchStories, existingOrder, waitingForBatch],
+  );
+  // Keep the mounted order in React state as well as the bounded back cache.
+  // This conditional adjustment commits before children, avoiding a visible
+  // reorder if the user resumes an already mounted list after its cache TTL.
+  if (
+    !waitingForBatch &&
+    (mountedOrder?.scopeKey !== storyScopeKey ||
+      mountedOrder.headRevision !== headRevision ||
+      mountedOrder.ids.length !== stories.length ||
+      stories.some((story, index) => story.id !== mountedOrder.ids[index]))
+  )
+    setMountedOrder({
+      scopeKey: storyScopeKey,
+      headRevision,
+      ids: stories.map((story) => story.id),
+    });
+  useEffect(() => {
+    // Posts and news can finish at different times or fail independently. Commit
+    // their discovered IDs together after the batch settles, then keep that order
+    // on retry, tab changes, and back navigation even with unequal page counts.
+    if (!waitingForBatch)
+      rememberMarketStoryOrder(client, storyScopeKey, headRevision, stories);
+  }, [client, waitingForBatch, storyScopeKey, headRevision, stories]);
   const hasData = Boolean(posts.query.data || news.query.data);
   const pendingWithoutStories =
     stories.length === 0 && (posts.query.isPending || news.query.isPending);
@@ -121,6 +145,58 @@ function MarketAllStoriesContent({
   const hasNextPage = posts.query.hasNextPage || news.query.hasNextPage;
   const isFetchingNextPage =
     posts.query.isFetchingNextPage || news.query.isFetchingNextPage;
+
+  const virtualizerRef = useRef<VirtualMasonryHandle>(null);
+  const {
+    hasNextPage: postsHaveNextPage,
+    isFetching: postsFetching,
+    fetchNextPage: fetchNextPosts,
+  } = posts.query;
+  const {
+    hasNextPage: newsHaveNextPage,
+    isFetching: newsFetching,
+    fetchNextPage: fetchNextNews,
+  } = news.query;
+  const loadMore = useCallback(async () => {
+    const requests = [];
+    if (postsHaveNextPage && !postsFetching)
+      requests.push(fetchNextPosts({ cancelRefetch: false }));
+    if (newsHaveNextPage && !newsFetching)
+      requests.push(fetchNextNews({ cancelRefetch: false }));
+    const results = await Promise.all(requests);
+    // React Query resolves failed fetches by default; expose partial failure to
+    // the automatic loader so it never retries a failed source in a loop.
+    return { isError: results.some((result) => result.isError) };
+  }, [
+    postsHaveNextPage,
+    postsFetching,
+    fetchNextPosts,
+    newsHaveNextPage,
+    newsFetching,
+    fetchNextNews,
+  ]);
+  const sentinelRef = useInfiniteListSentinel({
+    enabled: Boolean(
+      hasNextPage && !posts.query.isFetching && !news.query.isFetching && !hasError,
+    ),
+    loadMore,
+    viewportMultiplier: layout === 'masonry' ? 2 : 1.5,
+    scopeKey: storyScopeKey,
+    loadedPageCount:
+      (posts.query.data?.pages.length ?? 0) + (news.query.data?.pages.length ?? 0),
+    itemCount: stories.length,
+    progressKey: hashKey([
+      posts.query.data?.pages.length,
+      posts.query.data?.pages[0]?.fetchedAt,
+      posts.query.data?.pages.at(-1)?.fetchedAt,
+      posts.query.data?.pages.at(-1)?.nextCursor,
+      news.query.data?.pages.length,
+      news.query.data?.pages[0]?.cursor,
+      news.query.data?.pages.at(-1)?.cursor,
+      news.query.dataUpdatedAt,
+    ]),
+    boundaryRef: virtualizerRef,
+  });
 
   if (posts.query.error instanceof ListScopeChangedError)
     return <MarketError retry={reload} />;
@@ -133,15 +209,6 @@ function MarketAllStoriesContent({
       <PostFeedSkeleton layout={layout} />
     );
   if (pendingWithoutStories) return <PostFeedSkeleton layout={layout} />;
-
-  const loadMore = () => {
-    const requests: Promise<unknown>[] = [];
-    if (posts.query.hasNextPage)
-      requests.push(posts.query.fetchNextPage({ cancelRefetch: false }));
-    if (news.query.hasNextPage)
-      requests.push(news.query.fetchNextPage({ cancelRefetch: false }));
-    void Promise.all(requests);
-  };
 
   return (
     <div className="space-y-4">
@@ -157,6 +224,7 @@ function MarketAllStoriesContent({
           )}
         >
           <VirtualMasonry
+            virtualizerRef={virtualizerRef}
             items={stories}
             getItemKey={(story) => story.id}
             scrollElement={scrollElement}
@@ -216,13 +284,14 @@ function MarketAllStoriesContent({
         />
       )}
       {hasNextPage && (
-        <div className="flex justify-center pt-2">
+        <div ref={sentinelRef} className="flex justify-center pt-2">
           <Button
             appearance="outline"
             tone="neutral"
             size="sm"
             loading={isFetchingNextPage}
-            onClick={loadMore}
+            disabled={posts.query.isFetching || news.query.isFetching}
+            onClick={() => void loadMore()}
           >
             {ui('markets.loadMore')}
           </Button>

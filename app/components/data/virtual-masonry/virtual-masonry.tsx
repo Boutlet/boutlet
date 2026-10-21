@@ -15,6 +15,7 @@ import {
 import {
   getMasonryFallbackTemplate,
   getMasonryLayout,
+  getMasonryLoadBoundaryOffset,
   getMasonryScrollMargin,
 } from './layout';
 import { masonryMeasurements } from './measurement-cache';
@@ -25,6 +26,8 @@ import { VirtualItemRetentionBoundary } from './use-virtual-item-retention';
 export type VirtualMasonryHandle = {
   /** Absolute offset in the supplied scroll element, even for an unmounted item. */
   getItemOffset: (id: string) => number | null;
+  /** Earliest nonempty lane end in scrollport coordinates, or null before layout. */
+  getLoadBoundaryOffset: () => number | null;
   subscribe: (listener: () => void) => () => void;
   /** History restoration owns its saved anchor until settling or user input. */
   setScrollRestorationActive: (active: boolean) => void;
@@ -74,7 +77,10 @@ export function VirtualMasonry<T>({
   'aria-label': ariaLabel,
 }: VirtualMasonryProps<T>) {
   const elementRef = useRef<HTMLDivElement>(null);
-  const innerRef = useRef<Pick<VirtualMasonryHandle, 'getItemOffset'> | null>(null);
+  const innerRef = useRef<Pick<
+    VirtualMasonryHandle,
+    'getItemOffset' | 'getLoadBoundaryOffset'
+  > | null>(null);
   const listeners = useRef(new Set<() => void>());
   const restorationActive = useRef(false);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
@@ -87,6 +93,7 @@ export function VirtualMasonry<T>({
     virtualizerRef,
     () => ({
       getItemOffset: (id) => innerRef.current?.getItemOffset(id) ?? null,
+      getLoadBoundaryOffset: () => innerRef.current?.getLoadBoundaryOffset() ?? null,
       subscribe(listener) {
         listeners.current.add(listener);
         return () => {
@@ -243,7 +250,7 @@ type MeasuredProps<T> = Pick<
   scrollElement: HTMLElement;
   layout: ReturnType<typeof getMasonryLayout>;
   scrollMargin: number;
-  handleRef: Ref<Pick<VirtualMasonryHandle, 'getItemOffset'>>;
+  handleRef: Ref<Pick<VirtualMasonryHandle, 'getItemOffset' | 'getLoadBoundaryOffset'>>;
   notify: () => void;
   restorationActive: { current: boolean };
 };
@@ -357,6 +364,13 @@ function MeasuredMasonry<T>({
         };
   const virtualItems = virtualizer.getVirtualItems();
   const height = virtualizer.getTotalSize();
+  const measurements = virtualizer.measurementsCache;
+  // TanStack replaces its full geometry when sizes/items change. Scroll-only
+  // range updates reuse it, so preloading adds no repeated tail scans or DOM reads.
+  const loadBoundaryOffset = useMemo(
+    () => getMasonryLoadBoundaryOffset(measurements, layout.columns),
+    [measurements, layout.columns],
+  );
 
   useLayoutEffect(() => {
     const onScroll = () => scrollAnchor.onScroll(scrollElement.scrollTop);
@@ -390,8 +404,9 @@ function MeasuredMasonry<T>({
         virtualizer.getTotalSize();
         return virtualizer.measurementsCache[index]?.start ?? null;
       },
+      getLoadBoundaryOffset: () => loadBoundaryOffset,
     }),
-    [indices, virtualizer],
+    [indices, virtualizer, loadBoundaryOffset],
   );
 
   useLayoutEffect(() => {

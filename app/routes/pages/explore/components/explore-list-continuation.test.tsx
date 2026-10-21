@@ -25,9 +25,18 @@ type Query = {
 };
 
 function fixture() {
-  const sentinels: { enabled: boolean; loadMore: () => Promise<void> }[] = [];
+  const sentinels: {
+    enabled: boolean;
+    loadMore: () => Promise<void>;
+    viewportMultiplier: number;
+    scopeKey: string;
+    loadedPageCount: number;
+    itemCount: number;
+    progressKey: string;
+  }[] = [];
   const buttons: { disabled?: boolean; loading?: boolean; onClick: () => void }[] = [];
   const mocks: Record<string, unknown> = {
+    '@tanstack/react-query': { hashKey: JSON.stringify },
     '~/hooks/use-infinite-list-sentinel': {
       useInfiniteListSentinel: (options: (typeof sentinels)[number]) => {
         sentinels.push(options);
@@ -116,6 +125,7 @@ function fixture() {
         ...overrides,
       }}
       itemCount={count}
+      scopeKey="explore:issues:crypto:viewer-1"
       active={active}
       reload={() => {
         reloads += 1;
@@ -273,4 +283,15 @@ it('restarts expired discovery snapshots from the head instead of retrying the e
   assert.equal(test.refetches(), 1);
   assert.equal(test.nextCalls.length, 0);
   assert.equal(test.reloads(), 0);
+});
+
+it('preloads ordinary Explore lists 1.5 viewports ahead with independent progress', () => {
+  const test = fixture();
+  test.render(40);
+  const sentinel = test.sentinels[0];
+  assert.equal(sentinel.viewportMultiplier, 1.5);
+  assert.equal(sentinel.scopeKey, 'explore:issues:crypto:viewer-1');
+  assert.equal(sentinel.loadedPageCount, 2);
+  assert.equal(sentinel.itemCount, 40);
+  assert.equal(typeof sentinel.progressKey, 'string');
 });

@@ -79,7 +79,7 @@ test('SSR preserves every reward digit and ties, links profiles and keeps season
   assert.doesNotMatch(html, /Only rewards with completed admin review and settlement/);
 });
 
-test('SSR distinguishes no published season, first settlement, login and no personal rank', () => {
+test('SSR distinguishes no published season, first reviewed award, login and no personal rank', () => {
   const empty = {
     entries: [],
     myEntry: null,
@@ -92,6 +92,11 @@ test('SSR distinguishes no published season, first settlement, login and no pers
   assert.doesNotMatch(noSeason, /My season rank|<table/);
   const first = render(page(empty));
   assert.match(first, /Waiting for our first contributors/);
+  assert.match(
+    first,
+    /Season rankings will appear once contribution awards are approved and review closes/,
+  );
+  assert.doesNotMatch(first, /reviewed and settled/);
   assert.match(first, /href="\/explore"/);
   const guest = render(
     page({
@@ -102,6 +107,7 @@ test('SSR distinguishes no published season, first settlement, login and no pers
   );
   assert.match(guest, /Waiting for our first contributors/);
   assert.match(guest, /Log in/);
+  assert.match(guest, /season rank and cumulative rewards/);
   const noRank = render(
     page({
       ...empty,
@@ -112,7 +118,7 @@ test('SSR distinguishes no published season, first settlement, login and no pers
   );
   assert.match(
     noRank,
-    /Your rank will appear after your contributions are reviewed and settled/,
+    /Your rank will appear once your award is approved and review closes/,
   );
   assert.match(noRank, /<table/);
 });
@@ -151,8 +157,21 @@ test('all three locales render translated rankings with matching message keys an
       );
     const html = render(page({ scope: { viewerId: 'viewer', language } }));
     assert.match(html, new RegExp(dictionary.title));
+    assert.ok(html.includes(dictionary.reward));
+    assert.ok(html.includes(dictionary.subtitle));
+    assert.ok(html.includes(dictionary.shortContributions.replace('{{count}}', '3')));
     assert.doesNotMatch(html, /leaderboard\.|\{\{/);
   }
+});
+
+test('SSR describes provisional awards without presenting the total as finalized or restoring removed controls', () => {
+  const html = render(page());
+  assert.match(html, /Cumulative rewards/);
+  assert.match(html, /3 included contributions/);
+  assert.match(html, /Includes approved provisional awards after review closes/);
+  assert.match(html, /Ranks and amounts may change following appeals/);
+  assert.doesNotMatch(html, /Confirmed rewards|confirmed contributions/);
+  assert.doesNotMatch(html, /How rankings work|<details|Updated |Near me|All rankings/);
 });
 
 test('server errors show a retry state and unavailable views link back to the leaderboard', () => {

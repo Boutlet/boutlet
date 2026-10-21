@@ -3,6 +3,11 @@ import { type RefObject, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import {
+  claimListScrollRestoration,
+  releaseListScrollRestoration,
+  setListScrollRestoring,
+} from '~/lib/lists/list-restoration-state';
+import {
   captureListScrollSnapshot,
   createListScrollKey,
   getListScrollTarget,
@@ -105,6 +110,10 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     );
     const shouldRestore =
       (navigationType === 'POP' || Boolean(restoreKey)) && !sameEntryChanged && saved;
+    let restorationPending = Boolean(shouldRestore);
+    // A short fallback/SSR list is not its final geometry. Pause every feed in
+    // this scrollport as soon as a saved return is intended, before ready=true.
+    claimListScrollRestoration(rootEl, owner, restorationPending);
     let lastSnapshot = saved;
     let initialized = false;
     let interacted = false;
@@ -175,8 +184,12 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
       if (Math.abs(rootEl.scrollTop - target) > 1) scrollInstantly(rootEl, target);
     };
 
-    const stopRestoring = () => {
+    const stopRestoring = (keepPending = false) => {
       subscribedVirtualizer?.setScrollRestorationActive?.(false);
+      if (!keepPending) {
+        restorationPending = false;
+        setListScrollRestoring(rootEl, owner, false);
+      }
       restoreTarget = undefined;
       resizeObserver?.disconnect();
       resizeObserver = undefined;
@@ -227,7 +240,10 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     };
 
     const startRestoring = (snapshot: ListScrollSnapshot) => {
-      stopRestoring();
+      // Replacing pending work must not briefly unblock early page loading.
+      stopRestoring(true);
+      restorationPending = true;
+      setListScrollRestoring(rootEl, owner, true);
       restoreTarget = snapshot;
       subscribedVirtualizer?.setScrollRestorationActive?.(true);
       // A return link creates a new history entry. It must already have a snapshot
@@ -251,7 +267,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
 
     const onUserInput = () => {
       interacted = true;
-      if (restoreTarget) {
+      if (restorationPending) {
         stopRestoring();
         remember();
       }
@@ -303,6 +319,7 @@ export function useListScrollRestoration<T extends HTMLElement = HTMLDivElement>
     return () => {
       unsubscribeVirtualizer?.();
       stopRestoring();
+      releaseListScrollRestoration(rootEl, owner);
       for (const name of inputEvents) rootEl.removeEventListener(name, onUserInput, true);
       document.removeEventListener('keydown', onUserInput, true);
       rootEl.removeEventListener('scroll', onScroll);

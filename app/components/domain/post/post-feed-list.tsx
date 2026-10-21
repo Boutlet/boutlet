@@ -206,6 +206,17 @@ function PostFeedListContent({
   const sentinelRef = useInfiniteListSentinel({
     enabled: Boolean(query.hasNextPage && !query.isFetching && !query.isError),
     loadMore,
+    viewportMultiplier: layout === 'masonry' ? 2 : 1.5,
+    scopeKey: hashKey(postListKey(scope, filters)),
+    loadedPageCount: query.data?.pages.length ?? 0,
+    itemCount: items.length,
+    progressKey: hashKey([
+      query.data?.pages.length,
+      query.data?.pages[0]?.fetchedAt,
+      query.data?.pages.at(-1)?.fetchedAt,
+      query.data?.pages.at(-1)?.nextCursor,
+    ]),
+    boundaryRef: virtualizerRef,
   });
   const resources = useMemo(() => {
     const result: HomePostsPage['resources'] = {
