@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   type HeadersFunction,
   isRouteErrorResponse,
@@ -19,8 +19,12 @@ import {
   loadCachedActivity,
   seedActivityCache,
 } from '~/lib/activity/activity-cache';
+import {
+  activityTransitionAt,
+  scheduleActivityTransition,
+} from '~/lib/activity/activity-transition';
 import { parseActivityQuery } from '~/lib/activity/queries';
-import type { ActivityQuery } from '~/lib/activity/types';
+import type { ActivityPageData, ActivityQuery } from '~/lib/activity/types';
 import { useUiTranslation } from '~/lib/i18n';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
 import { getQueryClient } from '~/lib/query-client';
@@ -76,6 +80,7 @@ export default function ActivityPage({ loaderData: data }: Route.ComponentProps)
   const [params, setParams] = useSearchParams();
   const client = useQueryClient();
   const [initialGeneration] = useState(() => getListSession(client).generation);
+  const refreshedSnapshot = useRef<ActivityPageData | null>(null);
   const generation = 'generation' in data ? data.generation : initialGeneration;
   const viewerId = root?.user?.id ?? null;
   const matches =
@@ -95,6 +100,56 @@ export default function ActivityPage({ loaderData: data }: Route.ComponentProps)
       seedActivityCache({ client, data, query: parseActivityQuery(params) ?? undefined });
     }
   }, [client, data, matches, params]);
+
+  const refreshActivity = useCallback(() => {
+    const current = getListSession(client).session;
+    if (
+      !matches ||
+      !isListGenerationCurrent(client, generation) ||
+      (current &&
+        (current.viewerId !== data.scope.viewerId ||
+          current.language !== data.scope.language))
+    )
+      return;
+    forceActivityReload(client);
+    void revalidator.revalidate();
+  }, [client, data.scope, generation, matches, revalidator]);
+
+  useEffect(() => {
+    if (!matches || revalidator.state !== 'idle' || refreshedSnapshot.current === data)
+      return;
+    const at = activityTransitionAt(data);
+    if (at === null) return;
+    return scheduleActivityTransition(at, () => {
+      refreshedSnapshot.current = data;
+      refreshActivity();
+    });
+  }, [data, matches, refreshActivity, revalidator.state]);
+
+  useEffect(() => {
+    if (!matches || typeof window === 'undefined') return;
+    let queued: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => {
+      if (
+        document.visibilityState !== 'visible' ||
+        revalidator.state !== 'idle' ||
+        queued !== null
+      )
+        return;
+      // A browser tab may dispatch visibilitychange and focus together.
+      queued = setTimeout(() => {
+        queued = null;
+        refreshActivity();
+      }, 0);
+    };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      if (queued !== null) clearTimeout(queued);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [matches, refreshActivity, revalidator.state]);
 
   const onQueryChange = (changes: Partial<ActivityQuery>) => {
     const next = new URLSearchParams(navigation.location?.search ?? params);
@@ -125,6 +180,7 @@ export default function ActivityPage({ loaderData: data }: Route.ComponentProps)
           data={data}
           loading={navigation.state !== 'idle' || revalidator.state !== 'idle'}
           onQueryChange={onQueryChange}
+          onAppealSubmitted={refreshActivity}
         />
       )}
     </section>

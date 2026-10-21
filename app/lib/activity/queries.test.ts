@@ -34,3 +34,10 @@ test('bounds malformed or duplicate query state before database reads', () => {
   ])
     assert.equal(parseActivityQuery(new URLSearchParams(query)), null, query);
 });
+
+test('review results is a routable participation filter', () => {
+  assert.equal(
+    parseActivityQuery(new URLSearchParams('status=results'))?.status,
+    'results',
+  );
+});

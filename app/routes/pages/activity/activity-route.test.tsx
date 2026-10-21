@@ -6,6 +6,10 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
+import {
+  activityTransitionAt,
+  scheduleActivityTransition,
+} from '~/lib/activity/activity-transition';
 import { parseActivityQuery } from '~/lib/activity/queries';
 import type { ActivityPageData, ActivityQuery } from '~/lib/activity/types';
 
@@ -27,6 +31,7 @@ function fixture({
   pendingSearch,
   errorStatus,
   dataGeneration,
+  nextTransitionAt,
 }: {
   viewer?: string | null;
   language?: string;
@@ -34,18 +39,23 @@ function fixture({
   pendingSearch?: string;
   errorStatus?: number;
   dataGeneration?: number;
+  nextTransitionAt?: string;
 } = {}) {
-  const effects: Array<() => void> = [];
+  const effects: Array<() => void | (() => void)> = [];
   let revalidations = 0;
   let seeds = 0;
   let reloads = 0;
+  let currentGeneration = 1;
   const client = {};
   let nextSearch: URLSearchParams | null = null;
   let change: ((query: Partial<ActivityQuery>) => void) | undefined;
+  let appealed: (() => void) | undefined;
   const mocks: Record<string, unknown> = {
     'react/jsx-runtime': jsxRuntime,
     react: {
-      useEffect: (effect: () => void) => effects.push(effect),
+      useEffect: (effect: () => void | (() => void)) => effects.push(effect),
+      useCallback: (callback: () => void) => callback,
+      useRef: (current: unknown) => ({ current }),
       useState: (initialize: () => number) => [initialize()],
     },
     '@tanstack/react-query': { useQueryClient: () => client },
@@ -56,9 +66,14 @@ function fixture({
       seedActivityCache: () => seeds++,
     },
     '~/lib/activity/queries': { parseActivityQuery },
+    '~/lib/activity/activity-transition': {
+      activityTransitionAt,
+      scheduleActivityTransition,
+    },
     '~/lib/lists/list-session': {
-      getListSession: () => ({ generation: 1 }),
-      isListGenerationCurrent: (_client: unknown, generation: number) => generation === 1,
+      getListSession: () => ({ generation: currentGeneration }),
+      isListGenerationCurrent: (_client: unknown, generation: number) =>
+        generation === currentGeneration,
     },
     '~/lib/query-client': { getQueryClient: () => client },
     'react-router': {
@@ -86,8 +101,15 @@ function fixture({
     },
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     './activity-content': {
-      ActivityContent: ({ onQueryChange }: { onQueryChange: typeof change }) => {
+      ActivityContent: ({
+        onQueryChange,
+        onAppealSubmitted,
+      }: {
+        onQueryChange: typeof change;
+        onAppealSubmitted: typeof appealed;
+      }) => {
         change = onQueryChange;
+        appealed = onAppealSubmitted;
         return <div>PRIVATE CONTRIBUTION AND REWARD</div>;
       },
       ActivitySkeleton: () => <div>LOADING</div>,
@@ -108,6 +130,7 @@ function fixture({
   const props = {
     loaderData: {
       scope: { viewerId: 'viewer', language: 'en' },
+      nextTransitionAt,
       ...(dataGeneration === undefined ? {} : { generation: dataGeneration }),
     } as ActivityPageData,
     params: {},
@@ -128,6 +151,8 @@ function fixture({
     clientLoader: module.exports.clientLoader,
     seeds: () => seeds,
     reloads: () => reloads,
+    appealed: () => appealed?.(),
+    resetSession: () => currentGeneration++,
   };
 }
 
@@ -168,6 +193,81 @@ test('quick successive filter changes preserve the pending season navigation', (
   result.change({ status: 'draft' });
   assert.equal(result.next()?.get('season'), 'season-1');
   assert.equal(result.next()?.get('status'), 'draft');
+});
+
+test('appeal success refreshes all activity caches while stale account completions are ignored', () => {
+  const result = fixture();
+  result.appealed();
+  assert.equal(result.reloads(), 1);
+  assert.equal(result.revalidations(), 1);
+  result.resetSession();
+  result.appealed();
+  assert.equal(result.reloads(), 1);
+  assert.equal(result.revalidations(), 1);
+});
+
+test('review deadline revalidates the existing screen and unmount cancels scheduled work', (t) => {
+  t.mock.timers.enable({
+    apis: ['setTimeout', 'Date'],
+    now: Date.parse('2026-10-21T01:00:00Z'),
+  });
+  const result = fixture({ nextTransitionAt: '2026-10-21T01:00:01Z' });
+  const cleanups = result.effects.map((effect) => effect());
+  assert.match(result.html, /PRIVATE CONTRIBUTION/);
+  assert.doesNotMatch(result.html, /LOADING/);
+  t.mock.timers.tick(1025);
+  assert.equal(result.revalidations(), 1);
+  assert.equal(result.reloads(), 1);
+  cleanups.forEach((cleanup) => {
+    if (typeof cleanup === 'function') cleanup();
+  });
+  const canceled = fixture({ nextTransitionAt: '2026-10-21T01:00:05Z' });
+  canceled.effects
+    .map((effect) => effect())
+    .forEach((cleanup) => {
+      if (typeof cleanup === 'function') cleanup();
+    });
+  t.mock.timers.tick(5000);
+  assert.equal(canceled.revalidations(), 0);
+});
+
+test('browser return coalesces focus and visibility events and removes pending refresh on unmount', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const listeners = new Map<string, () => void>();
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const events = {
+    addEventListener: (name: string, fn: () => void) => listeners.set(name, fn),
+    removeEventListener: (name: string) => listeners.delete(name),
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: events });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { ...events, visibilityState: 'visible' },
+  });
+  try {
+    const result = fixture();
+    const cleanups = result.effects.map((effect) => effect());
+    listeners.get('focus')?.();
+    listeners.get('visibilitychange')?.();
+    t.mock.timers.tick(0);
+    assert.equal(result.revalidations(), 1);
+    listeners.get('focus')?.();
+    cleanups.forEach((cleanup) => {
+      if (typeof cleanup === 'function') cleanup();
+    });
+    t.mock.timers.tick(0);
+    assert.equal(result.revalidations(), 1);
+    assert.equal(listeners.size, 0);
+  } finally {
+    for (const [name, descriptor] of [
+      ['window', previousWindow],
+      ['document', previousDocument],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
 });
 
 test('personal activity responses cannot be stored in shared or browser caches', () => {

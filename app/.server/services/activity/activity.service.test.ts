@@ -10,7 +10,12 @@ import { ACTIVITY_PAGE_SIZE } from '~/lib/activity/queries';
 import type { ActivityQuery } from '~/lib/activity/types';
 import { signalComposePath } from '~/lib/posts/compose/signal-compose';
 
-import { activityRowsSql, effectiveActivityRewardsSql } from './activity-policy';
+import { reviewedRewardProjectionSql } from '../rewards/reviewed-reward-projection';
+import {
+  activityReviewedRewardsSql,
+  activityRowsSql,
+  effectiveActivityRewardsSql,
+} from './activity-policy';
 
 const now = new Date('2026-10-15T00:00:00Z');
 const season = {
@@ -38,6 +43,10 @@ const sourcePost = {
   lastLocalizedAt: null,
 };
 const published = {
+  id: 'decision',
+  submissionVersionId: 'v2',
+  evaluatedSignalRevisionId: 'revision2',
+  appealDeadlineAt: new Date('2026-10-18Z'),
   stage: 'FINAL',
   verdict: 'ACCEPTED',
   scoreBps: 8000,
@@ -60,6 +69,15 @@ function fixture({
   zeroAllocation = false,
   empty = false,
   translated = false,
+  provisional = false,
+  rejected = false,
+  expired = false,
+  beforeReview = false,
+  appealed = false,
+  statusRows,
+  projectionRows,
+  noActivityRows = false,
+  seasons = [season],
 }: {
   hidden?: boolean;
   privateDecision?: boolean;
@@ -67,8 +85,29 @@ function fixture({
   zeroAllocation?: boolean;
   empty?: boolean;
   translated?: boolean;
+  provisional?: boolean;
+  rejected?: boolean;
+  expired?: boolean;
+  beforeReview?: boolean;
+  appealed?: boolean;
+  statusRows?: Array<{ status: string; count: bigint }>;
+  projectionRows?: Array<{
+    kind: 'total' | 'entry';
+    seasonId: string;
+    decisionId: string | null;
+    amountUnits: string;
+  }>;
+  noActivityRows?: boolean;
+  seasons?: Array<typeof season>;
 } = {}) {
   const calls: Array<{ model: string; args: any }> = [];
+  const latestDecision = {
+    ...published,
+    stage: provisional ? 'PROVISIONAL' : 'FINAL',
+    verdict: rejected ? 'REJECTED' : 'ACCEPTED',
+    appealDeadlineAt: new Date(expired ? '2026-10-14Z' : '2026-10-18Z'),
+    ...(privateDecision ? { publishedAt: null } : {}),
+  };
   const signal = {
     ...ownSignal,
     revisions: [{ version: 2 }],
@@ -78,12 +117,47 @@ function fixture({
         id: 'v2',
         version: 2,
         submittedAt: now,
-        signalRevision: { version: 2 },
+        signalRevisionId: 'revision2',
+        signalRevision: { version: 2, redactedAt: null },
         submission: {
+          id: 'submission',
+          status: provisional ? 'PROVISIONAL' : 'ACCEPTED',
+          withdrawnAt: null,
+          _count: { appeals: appealed ? 1 : 0 },
+          participant: {
+            responsibleActor: {
+              kind: 'HUMAN',
+              isActive: true,
+              deactivatedAt: null,
+              userId: 'alice',
+              user: { kind: 'HUMAN', isActive: true, deletedAt: null },
+            },
+          },
+          decisions: [latestDecision],
+          appeals: appealed
+            ? [
+                {
+                  id: 'appeal',
+                  originalDecisionId: 'decision',
+                  reason: 'Please review',
+                  status: 'OPEN',
+                  createdAt: now,
+                  resolvedAt: null,
+                  resolutionReason: null,
+                  redactedAt: null,
+                  i18n: null,
+                },
+              ]
+            : [],
           latestVersion: 2,
           seasonId: 's0',
           bounty: {
             title: 'round',
+            status: 'REVIEWING',
+            finalizedAt: null,
+            settlement: null,
+            submissionsCloseAt: new Date('2026-10-13Z'),
+            reviewsCloseAt: new Date(beforeReview ? '2026-10-16Z' : '2026-10-14Z'),
             i18n: null,
             lastEditedAt: null,
             lastLocalizedAt: null,
@@ -128,7 +202,7 @@ function fixture({
     return Promise.resolve(result);
   };
   const tx = {
-    season: { findMany: record('season', empty ? [] : [season]) },
+    season: { findMany: record('season', empty ? [] : seasons) },
     signal: { findMany: record('signal', [signal]) },
     composeDraftSlot: { findMany: record('draft', []) },
     reward: { findMany: record('reward', [reward]) },
@@ -167,18 +241,50 @@ function fixture({
       if (sql.text.includes('GROUP BY status'))
         return empty
           ? []
-          : [
-              { status: 'completed', count: 1n },
+          : (statusRows ?? [
+              { status: provisional ? 'results' : 'completed', count: 1n },
               { status: 'draft', count: 2n },
-            ];
+            ]);
+      if (sql.text.includes('SELECT MIN(moment)'))
+        return [{ nextTransitionAt: new Date('2026-10-18Z') }];
+      if (sql.text.includes('viewer_reviewed AS')) {
+        const rows =
+          projectionRows ??
+          (noReward && !rejected && !privateDecision && !beforeReview
+            ? [
+                {
+                  kind: 'total',
+                  seasonId: 's0',
+                  decisionId: null,
+                  amountUnits: '900719925474099312345',
+                },
+                {
+                  kind: 'entry',
+                  seasonId: 's0',
+                  decisionId: 'decision',
+                  amountUnits: '900719925474099312345',
+                },
+              ]
+            : []);
+        return rows.filter(
+          (row) => row.kind !== 'entry' || sql.values.includes(row.decisionId),
+        );
+      }
       if (sql.text.includes('SUM(amount)'))
         return empty || noReward
           ? []
           : [{ seasonId: 's0', amountUnits: '900719925474099312000', count: 1n }];
       if (sql.text.includes('SELECT * FROM activity_rows'))
-        return empty
+        return empty || noActivityRows
           ? []
-          : [{ id: 'signal', kind: 'signal', status: 'completed', updatedAt: now }];
+          : [
+              {
+                id: 'signal',
+                kind: 'signal',
+                status: provisional ? 'results' : 'completed',
+                updatedAt: now,
+              },
+            ];
       return empty || noReward ? [] : [{ id: 'reward' }];
     },
   };
@@ -201,7 +307,11 @@ function fixture({
     '~/common/utils/post-preview-i18n': { projectPostPreviewI18n },
     '~/lib/activity/queries': { ACTIVITY_PAGE_SIZE },
     '~/lib/posts/compose/signal-compose': { signalComposePath },
-    './activity-policy': { activityRowsSql, effectiveActivityRewardsSql },
+    './activity-policy': {
+      activityReviewedRewardsSql,
+      activityRowsSql,
+      effectiveActivityRewardsSql,
+    },
   };
   const module = { exports: {} as Record<string, any> };
   const js = ts.transpileModule(
@@ -253,7 +363,14 @@ test('DTO contains published final decision and rewarded revision, lossless adju
   const selection = f.calls.find((c) => c.model === 'signal')!;
   assert.deepEqual(selection.args.where.authorActor, { userId: 'alice' });
   assert.equal(selection.args.select.submissions.take, 50);
-  assert.equal(selection.args.select.submissions.select.decisions.where.stage, 'FINAL');
+  assert.equal(
+    selection.args.select.submissions.select.submission.select.decisions.where,
+    undefined,
+  );
+  assert.deepEqual(
+    selection.args.select.submissions.select.submission.select.decisions.orderBy,
+    { version: 'desc' },
+  );
   assert.equal(selection.args.select.submissions.select.evaluations, undefined);
 });
 test('unavailable parent preserves history and ledger but removes source text and links', async () => {
@@ -296,4 +413,244 @@ test('unreleased season not substituted, anonymous service rejected, no seasons 
 test('target labels prefer current root Post localization from the worker', async () => {
   const result = await fixture({ translated: true }).load();
   assert.equal(result.entries[0].target.title, '번역된 주제');
+});
+
+test('public provisional result exposes exact projected reward and stored appeal deadline without changing finalized summary', async () => {
+  const f = fixture({ provisional: true, noReward: true });
+  const result = await f.load({ status: 'results' });
+  const submission = result.entries[0].submissions[0];
+  assert.equal(submission.submissionId, 'submission');
+  assert.equal(submission.decision.stage, 'PROVISIONAL');
+  assert.equal(submission.projectedReward.amountUnits, '900719925474099312345');
+  assert.equal(submission.projectedReward.unitDecimals, 6);
+  assert.equal(submission.decision.appealDeadlineAt, '2026-10-18T00:00:00.000Z');
+  assert.equal(submission.canAppeal, true);
+  assert.deepEqual(result.summary.rewardTotals, []);
+  assert.deepEqual(result.summary.provisionalRewardTotals, [
+    {
+      seasonId: 's0',
+      seasonTitle: '시즌 0',
+      unitSymbol: 'BOUT',
+      unitDecimals: 6,
+      amountUnits: submission.projectedReward.amountUnits,
+    },
+  ]);
+  assert.deepEqual(result.summary.statusCounts, {
+    all: 1,
+    submitted: 0,
+    reviewing: 0,
+    results: 1,
+    completed: 0,
+    draft: 2,
+    withdrawn: 0,
+  });
+  assert.equal(result.summary.inProgressCount, 1);
+  assert.equal(result.nextTransitionAt, '2026-10-18T00:00:00.000Z');
+});
+test('negative provisional result projects zero and still allows appeal; ended window and duplicate appeals do not', async () => {
+  const rejected = (
+    await fixture({ provisional: true, rejected: true, noReward: true }).load()
+  ).entries[0].submissions[0];
+  assert.equal(rejected.projectedReward.amountUnits, '0');
+  assert.equal(rejected.canAppeal, true);
+  const ended = (await fixture({ provisional: true, expired: true }).load()).entries[0]
+    .submissions[0];
+  assert.equal(ended.decision.stage, 'PROVISIONAL');
+  assert.equal(ended.appealUnavailableReason, 'deadlinePassed');
+  const appealed = (
+    await fixture({ provisional: true, appealed: true, expired: true }).load()
+  ).entries[0].submissions[0];
+  assert.equal(appealed.canAppeal, false);
+  assert.equal(appealed.appeal.status, 'OPEN');
+  assert.equal(appealed.appealUnavailableReason, 'alreadyAppealed');
+});
+test('provisional result stays private before review close and hidden targets cannot launch appeal', async () => {
+  const early = (await fixture({ provisional: true, beforeReview: true }).load())
+    .entries[0].submissions[0];
+  assert.equal(early.decision, null);
+  assert.equal(early.canAppeal, false);
+  assert.equal(early.projectedReward, null);
+  const hidden = (await fixture({ provisional: true, hidden: true }).load()).entries[0]
+    .submissions[0];
+  assert.equal(hidden.canAppeal, false);
+  assert.equal(hidden.appealUnavailableReason, 'withdrawn');
+});
+
+test('registered final rejection completes with zero even without a reward row while accepted final awaits settlement', async () => {
+  const rejected = (await fixture({ rejected: true, noReward: true }).load()).entries[0];
+  assert.equal(rejected.status, 'completed');
+  assert.equal(rejected.rewardState, 'none');
+  assert.equal(rejected.submissions[0].decision.stage, 'FINAL');
+  const accepted = (await fixture({ noReward: true }).load()).entries[0];
+  assert.equal(accepted.status, 'completed');
+  assert.equal(accepted.rewardState, 'pending');
+  assert.equal(accepted.submissions[0].canAppeal, false);
+});
+
+test('all status counts and pending totals stay season-wide on rewards, later pages and empty filters', async () => {
+  const options = {
+    statusRows: [
+      { status: 'submitted', count: 4n },
+      { status: 'reviewing', count: 26n },
+      { status: 'results', count: 3n },
+      { status: 'completed', count: 2n },
+      { status: 'draft', count: 7n },
+      { status: 'withdrawn', count: 1n },
+    ],
+    projectionRows: [
+      {
+        kind: 'total' as const,
+        seasonId: 's0',
+        decisionId: null,
+        amountUnits: '123456789012345678901234567890',
+      },
+    ],
+  };
+  const rewards = await fixture(options).load({ tab: 'rewards' });
+  const secondPage = await fixture(options).load({ status: 'reviewing', page: 2 });
+  const emptyFilter = await fixture({ ...options, noActivityRows: true }).load({
+    status: 'results',
+  });
+  assert.deepEqual(rewards.entries, []);
+  assert.equal(secondPage.query.page, 2);
+  assert.deepEqual(emptyFilter.entries, []);
+  for (const result of [rewards, secondPage, emptyFilter]) {
+    assert.deepEqual(result.summary.statusCounts, {
+      all: 36,
+      submitted: 4,
+      reviewing: 26,
+      results: 3,
+      completed: 2,
+      draft: 7,
+      withdrawn: 1,
+    });
+    assert.equal(result.summary.participationCount, 36);
+    assert.equal(
+      result.summary.provisionalRewardTotals[0].amountUnits,
+      '123456789012345678901234567890',
+    );
+    assert.equal(result.summary.rewardTotals[0].amountUnits, '900719925474099312000');
+  }
+});
+
+test('All-season pending totals preserve each season unit and decimal precision', async () => {
+  const result = await fixture({
+    noReward: true,
+    noActivityRows: true,
+    seasons: [
+      season,
+      {
+        ...season,
+        id: 's1',
+        slug: 'season-1',
+        title: 'Season 1',
+        i18n: { title: { ko: 'Season 1' } },
+        unitSymbol: 'POINT',
+        unitDecimals: 18,
+      },
+    ],
+    projectionRows: [
+      {
+        kind: 'total',
+        seasonId: 's1',
+        decisionId: null,
+        amountUnits: '999999999999999999999999999999999999',
+      },
+      {
+        kind: 'total',
+        seasonId: 's0',
+        decisionId: null,
+        amountUnits: '900719925474099312345',
+      },
+    ],
+  }).load({ season: 'all', tab: 'rewards' });
+  assert.deepEqual(result.summary.provisionalRewardTotals, [
+    {
+      seasonId: 's0',
+      seasonTitle: '시즌 0',
+      unitSymbol: 'BOUT',
+      unitDecimals: 6,
+      amountUnits: '900719925474099312345',
+    },
+    {
+      seasonId: 's1',
+      seasonTitle: 'Season 1',
+      unitSymbol: 'POINT',
+      unitDecimals: 18,
+      amountUnits: '999999999999999999999999999999999999',
+    },
+  ]);
+  assert.deepEqual(result.summary.rewardTotals, []);
+});
+
+test('FINAL awaiting settlement remains pending in summary until ledger finalization without double counting', async () => {
+  const awaiting = await fixture({ noReward: true }).load({ status: 'completed' });
+  assert.equal(awaiting.entries[0].submissions[0].decision.stage, 'FINAL');
+  assert.equal(
+    awaiting.summary.provisionalRewardTotals[0].amountUnits,
+    '900719925474099312345',
+  );
+  assert.deepEqual(awaiting.summary.rewardTotals, []);
+  assert.equal(awaiting.summary.statusCounts.completed, 1);
+  const settled = await fixture().load({ tab: 'rewards' });
+  assert.deepEqual(settled.summary.provisionalRewardTotals, []);
+  assert.equal(settled.summary.rewardTotals[0].amountUnits, '900719925474099312000');
+});
+
+test('private, rejected and review-open decisions have no pending totals; empty seasons have every zero count', async () => {
+  for (const option of [
+    { privateDecision: true },
+    { rejected: true },
+    { beforeReview: true },
+  ]) {
+    const result = await fixture({ provisional: true, noReward: true, ...option }).load();
+    assert.deepEqual(result.summary.provisionalRewardTotals, []);
+  }
+  const empty = fixture({ empty: true });
+  const result = await empty.load({ season: null });
+  assert.deepEqual(result.summary.provisionalRewardTotals, []);
+  assert.deepEqual(result.summary.statusCounts, {
+    all: 0,
+    submitted: 0,
+    reviewing: 0,
+    results: 0,
+    completed: 0,
+    draft: 0,
+    withdrawn: 0,
+  });
+  assert.equal(
+    empty.calls.filter(
+      (call) => call.model === 'sql' && call.args.text.includes('viewer_reviewed AS'),
+    ).length,
+    0,
+  );
+});
+
+test('summary and page details use one global leaderboard projection before ownership filtering', async () => {
+  const f = fixture({ provisional: true, noReward: true });
+  const result = await f.load({ status: 'results' });
+  const projections = f.calls.filter(
+    (call) => call.model === 'sql' && call.args.text.includes('viewer_reviewed AS'),
+  );
+  assert.equal(projections.length, 1);
+  const sql = projections[0].args as Prisma.Sql;
+  const shared = reviewedRewardProjectionSql(['s0'], now);
+  assert(sql.text.startsWith(shared.text));
+  assert.deepEqual(sql.values.slice(0, shared.values.length), shared.values);
+  assert.match(sql.text, /SELECT \* FROM reviewed_capped WHERE "beneficiaryActorId" IN/);
+  assert.match(
+    sql.text,
+    /FROM viewer_reviewed GROUP BY "seasonId" HAVING SUM\(amount\) > 0/,
+  );
+  assert.match(sql.text, /FROM viewer_reviewed WHERE "decisionId" IN/);
+  assert.equal(sql.values[shared.values.length], 'alice');
+  assert.equal(sql.values.at(-1), 'decision');
+  assert.equal(
+    result.summary.provisionalRewardTotals[0].amountUnits,
+    result.entries[0].submissions[0].projectedReward.amountUnits,
+  );
+  assert.deepEqual(f.calls.find((call) => call.model === 'transaction')?.args, {
+    isolationLevel: 'RepeatableRead',
+    timeout: 15000,
+  });
 });

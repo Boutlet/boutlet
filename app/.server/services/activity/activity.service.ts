@@ -10,6 +10,7 @@ import type {
   ActivityPageData,
   ActivityQuery,
   ActivityReward,
+  ActivityRewardTotal,
   ActivityStatus,
   ActivityTarget,
 } from '~/lib/activity/types';
@@ -17,7 +18,11 @@ import type { LeaderboardSeason } from '~/lib/leaderboard/types';
 import { signalComposePath } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 
-import { activityRowsSql, effectiveActivityRewardsSql } from './activity-policy';
+import {
+  activityReviewedRewardsSql,
+  activityRowsSql,
+  effectiveActivityRewardsSql,
+} from './activity-policy';
 
 export class ActivitySeasonNotFoundError extends Error {}
 
@@ -50,6 +55,10 @@ const postSelect = {
   authorId: true,
 } as const satisfies Prisma.PostSelect;
 const decisionSelect = {
+  id: true,
+  submissionVersionId: true,
+  evaluatedSignalRevisionId: true,
+  appealDeadlineAt: true,
   stage: true,
   verdict: true,
   scoreBps: true,
@@ -118,16 +127,21 @@ function decision(
   row: Prisma.EvaluationDecisionGetPayload<{ select: typeof decisionSelect }> | null,
   language: string,
   now: Date,
+  review?: { submissionsCloseAt: Date; reviewsCloseAt: Date },
 ): ActivityDecision | null {
   if (
     !row ||
-    row.stage !== 'FINAL' ||
+    row.verdict === 'MANUAL_REVIEW' ||
+    (row.stage !== 'FINAL' &&
+      (!review || review.submissionsCloseAt > now || review.reviewsCloseAt > now)) ||
     !row.publishedAt ||
     row.publishedAt > now ||
     row.redactedAt
   )
     return null;
   return {
+    id: row.id,
+    appealDeadlineAt: row.appealDeadlineAt?.toISOString() ?? null,
     stage: row.stage,
     verdict: row.verdict,
     scoreBps: row.scoreBps,
@@ -211,6 +225,11 @@ export async function loadActivityData({
       >(
         Prisma.sql`${activitySql} SELECT status, COUNT(*) AS count FROM activity_rows GROUP BY status`,
       );
+      const transitionRows = await tx.$queryRaw<Array<{ nextTransitionAt: Date | null }>>(
+        Prisma.sql`${activitySql} SELECT MIN(moment) AS "nextTransitionAt" FROM relevant_versions v
+          CROSS JOIN LATERAL (VALUES (v."submissionsCloseAt"), (v."reviewsCloseAt"), (v."appealDeadlineAt")) transitions(moment)
+          WHERE v.version = v."latestVersion" AND moment > ${now}`,
+      );
       const rewardTotals = await tx.$queryRaw<
         Array<{ seasonId: string; amountUnits: string; count: bigint }>
       >(
@@ -285,12 +304,68 @@ export async function loadActivityData({
                   id: true,
                   version: true,
                   submittedAt: true,
-                  signalRevision: { select: { version: true } },
+                  signalRevisionId: true,
+                  signalRevision: { select: { version: true, redactedAt: true } },
                   submission: {
                     select: {
+                      id: true,
                       latestVersion: true,
                       seasonId: true,
-                      bounty: { select: { ...textSelect } },
+                      status: true,
+                      withdrawnAt: true,
+                      _count: {
+                        select: {
+                          appeals: { where: { status: { in: ['OPEN', 'REVIEWING'] } } },
+                        },
+                      },
+                      participant: {
+                        select: {
+                          responsibleActor: {
+                            select: {
+                              kind: true,
+                              isActive: true,
+                              deactivatedAt: true,
+                              userId: true,
+                              user: {
+                                select: { kind: true, isActive: true, deletedAt: true },
+                              },
+                            },
+                          },
+                        },
+                      },
+                      bounty: {
+                        select: {
+                          ...textSelect,
+                          status: true,
+                          finalizedAt: true,
+                          submissionsCloseAt: true,
+                          reviewsCloseAt: true,
+                          settlement: { select: { id: true } },
+                        },
+                      },
+                      // Read the latest decision before visibility checks. Filtering
+                      // to public decisions here would resurrect superseded results.
+                      decisions: {
+                        orderBy: { version: 'desc' },
+                        take: 1,
+                        select: decisionSelect,
+                      },
+                      appeals: {
+                        where: { requesterActor: { userId: viewerId } },
+                        orderBy: { createdAt: 'desc' },
+                        take: 50,
+                        select: {
+                          id: true,
+                          originalDecisionId: true,
+                          reason: true,
+                          status: true,
+                          createdAt: true,
+                          resolvedAt: true,
+                          resolutionReason: true,
+                          redactedAt: true,
+                          i18n: true,
+                        },
+                      },
                       allocation: {
                         select: {
                           awardUnits: true,
@@ -299,21 +374,64 @@ export async function loadActivityData({
                       },
                     },
                   },
-                  decisions: {
-                    where: {
-                      stage: 'FINAL',
-                      publishedAt: { lte: now },
-                      redactedAt: null,
-                    },
-                    orderBy: { version: 'desc' },
-                    take: 1,
-                    select: decisionSelect,
-                  },
                 },
               },
             },
           })
         : [];
+      const visibleDecisionIds = signals.flatMap((row) =>
+        row.submissions.flatMap((version) => {
+          const latest = version.submission.decisions[0];
+          return version.version === version.submission.latestVersion &&
+            latest?.stage === 'PROVISIONAL'
+            ? [latest.id]
+            : [];
+        }),
+      );
+      // Budget proration and caps must run over the whole selected season before
+      // filtering ownership. One shared calculation returns season totals plus
+      // only this page's inline decisions, keeping All-seasons responses bounded.
+      // FINAL decisions awaiting settlement still contribute to pending totals;
+      // the shared projection excludes settled allocations and ledger identities.
+      const projectedRows = seasonIds.length
+        ? await tx.$queryRaw<
+            Array<{
+              kind: 'total' | 'entry';
+              seasonId: string;
+              decisionId: string | null;
+              amountUnits: string;
+            }>
+          >(activityReviewedRewardsSql(viewerId, seasonIds, visibleDecisionIds, now))
+        : [];
+      const projectedByDecision = new Map(
+        projectedRows.flatMap((row) =>
+          row.kind === 'entry' && row.decisionId
+            ? [[row.decisionId, row.amountUnits] as const]
+            : [],
+        ),
+      );
+      const projectedBySeason = new Map(
+        projectedRows.flatMap((row) =>
+          row.kind === 'total' ? [[row.seasonId, row.amountUnits] as const] : [],
+        ),
+      );
+      const provisionalRewardTotals: ActivityRewardTotal[] = seasonIds.flatMap(
+        (seasonId) => {
+          const amount = projectedBySeason.get(seasonId);
+          const season = bySeason.get(seasonId)!;
+          return amount === undefined
+            ? []
+            : [
+                {
+                  seasonId,
+                  seasonTitle: season.title,
+                  unitSymbol: season.unitSymbol,
+                  unitDecimals: season.unitDecimals,
+                  amountUnits: amount,
+                },
+              ];
+        },
+      );
       const drafts = draftIds.length
         ? await tx.composeDraftSlot.findMany({
             where: {
@@ -503,11 +621,18 @@ export async function loadActivityData({
           ? 'confirmed'
           : !latestSubmissions.length
             ? 'notApplicable'
-            : latestSubmissions.every(
-                  (version) =>
-                    version.submission.allocation?.settlement.status === 'FINALIZED' &&
-                    version.submission.allocation.awardUnits.isZero(),
-                )
+            : latestSubmissions.every((version) => {
+                  const latest = version.submission.decisions[0];
+                  const publicFinal =
+                    latest?.submissionVersionId === version.id
+                      ? decision(latest, scope.language, now)
+                      : null;
+                  return (
+                    (version.submission.allocation?.settlement.status === 'FINALIZED' &&
+                      version.submission.allocation.awardUnits.isZero()) ||
+                    (publicFinal?.stage === 'FINAL' && publicFinal.verdict !== 'ACCEPTED')
+                  );
+                })
               ? 'none'
               : 'pending';
         const canResume =
@@ -532,25 +657,143 @@ export async function loadActivityData({
               'revisions' in entity ? (entity.revisions[0]?.version ?? null) : null,
             submissions:
               'submissions' in entity
-                ? entity.submissions.map((version) => ({
-                    id: version.id,
-                    bountyTitle:
-                      targetData.title !== null
-                        ? localized(
-                            version.submission.bounty,
-                            'title',
-                            version.submission.bounty.title,
-                            scope.language,
-                          )
+                ? entity.submissions.map((version) => {
+                    const submission = version.submission;
+                    const isLatest = version.version === submission.latestVersion;
+                    const latestDecision = submission.decisions[0] ?? null;
+                    const result =
+                      latestDecision?.submissionVersionId === version.id &&
+                      (latestDecision.stage === 'FINAL' ||
+                        latestDecision.evaluatedSignalRevisionId ===
+                          version.signalRevisionId)
+                        ? decision(latestDecision, scope.language, now, submission.bounty)
+                        : null;
+                    const priorAppeal =
+                      submission.appeals.find(
+                        (appeal) =>
+                          appeal.originalDecisionId === result?.id ||
+                          ['OPEN', 'REVIEWING'].includes(appeal.status),
+                      ) ??
+                      submission.appeals[0] ??
+                      null;
+                    const appealUnavailableReason = (() => {
+                      if (!isLatest) return 'notLatest';
+                      if (
+                        row.status === 'withdrawn' ||
+                        submission.withdrawnAt ||
+                        !targetData.href ||
+                        !source.href
+                      )
+                        return 'withdrawn';
+                      if (
+                        !result ||
+                        version.signalRevision.redactedAt ||
+                        latestDecision?.evaluatedSignalRevisionId !==
+                          version.signalRevisionId
+                      )
+                        return 'notPublished';
+                      if (
+                        result.stage === 'FINAL' ||
+                        submission.allocation ||
+                        submission.bounty.settlement ||
+                        submission.bounty.finalizedAt ||
+                        !['OPEN', 'REVIEWING', 'FINALIZING'].includes(
+                          submission.bounty.status,
+                        ) ||
+                        !['ACTIVE', 'REVIEWING'].includes(
+                          bySeason.get(submission.seasonId)!.status,
+                        )
+                      )
+                        return 'final';
+                      const actor = submission.participant.responsibleActor;
+                      if (
+                        actor.kind !== 'HUMAN' ||
+                        !actor.isActive ||
+                        actor.deactivatedAt ||
+                        actor.userId !== viewerId ||
+                        actor.user?.kind !== 'HUMAN' ||
+                        !actor.user.isActive ||
+                        actor.user.deletedAt
+                      )
+                        return 'withdrawn';
+                      if (
+                        submission.bounty.submissionsCloseAt > now ||
+                        submission.bounty.reviewsCloseAt > now
+                      )
+                        return 'reviewOpen';
+                      if (
+                        submission._count.appeals > 0 ||
+                        (priorAppeal &&
+                          (priorAppeal.originalDecisionId === result.id ||
+                            ['OPEN', 'REVIEWING'].includes(priorAppeal.status)))
+                      )
+                        return 'alreadyAppealed';
+                      if (
+                        !result.appealDeadlineAt ||
+                        new Date(result.appealDeadlineAt) <= now
+                      )
+                        return 'deadlinePassed';
+                      return null;
+                    })();
+                    const projectedAmount =
+                      result?.stage === 'PROVISIONAL'
+                        ? result.verdict !== 'ACCEPTED'
+                          ? '0'
+                          : (projectedByDecision.get(result.id) ?? null)
+                        : null;
+                    const season = bySeason.get(submission.seasonId)!;
+                    return {
+                      id: version.id,
+                      submissionId: submission.id,
+                      reviewsCloseAt: submission.bounty.reviewsCloseAt.toISOString(),
+                      bountyTitle:
+                        targetData.title !== null
+                          ? localized(
+                              submission.bounty,
+                              'title',
+                              submission.bounty.title,
+                              scope.language,
+                            )
+                          : null,
+                      seasonId: submission.seasonId,
+                      seasonTitle: season.title,
+                      version: version.version,
+                      revisionVersion: version.signalRevision.version,
+                      submittedAt: version.submittedAt.toISOString(),
+                      isLatest,
+                      decision: result,
+                      projectedReward:
+                        projectedAmount === null
+                          ? null
+                          : {
+                              seasonId: season.id,
+                              seasonTitle: season.title,
+                              unitSymbol: season.unitSymbol,
+                              unitDecimals: season.unitDecimals,
+                              amountUnits: projectedAmount,
+                            },
+                      canAppeal: appealUnavailableReason === null,
+                      appealUnavailableReason,
+                      appeal: priorAppeal
+                        ? {
+                            id: priorAppeal.id,
+                            decisionId: priorAppeal.originalDecisionId,
+                            reason: priorAppeal.redactedAt ? '' : priorAppeal.reason,
+                            status: priorAppeal.status,
+                            createdAt: priorAppeal.createdAt.toISOString(),
+                            resolvedAt: priorAppeal.resolvedAt?.toISOString() ?? null,
+                            resolution: priorAppeal.redactedAt
+                              ? null
+                              : localized(
+                                  priorAppeal,
+                                  'resolutionReason',
+                                  priorAppeal.resolutionReason,
+                                  scope.language,
+                                ),
+                          }
                         : null,
-                    seasonId: version.submission.seasonId,
-                    seasonTitle: bySeason.get(version.submission.seasonId)!.title,
-                    version: version.version,
-                    revisionVersion: version.signalRevision.version,
-                    submittedAt: version.submittedAt.toISOString(),
-                    isLatest: version.version === version.submission.latestVersion,
-                    decision: decision(version.decisions[0] ?? null, scope.language, now),
-                  }))
+                    };
+                  })
                 : [],
             hasMoreSubmissions:
               '_count' in entity && entity._count.submissions > entity.submissions.length,
@@ -562,6 +805,7 @@ export async function loadActivityData({
       signal.throwIfAborted();
       return {
         scope,
+        nextTransitionAt: transitionRows[0]?.nextTransitionAt?.toISOString() ?? null,
         query: { ...query, season: includeAll ? 'all' : (season?.slug ?? null), page },
         seasons,
         season,
@@ -569,9 +813,21 @@ export async function loadActivityData({
           participationCount,
           draftCount: counts.get('draft') ?? 0,
           inProgressCount:
-            (counts.get('submitted') ?? 0) + (counts.get('reviewing') ?? 0),
+            (counts.get('submitted') ?? 0) +
+            (counts.get('reviewing') ?? 0) +
+            (counts.get('results') ?? 0),
           reviewingCount: counts.get('reviewing') ?? 0,
           confirmedRewardCount,
+          provisionalRewardTotals,
+          statusCounts: {
+            all: participationCount,
+            submitted: counts.get('submitted') ?? 0,
+            reviewing: counts.get('reviewing') ?? 0,
+            results: counts.get('results') ?? 0,
+            completed: counts.get('completed') ?? 0,
+            draft: counts.get('draft') ?? 0,
+            withdrawn: counts.get('withdrawn') ?? 0,
+          },
           rewardTotals: rewardTotals.map((row) => {
             const season = bySeason.get(row.seasonId)!;
             return {

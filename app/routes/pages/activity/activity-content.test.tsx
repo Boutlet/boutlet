@@ -9,6 +9,7 @@ import type {
   ActivityEntry,
   ActivityPageData,
   ActivityReward,
+  ActivitySubmission,
 } from '~/lib/activity/types';
 import { UiLocaleProvider } from '~/lib/i18n';
 import { uiMessages } from '~/lib/i18n/messages';
@@ -17,6 +18,7 @@ import {
   ActivityContent,
   ActivityEntryDetails,
   ActivityError,
+  ActivityReviewResult,
   ActivityRewardDetails,
   ActivitySkeleton,
 } from './activity-content';
@@ -56,6 +58,14 @@ const reward: ActivityReward = {
     { id: 'adjustment-1', deltaUnits: '-3', appliedAt: '2026-10-13T11:00:00Z' },
   ],
 };
+const submissionFields = {
+  submissionId: 'submission-group',
+  reviewsCloseAt: '2026-10-15T00:00:00Z',
+  projectedReward: null,
+  canAppeal: false,
+  appealUnavailableReason: 'notPublished' as const,
+  appeal: null,
+};
 const entry: ActivityEntry = {
   id: 'signal-1',
   kind: 'signal',
@@ -71,6 +81,7 @@ const entry: ActivityEntry = {
   revisionVersion: 2,
   submissions: [
     {
+      ...submissionFields,
       id: 'submission-2',
       bountyTitle: 'BTC evidence',
       seasonId: season.id,
@@ -82,6 +93,7 @@ const entry: ActivityEntry = {
       decision: null,
     },
     {
+      ...submissionFields,
       id: 'submission-1',
       bountyTitle: 'BTC evidence',
       seasonId: season.id,
@@ -91,6 +103,8 @@ const entry: ActivityEntry = {
       submittedAt: '2026-10-14T03:00:00Z',
       isLatest: false,
       decision: {
+        id: 'decision-old',
+        appealDeadlineAt: '2026-10-17T00:00:00Z',
         stage: 'PROVISIONAL',
         verdict: 'INSUFFICIENT_EVIDENCE',
         scoreBps: 4500,
@@ -113,6 +127,16 @@ const page = (changes: Partial<ActivityPageData> = {}): ActivityPageData => ({
     reviewingCount: 2,
     confirmedRewardCount: 1,
     rewardTotals: [reward],
+    provisionalRewardTotals: [{ ...reward, amountUnits: '5000000000000000001' }],
+    statusCounts: {
+      all: 21,
+      submitted: 15,
+      reviewing: 2,
+      results: 3,
+      completed: 1,
+      draft: 1,
+      withdrawn: 0,
+    },
   },
   entries: [entry],
   rewards: [reward],
@@ -144,12 +168,87 @@ test('participation view uses real parent and own post links with status filters
   assert.match(html, /href="\/posts\/mission"/);
   assert.match(html, /Evidence from ETF flows/);
   assert.match(html, /data-slot="tabs"/);
-  assert.match(html, /data-slot="collapsible"/);
+  assert.match(html, /data-slot="accordion"/);
+  assert.match(html, /data-slot="accordion-header"/);
+  assert.match(
+    html,
+    /<button(?=[^>]*data-slot="accordion-trigger")(?=[^>]*aria-expanded="false")[^>]*>/,
+  );
   assert.match(html, /aria-pressed="true"/);
   assert.match(html, /Not confirmed yet/);
-  assert.doesNotMatch(html, /No reward<|80 points|45 points|9007199254740993e/);
+  assert.doesNotMatch(html, /No reward<|80 points|9007199254740993e/);
   assert.match(html, /9,007,199,254,740,993\.000000000000000001/);
   assert.match(html, /1 of 2/);
+});
+
+test('summary renders provisional and confirmed totals separately from current page entries with exact units', () => {
+  const html = content(page({ entries: [] }));
+  const summary = html.match(/<dl[^>]*>.*?<\/dl>/s)?.[0] ?? '';
+  assert.match(summary, /grid-cols-2/);
+  assert.match(summary, /@min-\[600px\]:grid-cols-4/);
+  assert.match(summary, /Provisional reward/);
+  assert.match(summary, /5\.000000000000000001/);
+  assert.match(summary, /Confirmed rewards/);
+  assert.match(summary, /9,007,199,254,740,993\.000000000000000001/);
+  assert.equal((summary.match(/<dt /g) ?? []).length, 4);
+});
+
+test('participation status filters use server-wide positive counts, feed-style badges and All labels', () => {
+  const data = page();
+  data.summary.statusCounts.results = 1234;
+  const html = content(data);
+  const filters =
+    html.match(/aria-label="Participation status"[^>]*>(.*?)<\/div>/s)?.[1] ?? '';
+  const buttons = filters.match(/<button.*?<\/button>/gs) ?? [];
+  assert.equal(buttons.length, 7);
+  assert.match(buttons[0], />All<span/);
+  assert.match(buttons[0], /rounded-full bg-brand-soft.*>21<\/span>/);
+  assert.match(buttons[3], />1,234<\/span>/);
+  assert.doesNotMatch(buttons[6], /bg-brand-soft/);
+  assert.match(buttons[6], /Withdrawn/);
+  assert.doesNotMatch(filters, /Submitted posts/);
+});
+
+test('summary groups each season and currency separately and displays selected-season zero totals', () => {
+  const data = page();
+  data.query.season = 'all';
+  data.summary.provisionalRewardTotals = [
+    { ...reward, amountUnits: '5000000000000000000' },
+    {
+      ...reward,
+      seasonId: 'season-1',
+      seasonTitle: 'Season 1',
+      unitSymbol: 'POINT',
+      unitDecimals: 2,
+      amountUnits: '123',
+    },
+  ];
+  const summary = content(data).match(/<dl[^>]*>.*?<\/dl>/s)?.[0] ?? '';
+  assert.match(summary, /Season 0/);
+  assert.match(summary, /Season 1/);
+  assert.match(summary, /1\.23.*POINT/);
+  const selected = page();
+  selected.summary.provisionalRewardTotals = [];
+  selected.summary.rewardTotals = [];
+  const zeroSummary = content(selected).match(/<dl[^>]*>.*?<\/dl>/s)?.[0] ?? '';
+  assert.equal((zeroSummary.match(/>0 <span/g) ?? []).length, 2);
+});
+
+test('activity additions use Korean and Japanese labels and remain compatible with older cached summaries', () => {
+  for (const [language, all, provisional] of [
+    ['ko', '전체', '잠정 보상'],
+    ['ja', 'すべて', '暫定報酬'],
+  ]) {
+    const data = page();
+    data.scope.language = language;
+    const html = content(data);
+    assert.match(html, new RegExp(`>${all}<span`));
+    assert.match(html, new RegExp(provisional));
+  }
+  const stale = page();
+  delete (stale.summary as Partial<typeof stale.summary>).provisionalRewardTotals;
+  delete (stale.summary as Partial<typeof stale.summary>).statusCounts;
+  assert.doesNotThrow(() => content(stale));
 });
 
 test('private draft rows have separate resume links and a draft filter, never a published post action', () => {
@@ -183,10 +282,11 @@ test('submission details distinguish published provisional decisions from final 
   assert.match(html, /Version 2/);
   assert.match(html, /Latest/);
   assert.match(html, /Version 1/);
-  assert.match(html, /Provisional review result/);
+  assert.match(html, /Provisional result/);
   assert.match(html, /Please add comparable evidence/);
   assert.match(html, /href="\/posts\/my-signal"/);
-  assert.doesNotMatch(html, /Final score|45 points/);
+  assert.doesNotMatch(html, /Final score/);
+  assert.match(html, /Review score.*45 points/s);
   assert.match(html, /Rewards are confirmed after review and settlement/);
 });
 
@@ -198,6 +298,132 @@ test('reward detail preserves precision in negative adjustments and separates co
   assert.match(html, /Confirmed rewards may not have been paid out yet/);
   assert.match(html, /Useful evidence/);
   assert.match(html, /Version 2/);
+});
+
+const reviewedSubmission = (
+  changes: Partial<ActivitySubmission> = {},
+): ActivitySubmission => ({
+  ...entry.submissions[0],
+  canAppeal: true,
+  appealUnavailableReason: null,
+  projectedReward: { ...reward, amountUnits: '9007199254740993000000000000000001' },
+  decision: {
+    id: 'decision-provisional',
+    stage: 'PROVISIONAL',
+    verdict: 'ACCEPTED',
+    scoreBps: 8250,
+    rationale: 'Strong comparative evidence.',
+    appealDeadlineAt: '2026-10-18T00:00:00Z',
+    publishedAt: '2026-10-15T00:00:00Z',
+  },
+  ...changes,
+});
+
+test('review results filter follows reviewing, with exact provisional amount and a separate appeal deadline', () => {
+  const html = content(
+    page({
+      query: { season: 'season-0', tab: 'participation', status: 'results', page: 1 },
+      summary: { ...page().summary, rewardTotals: [] },
+      entries: [
+        { ...entry, status: 'results', submissions: [reviewedSubmission()], rewards: [] },
+      ],
+    }),
+  );
+  assert.match(html, />In review<.*>Review results<.*>Finalized</s);
+  assert.match(html, /aria-pressed="true"[^>]*><span[^>]*>Review results/);
+  assert.match(html, /Provisional result.*Accepted/s);
+  assert.match(html, /Provisional reward/);
+  assert.match(html, /9,007,199,254,740,993\.000000000000000001/);
+  assert.match(html, /Appeal deadline.*dateTime="2026-10-18T00:00:00Z"/s);
+  assert.match(html, /Appeal result/);
+  assert.match(html, /not included in your confirmed reward total yet/);
+  assert.doesNotMatch(html, /data-slot="skeleton"|Reward confirmed/);
+});
+
+test('rejected provisional results remain appealable and show a zero provisional reward', () => {
+  const submission = reviewedSubmission({
+    projectedReward: { ...reward, amountUnits: '0' },
+    decision: { ...reviewedSubmission().decision!, verdict: 'REJECTED', scoreBps: 0 },
+  });
+  const html = render(
+    <ActivityReviewResult submission={submission} language="en" targetTitle="Topic" />,
+  );
+  assert.match(html, /Not accepted/);
+  assert.match(html, /Provisional reward/);
+  assert.match(html, /tabular-nums">0 /);
+  assert.match(html, /Appeal result/);
+});
+
+test('expired provisional results await finalization while an active appeal retains its own status', () => {
+  const expired = reviewedSubmission({
+    canAppeal: false,
+    appealUnavailableReason: 'deadlinePassed',
+  });
+  const html = render(
+    <ActivityReviewResult submission={expired} language="en" targetTitle="Topic" />,
+  );
+  assert.match(html, /Appeals closed · Awaiting final result/);
+  assert.doesNotMatch(html, />Appeal result</);
+  const pending = render(
+    <ActivityReviewResult
+      submission={{
+        ...expired,
+        appealUnavailableReason: 'alreadyAppealed',
+        appeal: {
+          id: 'appeal-1',
+          decisionId: 'decision-provisional',
+          status: 'REVIEWING',
+          reason: 'Please compare the cited period.',
+          createdAt: '2026-10-16T10:00:00Z',
+          resolvedAt: null,
+          resolution: null,
+        },
+      }}
+      language="en"
+      targetTitle="Topic"
+    />,
+  );
+  assert.match(pending, /Appeal under review/);
+  assert.match(pending, /Please compare the cited period/);
+  assert.doesNotMatch(pending, /Awaiting final result|>Appeal result</);
+});
+
+test('final decisions without a reward use the finalized filter and never offer an appeal', () => {
+  const final = reviewedSubmission({
+    canAppeal: false,
+    appealUnavailableReason: 'final',
+    projectedReward: null,
+    decision: { ...reviewedSubmission().decision!, stage: 'FINAL', verdict: 'REJECTED' },
+  });
+  const html = content(
+    page({
+      query: { season: 'season-0', tab: 'participation', status: 'completed', page: 1 },
+      entries: [
+        { ...entry, status: 'completed', submissions: [final], rewardState: 'none' },
+      ],
+    }),
+  );
+  assert.match(html, /Final result.*Not accepted/s);
+  assert.match(html, /No reward/);
+  assert.doesNotMatch(
+    html.match(/<article.*?<\/article>/s)?.[0] ?? '',
+    /Provisional reward|>Appeal result</,
+  );
+});
+
+test('all supported locales label provisional results and the appeal action', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const html = render(
+      <ActivityReviewResult
+        submission={reviewedSubmission()}
+        language={language}
+        targetTitle="Topic"
+      />,
+      language,
+    );
+    assert.doesNotMatch(html, /activity\.(?:appeal|provisional|verdict)/);
+    assert.match(html, /dateTime="2026-10-18T00:00:00Z"/);
+  }
 });
 
 test('all-season totals retain distinct currencies and season labels', () => {
@@ -288,10 +514,10 @@ test('activity dictionaries share keys and interpolation across all three locale
 test('a final review does not imply zero reward before settlement; finalized zero and free participation have distinct labels', () => {
   const completed = { ...entry, status: 'completed' as const };
   const pending = content(page({ entries: [completed] }));
-  assert.match(pending, /Not confirmed yet/);
+  assert.match(pending, /Result finalized · Reward settlement pending/);
   assert.doesNotMatch(pending, /No reward<|No reward was allocated/);
   const pendingDetails = render(<ActivityEntryDetails entry={completed} language="en" />);
-  assert.match(pendingDetails, /Rewards are confirmed after review and settlement/);
+  assert.match(pendingDetails, /review result is final.*settlement is complete/s);
   assert.doesNotMatch(pendingDetails, /No reward was allocated/);
   const none = { ...completed, rewardState: 'none' as const };
   assert.match(content(page({ entries: [none] })), /No reward/);

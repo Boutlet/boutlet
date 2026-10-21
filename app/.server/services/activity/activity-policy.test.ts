@@ -14,11 +14,11 @@ before(async () => {
   CREATE TABLE bout_actors(id text PRIMARY KEY, "userId" text);
   CREATE TABLE posts(id text PRIMARY KEY, "authorId" text, status text, "deletedAt" timestamptz, "updatedAt" timestamptz DEFAULT '2026-10-14');
   CREATE TABLE signals(id text PRIMARY KEY, "postId" text, "authorActorId" text, status text DEFAULT 'ACTIVE', "createdAt" timestamptz DEFAULT '2026-10-01');
-  CREATE TABLE bounty_submissions(id text PRIMARY KEY, "seasonId" text, "latestVersion" int DEFAULT 1, status text DEFAULT 'SUBMITTED');
-  CREATE TABLE bounty_submission_versions(id text PRIMARY KEY,"submissionId" text,"signalId" text,"authorActorId" text,version int,"submittedAt" timestamptz DEFAULT '2026-10-02');
-  CREATE TABLE evaluation_decisions(id text PRIMARY KEY,"submissionVersionId" text,stage text,"publishedAt" timestamptz,"redactedAt" timestamptz);
+  CREATE TABLE bounty_submissions(id text PRIMARY KEY, "seasonId" text, "latestVersion" int DEFAULT 1, status text DEFAULT 'SUBMITTED', "bountyId" text DEFAULT 'b0',"withdrawnAt" timestamptz);
+  CREATE TABLE bounty_submission_versions(id text PRIMARY KEY,"submissionId" text,"signalId" text,"authorActorId" text,version int,"submittedAt" timestamptz DEFAULT '2026-10-02',"signalRevisionId" text DEFAULT 'revision');
+  CREATE TABLE evaluation_decisions(id text PRIMARY KEY,"submissionVersionId" text,stage text,"publishedAt" timestamptz,"redactedAt" timestamptz,"submissionId" text,version int DEFAULT 1,verdict text DEFAULT 'ACCEPTED',"appealDeadlineAt" timestamptz DEFAULT '2026-10-18',"evaluatedSignalRevisionId" text DEFAULT 'revision');
   CREATE TABLE compose_draft_slots(id text PRIMARY KEY,"userId" text,kind text,"activePostId" text,"rewardContext" jsonb);
-  CREATE TABLE bounties(id text PRIMARY KEY,"seasonId" text);
+  CREATE TABLE bounties(id text PRIMARY KEY,"seasonId" text,"submissionsCloseAt" timestamptz DEFAULT '2026-10-13',"reviewsCloseAt" timestamptz DEFAULT '2026-10-14');
   CREATE TABLE season_participants(id text PRIMARY KEY,"seasonId" text,"responsibleActorId" text);
   CREATE TABLE bounty_allocations(id text PRIMARY KEY,"seasonId" text,"participantId" text,"bountyId" text,"contributionIdentityId" text);
   CREATE TABLE rewards(id text PRIMARY KEY,"seasonId" text,"finalizedAt" timestamptz DEFAULT '2026-10-10',"allocationId" text,"amountUnits" numeric(78,0),"beneficiaryActorId" text,"participantId" text,status text,"sourceKind" text,"contributionIdentityId" text);
@@ -45,10 +45,10 @@ async function participation(id: string, owner = 'a', season: string | null = 's
     owner,
   ]);
   if (season) {
-    await db.query(`INSERT INTO bounty_submissions(id,"seasonId") VALUES ($1,$2)`, [
-      id,
-      season,
-    ]);
+    await db.query(
+      `INSERT INTO bounty_submissions(id,"seasonId","bountyId") VALUES ($1,$2,$3)`,
+      [id, season, season === 's1' ? 'b1' : 'b0'],
+    );
     await db.query(
       `INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version) VALUES ($1,$1,$1,$2,1)`,
       [id, owner],
@@ -91,29 +91,50 @@ test('drafts require own active draft slot and frozen bounty season, not current
     ['d0', 'd1', 'free'],
   );
 });
-test('only a published non-redacted FINAL decision for the latest version completes participation', async () => {
+test('latest published terminal provisional decision appears only at both cutoffs and never becomes final by appeal deadline', async () => {
   await participation('one');
   await db.exec(
-    `INSERT INTO evaluation_decisions VALUES ('private','one','FINAL',NULL,NULL),('prelim','one','PROVISIONAL','2026-10-03',NULL),('future','one','FINAL','2026-12-01',NULL),('redacted','one','FINAL','2026-10-03','2026-10-04');`,
+    `INSERT INTO evaluation_decisions(id,"submissionVersionId","submissionId",stage,verdict,"publishedAt") VALUES ('provisional','one','one','PROVISIONAL','REJECTED','2026-10-14'); UPDATE bounty_submissions SET status='PROVISIONAL';`,
   );
-  assert.equal((await rows())[0].status, 'submitted');
+  assert.equal((await rows())[0].status, 'results');
+  await db.exec(`UPDATE bounties SET "reviewsCloseAt"='2026-10-16' WHERE id='b0';`);
+  assert.equal((await rows())[0].status, 'reviewing');
   await db.exec(
-    `INSERT INTO evaluation_decisions VALUES ('public','one','FINAL','2026-10-03',NULL);`,
+    `UPDATE bounties SET "reviewsCloseAt"='2026-10-15' WHERE id='b0'; UPDATE evaluation_decisions SET "appealDeadlineAt"='2026-10-14';`,
   );
-  assert.equal((await rows())[0].status, 'completed');
+  assert.equal((await rows())[0].status, 'results');
+  await db.exec(`UPDATE bounties SET "submissionsCloseAt"='2026-10-16' WHERE id='b0';`);
+  assert.equal((await rows())[0].status, 'reviewing');
+});
+test('newest unpublished, future, redacted or manual decision never revives an earlier visible result', async () => {
+  await participation('one');
   await db.exec(
-    `UPDATE bounty_submissions SET "latestVersion"=2,status='REVIEWING' WHERE id='one'; INSERT INTO bounty_submission_versions VALUES ('v2','one','one','a',2,'2026-10-04');`,
+    `UPDATE bounty_submissions SET status='PROVISIONAL'; INSERT INTO evaluation_decisions(id,"submissionVersionId","submissionId",stage,"publishedAt",version) VALUES ('old','one','one','PROVISIONAL','2026-10-14',1),('latest','one','one','FINAL',NULL,2);`,
   );
   assert.equal((await rows())[0].status, 'reviewing');
-  assert.equal(
-    new Date((await rows())[0].updatedAt).toISOString(),
-    '2026-10-04T00:00:00.000Z',
+  await db.exec(
+    `UPDATE evaluation_decisions SET "publishedAt"='2026-12-01' WHERE id='latest';`,
   );
+  assert.equal((await rows())[0].status, 'reviewing');
+  await db.exec(
+    `UPDATE evaluation_decisions SET "publishedAt"='2026-10-14',"redactedAt"='2026-10-14' WHERE id='latest';`,
+  );
+  assert.equal((await rows())[0].status, 'reviewing');
+  await db.exec(
+    `UPDATE evaluation_decisions SET "redactedAt"=NULL,verdict='MANUAL_REVIEW' WHERE id='latest';`,
+  );
+  assert.equal((await rows())[0].status, 'reviewing');
+  await db.exec(`UPDATE evaluation_decisions SET verdict='REJECTED' WHERE id='latest';`);
+  assert.equal((await rows())[0].status, 'completed');
+  await db.exec(
+    `UPDATE bounty_submissions SET "latestVersion"=2,status='REVIEWING'; INSERT INTO bounty_submission_versions VALUES ('v2','one','one','a',2,'2026-10-04');`,
+  );
+  assert.equal((await rows())[0].status, 'reviewing');
 });
 test('most recent round governs status; old final and worker edits do not complete or reorder new submissions', async () => {
   await participation('one');
   await db.exec(
-    `INSERT INTO evaluation_decisions VALUES ('done','one','FINAL','2026-10-03',NULL); INSERT INTO bounty_submissions VALUES ('next','s1',1,'SUBMITTED'); INSERT INTO bounty_submission_versions VALUES ('next','next','one','a',1,'2026-10-08'); UPDATE posts SET "updatedAt"='2026-10-14' WHERE id='one';`,
+    `INSERT INTO evaluation_decisions(id,"submissionVersionId",stage,"publishedAt","submissionId") VALUES ('done','one','FINAL','2026-10-03','one'); INSERT INTO bounty_submissions VALUES ('next','s1',1,'SUBMITTED','b1'); INSERT INTO bounty_submission_versions VALUES ('next','next','one','a',1,'2026-10-08Z'); UPDATE posts SET "updatedAt"='2026-10-14' WHERE id='one';`,
   );
   const row = (await rows(['s0', 's1'], true))[0];
   assert.equal(row.status, 'submitted');
@@ -192,4 +213,12 @@ test('net zero corrections stay visible and invalid season/participant/allocatio
     `INSERT INTO reward_adjustments VALUES ('zero-adj','zero',-100,'APPLIED','ENTITLEMENT'); UPDATE season_participants SET "responsibleActorId"='b' WHERE id='wrong-participant'; UPDATE bounty_allocations SET "contributionIdentityId"='different' WHERE id='wrong-identity'; UPDATE bounty_allocations SET "bountyId"='b1' WHERE id='wrong-bounty';`,
   );
   assert.deepEqual(await rewards(), [{ id: 'zero', amount: '0' }]);
+});
+
+test('a provisional decision for a mismatching immutable revision remains reviewing', async () => {
+  await participation('one');
+  await db.exec(
+    `UPDATE bounty_submissions SET status='PROVISIONAL'; INSERT INTO evaluation_decisions(id,"submissionVersionId","submissionId",stage,"publishedAt","evaluatedSignalRevisionId") VALUES ('mismatch','one','one','PROVISIONAL','2026-10-14','other-revision');`,
+  );
+  assert.equal((await rows())[0].status, 'reviewing');
 });

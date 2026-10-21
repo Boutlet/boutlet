@@ -1,5 +1,31 @@
 import { Prisma } from '@prisma/client';
 
+import { reviewedRewardProjectionSql } from '../rewards/reviewed-reward-projection';
+
+/** Calculate global competition once, then return private, season-wide pending
+ * totals plus the few decision amounts needed by the current activity page. */
+export function activityReviewedRewardsSql(
+  viewerId: string,
+  seasonIds: string[],
+  decisionIds: string[],
+  now: Date,
+) {
+  return Prisma.sql`${reviewedRewardProjectionSql(seasonIds, now)}, viewer_reviewed AS (
+    SELECT * FROM reviewed_capped WHERE "beneficiaryActorId" IN
+      (SELECT id FROM bout_actors WHERE "userId" = ${viewerId})
+  )
+  SELECT 'total' AS kind, "seasonId", NULL::text AS "decisionId",
+    SUM(amount)::text AS "amountUnits"
+  FROM viewer_reviewed GROUP BY "seasonId" HAVING SUM(amount) > 0
+  UNION ALL
+  SELECT 'entry' AS kind, "seasonId", "decisionId", amount::text AS "amountUnits"
+  FROM viewer_reviewed WHERE ${
+    decisionIds.length
+      ? Prisma.sql`"decisionId" IN (${Prisma.join(decisionIds)})`
+      : Prisma.sql`FALSE`
+  }`;
+}
+
 /** Only recorded submission seasons count. Free participation is visible in All. */
 export function activityRowsSql(
   viewerId: string,
@@ -10,20 +36,32 @@ export function activityRowsSql(
   const seasons = seasonIds.length ? Prisma.join(seasonIds) : Prisma.sql`NULL`;
   return Prisma.sql`
     WITH relevant_versions AS (
-      SELECT sv.id, sv."signalId", sv.version, sv."submittedAt", s."latestVersion", s.status,
-        EXISTS (SELECT 1 FROM evaluation_decisions d
-          WHERE d."submissionVersionId" = sv.id AND d.stage = 'FINAL'
-            AND d."publishedAt" <= ${now} AND d."redactedAt" IS NULL) AS completed
+      SELECT sv.id, sv."signalId", sv.version, sv."submittedAt", s."latestVersion", s.status, s."withdrawnAt",
+        b."submissionsCloseAt", b."reviewsCloseAt", latest."appealDeadlineAt",
+        (latest.stage = 'FINAL' AND latest.verdict <> 'MANUAL_REVIEW'
+          AND latest."publishedAt" <= ${now} AND latest."redactedAt" IS NULL) AS completed,
+        (latest.stage = 'PROVISIONAL' AND latest.verdict <> 'MANUAL_REVIEW'
+          AND latest."evaluatedSignalRevisionId" = sv."signalRevisionId"
+          AND latest."publishedAt" <= ${now} AND latest."redactedAt" IS NULL
+          AND b."submissionsCloseAt" <= ${now} AND b."reviewsCloseAt" <= ${now}) AS results
       FROM bounty_submission_versions sv JOIN bounty_submissions s ON s.id = sv."submissionId"
+      JOIN bounties b ON b.id = s."bountyId" AND b."seasonId" = s."seasonId"
       JOIN bout_actors owner ON owner.id = sv."authorActorId" AND owner."userId" = ${viewerId}
+      -- Pick the latest decision before checking publication. A newer private,
+      -- redacted or manual-review decision must not revive an older result.
+      LEFT JOIN LATERAL (
+        SELECT d.* FROM evaluation_decisions d WHERE d."submissionId" = s.id
+        ORDER BY d.version DESC LIMIT 1
+      ) latest ON latest."submissionVersionId" = sv.id
       WHERE s."seasonId" IN (${seasons})
     ), latest_versions AS (
       SELECT DISTINCT ON ("signalId") * FROM relevant_versions
       WHERE version = "latestVersion" ORDER BY "signalId", "submittedAt" DESC, id DESC
     ), activity_rows AS (
       SELECT s.id, 'signal' AS kind, COALESCE(v."submittedAt", s."createdAt") AS "updatedAt",
-        CASE WHEN s.status <> 'ACTIVE' OR p.id IS NULL OR p.status = 'DELETED' OR p."deletedAt" IS NOT NULL OR v.status = 'WITHDRAWN' THEN 'withdrawn'
+        CASE WHEN s.status <> 'ACTIVE' OR p.id IS NULL OR p.status = 'DELETED' OR p."deletedAt" IS NOT NULL OR v.status = 'WITHDRAWN' OR v."withdrawnAt" IS NOT NULL THEN 'withdrawn'
           WHEN v.completed THEN 'completed'
+          WHEN v.results THEN 'results'
           WHEN v.status IN ('REVIEWING','PROVISIONAL','APPEALED','ACCEPTED','REJECTED') THEN 'reviewing'
           ELSE 'submitted' END AS status
       FROM signals s JOIN bout_actors actor ON actor.id = s."authorActorId"

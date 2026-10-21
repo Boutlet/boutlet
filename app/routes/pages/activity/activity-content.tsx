@@ -2,6 +2,14 @@ import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react
 import { Link } from 'react-router';
 
 import { ActivityIcon, BoutIcon, MissionIcon } from '~/components/icons';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components/ui/primitives/accordion';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Collapsible,
@@ -35,6 +43,7 @@ import type {
   ActivityQuery,
   ActivityReward,
   ActivityRewardTotal,
+  ActivitySubmission,
   ActivityTarget,
 } from '~/lib/activity/types';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
@@ -42,10 +51,13 @@ import { useUiTranslation } from '~/lib/i18n';
 import { formatLeaderboardAmount } from '~/lib/leaderboard/queries';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
+import { ActivityAppealDialog } from './activity-appeal-dialog';
+
 const statuses = [
   'all',
   'submitted',
   'reviewing',
+  'results',
   'completed',
   'draft',
   'withdrawn',
@@ -131,56 +143,82 @@ function Summary({ data }: { data: ActivityPageData }) {
   const ui = useUiTranslation();
   const count = (n: number) => new Intl.NumberFormat(data.scope.language).format(n);
   return (
-    <dl className="grid grid-cols-2 gap-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-4 @min-[600px]:grid-cols-3 @min-[600px]:p-5">
-      <div className="px-1">
+    <dl className="grid grid-cols-2 gap-y-4 rounded-2xl border border-border-subtle bg-surface-raised p-4 @min-[600px]:grid-cols-4 @min-[600px]:p-5">
+      <div className="min-w-0 px-1">
         <dt className="text-xs text-muted-foreground">{ui('activity.inProgress')}</dt>
         <dd className="mt-2 text-2xl font-semibold tabular-nums">
           {count(data.summary.inProgressCount)}
         </dd>
       </div>
-      <div className="border-l border-border-subtle pl-5">
+      <div className="min-w-0 border-l border-border-subtle pl-5">
         <dt className="text-xs text-muted-foreground">{ui('activity.draftCount')}</dt>
         <dd className="mt-2 text-2xl font-semibold tabular-nums">
           {count(data.summary.draftCount)}
         </dd>
       </div>
-      <div className="col-span-2 min-w-0 border-t border-border-subtle px-1 pt-4 @min-[600px]:col-span-1 @min-[600px]:border-t-0 @min-[600px]:border-l @min-[600px]:pt-0 @min-[600px]:pl-5">
+      <div className="min-w-0 border-t border-border-subtle px-1 pt-4 @min-[600px]:border-t-0 @min-[600px]:border-l @min-[600px]:pt-0 @min-[600px]:pl-5">
+        <dt className="text-xs text-muted-foreground">
+          {ui('activity.provisionalReward')}
+        </dt>
+        <SummaryRewardAmounts
+          data={data}
+          rewards={data.summary.provisionalRewardTotals ?? []}
+          emptyLabel={ui('activity.noProvisionalReward')}
+        />
+      </div>
+      <div className="min-w-0 border-t border-l border-border-subtle pt-4 pl-5 @min-[600px]:border-t-0 @min-[600px]:pt-0">
         <dt className="text-xs text-muted-foreground">
           {ui('activity.confirmedReward')}
         </dt>
-        <dd className="mt-2 space-y-2">
-          {data.summary.rewardTotals.length ? (
-            data.summary.rewardTotals.map((reward) => (
-              <div key={reward.seasonId}>
-                {data.query.season === 'all' && (
-                  <p className="text-xs text-muted-foreground">{reward.seasonTitle}</p>
-                )}
-                <p className="text-xl font-semibold">
-                  <Amount reward={reward} language={data.scope.language} />
-                </p>
-              </div>
-            ))
-          ) : data.season ? (
-            <span className="text-xl font-semibold">
-              <Amount
-                reward={{
-                  seasonId: data.season.id,
-                  seasonTitle: data.season.title,
-                  unitSymbol: data.season.unitSymbol,
-                  unitDecimals: data.season.unitDecimals,
-                  amountUnits: '0',
-                }}
-                language={data.scope.language}
-              />
-            </span>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {ui('activity.noConfirmedReward')}
-            </p>
-          )}
-        </dd>
+        <SummaryRewardAmounts
+          data={data}
+          rewards={data.summary.rewardTotals}
+          emptyLabel={ui('activity.noConfirmedReward')}
+        />
       </div>
     </dl>
+  );
+}
+
+function SummaryRewardAmounts({
+  data,
+  rewards,
+  emptyLabel,
+}: {
+  data: ActivityPageData;
+  rewards: ActivityRewardTotal[];
+  emptyLabel: string;
+}) {
+  return (
+    <dd className="mt-2 space-y-2">
+      {rewards.length ? (
+        rewards.map((reward) => (
+          <div key={reward.seasonId}>
+            {data.query.season === 'all' && (
+              <p className="text-xs text-muted-foreground">{reward.seasonTitle}</p>
+            )}
+            <p className="text-xl font-semibold">
+              <Amount reward={reward} language={data.scope.language} />
+            </p>
+          </div>
+        ))
+      ) : data.season ? (
+        <span className="text-xl font-semibold">
+          <Amount
+            reward={{
+              seasonId: data.season.id,
+              seasonTitle: data.season.title,
+              unitSymbol: data.season.unitSymbol,
+              unitDecimals: data.season.unitDecimals,
+              amountUnits: '0',
+            }}
+            language={data.scope.language}
+          />
+        </span>
+      ) : (
+        <p className="text-sm text-muted-foreground">{emptyLabel}</p>
+      )}
+    </dd>
   );
 }
 
@@ -333,6 +371,14 @@ export function ActivityEntryDetails({
                         {submission.decision.rationale}
                       </p>
                     )}
+                    <p>
+                      {ui('activity.reviewScore')} ·{' '}
+                      {ui('activity.score', {
+                        score: new Intl.NumberFormat(language, {
+                          maximumFractionDigits: 2,
+                        }).format(submission.decision.scoreBps / 100),
+                      })}
+                    </p>
                   </div>
                 )}
               </li>
@@ -357,7 +403,9 @@ export function ActivityEntryDetails({
                 ? 'activity.noRewardExplanation'
                 : entry.rewardState === 'notApplicable'
                   ? 'activity.freeParticipationDescription'
-                  : 'activity.rewardPendingExplanation',
+                  : entry.status === 'completed'
+                    ? 'activity.settlementPendingExplanation'
+                    : 'activity.rewardPendingExplanation',
             )}
           </p>
         )
@@ -391,7 +439,122 @@ export function ActivityEntryDetails({
   );
 }
 
-function EntryCard({ entry, language }: { entry: ActivityEntry; language: string }) {
+export function ActivityReviewResult({
+  submission,
+  language,
+  targetTitle,
+  onAppealSubmitted,
+}: {
+  submission: ActivitySubmission;
+  language: string;
+  targetTitle: string;
+  onAppealSubmitted?: () => void;
+}) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  const decision = submission.decision;
+  if (
+    !decision ||
+    !verdicts.includes(decision.verdict) ||
+    decision.verdict === 'MANUAL_REVIEW'
+  )
+    return null;
+  const final = decision.stage === 'FINAL';
+  const appeal = submission.appeal;
+  const appealPending =
+    appeal && (appeal.status === 'OPEN' || appeal.status === 'REVIEWING');
+  return (
+    <section
+      className="mt-4 space-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4"
+      aria-label={ui(final ? 'activity.reviewResult' : 'activity.filter_results')}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <p className="text-sm font-semibold">
+          <span className="text-muted-foreground">
+            {ui(final ? 'activity.reviewResult' : 'activity.provisionalReview')}
+          </span>
+          {' · '}
+          {ui(`activity.verdict_${decision.verdict}`)}
+        </p>
+        {!final && submission.projectedReward ? (
+          <p className="text-sm font-semibold">
+            <span className="mr-2 text-xs font-normal text-muted-foreground">
+              {ui('activity.provisionalReward')}
+            </span>
+            <Amount reward={submission.projectedReward} language={language} />
+          </p>
+        ) : !final ? (
+          <p className="text-xs text-muted-foreground">
+            {ui('activity.provisionalRewardPending')}
+          </p>
+        ) : null}
+      </div>
+      {!final && (
+        <>
+          <p className="text-xs leading-5 text-muted-foreground">
+            {ui('activity.provisionalExplanation')}
+          </p>
+          {decision.appealDeadlineAt && (
+            <p className="text-xs text-muted-foreground">
+              {ui('activity.appealDeadline')} ·{' '}
+              <time dateTime={decision.appealDeadlineAt}>
+                {dates.format(decision.appealDeadlineAt)}
+              </time>
+            </p>
+          )}
+          {appealPending ? (
+            <p role="status" className="text-xs font-medium text-brand-text">
+              {ui(`activity.appealStatus_${appeal.status}`)}
+            </p>
+          ) : !submission.canAppeal &&
+            submission.appealUnavailableReason === 'deadlinePassed' ? (
+            <p className="text-xs text-muted-foreground">
+              {ui('activity.appealExpiredAwaitingFinal')}
+            </p>
+          ) : null}
+          <ActivityAppealDialog
+            submission={submission}
+            targetTitle={targetTitle}
+            onSubmitted={onAppealSubmitted}
+          />
+        </>
+      )}
+      {appeal && (
+        <div className="space-y-1 border-t border-border-subtle pt-3 text-xs text-muted-foreground">
+          {!appealPending && (
+            <p className="font-medium text-foreground">
+              {ui(`activity.appealStatus_${appeal.status}`)}
+            </p>
+          )}
+          <p>
+            {ui('activity.appealReceivedAt', { date: dates.format(appeal.createdAt) })}
+          </p>
+          <p className="wrap-anywhere whitespace-pre-wrap">{appeal.reason}</p>
+          {appeal.resolution && (
+            <p className="wrap-anywhere whitespace-pre-wrap">
+              {ui('activity.appealResolution')} · {appeal.resolution}
+            </p>
+          )}
+          {appeal.resolvedAt && (
+            <p>
+              {ui('activity.appealResolvedAt', { date: dates.format(appeal.resolvedAt) })}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function EntryCard({
+  entry,
+  language,
+  onAppealSubmitted,
+}: {
+  entry: ActivityEntry;
+  language: string;
+  onAppealSubmitted?: () => void;
+}) {
   const ui = useUiTranslation();
   const dates = useClientDateTime(language);
   const rewarded =
@@ -453,29 +616,38 @@ function EntryCard({ entry, language }: { entry: ActivityEntry; language: string
                   ? 'activity.noReward'
                   : entry.rewardState === 'notApplicable'
                     ? 'activity.freeParticipation'
-                    : 'activity.pendingReward',
+                    : entry.status === 'completed'
+                      ? 'activity.settlementPending'
+                      : 'activity.pendingReward',
               )}
             </span>
           ))}
       </div>
-      <Collapsible className="mt-3 rounded-none border-0 bg-transparent data-open:border-transparent">
-        <CollapsibleTrigger
-          className="w-auto gap-1 px-0 py-1 text-xs font-normal text-muted-foreground hover:bg-transparent hover:text-brand-text data-panel-open:bg-transparent"
-          indicator={
-            <ChevronDown
-              aria-hidden="true"
-              className="size-3.5 transition-transform group-data-panel-open/collapsible-trigger:rotate-180"
-            />
-          }
-        >
-          {ui('activity.participationDetails')}
-        </CollapsibleTrigger>
-        <CollapsiblePanel>
-          <CollapsibleContent className="mt-3 rounded-xl border border-border-subtle bg-surface-raised p-4">
-            <ActivityEntryDetails entry={entry} language={language} />
-          </CollapsibleContent>
-        </CollapsiblePanel>
-      </Collapsible>
+      {entry.submissions
+        .filter((submission) => submission.isLatest && submission.decision)
+        .map((submission) => (
+          <ActivityReviewResult
+            key={submission.id}
+            submission={submission}
+            language={language}
+            targetTitle={entry.target.title || ui('activity.untitled')}
+            onAppealSubmitted={onAppealSubmitted}
+          />
+        ))}
+      <Accordion className="mt-4 border-border-subtle bg-surface-raised shadow-none">
+        <AccordionItem value="details" className="data-open:bg-transparent">
+          <AccordionHeader render={(props) => <h4 {...props}>{props.children}</h4>}>
+            <AccordionTrigger className="min-h-11 text-sm font-medium">
+              {ui('activity.participationDetails')}
+            </AccordionTrigger>
+          </AccordionHeader>
+          <AccordionPanel>
+            <AccordionContent className="pt-1">
+              <ActivityEntryDetails entry={entry} language={language} />
+            </AccordionContent>
+          </AccordionPanel>
+        </AccordionItem>
+      </Accordion>
     </article>
   );
 }
@@ -548,10 +720,12 @@ export function ActivityContent({
   data,
   loading = false,
   onQueryChange,
+  onAppealSubmitted,
 }: {
   data: ActivityPageData;
   loading?: boolean;
   onQueryChange: (changes: Partial<ActivityQuery>) => void;
+  onAppealSubmitted?: () => void;
 }) {
   const ui = useUiTranslation();
   if (!data.scope.viewerId) return <ActivityLogin />;
@@ -632,7 +806,7 @@ export function ActivityContent({
           >
             <div
               aria-label={ui('activity.statusFilter')}
-              className="mb-1 flex flex-wrap gap-2"
+              className="mb-1 flex [scrollbar-width:thin] gap-2 overflow-x-auto pb-2 @min-[600px]:flex-wrap"
             >
               {statuses.map((status) => (
                 <Button
@@ -643,18 +817,27 @@ export function ActivityContent({
                   aria-pressed={data.query.status === status}
                   disabled={loading}
                   onClick={() => onQueryChange({ status, page: 1 })}
-                  className="rounded-full px-4 shadow-none"
+                  className="h-10 shrink-0 rounded-full px-4 shadow-none @min-[600px]:h-8"
                 >
                   {ui(`activity.filter_${status}`)}
-                  {status === 'draft' && data.summary.draftCount > 0 && (
-                    <span className="ml-1 tabular-nums">{data.summary.draftCount}</span>
+                  {(data.summary.statusCounts?.[status] ?? 0) > 0 && (
+                    <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-brand-soft px-1.5 text-xs leading-5 text-brand-text tabular-nums">
+                      {new Intl.NumberFormat(data.scope.language).format(
+                        data.summary.statusCounts[status],
+                      )}
+                    </span>
                   )}
                 </Button>
               ))}
             </div>
             {data.entries.length ? (
               data.entries.map((entry) => (
-                <EntryCard key={entry.id} entry={entry} language={data.scope.language} />
+                <EntryCard
+                  key={entry.id}
+                  entry={entry}
+                  language={data.scope.language}
+                  onAppealSubmitted={onAppealSubmitted}
+                />
               ))
             ) : (
               <EmptyActivity data={data} />
@@ -737,8 +920,8 @@ export function ActivitySkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">{ui('activity.title')}</h1>
-      <div className="grid grid-cols-3 gap-4 rounded-2xl border border-border-subtle p-5">
-        {[0, 1, 2].map((id) => (
+      <div className="grid grid-cols-2 gap-4 rounded-2xl border border-border-subtle p-5 @min-[600px]:grid-cols-4">
+        {[0, 1, 2, 3].map((id) => (
           <div key={id} className="space-y-3">
             <Skeleton className="h-3 w-4/5" />
             <Skeleton className="h-7 w-3/5" />

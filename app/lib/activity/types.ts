@@ -5,6 +5,7 @@ export type ActivityStatus =
   | 'draft'
   | 'submitted'
   | 'reviewing'
+  | 'results'
   | 'completed'
   | 'withdrawn';
 export type ActivityQuery = {
@@ -27,14 +28,39 @@ export type ActivityRewardTotal = {
   amountUnits: string;
 };
 export type ActivityDecision = {
+  id: string;
+  appealDeadlineAt: string | null;
   stage: 'PROVISIONAL' | 'FINAL';
   verdict: string;
   scoreBps: number;
   rationale: string | null;
   publishedAt: string;
 };
+export type ActivityAppeal = {
+  id: string;
+  decisionId: string;
+  reason: string;
+  status: 'OPEN' | 'REVIEWING' | 'UPHELD' | 'OVERTURNED' | 'REJECTED';
+  createdAt: string;
+  resolvedAt: string | null;
+  resolution: string | null;
+};
 export type ActivitySubmission = {
   id: string;
+  submissionId: string;
+  reviewsCloseAt: string;
+  projectedReward: ActivityRewardTotal | null;
+  canAppeal: boolean;
+  appealUnavailableReason:
+    | 'notLatest'
+    | 'notPublished'
+    | 'reviewOpen'
+    | 'final'
+    | 'deadlinePassed'
+    | 'alreadyAppealed'
+    | 'withdrawn'
+    | null;
+  appeal: ActivityAppeal | null;
   bountyTitle: string | null;
   seasonId: string;
   seasonTitle: string;
@@ -74,6 +100,7 @@ export type ActivityEntry = {
   rewards: ActivityReward[];
 };
 export type ActivityPageData = {
+  nextTransitionAt?: string | null;
   scope: HomePostsScope;
   query: ActivityQuery;
   seasons: LeaderboardSeason[];
@@ -85,6 +112,10 @@ export type ActivityPageData = {
     reviewingCount: number;
     confirmedRewardCount: number;
     rewardTotals: ActivityRewardTotal[];
+    /** Reviewed, approved awards awaiting settlement; never added to the payable ledger. */
+    provisionalRewardTotals: ActivityRewardTotal[];
+    /** Season-wide counts, independent of the selected tab, filter and page. */
+    statusCounts: Record<ActivityQuery['status'], number>;
   };
   entries: ActivityEntry[];
   rewards: ActivityReward[];

@@ -41,6 +41,16 @@ function fixture(query: Partial<ActivityQuery> = {}, viewer = scope): ActivityPa
       reviewingCount: 0,
       confirmedRewardCount: 1,
       rewardTotals: [],
+      provisionalRewardTotals: [],
+      statusCounts: {
+        all: 1,
+        submitted: 1,
+        reviewing: 0,
+        results: 0,
+        completed: 0,
+        draft: 0,
+        withdrawn: 0,
+      },
     },
     entries: [],
     rewards: [],
@@ -80,7 +90,10 @@ test('SSR seed serves the default URL and canonical season URL without refetchin
       .getQueryCache()
       .find({ queryKey: activityCacheKey(scope, defaultQuery) });
     assert.equal(stored?.options.gcTime, ACTIVITY_CACHE_GC_TIME);
-    assert.equal(stored?.options.staleTime, ACTIVITY_CACHE_STALE_TIME);
+    assert.equal(
+      cache.getQueryDefaults(activityCacheKey(scope, defaultQuery)).staleTime,
+      ACTIVITY_CACHE_STALE_TIME,
+    );
   } finally {
     cache.clear();
   }
@@ -213,7 +226,12 @@ test('season, status and page select independent cache entries', async () => {
   const cache = client();
   try {
     seedActivityCache({ client: cache, data: fixture(), query: defaultQuery });
-    for (const params of ['season=season-1', 'status=draft', 'page=2']) {
+    for (const params of [
+      'season=season-1',
+      'status=draft',
+      'status=results',
+      'page=2',
+    ]) {
       let calls = 0;
       const query = parseActivityQuery(new URLSearchParams(params))!;
       await loadCachedActivity({
@@ -226,6 +244,33 @@ test('season, status and page select independent cache entries', async () => {
       });
       assert.equal(calls, 1, params);
     }
+  } finally {
+    cache.clear();
+  }
+});
+
+test('a review or appeal deadline expires a fresh cached filter including an empty results page', async () => {
+  const cache = client();
+  try {
+    const query = { ...defaultQuery, status: 'results' as const };
+    const initial = {
+      ...fixture(query),
+      nextTransitionAt: new Date(Date.now() - 1).toISOString(),
+    };
+    seedActivityCache({ client: cache, data: initial, query });
+    let calls = 0;
+    const fresh = fixture(query);
+    const result = await loadCachedActivity({
+      client: cache,
+      request: request('status=results'),
+      serverLoader: async () => {
+        calls++;
+        return fresh;
+      },
+    });
+    assert.equal(calls, 1);
+    assert.equal(result.summary, fresh.summary);
+    assert.equal(result.entries.length, 0);
   } finally {
     cache.clear();
   }

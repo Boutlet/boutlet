@@ -7,6 +7,7 @@ import {
   setListSession,
 } from '~/lib/lists/list-session';
 
+import { activityTransitionAt } from './activity-transition';
 import { parseActivityQuery } from './queries';
 import type { ActivityPageData, ActivityQuery } from './types';
 
@@ -82,7 +83,8 @@ export async function loadCachedActivity({
     if (
       cached?.data &&
       !cached.isInvalidated &&
-      Date.now() - cached.dataUpdatedAt < ACTIVITY_CACHE_STALE_TIME
+      Date.now() - cached.dataUpdatedAt < ACTIVITY_CACHE_STALE_TIME &&
+      Date.now() < (activityTransitionAt(cached.data) ?? Infinity)
     ) {
       return { ...cached.data, generation };
     }

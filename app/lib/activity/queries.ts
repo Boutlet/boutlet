@@ -6,6 +6,7 @@ export const ACTIVITY_STATUSES = [
   'draft',
   'submitted',
   'reviewing',
+  'results',
   'completed',
   'withdrawn',
 ] as const;
