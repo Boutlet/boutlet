@@ -144,7 +144,7 @@ function avatar(
   )
     return empty;
   const variants = object(cache?.derivatives);
-  for (const candidate of [variants?.xs, variants?.sm, variants?.md, cache?.original]) {
+  for (const candidate of [variants?.md, variants?.sm, variants?.xs, cache?.original]) {
     const variant = object(candidate);
     if (typeof variant?.key === 'string' && protectedPath(variant.key)) continue;
     const url = publicMediaUrl(variant?.url);
