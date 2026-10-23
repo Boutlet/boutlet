@@ -32,6 +32,11 @@ export default {
     status_withdrawn: '取り下げ済み',
     status_rewarded: '報酬確定',
     participationDetails: '参加の詳細',
+    reviewParticipationDetails: '審査・参加の詳細',
+    reviewOpinion: '審査コメント',
+    rewardAfterReview: '審査が終わると、結果と報酬額を確認できます。',
+    provisionalShortExplanation:
+      '確定前の金額です。異議申立ての審査により変更される場合があります。',
     rewardDetails: '報酬の詳細',
     myPost: '自分の参加投稿',
     myDraft: '自分の下書き',

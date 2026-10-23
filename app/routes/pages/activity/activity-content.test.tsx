@@ -175,7 +175,7 @@ test('participation view uses real parent and own post links with status filters
     /<button(?=[^>]*data-slot="accordion-trigger")(?=[^>]*aria-expanded="false")[^>]*>/,
   );
   assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /Not confirmed yet/);
+  assert.match(html, /Your result and reward will appear after review/);
   assert.doesNotMatch(html, /No reward<|80 points|9007199254740993e/);
   assert.match(html, /9,007,199,254,740,993\.000000000000000001/);
   assert.match(html, /1 of 2/);
@@ -319,6 +319,140 @@ const reviewedSubmission = (
   ...changes,
 });
 
+test('reward-first cards expose the amount, appeal deadline and post link while review and history start collapsed', () => {
+  const submission = reviewedSubmission({
+    projectedReward: { ...reward, amountUnits: '5000000000000000001' },
+  });
+  const data = page({
+    entries: [{ ...entry, status: 'results', submissions: [submission] }],
+  });
+  for (const loading of [false, true]) {
+    const html = render(
+      <ActivityContent data={data} loading={loading} onQueryChange={() => {}} />,
+    );
+    const card = html.match(/<article\b.*?<\/article>/s)?.[0] ?? '';
+    assert.match(card, /Provisional reward/);
+    assert.match(card, /5\.000000000000000001/);
+    assert.match(card, /dateTime="2026-10-18T00:00:00Z"/);
+    assert.match(card, />Appeal result</);
+    assert.match(card, /href="\/posts\/my-signal"/);
+    assert.match(
+      card,
+      /<button(?=[^>]*data-slot="accordion-trigger")(?=[^>]*aria-expanded="false")[^>]*>/,
+    );
+    assert.doesNotMatch(card, /Strong comparative evidence|Version 2|Not confirmed yet/);
+    assert.doesNotMatch(html, /data-slot="skeleton"/);
+  }
+});
+
+test('multiple latest recruitment results retain their own currencies, deadlines and appeal actions', () => {
+  const first = reviewedSubmission({
+    bountyTitle: 'First recruitment',
+    projectedReward: { ...reward, amountUnits: '5000000000000000000' },
+  });
+  const second = reviewedSubmission({
+    id: 'second-version',
+    submissionId: 'second-submission',
+    seasonId: 'season-1',
+    seasonTitle: 'Season 1',
+    bountyTitle: 'Second recruitment',
+    projectedReward: {
+      ...reward,
+      seasonId: 'season-1',
+      seasonTitle: 'Season 1',
+      unitSymbol: 'POINT',
+      unitDecimals: 2,
+      amountUnits: '123',
+    },
+    decision: {
+      ...first.decision!,
+      id: 'second-decision',
+      appealDeadlineAt: '2026-10-19T00:00:00Z',
+    },
+  });
+  const old = reviewedSubmission({
+    id: 'old-version',
+    isLatest: false,
+    projectedReward: { ...reward, amountUnits: '999000000000000000000' },
+    canAppeal: false,
+    appealUnavailableReason: 'notLatest',
+  });
+  const html = content(
+    page({
+      entries: [{ ...entry, status: 'results', submissions: [first, second, old] }],
+    }),
+  );
+  const card = html.match(/<article\b.*?<\/article>/s)?.[0] ?? '';
+  assert.match(card, /First recruitment/);
+  assert.match(card, /Second recruitment/);
+  assert.match(card, /Season 0/);
+  assert.match(card, /Season 1/);
+  assert.match(card, /5 .*BOUT/);
+  assert.match(card, /1\.23 .*POINT/);
+  assert.match(card, /dateTime="2026-10-18T00:00:00Z"/);
+  assert.match(card, /dateTime="2026-10-19T00:00:00Z"/);
+  assert.equal((card.match(/>Appeal result</g) ?? []).length, 2);
+  assert.doesNotMatch(card, /999/);
+});
+
+test('uncomputed provisional rewards and final decisions awaiting settlement never display a fabricated zero', () => {
+  const pending = reviewedSubmission({ projectedReward: null });
+  const pendingHtml = render(
+    <ActivityReviewResult submission={pending} language="en" targetTitle="Topic" />,
+  );
+  assert.match(pendingHtml, /Provisional reward calculation pending/);
+  assert.doesNotMatch(pendingHtml, /tabular-nums">0 /);
+  const final = {
+    ...pending,
+    canAppeal: false,
+    appealUnavailableReason: 'final' as const,
+    decision: { ...pending.decision!, stage: 'FINAL' as const },
+  };
+  const html = content(
+    page({
+      entries: [
+        { ...entry, status: 'completed', rewardState: 'pending', submissions: [final] },
+      ],
+    }),
+  );
+  const card = html.match(/<article\b.*?<\/article>/s)?.[0] ?? '';
+  assert.match(card, /Reward settlement pending/);
+  assert.doesNotMatch(card, /Provisional reward|>Appeal result<|tabular-nums">0 /);
+});
+
+test('collapsed participation history retains capped history and appeal details when expanded', () => {
+  const submission = reviewedSubmission({
+    canAppeal: false,
+    appealUnavailableReason: 'alreadyAppealed',
+    appeal: {
+      id: 'appeal-record',
+      decisionId: 'decision-provisional',
+      status: 'UPHELD',
+      reason: 'Please reconsider the comparison.',
+      createdAt: '2026-10-16T10:00:00Z',
+      resolvedAt: '2026-10-17T10:00:00Z',
+      resolution: 'The original decision stands.',
+    },
+  });
+  const record = {
+    ...entry,
+    status: 'results' as const,
+    hasMoreSubmissions: true,
+    submissions: [submission],
+  };
+  const card =
+    content(page({ entries: [record] })).match(/<article\b.*?<\/article>/s)?.[0] ?? '';
+  assert.doesNotMatch(
+    card,
+    /Please reconsider the comparison|The original decision stands|Strong comparative evidence/,
+  );
+  const details = render(<ActivityEntryDetails entry={record} language="en" />);
+  assert.match(details, /Please reconsider the comparison/);
+  assert.match(details, /The original decision stands/);
+  assert.match(details, /Strong comparative evidence/);
+  assert.match(details, /Latest 1 submissions/);
+});
+
 test('review results filter follows reviewing, with exact provisional amount and a separate appeal deadline', () => {
   const html = content(
     page({
@@ -336,7 +470,7 @@ test('review results filter follows reviewing, with exact provisional amount and
   assert.match(html, /9,007,199,254,740,993\.000000000000000001/);
   assert.match(html, /Appeal deadline.*dateTime="2026-10-18T00:00:00Z"/s);
   assert.match(html, /Appeal result/);
-  assert.match(html, /not included in your confirmed reward total yet/);
+  assert.match(html, /Not final yet\. The amount may change after an appeal review/);
   assert.doesNotMatch(html, /data-slot="skeleton"|Reward confirmed/);
 });
 
@@ -384,7 +518,7 @@ test('expired provisional results await finalization while an active appeal reta
     />,
   );
   assert.match(pending, /Appeal under review/);
-  assert.match(pending, /Please compare the cited period/);
+  assert.doesNotMatch(pending, /Please compare the cited period/);
   assert.doesNotMatch(pending, /Awaiting final result|>Appeal result</);
 });
 

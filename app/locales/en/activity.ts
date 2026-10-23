@@ -33,6 +33,11 @@ export default {
     status_withdrawn: 'Withdrawn',
     status_rewarded: 'Reward confirmed',
     participationDetails: 'Participation details',
+    reviewParticipationDetails: 'Review & participation',
+    reviewOpinion: 'Review feedback',
+    rewardAfterReview: 'Your result and reward will appear after review.',
+    provisionalShortExplanation:
+      'Not final yet. The amount may change after an appeal review.',
     rewardDetails: 'Reward details',
     myPost: 'My contribution',
     myDraft: 'My draft',

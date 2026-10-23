@@ -293,37 +293,128 @@ export function ActivityRewardDetails({
   );
 }
 
-export function ActivityEntryDetails({
-  entry,
+function SubmissionAppealDetails({
+  submission,
   language,
 }: {
-  entry: ActivityEntry;
+  submission: ActivitySubmission;
   language: string;
 }) {
   const ui = useUiTranslation();
   const dates = useClientDateTime(language);
+  const appeal = submission.appeal;
+  if (!appeal) return null;
+  return (
+    <div className="space-y-1 border-t border-border-subtle pt-3 text-xs text-muted-foreground">
+      <p className="font-medium text-foreground">
+        {ui(`activity.appealStatus_${appeal.status}`)}
+      </p>
+      <p>{ui('activity.appealReceivedAt', { date: dates.format(appeal.createdAt) })}</p>
+      <p className="wrap-anywhere whitespace-pre-wrap">{appeal.reason}</p>
+      {appeal.resolution && (
+        <p className="wrap-anywhere whitespace-pre-wrap">
+          {ui('activity.appealResolution')} · {appeal.resolution}
+        </p>
+      )}
+      {appeal.resolvedAt && (
+        <p>
+          {ui('activity.appealResolvedAt', { date: dates.format(appeal.resolvedAt) })}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SubmissionDecisionDetails({
+  submission,
+  language,
+}: {
+  submission: ActivitySubmission;
+  language: string;
+}) {
+  const ui = useUiTranslation();
+  const decision = submission.decision;
+  if (!decision) return null;
+  return (
+    <div className="space-y-2 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+        <p className="font-medium text-foreground">
+          {ui(
+            decision.stage === 'FINAL'
+              ? 'activity.reviewResult'
+              : 'activity.provisionalReview',
+          )}
+          {verdicts.includes(decision.verdict)
+            ? ` · ${ui(`activity.verdict_${decision.verdict}`)}`
+            : ''}
+        </p>
+        <p className="text-muted-foreground">
+          {ui('activity.reviewScore')} ·{' '}
+          {ui('activity.score', {
+            score: new Intl.NumberFormat(language, {
+              maximumFractionDigits: 2,
+            }).format(decision.scoreBps / 100),
+          })}
+        </p>
+      </div>
+      {decision.rationale && (
+        <p className="leading-6 wrap-anywhere whitespace-pre-wrap">
+          {decision.rationale}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function ActivityEntryDetails({
+  entry,
+  language,
+  showPostLink = true,
+}: {
+  entry: ActivityEntry;
+  language: string;
+  showPostLink?: boolean;
+}) {
+  const ui = useUiTranslation();
+  const dates = useClientDateTime(language);
+  const latestReviews = entry.submissions.filter(
+    (submission) => submission.isLatest && submission.decision,
+  );
   return (
     <div className="space-y-5">
-      <div>
-        <h4 className="text-xs text-muted-foreground">
-          {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')}
-        </h4>
-        <p className="mt-1 font-medium wrap-anywhere text-foreground">
-          {entry.title ||
-            entry.excerpt ||
-            ui(
-              entry.kind === 'signal' && !entry.href
-                ? 'activity.unavailablePost'
-                : 'activity.untitled',
-            )}
-        </p>
-        {entry.title && entry.excerpt && (
-          <p className="mt-1 line-clamp-3 text-sm wrap-anywhere">{entry.excerpt}</p>
-        )}
-        {entry.kind === 'draft' && (
+      {entry.kind === 'draft' && (
+        <div>
+          <h4 className="text-xs text-muted-foreground">{ui('activity.myDraft')}</h4>
+          <p className="mt-1 font-medium wrap-anywhere text-foreground">
+            {entry.title || entry.excerpt || ui('activity.untitled')}
+          </p>
+          {entry.title && entry.excerpt && (
+            <p className="mt-1 line-clamp-3 text-sm wrap-anywhere">{entry.excerpt}</p>
+          )}
           <p className="mt-2 text-xs">{ui('activity.draftPrivate')}</p>
-        )}
-      </div>
+        </div>
+      )}
+      {latestReviews.length > 0 && (
+        <section className="space-y-3">
+          <h4 className="text-sm font-semibold text-foreground">
+            {ui('activity.reviewOpinion')}
+          </h4>
+          {latestReviews.map((submission) => (
+            <div key={submission.id} className="space-y-3">
+              {latestReviews.length > 1 && (
+                <p className="text-xs text-muted-foreground">
+                  {submission.seasonTitle}
+                  {submission.bountyTitle ? ` · ${submission.bountyTitle}` : ''}
+                  {' · '}
+                  {ui('activity.version', { version: submission.version })}
+                </p>
+              )}
+              <SubmissionDecisionDetails submission={submission} language={language} />
+              <SubmissionAppealDetails submission={submission} language={language} />
+            </div>
+          ))}
+        </section>
+      )}
       {entry.submissions.length > 0 && (
         <section className="space-y-3">
           <h4 className="text-sm font-semibold text-foreground">
@@ -331,12 +422,9 @@ export function ActivityEntryDetails({
               ? ui('activity.recentHistory', { count: entry.submissions.length })
               : ui('activity.history')}
           </h4>
-          <ol className="space-y-3">
+          <ol className="divide-y divide-border-subtle">
             {entry.submissions.map((submission) => (
-              <li
-                key={submission.id}
-                className="space-y-2 rounded-lg border border-border-subtle p-3"
-              >
+              <li key={submission.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <span className="font-medium text-foreground">
                     {ui('activity.version', { version: submission.version })}
@@ -350,36 +438,21 @@ export function ActivityEntryDetails({
                     {dates.format(submission.submittedAt)}
                   </time>
                 </div>
-                <p className="text-xs">
+                <p className="text-xs wrap-anywhere">
                   {submission.seasonTitle}
                   {submission.bountyTitle ? ` · ${submission.bountyTitle}` : ''}
                 </p>
-                {submission.decision && (
-                  <div className="space-y-1 border-t border-border-subtle pt-2 text-xs">
-                    <p className="font-medium text-foreground">
-                      {ui(
-                        submission.decision.stage === 'FINAL'
-                          ? 'activity.reviewResult'
-                          : 'activity.provisionalReview',
-                      )}
-                      {verdicts.includes(submission.decision.verdict)
-                        ? ` · ${ui(`activity.verdict_${submission.decision.verdict}`)}`
-                        : ''}
-                    </p>
-                    {submission.decision.rationale && (
-                      <p className="whitespace-pre-wrap">
-                        {submission.decision.rationale}
-                      </p>
-                    )}
-                    <p>
-                      {ui('activity.reviewScore')} ·{' '}
-                      {ui('activity.score', {
-                        score: new Intl.NumberFormat(language, {
-                          maximumFractionDigits: 2,
-                        }).format(submission.decision.scoreBps / 100),
-                      })}
-                    </p>
-                  </div>
+                {(!submission.isLatest || !submission.decision) && (
+                  <>
+                    <SubmissionDecisionDetails
+                      submission={submission}
+                      language={language}
+                    />
+                    <SubmissionAppealDetails
+                      submission={submission}
+                      language={language}
+                    />
+                  </>
                 )}
               </li>
             ))}
@@ -396,7 +469,8 @@ export function ActivityEntryDetails({
           ))}
         </section>
       ) : (
-        entry.kind !== 'draft' && (
+        entry.kind !== 'draft' &&
+        entry.status !== 'results' && (
           <p className="text-sm">
             {ui(
               entry.rewardState === 'none'
@@ -411,7 +485,7 @@ export function ActivityEntryDetails({
         )
       )}
       <div className="flex flex-wrap gap-2">
-        {entry.href && (
+        {showPostLink && entry.href && (
           <Button
             size="sm"
             appearance="outline"
@@ -444,11 +518,13 @@ export function ActivityReviewResult({
   language,
   targetTitle,
   onAppealSubmitted,
+  showContext = false,
 }: {
   submission: ActivitySubmission;
   language: string;
   targetTitle: string;
   onAppealSubmitted?: () => void;
+  showContext?: boolean;
 }) {
   const ui = useUiTranslation();
   const dates = useClientDateTime(language);
@@ -463,84 +539,102 @@ export function ActivityReviewResult({
   const appeal = submission.appeal;
   const appealPending =
     appeal && (appeal.status === 'OPEN' || appeal.status === 'REVIEWING');
+  const positive =
+    !final &&
+    submission.projectedReward &&
+    BigInt(submission.projectedReward.amountUnits) > 0n;
   return (
     <section
-      className="mt-4 space-y-3 rounded-xl border border-border-subtle bg-surface-raised p-4"
+      className="space-y-3"
       aria-label={ui(final ? 'activity.reviewResult' : 'activity.filter_results')}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-sm font-semibold">
-          <span className="text-muted-foreground">
-            {ui(final ? 'activity.reviewResult' : 'activity.provisionalReview')}
-          </span>
+      {showContext && (
+        <p className="text-xs wrap-anywhere text-muted-foreground">
+          {submission.seasonTitle}
+          {submission.bountyTitle ? ` · ${submission.bountyTitle}` : ''}
+          {' · '}
+          {ui('activity.version', { version: submission.version })}
+        </p>
+      )}
+      {final ? (
+        <p className="text-sm font-medium">
+          <span className="text-muted-foreground">{ui('activity.reviewResult')}</span>
           {' · '}
           {ui(`activity.verdict_${decision.verdict}`)}
         </p>
-        {!final && submission.projectedReward ? (
-          <p className="text-sm font-semibold">
-            <span className="mr-2 text-xs font-normal text-muted-foreground">
+      ) : (
+        <div
+          className={`flex min-w-0 flex-col gap-3 rounded-xl p-4 @min-[520px]:flex-row @min-[520px]:items-center @min-[520px]:justify-between @min-[520px]:gap-6 ${positive ? 'bg-brand-soft/55' : 'bg-neutral-soft/65'}`}
+        >
+          <div className="min-w-0">
+            <p
+              className={`text-xs font-medium ${positive ? 'text-brand-text' : 'text-muted-foreground'}`}
+            >
               {ui('activity.provisionalReward')}
-            </span>
-            <Amount reward={submission.projectedReward} language={language} />
-          </p>
-        ) : !final ? (
-          <p className="text-xs text-muted-foreground">
-            {ui('activity.provisionalRewardPending')}
-          </p>
-        ) : null}
-      </div>
+            </p>
+            {submission.projectedReward ? (
+              <p
+                className={`mt-1 text-3xl leading-tight font-semibold tracking-tight @min-[520px]:text-4xl ${positive ? 'text-brand-text' : 'text-foreground'}`}
+              >
+                <Amount reward={submission.projectedReward} language={language} />
+              </p>
+            ) : (
+              <p className="mt-2 text-base font-medium">
+                {ui('activity.provisionalRewardPending')}
+              </p>
+            )}
+          </div>
+          <div className="min-w-0 border-t border-border-subtle pt-3 @min-[520px]:max-w-72 @min-[520px]:border-t-0 @min-[520px]:pt-0">
+            <p className="text-sm font-semibold">
+              {ui(`activity.verdict_${decision.verdict}`)}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              {ui('activity.provisionalShortExplanation')}
+            </p>
+          </div>
+        </div>
+      )}
       {!final && (
-        <>
-          <p className="text-xs leading-5 text-muted-foreground">
-            {ui('activity.provisionalExplanation')}
-          </p>
-          {decision.appealDeadlineAt && (
-            <p className="text-xs text-muted-foreground">
-              {ui('activity.appealDeadline')} ·{' '}
-              <time dateTime={decision.appealDeadlineAt}>
-                {dates.format(decision.appealDeadlineAt)}
-              </time>
-            </p>
-          )}
-          {appealPending ? (
-            <p role="status" className="text-xs font-medium text-brand-text">
-              {ui(`activity.appealStatus_${appeal.status}`)}
-            </p>
-          ) : !submission.canAppeal &&
-            submission.appealUnavailableReason === 'deadlinePassed' ? (
-            <p className="text-xs text-muted-foreground">
-              {ui('activity.appealExpiredAwaitingFinal')}
-            </p>
-          ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0 space-y-1">
+            {decision.appealDeadlineAt && (
+              <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                <span className="text-xs text-muted-foreground">
+                  {ui('activity.appealDeadline')}
+                </span>
+                <time
+                  className="font-semibold wrap-anywhere text-foreground tabular-nums"
+                  dateTime={decision.appealDeadlineAt}
+                >
+                  {dates.format(decision.appealDeadlineAt)}
+                </time>
+              </p>
+            )}
+            {appeal ? (
+              <p role="status" className="text-xs font-medium text-brand-text">
+                {ui(`activity.appealStatus_${appeal.status}`)}
+              </p>
+            ) : !submission.canAppeal &&
+              submission.appealUnavailableReason === 'deadlinePassed' ? (
+              <p className="text-xs text-muted-foreground">
+                {ui('activity.appealExpiredAwaitingFinal')}
+              </p>
+            ) : null}
+          </div>
           <ActivityAppealDialog
             submission={submission}
             targetTitle={targetTitle}
             onSubmitted={onAppealSubmitted}
           />
-        </>
-      )}
-      {appeal && (
-        <div className="space-y-1 border-t border-border-subtle pt-3 text-xs text-muted-foreground">
-          {!appealPending && (
-            <p className="font-medium text-foreground">
-              {ui(`activity.appealStatus_${appeal.status}`)}
-            </p>
-          )}
-          <p>
-            {ui('activity.appealReceivedAt', { date: dates.format(appeal.createdAt) })}
-          </p>
-          <p className="wrap-anywhere whitespace-pre-wrap">{appeal.reason}</p>
-          {appeal.resolution && (
-            <p className="wrap-anywhere whitespace-pre-wrap">
-              {ui('activity.appealResolution')} · {appeal.resolution}
-            </p>
-          )}
-          {appeal.resolvedAt && (
-            <p>
-              {ui('activity.appealResolvedAt', { date: dates.format(appeal.resolvedAt) })}
-            </p>
-          )}
         </div>
+      )}
+      {final && appeal && (
+        <p
+          role="status"
+          className={`text-xs ${appealPending ? 'text-brand-text' : 'text-muted-foreground'}`}
+        >
+          {ui(`activity.appealStatus_${appeal.status}`)}
+        </p>
       )}
     </section>
   );
@@ -560,90 +654,143 @@ function EntryCard({
   const rewarded =
     entry.status === 'completed' &&
     entry.rewards.some((reward) => BigInt(reward.amountUnits) > 0n);
+  // Latest is scoped to a reward round. Keep each result and appeal separate,
+  // especially when one contribution has participated in more than one season.
+  const reviewResults = entry.submissions.filter(
+    (submission) =>
+      submission.isLatest &&
+      submission.decision &&
+      verdicts.includes(submission.decision.verdict) &&
+      submission.decision.verdict !== 'MANUAL_REVIEW',
+  );
+  const hasProvisionalResult = reviewResults.some(
+    (submission) => submission.decision?.stage === 'PROVISIONAL',
+  );
+  const postLink = entry.kind === 'draft' ? entry.resumeHref : entry.href;
   return (
-    <article className="border-b border-border-subtle py-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <TargetBadge target={entry.target} />
-        <span
-          className={`text-xs ${rewarded ? 'text-brand-text' : 'text-muted-foreground'}`}
-        >
-          {ui(rewarded ? 'activity.status_rewarded' : `activity.status_${entry.status}`)}
-        </span>
-      </div>
-      <div className="mt-3">
-        <TargetTitle target={entry.target} />
-      </div>
-      <p className="mt-1.5 line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
-        {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')} ·{' '}
-        {entry.title ||
-          entry.excerpt ||
-          ui(
-            entry.kind === 'signal' && !entry.href
-              ? 'activity.unavailablePost'
-              : 'activity.untitled',
-          )}
-      </p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p className="text-xs text-muted-foreground">
-          {ui(entry.kind === 'draft' ? 'activity.savedAt' : 'activity.submittedAt', {
-            date: dates.format(entry.updatedAt),
-          })}
-        </p>
-        {entry.kind === 'draft' && entry.resumeHref && (
-          <Button
-            size="sm"
-            appearance="outline"
-            nativeButton={false}
-            render={<Link to={entry.resumeHref} />}
-          >
-            {ui('activity.resume')}
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Button>
-        )}
-        {entry.kind !== 'draft' &&
-          (entry.rewards.length ? (
-            <div className="text-right text-sm font-semibold">
-              {entry.rewards.map((reward) => (
-                <div key={reward.id}>
-                  <Amount reward={reward} language={language} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <span className="text-xs text-muted-foreground">
+    <article className="@container my-4 min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised">
+      <div className="space-y-4 p-4 @min-[520px]:p-5">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <TargetBadge target={entry.target} />
+            <span
+              className={`text-xs ${rewarded || entry.status === 'results' ? 'text-brand-text' : 'text-muted-foreground'}`}
+            >
               {ui(
-                entry.rewardState === 'none'
-                  ? 'activity.noReward'
-                  : entry.rewardState === 'notApplicable'
-                    ? 'activity.freeParticipation'
-                    : entry.status === 'completed'
-                      ? 'activity.settlementPending'
-                      : 'activity.pendingReward',
+                rewarded ? 'activity.status_rewarded' : `activity.status_${entry.status}`,
               )}
             </span>
-          ))}
-      </div>
-      {entry.submissions
-        .filter((submission) => submission.isLatest && submission.decision)
-        .map((submission) => (
+          </div>
+          <div className="mt-3">
+            <TargetTitle target={entry.target} />
+          </div>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-6 wrap-anywhere text-muted-foreground">
+            {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')} ·{' '}
+            {entry.title ||
+              entry.excerpt ||
+              ui(
+                entry.kind === 'signal' && !entry.href
+                  ? 'activity.unavailablePost'
+                  : 'activity.untitled',
+              )}
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {ui(entry.kind === 'draft' ? 'activity.savedAt' : 'activity.submittedAt', {
+              date: dates.format(entry.updatedAt),
+            })}
+          </p>
+        </div>
+        {reviewResults.map((submission) => (
           <ActivityReviewResult
             key={submission.id}
             submission={submission}
             language={language}
             targetTitle={entry.target.title || ui('activity.untitled')}
             onAppealSubmitted={onAppealSubmitted}
+            showContext={reviewResults.length > 1}
           />
         ))}
-      <Accordion className="mt-4 border-border-subtle bg-surface-raised shadow-none">
+        {entry.kind !== 'draft' &&
+          (entry.rewards.length > 0 ? (
+            <div className="space-y-3">
+              {entry.rewards.map((reward) => (
+                <div
+                  key={reward.id}
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl bg-neutral-soft/65 p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      {ui('activity.confirmedReward')}
+                    </p>
+                    <p className="mt-1 text-3xl leading-tight font-semibold tracking-tight">
+                      <Amount reward={reward} language={language} />
+                    </p>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{reward.seasonTitle}</p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            !hasProvisionalResult && (
+              <p className="rounded-xl bg-neutral-soft/65 px-4 py-3 text-sm text-muted-foreground">
+                {ui(
+                  entry.rewardState === 'none'
+                    ? 'activity.noReward'
+                    : entry.rewardState === 'notApplicable'
+                      ? 'activity.freeParticipation'
+                      : entry.status === 'completed'
+                        ? 'activity.settlementPending'
+                        : entry.status === 'withdrawn'
+                          ? 'activity.status_withdrawn'
+                          : 'activity.rewardAfterReview',
+                )}
+              </p>
+            )
+          ))}
+      </div>
+      <Accordion
+        defaultValue={[]}
+        className="rounded-none border-0 border-t border-border-subtle bg-transparent shadow-none"
+      >
         <AccordionItem value="details" className="data-open:bg-transparent">
-          <AccordionHeader render={(props) => <h4 {...props}>{props.children}</h4>}>
-            <AccordionTrigger className="min-h-11 text-sm font-medium">
-              {ui('activity.participationDetails')}
-            </AccordionTrigger>
-          </AccordionHeader>
+          <div className="flex flex-wrap items-center justify-between gap-x-2 pr-3">
+            <AccordionHeader
+              className="min-w-0 flex-1"
+              render={(props) => <h4 {...props}>{props.children}</h4>}
+            >
+              <AccordionTrigger
+                className="min-h-12 gap-2 px-4 text-xs font-medium @min-[520px]:px-5 @min-[520px]:text-sm"
+                indicator={
+                  <ChevronDown
+                    className="size-4 shrink-0 transition-transform group-data-[panel-open]/accordion-trigger:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                }
+              >
+                {ui('activity.reviewParticipationDetails')}
+              </AccordionTrigger>
+            </AccordionHeader>
+            {postLink && (
+              <Button
+                size="sm"
+                appearance="ghost"
+                tone="neutral"
+                className="my-1 min-h-10 max-w-full text-xs whitespace-normal @min-[520px]:text-sm"
+                nativeButton={false}
+                render={<Link to={postLink} />}
+              >
+                {ui(entry.kind === 'draft' ? 'activity.resume' : 'activity.viewPost')}
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
           <AccordionPanel>
-            <AccordionContent className="pt-1">
-              <ActivityEntryDetails entry={entry} language={language} />
+            <AccordionContent className="border-t border-border-subtle px-4 pt-4 @min-[520px]:px-5">
+              <ActivityEntryDetails
+                entry={entry}
+                language={language}
+                showPostLink={false}
+              />
             </AccordionContent>
           </AccordionPanel>
         </AccordionItem>

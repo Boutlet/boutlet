@@ -32,6 +32,11 @@ export default {
     status_withdrawn: '철회됨',
     status_rewarded: '보상 확정',
     participationDetails: '참여 내역',
+    reviewParticipationDetails: '검토·참여 내역',
+    reviewOpinion: '검토 의견',
+    rewardAfterReview: '검토가 끝나면 결과와 보상액을 확인할 수 있어요.',
+    provisionalShortExplanation:
+      '확정 전 금액으로, 이의신청 검토에 따라 달라질 수 있어요.',
     rewardDetails: '보상 상세',
     myPost: '내 참여글',
     myDraft: '내 초안',
