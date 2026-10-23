@@ -54,10 +54,15 @@ export interface RenderFile extends RenderFileNsfwMetadata {
 export type RenderFilesById = Record<string, RenderFile>;
 export type RenderCodeHtmlsById = Record<string, string>;
 
-/** Server-owned link metadata supplies resolved destinations for legacy share links. */
+/** Server-owned link metadata supplies resolved destinations and card fields. */
 export type RenderLinkPreview = {
   url: string;
   normalizedUrl: string;
   status: string;
+  title?: string | null;
+  description?: string | null;
+  image?: string | null;
+  siteName?: string | null;
+  favicon?: string | null;
 };
 export type RenderLinkPreviewsById = Record<string, RenderLinkPreview>;

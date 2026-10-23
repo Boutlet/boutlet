@@ -1,6 +1,9 @@
 import { cn } from 'tailwind-variants';
 
-import type { LinkPreviewBlock } from '~/common/types/post-blocks-v1.types';
+import type {
+  LinkPreviewBlock,
+  LinkPreviewStatus,
+} from '~/common/types/post-blocks-v1.types';
 import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { parseNotionUrl } from '~/common/utils/notion-url';
@@ -18,9 +21,43 @@ import { ThreadsPostEmbed } from '~/components/ui/patterns/threads-post-embed';
 import { XPostEmbed } from '~/components/ui/patterns/x-post-embed';
 import { YouTubeEmbed } from '~/components/ui/patterns/youtube-embed';
 
-import type { RenderLinkPreviewsById } from '../types/post-renderer-resources.types';
+import type {
+  RenderLinkPreview,
+  RenderLinkPreviewsById,
+} from '../types/post-renderer-resources.types';
 import { getPostLinkPreviewSourceUrl } from '../utils/post-link-preview-source';
 import { LinkPreviewCard } from './link-preview/link-preview-card';
+
+function previewText(value?: string | null) {
+  const text = value?.trim();
+  return text ? text : undefined;
+}
+
+function previewStatus(value?: string | null): LinkPreviewStatus | undefined {
+  const status = value?.trim().toLowerCase();
+  if (
+    status === 'pending' ||
+    status === 'success' ||
+    status === 'failed' ||
+    status === 'blocked'
+  ) {
+    return status;
+  }
+  return undefined;
+}
+
+function linkPreviewCardData(block: LinkPreviewBlock, record?: RenderLinkPreview) {
+  const imageUrl = previewText(record?.image);
+  return {
+    url: block.url || record?.url || '',
+    title: previewText(block.title) ?? previewText(record?.title),
+    description: previewText(block.description) ?? previewText(record?.description),
+    siteName: previewText(block.siteName) ?? previewText(record?.siteName),
+    faviconUrl: previewText(block.faviconUrl) ?? previewText(record?.favicon),
+    image: block.image ?? (imageUrl ? { url: imageUrl } : undefined),
+    status: block.status ?? previewStatus(record?.status) ?? 'success',
+  };
+}
 
 export function PostLinkPreviewBlock({
   block,
@@ -41,6 +78,9 @@ export function PostLinkPreviewBlock({
   imageMaxHeight?: number;
   linkPreviewsById?: RenderLinkPreviewsById;
 }) {
+  const record = block.linkPreviewId
+    ? linkPreviewsById?.[block.linkPreviewId]
+    : undefined;
   const sourceUrl = getPostLinkPreviewSourceUrl(block, linkPreviewsById);
   if (parseNotionUrl(sourceUrl))
     return (
@@ -103,15 +143,7 @@ export function PostLinkPreviewBlock({
     <div className={cn('my-4', className)}>
       <LinkPreviewCard
         imageMaxHeight={imageMaxHeight}
-        data={{
-          url: block.url,
-          title: block.title,
-          description: block.description,
-          siteName: block.siteName,
-          faviconUrl: block.faviconUrl,
-          image: block.image,
-          status: block.status ?? 'success',
-        }}
+        data={linkPreviewCardData(block, record)}
       />
     </div>
   );

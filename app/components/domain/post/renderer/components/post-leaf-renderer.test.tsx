@@ -8,6 +8,7 @@ import { LinkPreviewCard } from './link-preview/link-preview-card';
 import { PostCodeBlock } from './post-code-block';
 import { PostHeadingBlock } from './post-heading-block';
 import { PostHtmlBlock } from './post-html-block';
+import { PostLinkPreviewBlock } from './post-link-preview-block';
 import { PostListBlock } from './post-list-block';
 
 const text = (value: string) => [{ type: 'text' as const, text: value }];
@@ -121,6 +122,36 @@ describe('post renderer leaf contracts', () => {
       present,
       /미리보기 없음|미리보기 제한|No preview|Preview unavailable/,
     );
+
+    const fromRecord = renderToStaticMarkup(
+      <PostLinkPreviewBlock
+        block={{
+          id: 'card',
+          type: 'linkPreview',
+          url: 'https://react.dev/reference/react/useOptimistic',
+          linkPreviewId: 'preview',
+          title: 'React Documentation: useOptimistic',
+          edited: true,
+        }}
+        linkPreviewsById={{
+          preview: {
+            url: 'https://react.dev/reference/react/useOptimistic',
+            normalizedUrl: 'https://react.dev/reference/react/useOptimistic',
+            status: 'SUCCESS',
+            title: 'useOptimistic',
+            description: 'The library for web and native user interfaces',
+            image: 'https://react.dev/og/useOptimistic.png',
+            siteName: 'React',
+            favicon: 'https://react.dev/favicon.ico',
+          },
+        }}
+      />,
+    );
+    assert.match(fromRecord, /React Documentation: useOptimistic/);
+    assert.match(fromRecord, /The library for web and native user interfaces/);
+    assert.match(fromRecord, /React/);
+    assert.match(fromRecord, /https:\/\/react\.dev\/og\/useOptimistic\.png/);
+    assert.match(fromRecord, /https:\/\/react\.dev\/favicon\.ico/);
   });
 
   it('does not emit unsanitized HTML or require a browser DOM during SSR', () => {

@@ -93,7 +93,7 @@ function reference(
   );
 }
 function details(
-  round = bounty,
+  round: SignalComposeRewardInfo | null = bounty,
   kind: PostBoutQuote['kind'] = 'BOUT',
   language = 'ko',
   snapshotAt = activeSnapshot,
@@ -172,7 +172,7 @@ it('omits source target details for a Mission reward tied to the referenced Miss
   assert.match(html, /1,000 R|125 R/);
   assert.doesNotMatch(
     html,
-    /보상 대상|Fixed Mission|Fixed parent Bout|열린 보상 모집이 없어/,
+    />보상 대상<|Fixed Mission|Fixed parent Bout|열린 보상 모집이 없어/,
   );
 });
 
@@ -182,7 +182,7 @@ it('preserves the parent-round fallback notice without restoring the removed tar
     html,
     /이 참여 요청에 열린 보상 모집이 없어, 상위 함께 알아보기의 보상 모집으로 접수됩니다\./,
   );
-  assert.doesNotMatch(html, /보상 대상|Fixed parent Bout/);
+  assert.doesNotMatch(html, />보상 대상<|Fixed parent Bout/);
   assert.doesNotMatch(details(bounty, 'BOUT'), /열린 보상 모집이 없어/);
 });
 
@@ -294,14 +294,14 @@ it('renders semantic local date labels without exposing raw ISO or a UTC-only ex
   assert.ok(html.indexOf(hint) > html.lastIndexOf('data-slot="accordion-panel"'));
 });
 
-it('removes prose disclaimers, target, eligibility, evidence and score sections regardless of supplied policy values', () => {
+it('keeps detailed policy fields compact while the participation journey explains rewards', () => {
   const html = details();
   for (const removed of [
     bounty.title,
     bounty.description!,
     '표시 금액은 예산과 한도이며 개인에게 확정된 보상이 아닙니다.',
     '이 안내를 확인하는 것만으로 동의가 처리되지는 않습니다.',
-    '보상 대상',
+    '>보상 대상<',
     'Fixed parent Bout',
     '참여 조건',
     'Only independent eligible participants.',
@@ -467,7 +467,10 @@ it('explains free participation at the reward deadline and keeps the historical 
   );
   assert.match(atDeadline, /보상 제출은 마감됐어요/);
   assert.match(atDeadline, /참여글은 계속 작성할 수 있어요/);
-  assert.match(atDeadline, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+  assert.match(
+    atDeadline,
+    /지금 새로 제출하는 참여글은 이번 모집의 보상 대상에 포함되지 않아요/,
+  );
   assert.match(atDeadline, /aria-haspopup="dialog"/);
   assert.doesNotMatch(atDeadline, /signal-reference-reward|1,000 R/);
 });
@@ -542,5 +545,97 @@ it('localizes the closed-participation explanation in every supported UI languag
     assert.doesNotMatch(html, /editor\.reward/);
     assert.doesNotMatch(html, /보상 모집으로 접수됩니다/);
     assert.ok(html.indexOf('1,000 R') > 0);
+  }
+});
+
+it('explains the real reward lifecycle without guaranteeing the maximum or automatic finalization', () => {
+  const html = details();
+  const journey = html.slice(
+    html.indexOf('data-slot="reward-guide-journey"'),
+    html.indexOf('data-slot="accordion"'),
+  );
+  assert.equal((journey.match(/<li /g) ?? []).length, 4);
+  for (const phrase of [
+    '마감 전에 참여글',
+    '잠정 판정과 보상액',
+    '개인별 기한',
+    '실제 최종 판정',
+    '정산 후',
+    '자동 확정되지는 않아요',
+  ]) {
+    assert.ok(journey.includes(phrase), `explains ${phrase}`);
+  }
+  assert.match(html, /최대 금액이 모든 참여자에게 지급되는 것은 아니에요/);
+  assert.match(html, /예산 및 적용 한도/);
+  assert.match(html, /검토 마감이 곧 최종 판정이나 보상 정산 완료를 뜻하지는 않아요/);
+  assert.ok(html.indexOf('125 R') < html.indexOf('1,000 R'));
+  assert.ok(html.indexOf('1,000 R') < html.indexOf('data-slot="reward-guide-journey"'));
+});
+
+it('shows the earlier season deadline prominently while preserving the original round schedule', () => {
+  const early = '2026-10-18T06:00:00.000Z';
+  const round = { ...bounty, season: { ...bounty.season!, submissionsEndAt: early } };
+  const html = details(round);
+  const summary = html.slice(
+    html.indexOf('data-slot="reward-guide-summary"'),
+    html.indexOf('</dl>'),
+  );
+  assert.match(summary, /dateTime="2026-10-18T06:00:00.000Z"/);
+  assert.doesNotMatch(summary, /dateTime="2026-10-20T00:00:00.000Z"/);
+  assert.match(summary, /시즌 제출 마감이 더 빨라/);
+  const schedule = html.slice(html.indexOf('모집 정보'), html.indexOf('시즌 정보'));
+  assert.ok(schedule.includes(`dateTime="${bounty.submissionsCloseAt}"`));
+  assert.match(html, /보상 제출은 마감됐어요/);
+  assert.match(html, /마감 전에 보상 대상으로 정상 제출한 참여글/);
+});
+
+it('does not describe a reward appeal opportunity when the round has no appeal window', () => {
+  const html = details({
+    ...bounty,
+    policy: { ...bounty.policy, appealWindowSeconds: 0 },
+  });
+  const journey = html.slice(
+    html.indexOf('data-slot="reward-guide-journey"'),
+    html.indexOf('data-slot="accordion"'),
+  );
+  assert.equal((journey.match(/<li /g) ?? []).length, 3);
+  assert.doesNotMatch(journey, /필요하면 이의신청|개인별 기한 안에 신청/);
+});
+
+it('offers participation-only guidance without inventing an amount, deadline, season or reward decision', () => {
+  const html = details(null);
+  assert.match(html, /data-slot="free-participation-guide"/);
+  assert.match(html, /이 글에 직접 연결된 보상 모집이 없어요/);
+  assert.match(html, /참여글은 계속 작성할 수 있어요/);
+  assert.match(html, /근거가 되는 자료/);
+  assert.equal((html.match(/<li /g) ?? []).length, 3);
+  assert.doesNotMatch(
+    html,
+    /data-slot="reward-guide-summary"|data-slot="reward-guide-journey"|<time|BOUT|Season 0|보상 대상에 포함되지/,
+  );
+  assert.doesNotMatch(html, /상위 함께 알아보기의 보상 적용 여부/);
+  assert.match(
+    details(null, 'MISSION'),
+    /상위 함께 알아보기의 보상 적용 여부는 작성 화면에서 확인/,
+  );
+});
+
+it('localizes both reward and participation-only guidance in all supported languages', () => {
+  const expectations = {
+    ko: ['참여부터 보상까지', '이 글에 직접 연결된 보상 모집이 없어요', '개인별 기한'],
+    en: [
+      'From participation to rewards',
+      'No reward round is directly linked to this post',
+      'individual deadline',
+    ],
+    ja: ['参加から報酬まで', 'この投稿に直接つながる報酬募集はありません', '個別の期限'],
+  };
+  for (const [language, [journey, noReward, appeal]] of Object.entries(expectations)) {
+    const paidHtml = details(bounty, 'MISSION', language);
+    const freeHtml = details(null, 'MISSION', language);
+    assert.ok(paidHtml.includes(journey));
+    assert.ok(paidHtml.includes(appeal));
+    assert.ok(freeHtml.includes(noReward));
+    assert.doesNotMatch(paidHtml + freeHtml, /editor\.[A-Za-z]/);
   }
 });

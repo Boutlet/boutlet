@@ -286,7 +286,9 @@ it('groups the reward guide with participation after the body and keeps it out o
       html.indexOf('data-slot="post-detail-participation"'),
       html.indexOf('data-post-actions-size="lg"'),
     );
-    assert.ok(participation.indexOf('참여글 작성') < participation.indexOf('보상 안내'));
+    assert.ok(
+      participation.indexOf('참여글 작성') < participation.indexOf('참여·보상 안내'),
+    );
   }
 });
 
@@ -297,7 +299,10 @@ it('explains closed rewards before an enabled participation action for both Bout
     const html = render(post);
     assert.match(html, /보상 제출은 마감됐어요/);
     assert.match(html, /참여글은 계속 작성할 수 있어요/);
-    assert.match(html, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+    assert.match(
+      html,
+      /지금 새로 제출하는 참여글은 이번 모집의 보상 대상에 포함되지 않아요/,
+    );
     const notice = html.indexOf('data-slot="reward-submission-closed-notice"');
     assert.ok(notice > html.indexOf('data-slot="post-document"'));
     assert.ok(notice < html.indexOf('참여글 작성', notice));

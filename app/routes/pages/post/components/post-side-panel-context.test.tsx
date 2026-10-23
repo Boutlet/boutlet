@@ -170,7 +170,10 @@ it('distinguishes a closed reward round from continuing participation, including
       const html = render(post);
       assert.match(html, /보상 제출 마감/);
       assert.match(html, /참여글은 계속 작성할 수 있어요/);
-      assert.match(html, /지금 작성하는 글은 이번 모집의 보상 대상에 포함되지 않아요/);
+      assert.match(
+        html,
+        /지금 새로 제출하는 참여글은 이번 모집의 보상 대상에 포함되지 않아요/,
+      );
       assert.match(html, /이번 모집 보상예산/);
       assert.match(html, /data-slot="dialog-trigger"/);
     }

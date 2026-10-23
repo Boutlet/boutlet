@@ -16,6 +16,7 @@ import {
   DialogBody,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '~/components/ui/primitives/dialog';
@@ -23,14 +24,17 @@ import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
+import { rewardSubmissionDeadline } from '~/lib/posts/reward-submission-state';
 
 export type SignalRewardConditionsDialogProps = {
-  bounty: SignalComposeRewardInfo;
+  bounty: SignalComposeRewardInfo | null;
   referenceKind: PostBoutQuote['kind'];
   children: ReactNode;
   /** Detail pages can omit compose-specific publication instructions. */
   description?: ReactNode;
   snapshotAt?: number;
+  /** The caller supplies the actual compose link, including its Bout/Mission target. */
+  participationAction?: ReactNode;
 };
 
 /** Shared public reward presentation for the composer and the Post detail. */
@@ -40,6 +44,7 @@ export function SignalRewardConditionsDialog({
   children,
   description,
   snapshotAt,
+  participationAction,
 }: SignalRewardConditionsDialogProps) {
   const ui = useUiTranslation();
   const [open, setOpen] = useState(false);
@@ -48,19 +53,23 @@ export function SignalRewardConditionsDialog({
   const descriptionContent = closed
     ? null
     : description === undefined
-      ? ui('editor.rewardSubmissionInfo')
+      ? ui(bounty ? 'editor.rewardSubmissionInfo' : 'editor.participationGuideIntro')
       : description;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {children}
       <DialogContent
-        size="md"
+        size="lg"
         initialFocus={() => titleRef.current}
         className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100dvh-3rem)]"
       >
         <DialogHeader className="shrink-0">
           <DialogTitle ref={titleRef} tabIndex={-1}>
-            {ui('editor.rewardConditions')}
+            {ui(
+              bounty
+                ? 'editor.participationRewardGuideTitle'
+                : 'editor.participationGuideTitle',
+            )}
           </DialogTitle>
           {descriptionContent && (
             <DialogDescription>{descriptionContent}</DialogDescription>
@@ -73,6 +82,11 @@ export function SignalRewardConditionsDialog({
             snapshotAt={snapshotAt}
           />
         </DialogBody>
+        {participationAction && (
+          <DialogFooter className="shrink-0 border-t border-border-subtle pt-4 [&>*]:w-full t:[&>*]:w-auto">
+            {participationAction}
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -84,7 +98,7 @@ export function SignalRewardDetails({
   referenceKind,
   snapshotAt,
 }: {
-  bounty: SignalComposeRewardInfo;
+  bounty: SignalComposeRewardInfo | null;
   referenceKind: PostBoutQuote['kind'];
   snapshotAt?: number;
 }) {
@@ -92,6 +106,13 @@ export function SignalRewardDetails({
   const language = useUiLanguage();
   const closed = useRewardSubmissionClosed(bounty, snapshotAt);
   const dates = useClientDateTime(language);
+  if (!bounty) return <FreeParticipationGuide referenceKind={referenceKind} />;
+  // The effective reward cutoff is the earlier of the round and season cutoffs.
+  // Keep the original round date in the schedule below for a transparent comparison.
+  const deadline = rewardSubmissionDeadline(bounty);
+  const effectiveDeadline = deadline === null ? null : new Date(deadline).toISOString();
+  const seasonClosesFirst =
+    deadline !== null && deadline < Date.parse(bounty.submissionsCloseAt);
   const translatedTerms = bounty.policy.termsTextI18n?.[uiLanguage(language)];
   const termsText = translatedTerms?.trim() ? translatedTerms : bounty.policy.termsText;
   const seasonStatusLabels = {
@@ -116,15 +137,10 @@ export function SignalRewardDetails({
   return (
     <div className="space-y-5" data-slot="signal-reward-details">
       {closed && <RewardSubmissionClosedNotice showExistingSubmissions />}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft">
-        <div className="min-w-0">
-          <dt className="text-xs text-muted-foreground">
-            {ui(closed ? 'editor.rewardClosedTotalBudget' : 'editor.rewardTotalBudget')}
-          </dt>
-          <dd className="mt-1 text-xl font-semibold wrap-anywhere">
-            {bounty.budget.displayBudget}
-          </dd>
-        </div>
+      <dl
+        className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft"
+        data-slot="reward-guide-summary"
+      >
         <div className="min-w-0">
           <dt className="text-xs text-muted-foreground">
             {ui(closed ? 'editor.rewardClosedMaxAward' : 'editor.rewardMaxAward')}
@@ -133,15 +149,32 @@ export function SignalRewardDetails({
             {bounty.budget.displayMaxAward}
           </dd>
         </div>
-        <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-subtle pt-3 text-sm">
-          <dt className="text-muted-foreground">{ui('editor.rewardSubmissionsEnd')}</dt>
-          <dd className="min-w-0 wrap-anywhere">
-            <time dateTime={bounty.submissionsCloseAt}>
-              {dates.format(bounty.submissionsCloseAt)}
-            </time>
+        <div className="min-w-0">
+          <dt className="text-xs text-muted-foreground">
+            {ui(closed ? 'editor.rewardClosedTotalBudget' : 'editor.rewardTotalBudget')}
+          </dt>
+          <dd className="mt-1 text-xl font-semibold wrap-anywhere">
+            {bounty.budget.displayBudget}
           </dd>
         </div>
+        {effectiveDeadline && (
+          <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border-subtle pt-3 text-sm">
+            <dt className="text-muted-foreground">{ui('editor.rewardSubmissionsEnd')}</dt>
+            <dd className="min-w-0 wrap-anywhere">
+              <time dateTime={effectiveDeadline}>{dates.format(effectiveDeadline)}</time>
+            </dd>
+          </div>
+        )}
+        {seasonClosesFirst && (
+          <div className="col-span-2 text-xs leading-relaxed text-muted-foreground">
+            <dt className="sr-only">{ui('editor.rewardGuideCutoffLabel')}</dt>
+            <dd>{ui('editor.rewardGuideSeasonCutoff')}</dd>
+          </div>
+        )}
       </dl>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        {ui('editor.rewardGuideAmountExplanation')}
+      </p>
       {bounty.awardEnvironment === 'TESTNET' && (
         <p className="text-xs text-muted-foreground">{ui('editor.rewardTestnet')}</p>
       )}
@@ -150,6 +183,7 @@ export function SignalRewardDetails({
           {ui(closed ? 'editor.rewardParentBoutClosed' : 'editor.rewardParentBout')}
         </p>
       )}
+      <RewardJourney closed={closed} hasAppeal={bounty.policy.appealWindowSeconds > 0} />
       <Accordion multiple>
         <AccordionItem value="recruitment" className="data-open:bg-transparent">
           <AccordionHeader>
@@ -176,9 +210,15 @@ export function SignalRewardDetails({
                 {bounty.policy.appealWindowSeconds > 0 && (
                   <DetailRow label={ui('editor.rewardAppealPeriod')}>
                     {duration(bounty.policy.appealWindowSeconds)}
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {ui('editor.rewardGuideIndividualAppealDeadline')}
+                    </p>
                   </DetailRow>
                 )}
               </dl>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {ui('editor.rewardGuideReviewDeadlineExplanation')}
+              </p>
             </AccordionContent>
           </AccordionPanel>
         </AccordionItem>
@@ -248,6 +288,102 @@ export function SignalRewardDetails({
       <p className="text-xs text-muted-foreground">
         {ui('editor.rewardDatesLocal', { timeZone: dates.timeZone })}
       </p>
+    </div>
+  );
+}
+
+function RewardJourney({ closed, hasAppeal }: { closed: boolean; hasAppeal: boolean }) {
+  const ui = useUiTranslation();
+  const steps = [
+    {
+      title: 'editor.rewardGuideSubmitTitle',
+      description: closed
+        ? 'editor.rewardGuideSubmittedBeforeClose'
+        : 'editor.rewardGuideSubmitDescription',
+    },
+    {
+      title: 'editor.rewardGuideReviewTitle',
+      description: 'editor.rewardGuideReviewDescription',
+    },
+    ...(hasAppeal
+      ? [
+          {
+            title: 'editor.rewardGuideAppealTitle',
+            description: 'editor.rewardGuideAppealDescription',
+          },
+        ]
+      : []),
+    {
+      title: 'editor.rewardGuideFinalTitle',
+      description: 'editor.rewardGuideFinalDescription',
+    },
+  ] as const;
+  return (
+    <section className="space-y-4" data-slot="reward-guide-journey">
+      <h3 className="font-semibold">{ui('editor.rewardGuideJourneyTitle')}</h3>
+      <ol className="space-y-4">
+        {steps.map((step, index) => (
+          <li key={step.title} className="flex items-start gap-3">
+            <span
+              aria-hidden="true"
+              className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
+            >
+              {index + 1}
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="font-medium">{ui(step.title)}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {ui(step.description)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function FreeParticipationGuide({
+  referenceKind,
+}: {
+  referenceKind: PostBoutQuote['kind'];
+}) {
+  const ui = useUiTranslation();
+  return (
+    <div className="space-y-5" data-slot="free-participation-guide">
+      <div className="space-y-2 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft">
+        <h3 className="font-semibold">{ui('editor.participationGuideNoRewardTitle')}</h3>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          {ui('editor.participationGuideNoRewardDescription')}
+        </p>
+        {referenceKind === 'MISSION' && (
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {ui('editor.participationGuideParentReward')}
+          </p>
+        )}
+      </div>
+      <section className="space-y-4">
+        <h3 className="font-semibold">{ui('editor.participationGuideStepsTitle')}</h3>
+        <ol className="space-y-3">
+          {(
+            [
+              'editor.participationGuideStepThink',
+              'editor.participationGuideStepEvidence',
+              'editor.participationGuideStepPublish',
+            ] as const
+          ).map((key, index) => (
+            <li key={key} className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
+              >
+                {index + 1}
+              </span>
+              <p className="min-w-0 pt-0.5 text-sm leading-relaxed">{ui(key)}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }

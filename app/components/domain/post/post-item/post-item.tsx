@@ -2,19 +2,11 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
-import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
-import { SignalIcon } from '~/components/icons';
-import { Button } from '~/components/ui/primitives/button';
-import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
-import {
-  getSignalComposeTarget,
-  signalComposePath,
-} from '~/lib/posts/compose/signal-compose';
+import { getSignalComposeTarget } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import { getPostBoutQuote } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
-import { postRewardSubmissionSource } from '~/lib/posts/reward-submission-state';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
 
@@ -26,8 +18,8 @@ import {
 } from './components/post-item-content';
 import PostItemViewActions from './components/post-item-view-actions';
 import { PostMoreMenu } from './components/post-more-menu';
+import { PostParticipationGuide } from './components/post-participation-guide';
 import { PostPinnedLabel } from './components/post-pinned-label';
-import { PostRewardConditions } from './components/post-reward-conditions';
 import { usePostItemExposure } from './hooks/use-post-item-exposure';
 import { usePostItemNavigation } from './hooks/use-post-item-navigation';
 import {
@@ -67,10 +59,6 @@ export default function PostItem({
   const isFeed = presentation === 'feed';
   const isThreadDetail = !isFeed && (!!post.boutContext || !!getPostBoutQuote(post));
   const composeTarget = isFeed ? null : getSignalComposeTarget(post);
-  const rewardSubmissionsClosed = useRewardSubmissionClosed(
-    isFeed ? null : postRewardSubmissionSource(post.boutContext),
-    snapshotAt,
-  );
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
     paywallsByKey: {
       ...resources.lockedPaywallsByPostId[post.id],
@@ -135,29 +123,12 @@ export default function PostItem({
         }
       />
       {!isThreadDetail && <PostBoutContextSection post={post} />}
-      {composeTarget && (
-        <div
-          data-slot="post-detail-participation"
-          data-no-post-open
-          className="space-y-4 pt-8"
-        >
-          {rewardSubmissionsClosed && <RewardSubmissionClosedNotice />}
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              nativeButton={false}
-              render={<Link to={signalComposePath(composeTarget)} />}
-              appearance="outline"
-              tone="brand"
-              size="lg"
-            >
-              <SignalIcon aria-hidden="true" />
-              {ui('editor.writeContribution')}
-            </Button>
-            {post.boutContext && (
-              <PostRewardConditions context={post.boutContext} snapshotAt={snapshotAt} />
-            )}
-          </div>
-        </div>
+      {composeTarget && post.boutContext && (
+        <PostParticipationGuide
+          context={post.boutContext}
+          target={composeTarget}
+          snapshotAt={snapshotAt}
+        />
       )}
       <PostItemViewActions
         size={isFeed ? 'sm' : 'lg'}
