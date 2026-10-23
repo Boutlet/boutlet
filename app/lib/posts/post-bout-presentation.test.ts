@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
 import type { SafePost } from '~/common/types/data.types';
+import {
+  getPostLocalization,
+  resolvePostLocaleRoute,
+} from '~/common/utils/post-localization';
 
 import {
   getPostAuthorPresentation,
@@ -344,6 +348,70 @@ it('uses the representative title, legacy summary and neutral links for Mission 
     assert.equal(quote?.thumbnail, null);
   }
   assert.equal(getPostBoutContextPath({ id: 'a/b c' }), '/posts/a%2Fb%20c');
+});
+
+it('requests the supported UI locale for linked Posts and keeps original-language URLs neutral', () => {
+  for (const [language, suffix] of [
+    ['ko-KR', '/ko'],
+    ['EN-us', '/en'],
+    ['ja-JP', ''],
+    ['fr', ''],
+    ['invalid/path', ''],
+    [null, ''],
+    [undefined, ''],
+  ] as const) {
+    assert.equal(
+      getPostBoutContextPath({ id: 'a/b c', lang: 'JA-jp' }, language),
+      `/posts/a%2Fb%20c${suffix}`,
+    );
+  }
+});
+
+it('opens body-only translations and lets the detail route fall back for missing or stale translations', () => {
+  const source = {
+    id: 'body-only',
+    lang: 'ja',
+    title: null,
+    previewText: null,
+    i18n: { localizationVersion: 2 },
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          {
+            id: 'body',
+            type: 'paragraph',
+            content: [{ type: 'text', text: '元の本文' }],
+          },
+        ],
+      },
+      i18nByBlockId: { body: { content: { ja: '元の本文', ko: '번역된 본문' } } },
+    },
+  };
+  const requestedPath = getPostBoutContextPath(source, 'ko');
+  assert.equal(requestedPath, '/posts/body-only/ko');
+  const request = (post: Parameters<typeof getPostLocalization>[0] & { id: string }) =>
+    resolvePostLocaleRoute({
+      postId: post.id,
+      requestedLocale: requestedPath.split('/').at(-1),
+      localization: getPostLocalization(post),
+    });
+  const translated = request(source);
+  assert.equal(translated.contentLocale, 'ko');
+  assert.equal(translated.canonicalPath, requestedPath);
+  assert.equal(translated.redirect, undefined);
+  for (const candidate of [
+    { ...source, document: { ...source.document, i18nByBlockId: {} } },
+    {
+      ...source,
+      lastEditedAt: '2026-10-23T00:00:00Z',
+      lastLocalizedAt: '2026-10-22T00:00:00Z',
+    },
+  ]) {
+    const fallback = request(candidate);
+    assert.equal(fallback.contentLocale, 'ja');
+    assert.deepEqual(fallback.redirect, { status: 302, path: '/posts/body-only' });
+  }
 });
 
 it('treats an explicitly null quote as authoritative for every role', () => {

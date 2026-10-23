@@ -130,9 +130,31 @@ it('keeps the reward dialog trigger separate from the source navigation link', (
   assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>보상 안내<\/button>/);
   const anchors = html.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
   assert.equal(anchors.length, 1);
-  assert.match(anchors[0], /href="\/posts\/reference-post"/);
+  assert.match(anchors[0], /href="\/posts\/reference-post\/ko"/);
   assert.match(anchors[0], /A fixed representative post/);
   assert.doesNotMatch(anchors[0], /<button\b|보상 안내/);
+});
+
+it('opens a localized Bout or Mission from the compose reference without nesting its reward action', () => {
+  for (const kind of ['BOUT', 'MISSION'] as const) {
+    const source = {
+      ...quote,
+      kind,
+      i18n: {
+        title: { ko: '현지화된 연결 포스트' },
+        previewText: { ko: '이 주제에 의견을 남겨주세요.' },
+      },
+    };
+    for (const language of ['ko', 'ko-KR']) {
+      const html = reference(source, { status: 'AVAILABLE', bounty }, language);
+      const anchors = html.match(/<a\b[\s\S]*?<\/a>/g) ?? [];
+      assert.equal(anchors.length, 1);
+      assert.match(anchors[0], /href="\/posts\/reference-post\/ko"/);
+      assert.match(anchors[0], /현지화된 연결 포스트/);
+      assert.doesNotMatch(anchors[0], /<button\b|보상 안내/);
+      assert.match(html, /<button[^>]*aria-haspopup="dialog"[^>]*>보상 안내<\/button>/);
+    }
+  }
 });
 
 it('does not expose stale amounts or a conditions trigger for NONE or CHANGED recruitment', () => {
@@ -143,7 +165,7 @@ it('does not expose stale amounts or a conditions trigger for NONE or CHANGED re
       html,
       /signal-reference-reward|1,000 R|aria-haspopup="dialog"|>보상 안내<\/button>/,
     );
-    assert.match(html, /href="\/posts\/reference-post"/);
+    assert.match(html, /href="\/posts\/reference-post\/ko"/);
     if (status === 'CHANGED')
       assert.match(html, /role="status"[^>]*>보상 모집 정보가 변경되었습니다\./);
     else assert.doesNotMatch(html, /보상 모집 정보가 변경되었습니다/);

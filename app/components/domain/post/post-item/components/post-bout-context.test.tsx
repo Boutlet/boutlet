@@ -210,7 +210,7 @@ it('preserves the Mission body and quotes one linked Bout using its source autho
   assert.doesNotMatch(html, /@writer|>Writer<|href="\/@writer"/);
   assert.match(html, /Source writer/);
   assert.match(html, /dateTime="2026-10-11T02:00:00Z"|datetime="2026-10-11T02:00:00Z"/);
-  assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post"/);
+  assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/topic-post\/ko"/);
   assert.match(html, /Linked Bout title|Linked Bout summary/);
   assert.equal(quoteCount(html), 1);
   assert.doesNotMatch(
@@ -246,7 +246,10 @@ it('quotes the submitted Mission for a Signal and falls back to Bout only withou
     const html = render({ ...post, type, boutContext: signal });
     assert.equal(quoteCount(html), 1);
     assert.match(html, /Compare screens|Record the differences|Mission writer/);
-    assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/mission-post"/);
+    assert.match(
+      html,
+      /data-slot="post-bout-quote"[^>]*href="\/posts\/mission-post\/ko"/,
+    );
     assert.match(html, /data-slot="post-bout-quote-role"[^>]*>참여 요청<\/span>/);
     assert.doesNotMatch(
       html,
@@ -306,7 +309,7 @@ it('keeps original quote text usable when its source title or author is missing'
     },
   });
   assert.match(html, /Linked Bout summary/);
-  assert.match(html, /href="\/posts\/topic-post"/);
+  assert.match(html, /href="\/posts\/topic-post\/ko"/);
   assert.doesNotMatch(html, /Source writer|source-cover/);
   assert.equal(quoteCount(html), 1);
 });
@@ -329,7 +332,7 @@ it('localizes representative content independently from unlocalized quoted sourc
   assert.doesNotMatch(html, /First use topic|Compare first use experiences/);
 });
 
-it('localizes quoted roles before the author and keeps ordinary originals and source links neutral', () => {
+it('localizes quoted roles before the author and keeps ordinary original post labels hidden', () => {
   for (const [language, originalLabel, topicLabel, missionLabel, signalLabel] of [
     ['en', 'Original post', 'Discover', 'Request', 'Contribution'],
     ['ja', '元の投稿', 'みんなで探る', '協力募集', '参加投稿'],
@@ -726,7 +729,10 @@ it('keeps translated detail navigation independent of temporary original-view pr
     for (const type of ['ARTICLE', 'NOTE'] as const) {
       const html = render({ ...item, type }, 'en');
       assert.match(html, /href="\/posts\/current-post\/en"/);
-      assert.match(html, /data-slot="post-bout-quote"[^>]*href="\/posts\/quoted-source"/);
+      assert.match(
+        html,
+        /data-slot="post-bout-quote"[^>]*href="\/posts\/quoted-source\/en"/,
+      );
       assert.match(
         html,
         /Quoted source title|Quoted source preview|post-translation-notice/,
@@ -864,4 +870,35 @@ it('renders ordinary quote cards in both note and article feeds with no Signal c
     assert.match(html, /Quoted source title/);
     assert.doesNotMatch(html, /post-bout-badges|post-detail-thread-line/);
   }
+});
+
+it('keeps localized quote destinations aligned across ordinary and role-linked cards and details', () => {
+  for (const kind of ['POST', 'BOUT', 'MISSION', 'SIGNAL'] as const)
+    for (const type of ['NOTE', 'ARTICLE'] as const)
+      for (const presentation of ['feed', 'article'] as const) {
+        const quote = {
+          ...context.quote!,
+          kind,
+          i18n: {
+            title: { en: 'Translated source title' },
+            previewText: { en: 'Translated source preview' },
+          },
+        };
+        const html = render(
+          {
+            ...post,
+            type,
+            ...(kind === 'POST'
+              ? { boutContext: null, quote, originalPostId: quote.id }
+              : { boutContext: { ...context, role: 'SIGNAL' as const, quote } }),
+          },
+          'en',
+          presentation,
+        );
+        const sourceLink = html.match(/<a data-slot="post-bout-quote"[\s\S]*?<\/a>/)?.[0];
+        assert.ok(sourceLink, `${kind} ${type} ${presentation} keeps its source link`);
+        assert.match(sourceLink, /href="\/posts\/quoted-source\/en"/);
+        assert.match(sourceLink, /Translated source title/);
+        assert.doesNotMatch(sourceLink, /Quoted source title|Quoted source preview/);
+      }
 });

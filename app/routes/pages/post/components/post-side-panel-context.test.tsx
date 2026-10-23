@@ -27,6 +27,7 @@ it('uses the direct public Mission parent for Signals and the Bout parent for Mi
     title: signal.boutContext!.mission!.post!.title,
     role: 'MISSION',
     lang: 'ko',
+    path: `/posts/${signal.boutContext!.mission!.post!.id}`,
   });
   const mission = createPostCardFixture('mission', 'NOTE');
   assert.equal(getSidePanelParent(mission)?.id, mission.boutContext!.topic.post!.id);
@@ -243,11 +244,12 @@ it('localizes the direct Mission or Bout parent from its own representative Post
         title,
         role: role === 'signal' ? 'MISSION' : 'BOUT',
         lang: language,
+        path: `/posts/${parent.post.id}/${language}`,
       });
       const html = render(post, language);
       assert.ok(html.includes(title));
       assert.ok(html.includes(`lang="${language}"`));
-      assert.ok(html.includes(`href="/posts/${parent.post.id}"`));
+      assert.ok(html.includes(`href="/posts/${parent.post.id}/${language}"`));
       assert.doesNotMatch(html, /Original parent title/);
     }
   }

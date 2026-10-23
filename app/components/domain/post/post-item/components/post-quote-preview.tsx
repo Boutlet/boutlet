@@ -190,7 +190,7 @@ export function PostQuotePreview({
         {header}
         {quote.id ? (
           <Link
-            to={getPostBoutContextPath({ id: quote.id })}
+            to={getPostBoutContextPath(quote, language)}
             className="block rounded-sm outline-none before:absolute before:inset-0 before:rounded-xl before:content-[''] hover:before:ring-1 hover:before:ring-brand-text/50 focus-visible:before:ring-2 focus-visible:before:ring-focus"
           >
             {body}
@@ -205,7 +205,7 @@ export function PostQuotePreview({
       data-slot="post-bout-quote"
       data-quote-kind={quote.kind}
       data-no-post-open
-      to={getPostBoutContextPath({ id: quote.id })}
+      to={getPostBoutContextPath(quote, language)}
       className={`${className} outline-none hover:border-brand-text/50 focus-visible:ring-2 focus-visible:ring-focus`}
     >
       {header}

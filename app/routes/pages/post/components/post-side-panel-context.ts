@@ -5,6 +5,7 @@ import { localizedText } from '~/components/domain/post/post-item/utils/post-art
 import {
   getPostAuthorPresentation,
   getPostBoutBountyAmount,
+  getPostBoutContextPath,
 } from '~/lib/posts/post-bout-presentation';
 import {
   type ConnectedPostType,
@@ -16,6 +17,7 @@ export type SidePanelParent = {
   title: string;
   role: 'BOUT' | 'MISSION';
   lang?: string;
+  path: string;
 };
 
 /** Only public representative Posts supplied by the access-filtered context may be linked. */
@@ -40,6 +42,7 @@ export function getSidePanelParent(
     id: parent.post.id,
     title: translatedTitle || parent.post.title?.trim() || parent.title,
     lang: (translatedTitle ? normalizePostLocale(language) : sourceLocale) ?? undefined,
+    path: getPostBoutContextPath(parent.post, language),
     role: mission ? 'MISSION' : 'BOUT',
   };
 }

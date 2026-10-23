@@ -146,7 +146,7 @@ it('localizes inaccessible quote guidance in Korean and Japanese', () => {
   }
 });
 
-it('shows quote metadata in the selected UI language for every source role without inventing localized detail URLs', () => {
+it('opens the selected localized detail for translated previews of every source role', () => {
   for (const kind of ['BOUT', 'MISSION', 'SIGNAL', 'POST'] as const) {
     for (const language of ['en', 'ja', 'ko'] as const) {
       const html = render(
@@ -173,7 +173,7 @@ it('shows quote metadata in the selected UI language for every source role witho
       for (const label of labels[language]) assert.ok(html.includes(label));
       assert.equal((html.match(new RegExp(`lang="${language}"`, 'g')) ?? []).length, 2);
       assert.doesNotMatch(html, /Source title|Source summary/);
-      assert.match(html, /href="\/posts\/source"/);
+      assert.ok(html.includes(`href="/posts/source/${language}"`));
     }
   }
 });
@@ -197,6 +197,7 @@ it('falls back per field with each field marked in its actual language', () => {
   assert.match(missing, /Source title/);
   assert.match(missing, /Source summary/);
   assert.equal((missing.match(/lang="ko"/g) ?? []).length, 2);
+  assert.match(missing, /href="\/posts\/source\/ja"/);
 });
 
 it('uses current source text over stale same-language i18n and never resurrects empty metadata', () => {
@@ -211,6 +212,7 @@ it('uses current source text over stale same-language i18n and never resurrects 
   assert.match(html, /Source title/);
   assert.match(html, /Source summary/);
   assert.doesNotMatch(html, /Old source/);
+  assert.match(html, /href="\/posts\/source"/);
   const empty = render({
     ...source,
     lang: 'ko',
@@ -219,6 +221,7 @@ it('uses current source text over stale same-language i18n and never resurrects 
     i18n: { title: { en: 'Removed title' }, previewText: { en: 'Removed preview' } },
   });
   assert.doesNotMatch(empty, /Removed title|Removed preview/);
+  assert.match(empty, /href="\/posts\/source\/en"/);
 });
 
 it('removes a repeated translated title prefix using the shared post preview behavior', () => {

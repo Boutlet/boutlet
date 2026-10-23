@@ -11,7 +11,6 @@ import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
-  getPostBoutContextPath,
   getPostBoutRoundState,
 } from '~/lib/posts/post-bout-presentation';
 import { connectedPostsPath } from '~/lib/posts/post-connections';
@@ -67,7 +66,7 @@ export function PostSidePanelRecruitment({
       <div className="space-y-4 rounded-xl border border-border-subtle bg-neutral-soft/30 p-4">
         {parent && (
           <Link
-            to={getPostBoutContextPath(parent)}
+            to={parent.path}
             className="block space-y-2 rounded-sm hover:text-brand-text focus-visible:outline-2 focus-visible:outline-brand-border"
           >
             <PostBoutBadges

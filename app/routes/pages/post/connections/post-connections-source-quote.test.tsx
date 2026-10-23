@@ -157,7 +157,7 @@ it('preserves localized public previews, source dates and links alongside the av
   assert.equal(quote.publishedAt, source.publishedAt);
   assert.ok(quote.thumbnail?.url);
   const html = render(source);
-  assert.match(html, /href="\/posts\/source-post"/);
+  assert.match(html, /href="\/posts\/source-post\/en"/);
   assert.match(html, /Public heading|Public summary/);
   assert.match(html, /date[Tt]ime="2026-10-14T03:00:00\.000Z"/);
   assert.match(html, /<img[^>]*src="\/avatar-md\.jpg"/);
@@ -177,9 +177,15 @@ it('keeps connected-source translations selectable when the UI language changes'
         contentText: { en: 'FULL_BODY_NOT_FOR_QUOTES' },
       },
     };
-    assert.match(render(source, 'en-US'), /English title/);
-    assert.match(render(source, 'ja'), /日本語のタイトル/);
-    assert.match(render(source, 'ko'), /원문 제목/);
+    for (const [language, title, suffix] of [
+      ['en-US', 'English title', '/en'],
+      ['ja', '日本語のタイトル', '/ja'],
+      ['ko', '원문 제목', ''],
+    ]) {
+      const html = render(source, language);
+      assert.ok(html.includes(title));
+      assert.ok(html.includes(`href="/posts/${source.id}${suffix}"`));
+    }
     assert.doesNotMatch(
       JSON.stringify(buildPostConnectionsSourceQuote(source, {})),
       /FULL_BODY_NOT_FOR_QUOTES/,
