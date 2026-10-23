@@ -129,9 +129,10 @@ export function SignalRewardConditionsDialog({
         {mobile ? (
           <Drawer open={open} onOpenChange={setOpen} swipeDirection="down">
             {children}
+            {/* Keep Drawer's default popup focus with preventScroll. Focusing the title
+                during its slide-in can scroll the viewport and displace the sheet in WebKit. */}
             <DrawerPanel
               className="data-[swipe-direction=down]:max-h-[90dvh]"
-              initialFocus={() => titleRef.current}
               finalFocus={finalFocus}
             >
               <DrawerContent className="overflow-hidden">
