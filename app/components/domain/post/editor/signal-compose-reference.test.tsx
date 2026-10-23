@@ -607,7 +607,8 @@ it('offers participation-only guidance without inventing an amount, deadline, se
   assert.match(html, /data-slot="free-participation-guide"/);
   assert.match(html, /이 글에 직접 연결된 보상 모집이 없어요/);
   assert.match(html, /참여글은 계속 작성할 수 있어요/);
-  assert.match(html, /근거가 되는 자료/);
+  assert.match(html, /내 의견을 참여글로 작성해요/);
+  assert.doesNotMatch(html, /근거가 되는 자료|의견과 근거/);
   assert.equal((html.match(/<li /g) ?? []).length, 3);
   assert.doesNotMatch(
     html,

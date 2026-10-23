@@ -1,12 +1,14 @@
 import type { PostBoutQuote } from '~/common/types/post-bout-context.types';
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
 import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
-import { DialogTrigger } from '~/components/ui/primitives/dialog';
 import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useUiTranslation } from '~/lib/i18n';
 import type { SignalComposeReward } from '~/lib/posts/compose/signal-compose';
 
-import { SignalRewardConditionsDialog } from './signal-reward-conditions-dialog';
+import {
+  SignalRewardConditionsDialog,
+  SignalRewardConditionsTrigger,
+} from './signal-reward-conditions-dialog';
 
 export { SignalRewardDetails } from './signal-reward-conditions-dialog';
 
@@ -54,14 +56,14 @@ function SignalComposeReferenceCard({
                 {bounty.budget.displayBudget}
               </span>
             )}
-            <DialogTrigger
+            <SignalRewardConditionsTrigger
               appearance="ghost"
               tone="neutral"
               size="xs"
               className="relative z-10 h-auto min-h-6 px-1 py-0 font-normal text-muted-foreground underline decoration-border-strong underline-offset-4 hover:text-brand-text"
             >
               {ui('editor.rewardConditions')}
-            </DialogTrigger>
+            </SignalRewardConditionsTrigger>
           </span>
         ) : reward.status === 'CHANGED' ? (
           <span className="text-xs text-muted-foreground" role="status">

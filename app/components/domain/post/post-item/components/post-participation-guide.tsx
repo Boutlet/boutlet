@@ -175,11 +175,6 @@ export function PostParticipationGuide({
               className="w-full t:w-auto"
             />
           </div>
-          {state === 'open' && (
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {ui('posts.participationGuideRewardDisclaimer')}
-            </p>
-          )}
         </div>
       </div>
     </section>

@@ -40,7 +40,10 @@ it('uses the actual exact-round amounts and keeps the correct Bout/Mission compo
     assert.match(html, /data-reward-state="open"/);
     assert.ok(html.includes(source.rewardInfo!.budget.displayBudget));
     assert.ok(html.includes(source.rewardInfo!.budget.displayMaxAward));
-    assert.match(html, /제출만으로 보상이 확정되지는 않아요/);
+    assert.doesNotMatch(
+      html,
+      /제출만으로 보상이 확정되지는 않아요|의견과 근거|내 생각과 근거/,
+    );
     assert.match(html, /잠정 결과/);
     assert.match(html, /참여·보상 안내/);
     assert.match(html, /aria-haspopup="dialog"/);

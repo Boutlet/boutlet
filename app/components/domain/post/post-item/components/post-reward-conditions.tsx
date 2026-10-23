@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 
 import type { PostBoutContext } from '~/common/types/post-bout-context.types';
-import { SignalRewardConditionsDialog } from '~/components/domain/post/editor/signal-reward-conditions-dialog';
+import {
+  SignalRewardConditionsDialog,
+  SignalRewardConditionsTrigger,
+} from '~/components/domain/post/editor/signal-reward-conditions-dialog';
 import { RewardGuideIcon } from '~/components/icons';
-import { DialogTrigger } from '~/components/ui/primitives/dialog';
 import { useUiTranslation } from '~/lib/i18n';
 import { getPostDetailRewardInfo } from '~/lib/posts/post-detail-reward-info';
 import { getPostParticipationGuideReward } from '~/lib/posts/post-participation-guide';
@@ -42,7 +44,7 @@ export function PostRewardConditions({
       participationAction={participationAction}
     >
       <span data-slot="post-reward-conditions" className={className ?? 'inline-flex'}>
-        <DialogTrigger
+        <SignalRewardConditionsTrigger
           appearance="outline"
           tone="neutral"
           size="lg"
@@ -56,7 +58,7 @@ export function PostRewardConditions({
                 : 'posts.participationGuideFreeAction'
               : 'editor.rewardConditions',
           )}
-        </DialogTrigger>
+        </SignalRewardConditionsTrigger>
       </span>
     </SignalRewardConditionsDialog>
   );

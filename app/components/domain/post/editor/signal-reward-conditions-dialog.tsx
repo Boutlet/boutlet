@@ -1,4 +1,13 @@
-import { type ReactNode, useRef, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  type RefCallback,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 
 import type { PostBoutQuote } from '~/common/types/post-bout-context.types';
 import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
@@ -19,7 +28,21 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
+  type DialogTriggerProps,
 } from '~/components/ui/primitives/dialog';
+import {
+  Drawer,
+  DrawerBody,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerPanel,
+  DrawerTitle,
+  DrawerTrigger,
+} from '~/components/ui/primitives/drawer';
+import { MediaQuery } from '~/hooks/use-media-query';
 import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
@@ -37,6 +60,33 @@ export type SignalRewardConditionsDialogProps = {
   participationAction?: ReactNode;
 };
 
+const RewardGuideMobileContext = createContext(false);
+const RewardGuideTriggerContext = createContext<RefCallback<HTMLButtonElement> | null>(
+  null,
+);
+const subscribeMobile = (listener: () => void) => {
+  const query = window.matchMedia(MediaQuery.MOBILE);
+  query.addEventListener('change', listener);
+  return () => query.removeEventListener('change', listener);
+};
+const mobileSnapshot = () => window.matchMedia(MediaQuery.MOBILE).matches;
+const serverSnapshot = () => false;
+
+/** Keep every entry point bound to the same responsive overlay primitive. */
+export function SignalRewardConditionsTrigger(
+  props: Omit<DialogTriggerProps, 'handle' | 'payload'>,
+) {
+  const mobile = useContext(RewardGuideMobileContext);
+  const setTrigger = useContext(RewardGuideTriggerContext);
+  if (!setTrigger) {
+    throw new Error(
+      'SignalRewardConditionsTrigger requires SignalRewardConditionsDialog',
+    );
+  }
+  const Trigger = mobile ? DrawerTrigger : DialogTrigger;
+  return <Trigger {...props} ref={setTrigger} />;
+}
+
 /** Shared public reward presentation for the composer and the Post detail. */
 export function SignalRewardConditionsDialog({
   bounty,
@@ -48,47 +98,90 @@ export function SignalRewardConditionsDialog({
 }: SignalRewardConditionsDialogProps) {
   const ui = useUiTranslation();
   const [open, setOpen] = useState(false);
+  // Match server markup during hydration, then follow BUI's 800px tablet boundary.
+  const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, serverSnapshot);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const setTrigger = useCallback((element: HTMLButtonElement | null) => {
+    triggerRef.current = element;
+  }, []);
   const closed = useRewardSubmissionClosed(bounty, snapshotAt);
   const descriptionContent = closed
     ? null
     : description === undefined
       ? ui(bounty ? 'editor.rewardSubmissionInfo' : 'editor.participationGuideIntro')
       : description;
+  const title = ui(
+    bounty ? 'editor.participationRewardGuideTitle' : 'editor.participationGuideTitle',
+  );
+  const details = (
+    <SignalRewardDetails
+      bounty={bounty}
+      referenceKind={referenceKind}
+      snapshotAt={snapshotAt}
+    />
+  );
+  // An explicit trigger ref also restores focus after switching shells on resize.
+  const finalFocus = () => triggerRef.current ?? false;
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {children}
-      <DialogContent
-        size="lg"
-        initialFocus={() => titleRef.current}
-        className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100dvh-3rem)]"
-      >
-        <DialogHeader className="shrink-0">
-          <DialogTitle ref={titleRef} tabIndex={-1}>
-            {ui(
-              bounty
-                ? 'editor.participationRewardGuideTitle'
-                : 'editor.participationGuideTitle',
-            )}
-          </DialogTitle>
-          {descriptionContent && (
-            <DialogDescription>{descriptionContent}</DialogDescription>
-          )}
-        </DialogHeader>
-        <DialogBody className="min-h-0 overflow-y-auto pr-1">
-          <SignalRewardDetails
-            bounty={bounty}
-            referenceKind={referenceKind}
-            snapshotAt={snapshotAt}
-          />
-        </DialogBody>
-        {participationAction && (
-          <DialogFooter className="shrink-0 border-t border-border-subtle pt-4 [&>*]:w-full t:[&>*]:w-auto">
-            {participationAction}
-          </DialogFooter>
+    <RewardGuideMobileContext.Provider value={mobile}>
+      <RewardGuideTriggerContext.Provider value={setTrigger}>
+        {mobile ? (
+          <Drawer open={open} onOpenChange={setOpen} swipeDirection="down">
+            {children}
+            <DrawerPanel
+              className="data-[swipe-direction=down]:max-h-[90dvh]"
+              initialFocus={() => titleRef.current}
+              finalFocus={finalFocus}
+            >
+              <DrawerContent className="overflow-hidden">
+                <DrawerHeader>
+                  <DrawerTitle ref={titleRef} tabIndex={-1} className="outline-none">
+                    {title}
+                  </DrawerTitle>
+                  {descriptionContent && (
+                    <DrawerDescription>{descriptionContent}</DrawerDescription>
+                  )}
+                </DrawerHeader>
+                <DrawerBody className="min-h-0 overflow-y-auto overscroll-contain">
+                  {details}
+                </DrawerBody>
+                {participationAction && (
+                  <DrawerFooter className="border-t border-border-subtle [&>*]:w-full">
+                    {participationAction}
+                  </DrawerFooter>
+                )}
+              </DrawerContent>
+            </DrawerPanel>
+          </Drawer>
+        ) : (
+          <Dialog open={open} onOpenChange={setOpen}>
+            {children}
+            <DialogContent
+              size="lg"
+              initialFocus={() => titleRef.current}
+              finalFocus={finalFocus}
+              className="max-h-[calc(100dvh-2rem)] t:max-h-[calc(100dvh-3rem)]"
+            >
+              <DialogHeader className="shrink-0">
+                <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
+                  {title}
+                </DialogTitle>
+                {descriptionContent && (
+                  <DialogDescription>{descriptionContent}</DialogDescription>
+                )}
+              </DialogHeader>
+              <DialogBody className="min-h-0 overflow-y-auto pr-1">{details}</DialogBody>
+              {participationAction && (
+                <DialogFooter className="shrink-0 border-t border-border-subtle pt-4 [&>*]:w-full t:[&>*]:w-auto">
+                  {participationAction}
+                </DialogFooter>
+              )}
+            </DialogContent>
+          </Dialog>
         )}
-      </DialogContent>
-    </Dialog>
+      </RewardGuideTriggerContext.Provider>
+    </RewardGuideMobileContext.Provider>
   );
 }
 
@@ -368,7 +461,7 @@ function FreeParticipationGuide({
           {(
             [
               'editor.participationGuideStepThink',
-              'editor.participationGuideStepEvidence',
+              'editor.participationGuideStepWrite',
               'editor.participationGuideStepPublish',
             ] as const
           ).map((key, index) => (
