@@ -54,6 +54,7 @@ function PostVideoAsset({
   const [manualPlaySrc, setManualPlaySrc] = useState<string | null>(null);
   const [shortClipSrc, setShortClipSrc] = useState<string | null>(null);
   const [controlsState, setControlsState] = useState({ src, revealed: false });
+  const [audioState, setAudioState] = useState({ src, interacted: false });
   const [snapshot, setSnapshot] = useState<{
     src: string;
     status: 'loaded' | 'error';
@@ -67,9 +68,23 @@ function PostVideoAsset({
     controlsEnabled &&
     (!automaticPlayback || (controlsState.src === src && controlsState.revealed));
   const quietPlayback = automaticPlayback && !controlsVisible;
+  const initiallyMuted = autoPlayInViewport ? true : (block.muted ?? !!block.autoplay);
+  const hasInteracted = audioState.src === src && audioState.interacted;
   // Reset before committing a replacement source, including A -> B -> A.
   // Keep the video mounted so revealing controls preserves its playback position.
   if (controlsState.src !== src) setControlsState({ src, revealed: false });
+  if (audioState.src !== src) setAudioState({ src, interacted: false });
+
+  const enableAudioOnFirstInteraction = () => {
+    const video = videoRef.current;
+    if (!video || hasInteracted) return;
+    // Unmute synchronously inside the completed click/tap (also keyboard button
+    // activation), before play(): mobile browsers require this user gesture.
+    // Consume it once per source so a later native mute choice survives loops,
+    // ordinary renders and viewport re-entry. Preserve the user's volume level.
+    if (initiallyMuted) video.muted = false;
+    setAudioState({ src, interacted: true });
+  };
 
   useEffect(() => {
     const focusSrc = pendingControlsFocusSrc.current;
@@ -241,10 +256,13 @@ function PostVideoAsset({
         loop={!!block.loop || shortClipSrc === src}
         onLoadedMetadata={rememberShortClip}
         onDurationChange={rememberShortClip}
-        muted={autoPlayInViewport ? true : (block.muted ?? !!block.autoplay)}
+        muted={initiallyMuted && !hasInteracted}
         playsInline
         preload="metadata"
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          enableAudioOnFirstInteraction();
+        }}
         onLoadedData={() => setSnapshot({ src, status: 'loaded' })}
         onCanPlay={() => setSnapshot({ src, status: 'loaded' })}
         onError={() => {
@@ -270,6 +288,7 @@ function PostVideoAsset({
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
+              enableAudioOnFirstInteraction();
               pendingControlsFocusSrc.current = event.detail === 0 ? src : null;
               setControlsState({ src, revealed: true });
             }}
@@ -282,6 +301,7 @@ function PostVideoAsset({
             className="pointer-events-auto"
             onClick={(event) => {
               event.stopPropagation();
+              enableAudioOnFirstInteraction();
               pendingControlsFocusSrc.current =
                 controlsEnabled && event.detail === 0 ? src : null;
               setControlsState({ src, revealed: true });

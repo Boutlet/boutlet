@@ -25,6 +25,7 @@ type Effect = {
 };
 type PlayRequest = {
   gesture: boolean;
+  muted: boolean;
   resolve: () => void;
   reject: (error: unknown) => void;
 };
@@ -71,6 +72,9 @@ function harness({
   };
   class Video {
     props: Record<string, unknown> = {};
+    private mutedValue = false;
+    volume = 0.4;
+    muteChanges: Array<{ value: boolean; gesture: boolean }> = [];
     readyState = cachedFrame ? 2 : 0;
     duration = Number.NaN;
     paused = true;
@@ -79,9 +83,21 @@ function harness({
     focusOptions: { preventScroll?: boolean }[] = [];
     requests: PlayRequest[] = [];
     listeners = new Map<string, Set<() => void>>();
+    get muted() {
+      return this.mutedValue;
+    }
+    set muted(value: boolean) {
+      this.mutedValue = value;
+      this.muteChanges.push({ value, gesture: gestureActive });
+    }
     play() {
       return new Promise<void>((resolve, reject) => {
-        this.requests.push({ gesture: gestureActive, resolve, reject });
+        this.requests.push({
+          gesture: gestureActive,
+          muted: this.muted,
+          resolve,
+          reject,
+        });
       });
     }
     pause() {
@@ -208,6 +224,7 @@ function harness({
     if (element.type === 'video') {
       const video = videos.get(src) ?? new Video();
       videos.set(src, video);
+      if (video.props.muted !== element.props.muted) video.muted = !!element.props.muted;
       video.props = element.props;
       (element.props.ref as { current: Video | null }).current = video;
     }
@@ -330,6 +347,7 @@ function harness({
       video.listeners.get(event)?.forEach((listener) => listener());
     },
     click: (keyboard = false) => activateButton(playButtons()[0], keyboard),
+    tapVideo: () => activateButton(find('video')[0]),
     revealControls: (keyboard = false) => {
       const { prevented } = activateButton(revealButtons()[0], keyboard);
       assert.equal(prevented, true, 'The revealing tap must not toggle playback');
@@ -780,4 +798,129 @@ it('does not transfer an old reveal action’s focus to a newly selected source'
   assert.equal(f.video.props.controls, false);
   assert.equal(f.video.focuses, 0);
   f.unmount();
+});
+
+it('unmutes the first completed reveal click synchronously without changing volume or restarting playback', async () => {
+  for (const keyboard of [false, true]) {
+    const f = harness({ cachedFrame: true });
+    await f.flush();
+    f.enter();
+    f.video.requests[0].resolve();
+    f.video.paused = false;
+    await f.flush();
+    assert.equal(f.video.muted, true);
+    const video = f.video;
+    const requests = video.requests.length;
+    const pauses = video.pauses;
+    f.revealControls(keyboard);
+    assert.equal(video.muted, false, 'Unmute must occur before the next React render');
+    assert.deepEqual(video.muteChanges.at(-1), { value: false, gesture: true });
+    assert.equal(video.volume, 0.4);
+    await f.flush();
+    assert.equal(f.video, video);
+    assert.equal(video.props.muted, false);
+    assert.equal(video.props.controls, true);
+    assert.equal(video.requests.length, requests);
+    assert.equal(video.pauses, pauses);
+    assert.equal(f.parentNavigations, 0);
+    f.unmount();
+  }
+});
+
+it('unmutes before deliberate fallback play for autoplay denial and reduced motion, including disabled controls', async () => {
+  for (const reducedMotion of [false, true]) {
+    for (const controls of [false, true]) {
+      const f = harness({ reducedMotion, documentBlock: { ...block, controls } });
+      await f.flush();
+      f.enter();
+      if (!reducedMotion) {
+        f.video.requests[0].reject({ name: 'NotAllowedError' });
+        await f.flush();
+      }
+      assert.equal(f.video.muted, true);
+      f.click();
+      const request = f.video.requests.at(-1)!;
+      assert.equal(request.gesture, true);
+      assert.equal(request.muted, false, 'Audio must be enabled before play()');
+      assert.equal(f.video.muted, false);
+      request.resolve();
+      await f.flush();
+      assert.equal(f.video.props.muted, false);
+      assert.equal(f.video.props.controls, controls);
+      f.unmount();
+    }
+  }
+});
+
+it('preserves a later native mute through repeated clicks, loops and viewport re-entry', async () => {
+  const f = harness({ cachedFrame: true });
+  await f.flush();
+  f.enter();
+  f.video.requests[0].resolve();
+  f.video.paused = false;
+  await f.flush();
+  f.revealControls();
+  await f.flush();
+  f.video.muted = true;
+  f.video.volume = 0.2;
+  const changes = f.video.muteChanges.length;
+  f.tapVideo();
+  f.emit('canplay');
+  await f.flush();
+  f.enter(false);
+  await f.flush();
+  f.enter();
+  await f.flush();
+  f.revealControls();
+  await f.flush();
+  assert.equal(f.video.muted, true);
+  assert.equal(f.video.volume, 0.2);
+  assert.equal(f.video.muteChanges.length, changes);
+  assert.equal(f.parentNavigations, 0);
+  f.unmount();
+});
+
+it('starts each replacement source muted and requires its own interaction, including A to B to A', async () => {
+  const f = harness({ cachedFrame: true });
+  await f.flush();
+  for (const next of ['/video-a.mp4', '/video-b.mp4', '/video-a.mp4']) {
+    f.changeSource(next);
+    await f.flush();
+    assert.equal(f.video.muted, true);
+    f.revealControls();
+    assert.equal(f.video.muted, false);
+    await f.flush();
+    assert.equal(f.video.props.muted, false);
+  }
+  f.unmount();
+});
+
+it('allows a direct video tap to enable audio once while preserving initially audible manual videos', async () => {
+  for (const autoPlayInViewport of [false, true]) {
+    const f = harness({
+      cachedFrame: true,
+      autoPlayInViewport,
+      documentBlock: { ...block, controls: false, muted: true },
+    });
+    await f.flush();
+    assert.equal(f.video.muted, true);
+    f.tapVideo();
+    assert.equal(f.video.muted, false);
+    await f.flush();
+    f.video.muted = true;
+    f.tapVideo();
+    await f.flush();
+    assert.equal(f.video.muted, true);
+    assert.equal(f.video.props.controls, false);
+    f.unmount();
+  }
+  const audible = harness({ cachedFrame: true, autoPlayInViewport: false });
+  await audible.flush();
+  assert.equal(audible.video.muted, false);
+  // The user's first native mute operation must not be reversed by our click handler.
+  audible.video.muted = true;
+  audible.tapVideo();
+  await audible.flush();
+  assert.equal(audible.video.muted, true);
+  audible.unmount();
 });
