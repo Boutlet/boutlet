@@ -77,7 +77,8 @@ export function PaywallOverlay({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <DialogBody className="min-h-0 overflow-y-auto overscroll-contain pr-1">
+        {/* Leave room inside the scroll clip for field focus rings. */}
+        <DialogBody className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1 py-1">
           {children}
         </DialogBody>
         {footer && (

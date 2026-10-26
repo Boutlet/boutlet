@@ -1,13 +1,14 @@
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
-  ImagePlusIcon,
-  PlusIcon,
-  Trash2Icon,
-} from 'lucide-react';
+import { CheckIcon, ImagePlusIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components/ui/primitives/accordion';
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import {
@@ -99,7 +100,6 @@ export function PaywallSettings({
       ),
     ];
   });
-  const [details, setDetails] = useState(false);
   const [confirmUnwrap, setConfirmUnwrap] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -306,12 +306,14 @@ export function PaywallSettings({
               );
               const items = available.map((item) => ({
                 value: item.id,
-                label: `${item.tokenSymbol} · ${item.networkLabel}`,
+                label: item.tokenSymbol,
+                secondaryLabel: item.networkLabel,
               }));
               if (!items.some((item) => item.value === currencyId(option)))
                 items.unshift({
                   value: currencyId(option),
-                  label: `${option.token} · ${option.network}`,
+                  label: option.token,
+                  secondaryLabel: option.network,
                 });
               return (
                 <div
@@ -390,13 +392,14 @@ export function PaywallSettings({
                       </div>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    {currency?.networkLabel ?? option.network}
-                    {currency?.testnet ? ` · ${copy.testnet}` : ''}
-                    {currency && !preservePayment
-                      ? ` · ${copy.decimalHint.replace('{decimals}', String(currency.tokenDecimals))}`
-                      : ''}
-                  </p>
+                  {currency && !preservePayment && (
+                    <p className="text-xs text-muted-foreground">
+                      {copy.decimalHint.replace(
+                        '{decimals}',
+                        String(currency.tokenDecimals),
+                      )}
+                    </p>
+                  )}
                   {values.length > 1 && (
                     <Button
                       appearance="ghost"
@@ -444,144 +447,136 @@ export function PaywallSettings({
                 {copy.addMethod}
               </Button>
             )}
-          <div className="border-t border-border-subtle pt-1">
-            <Button
-              appearance="ghost"
-              tone="neutral"
-              className="w-full justify-between px-0"
-              aria-expanded={details}
-              onClick={() => setDetails(!details)}
-            >
-              {copy.publicDetails}
-              {details ? (
-                <ChevronUpIcon aria-hidden="true" className="size-4" />
-              ) : (
-                <ChevronDownIcon aria-hidden="true" className="size-4" />
-              )}
-            </Button>
-            {details && (
-              <div className="space-y-4 pt-3">
-                <div className="space-y-1.5">
-                  <label htmlFor={`${id}-title`} className="text-sm font-medium">
-                    {copy.title}
-                  </label>
-                  <Input
-                    id={`${id}-title`}
-                    value={title}
-                    maxLength={120}
-                    placeholder={copy.titlePlaceholder}
-                    disabled={locked}
-                    onValueChange={setTitle}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label htmlFor={`${id}-description`} className="text-sm font-medium">
-                    {copy.description}
-                  </label>
-                  <textarea
-                    id={`${id}-description`}
-                    value={description}
-                    maxLength={500}
-                    rows={3}
-                    placeholder={copy.descriptionPlaceholder}
-                    disabled={locked}
-                    onChange={(event) => setDescription(event.target.value)}
-                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring t:text-sm"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <p id={`${id}-thumbnail`} className="text-sm font-medium">
-                    {copy.thumbnail}
-                  </p>
-                  {choices.length > 0 && (
-                    <PaywallSelect
-                      value={thumbnail.fileId ?? ''}
-                      items={[
-                        { value: '', label: copy.noThumbnail },
-                        ...choices.map((choice) => ({
-                          value: choice.fileId,
-                          label: choice.label,
-                        })),
-                      ]}
-                      labelId={`${id}-thumbnail`}
+          <Accordion>
+            <AccordionItem value="section-info">
+              <AccordionHeader>
+                <AccordionTrigger>{copy.publicDetails}</AccordionTrigger>
+              </AccordionHeader>
+              <AccordionPanel keepMounted>
+                <AccordionContent className="space-y-4 pt-2 text-foreground">
+                  <div className="space-y-1.5">
+                    <label htmlFor={`${id}-title`} className="text-sm font-medium">
+                      {copy.title}
+                    </label>
+                    <Input
+                      id={`${id}-title`}
+                      value={title}
+                      maxLength={120}
+                      placeholder={copy.titlePlaceholder}
                       disabled={locked}
-                      onChange={(value) => {
-                        const choice = choices.find((item) => item.fileId === value);
-                        setThumbnailJson(
-                          choice
-                            ? JSON.stringify({ fileId: choice.fileId, url: choice.url })
-                            : '',
-                        );
-                      }}
+                      onValueChange={setTitle}
                     />
-                  )}
-                  {(thumbnail.url ||
-                    choices.find((choice) => choice.fileId === thumbnail.fileId)
-                      ?.url) && (
-                    <img
-                      src={
-                        thumbnail.url ||
-                        choices.find((choice) => choice.fileId === thumbnail.fileId)?.url
-                      }
-                      alt={copy.thumbnail}
-                      className="h-28 max-w-full rounded-lg object-cover"
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor={`${id}-description`} className="text-sm font-medium">
+                      {copy.description}
+                    </label>
+                    <textarea
+                      id={`${id}-description`}
+                      value={description}
+                      maxLength={500}
+                      rows={3}
+                      placeholder={copy.descriptionPlaceholder}
+                      disabled={locked}
+                      onChange={(event) => setDescription(event.target.value)}
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring t:text-sm"
                     />
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    {onUploadThumbnail && (
-                      <>
-                        <input
-                          ref={inputFile}
-                          type="file"
-                          accept="image/*"
-                          className="hidden"
-                          onChange={(event) => {
-                            const file = event.currentTarget.files?.[0];
-                            event.currentTarget.value = '';
-                            if (!file) return;
-                            setPending(true);
-                            setError(null);
-                            void onUploadThumbnail(file)
-                              .then(setThumbnailJson)
-                              .catch((cause) =>
-                                setError(
-                                  cause instanceof Error
-                                    ? cause.message
-                                    : copy.uploadFailed,
-                                ),
-                              )
-                              .finally(() => setPending(false));
-                          }}
-                        />
+                  </div>
+                  <div className="space-y-2">
+                    <p id={`${id}-thumbnail`} className="text-sm font-medium">
+                      {copy.thumbnail}
+                    </p>
+                    {choices.length > 0 && (
+                      <PaywallSelect
+                        value={thumbnail.fileId ?? ''}
+                        items={[
+                          { value: '', label: copy.noThumbnail },
+                          ...choices.map((choice) => ({
+                            value: choice.fileId,
+                            label: choice.label,
+                          })),
+                        ]}
+                        labelId={`${id}-thumbnail`}
+                        disabled={locked}
+                        onChange={(value) => {
+                          const choice = choices.find((item) => item.fileId === value);
+                          setThumbnailJson(
+                            choice
+                              ? JSON.stringify({ fileId: choice.fileId, url: choice.url })
+                              : '',
+                          );
+                        }}
+                      />
+                    )}
+                    {(thumbnail.url ||
+                      choices.find((choice) => choice.fileId === thumbnail.fileId)
+                        ?.url) && (
+                      <img
+                        src={
+                          thumbnail.url ||
+                          choices.find((choice) => choice.fileId === thumbnail.fileId)
+                            ?.url
+                        }
+                        alt={copy.thumbnail}
+                        className="h-28 max-w-full rounded-lg object-cover"
+                      />
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {onUploadThumbnail && (
+                        <>
+                          <input
+                            ref={inputFile}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(event) => {
+                              const file = event.currentTarget.files?.[0];
+                              event.currentTarget.value = '';
+                              if (!file) return;
+                              setPending(true);
+                              setError(null);
+                              void onUploadThumbnail(file)
+                                .then(setThumbnailJson)
+                                .catch((cause) =>
+                                  setError(
+                                    cause instanceof Error
+                                      ? cause.message
+                                      : copy.uploadFailed,
+                                  ),
+                                )
+                                .finally(() => setPending(false));
+                            }}
+                          />
+                          <Button
+                            appearance="outline"
+                            tone="neutral"
+                            size="sm"
+                            disabled={locked}
+                            onClick={() => inputFile.current?.click()}
+                          >
+                            <ImagePlusIcon aria-hidden="true" className="size-4" />
+                            {copy.uploadThumbnail}
+                          </Button>
+                        </>
+                      )}
+                      {thumbnailJson && (
                         <Button
-                          appearance="outline"
+                          appearance="ghost"
                           tone="neutral"
                           size="sm"
                           disabled={locked}
-                          onClick={() => inputFile.current?.click()}
+                          onClick={() => setThumbnailJson('')}
                         >
-                          <ImagePlusIcon aria-hidden="true" className="size-4" />
-                          {copy.uploadThumbnail}
+                          {copy.removeThumbnail}
                         </Button>
-                      </>
-                    )}
-                    {thumbnailJson && (
-                      <Button
-                        appearance="ghost"
-                        tone="neutral"
-                        size="sm"
-                        disabled={locked}
-                        onClick={() => setThumbnailJson('')}
-                      >
-                        {copy.removeThumbnail}
-                      </Button>
-                    )}
+                      )}
+                    </div>
                   </div>
-                </div>
-                <p className="text-xs text-muted-foreground">{copy.publicHint}</p>
-              </div>
-            )}
-          </div>
+                  <p className="text-xs text-muted-foreground">{copy.publicHint}</p>
+                </AccordionContent>
+              </AccordionPanel>
+            </AccordionItem>
+          </Accordion>
           {error && (
             <p role="alert" className="text-sm text-danger-text">
               {error}
@@ -612,7 +607,7 @@ export function PaywallSelect({
   onChange,
 }: {
   value: string;
-  items: { value: string; label: string }[];
+  items: { value: string; label: string; secondaryLabel?: string }[];
   labelId: string;
   disabled?: boolean;
   onChange: (value: string) => void;
@@ -627,7 +622,12 @@ export function PaywallSelect({
       }}
     >
       <SelectTrigger aria-labelledby={labelId} className="w-full min-w-0">
-        <SelectValue />
+        <SelectValue>
+          {() => {
+            const item = items.find((item) => item.value === value);
+            return item ? <PaywallSelectLabel item={item} /> : null;
+          }}
+        </SelectValue>
       </SelectTrigger>
       <SelectPortal>
         <SelectPositioner sideOffset={6} alignItemWithTrigger={false}>
@@ -635,7 +635,9 @@ export function PaywallSelect({
             <SelectList>
               {items.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
-                  <SelectItemText>{item.label}</SelectItemText>
+                  <SelectItemText className="w-full">
+                    <PaywallSelectLabel item={item} />
+                  </SelectItemText>
                   <SelectItemIndicator />
                 </SelectItem>
               ))}
@@ -644,5 +646,25 @@ export function PaywallSelect({
         </SelectPositioner>
       </SelectPortal>
     </Select>
+  );
+}
+
+/** Keep the token and its network distinct in both the trigger and the menu. */
+function PaywallSelectLabel({
+  item,
+}: {
+  item: { label: string; secondaryLabel?: string };
+}) {
+  if (!item.secondaryLabel) return <span>{item.label}</span>;
+  return (
+    <span className="flex w-full min-w-0 items-center justify-between gap-2">
+      <span className="min-w-0 truncate">{item.label}</span>{' '}
+      <span
+        className="max-w-[65%] min-w-0 truncate text-right text-xs font-normal text-muted-foreground"
+        title={item.secondaryLabel}
+      >
+        {item.secondaryLabel}
+      </span>
+    </span>
   );
 }
