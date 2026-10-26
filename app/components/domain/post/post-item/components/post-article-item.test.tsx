@@ -101,6 +101,91 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
   assert.match(html, /Post activity/);
 });
 
+it('shows a larger text-only preview while preserving its real title and bottom author', () => {
+  const html = render({ ...post, thumbnailFile: null, thumbnailFileId: null });
+  assert.match(html, /<h2[^>]*text-xl[^>]*>Article heading<\/h2>/);
+  assert.match(html, /<p[^>]*line-clamp-6[^>]*>Preview description<\/p>/);
+  assert.ok(
+    html.indexOf('Preview description') < html.indexOf('data-slot="post-item-header"'),
+  );
+  assert.doesNotMatch(
+    html,
+    /post-article-lead|post-bout-badges|Full document is not a card preview/,
+  );
+});
+
+it('emphasizes a titleless localized opening once, with its language and original-view control preserved', (t) => {
+  const item = {
+    ...post,
+    thumbnailFile: null,
+    thumbnailFileId: null,
+    title: null,
+    lang: 'EN',
+    previewText: 'Everyone talks about AI. Who benefits?',
+    i18n: { previewText: { ko: '모두가 AI를 이야기합니다. 누구에게 도움이 될까요?' } },
+  } as SafePost;
+  const html = render(item, undefined, 'ko');
+  assert.match(
+    html,
+    /data-slot="post-article-lead" lang="ko"[^>]*>모두가 AI를 이야기합니다\.<\/p>/,
+  );
+  assert.match(html, /<p[^>]*line-clamp-6[^>]*>누구에게 도움이 될까요\?<\/p>/);
+  // The link's accessible name also contains the complete preview; visible prose is not repeated.
+  const visible = html.replace(/<[^>]*>/g, '');
+  assert.equal(visible.split('모두가 AI를 이야기합니다.').length - 1, 1);
+  assert.doesNotMatch(html, /<h2|post-bout-badges/);
+  assert.ok(
+    html.indexOf('누구에게 도움이 될까요?</p>') < html.indexOf('post-translation-notice'),
+  );
+  const beforeNotice = html.slice(0, html.indexOf('data-slot="post-translation-notice"'));
+  assert.equal(
+    (beforeNotice.match(/<a\s/g) ?? []).length,
+    (beforeNotice.match(/<\/a>/g) ?? []).length,
+  );
+
+  const originals = usePostTranslationView.getInitialState().originals;
+  const key = JSON.stringify([item.id, 'ko']);
+  const wasOriginal = originals.has(key);
+  originals.add(key);
+  t.after(() => {
+    if (!wasOriginal) originals.delete(key);
+  });
+  const original = render(item, undefined, 'ko');
+  assert.match(
+    original,
+    /data-slot="post-article-lead" lang="en"[^>]*>Everyone talks about AI\.<\/p>/,
+  );
+  assert.doesNotMatch(original, /모두가 AI를 이야기합니다/);
+});
+
+it('keeps short titleless content intact and does not add an empty remainder', () => {
+  const html = render({
+    ...post,
+    title: null,
+    previewText: 'Just a thought',
+    thumbnailFile: null,
+    thumbnailFileId: null,
+  });
+  assert.match(
+    html,
+    /data-slot="post-article-lead"[^>]*line-clamp-6[^>]*>Just a thought<\/p>/,
+  );
+  assert.doesNotMatch(html, /text-foreground\/75|<h2/);
+});
+
+it('keeps titleless thumbnail cards in their existing compact presentation', () => {
+  const html = render({
+    ...post,
+    title: null,
+    previewText: 'The first sentence. The next sentence.',
+  });
+  assert.match(
+    html,
+    /<p[^>]*line-clamp-3[^>]*>The first sentence\. The next sentence\.<\/p>/,
+  );
+  assert.doesNotMatch(html, /post-article-lead|line-clamp-6/);
+});
+
 it('keeps a Signal article badge below its thumbnail and places its author above the Mission quote and actions', () => {
   const html = render({
     ...post,

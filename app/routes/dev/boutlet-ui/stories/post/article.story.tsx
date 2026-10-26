@@ -33,6 +33,7 @@ export function PostArticleStory() {
   const [quotePublicationOrigin, setQuotePublicationOrigin] =
     useState<PostPublicationOrigin>('USER_CREATED');
   const [thumbnail, setThumbnail] = useState(true);
+  const [hasTitle, setHasTitle] = useState(true);
   const [narrow, setNarrow] = useState(false);
   const [longBody, setLongBody] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -47,11 +48,12 @@ export function PostArticleStory() {
   const presentation = getPostFeedPresentation(fixture);
   const post =
     presentation === 'note' && longBody ? withPostCardLongBody(fixture) : fixture;
+  const articlePost = hasTitle ? post : { ...post, title: null };
 
   return (
     <StorySection
       title="아티클 피드 카드"
-      description="ARTICLE 타입도 Bout과 Mission은 펼칠 수 있는 일반 포스트 카드로 표시합니다. 일반 아티클과 Signal은 썸네일과 제목이 있는 아티클 카드로 표시합니다. 대표 포스트 본문과 인용 원문은 별도 콘텐츠이며, 카드와 인용 대상의 화자 표시를 각각 선택할 수 있습니다."
+      description="ARTICLE 타입도 Bout과 Mission은 펼칠 수 있는 일반 포스트 카드로 표시합니다. 일반 아티클과 Signal은 아티클 카드로 표시하며, 썸네일이 없으면 본문을 넓게, 제목도 없으면 첫 문장을 강조합니다. 대표 포스트 본문과 인용 원문은 별도 콘텐츠이며, 카드와 인용 대상의 화자 표시를 각각 선택할 수 있습니다."
     >
       <StoryControls>
         <StorySelectControl<PostCardVariant>
@@ -99,14 +101,24 @@ export function PostArticleStory() {
           />
         )}
         {presentation === 'article' ? (
-          <Button
-            size="sm"
-            appearance="outline"
-            aria-pressed={!thumbnail}
-            onClick={() => setThumbnail((value) => !value)}
-          >
-            썸네일 없이 보기
-          </Button>
+          <>
+            <Button
+              size="sm"
+              appearance="outline"
+              aria-pressed={!thumbnail}
+              onClick={() => setThumbnail((value) => !value)}
+            >
+              썸네일 없이 보기
+            </Button>
+            <Button
+              size="sm"
+              appearance="outline"
+              aria-pressed={!hasTitle}
+              onClick={() => setHasTitle((value) => !value)}
+            >
+              제목 없이 보기
+            </Button>
+          </>
         ) : (
           <Button
             size="sm"
@@ -140,9 +152,9 @@ export function PostArticleStory() {
               <PostArticleItem
                 post={
                   thumbnail
-                    ? post
+                    ? articlePost
                     : {
-                        ...post,
+                        ...articlePost,
                         thumbnailFileId: null,
                         thumbnailFile: null,
                         boutContext: post.boutContext

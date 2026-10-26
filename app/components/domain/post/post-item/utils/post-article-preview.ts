@@ -57,6 +57,31 @@ export function getPostArticlePreview(
   return { title, description };
 }
 
+/** Split the displayed preview, never synthesize a title or read the full document. */
+export function splitPostArticleLead(description: string) {
+  const text = description.trim();
+  // Use the same explicit boundaries during SSR and hydration. Locale-dependent
+  // sentence segmentation can differ between server and browser ICU versions.
+  const boundaries = /[.!?]+["'”’」』）)\]]*(?=\s|$)|[。！？]+["'”’」』）)\]]*|\r?\n/gu;
+  for (const match of text.matchAll(boundaries)) {
+    const end = match.index + match[0].length;
+    const lead = text.slice(0, end).trim();
+    // Dots inside URLs/decimals have no following whitespace; also keep common
+    // abbreviations and numbered-list prefixes attached to their actual sentence.
+    if (
+      match[0] === '.' &&
+      (/(?:^|\s)(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|e\.g|i\.e)\.$/iu.test(lead) ||
+        /(?:\b[A-Za-z]\.){2,}$/u.test(lead) ||
+        /^\d+\.$/u.test(lead))
+    ) {
+      continue;
+    }
+    return { lead, remainder: text.slice(end).trim() };
+  }
+  // A short preview or a paragraph without punctuation stays intact.
+  return { lead: text, remainder: '' };
+}
+
 export function getPostArticleThumbnail(
   post: Pick<SafePost, 'thumbnailFileId' | 'thumbnailFile'>,
   filesById?: HomePostsResources['filesById'],

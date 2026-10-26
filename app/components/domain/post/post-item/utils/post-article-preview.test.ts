@@ -4,7 +4,61 @@ import { it } from 'node:test';
 import type { SafePost } from '~/common/types/data.types';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
 
-import { getPostArticlePreview, getPostArticleThumbnail } from './post-article-preview';
+import {
+  getPostArticlePreview,
+  getPostArticleThumbnail,
+  splitPostArticleLead,
+} from './post-article-preview';
+
+it('separates the actual opening sentence without repeating it in the rest of the preview', () => {
+  for (const [text, lead, remainder] of [
+    [
+      '  모두가 AI 붐에 대해 이야기한다. 실제로 돈을 버는 사람은 누구인가?  ',
+      '모두가 AI 붐에 대해 이야기한다.',
+      '실제로 돈을 버는 사람은 누구인가?',
+    ],
+    ['“정말 다른 걸까요?” 다음 문장입니다.', '“정말 다른 걸까요?”', '다음 문장입니다.'],
+    [
+      '「同じでしょうか？」続きを読んでみましょう。',
+      '「同じでしょうか？」',
+      '続きを読んでみましょう。',
+    ],
+    ['違いを調べました。次の文です。', '違いを調べました。', '次の文です。'],
+    [
+      '첫 단락에는 마침표가 없어요\n\n다음 단락이에요',
+      '첫 단락에는 마침표가 없어요',
+      '다음 단락이에요',
+    ],
+  ]) {
+    assert.deepEqual(splitPostArticleLead(text), { lead, remainder });
+  }
+});
+
+it('keeps token dots, common abbreviations and numbered prefixes within the lead', () => {
+  for (const lead of [
+    'USDC.e의 3.5%와 https://example.com/docs를 확인했어요.',
+    'Dr. Kim shared the result.',
+    'U.S. companies are growing.',
+    'The U.K. is discussing A.I. safety.',
+    '1. 먼저 결과를 확인해 보세요.',
+  ]) {
+    assert.deepEqual(splitPostArticleLead(`${lead} 다음 문장입니다.`), {
+      lead,
+      remainder: '다음 문장입니다.',
+    });
+  }
+});
+
+it('preserves short, empty and long unpunctuated previews without inventing or dropping text', () => {
+  for (const lead of [
+    '',
+    '짧은 생각이에요',
+    '한 문장입니다.',
+    '긴 글의 실제 내용 '.repeat(80).trim(),
+  ]) {
+    assert.deepEqual(splitPostArticleLead(lead), { lead, remainder: '' });
+  }
+});
 
 it('uses translated article text and removes a repeated heading without removing a partial word', () => {
   const post = {

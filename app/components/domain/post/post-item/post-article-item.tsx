@@ -30,6 +30,7 @@ import { postFeedItemSurfaceClassName } from './post-feed-item-class';
 import {
   getPostArticlePreview,
   getPostArticleThumbnail,
+  splitPostArticleLead,
 } from './utils/post-article-preview';
 
 export type PostArticleItemProps = {
@@ -90,6 +91,24 @@ export function PostArticleItem({
     showOriginal ? null : language,
   );
   const thumbnail = getPostArticleThumbnail(post, filesById);
+  const textOnly = !thumbnail;
+  const { lead, remainder } =
+    textOnly && !title
+      ? splitPostArticleLead(description)
+      : { lead: '', remainder: description };
+  const descriptionLanguage = getPostTextLanguage(
+    post.lang,
+    language,
+    !showOriginal &&
+      !!readPostDescriptionI18n(post.i18n, normalizeLocale(language) ?? ''),
+  );
+  const translationNotice = available && (
+    <PostTranslationNotice
+      sourceLanguage={post.lang}
+      showOriginal={showOriginal}
+      onToggle={() => setShowOriginal(!showOriginal)}
+    />
+  );
   return (
     // The thumbnail/summary link supplies keyboard access to the delegated card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -112,19 +131,16 @@ export function PostArticleItem({
           <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />
         </Link>
       )}
-      <div className="space-y-2 px-5 pt-5 t:px-3">
+      <div className={cn('space-y-2 px-5 pt-5 t:px-3', textOnly && 'space-y-3 pt-6')}>
         <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
-        {available && (
-          <PostTranslationNotice
-            sourceLanguage={post.lang}
-            showOriginal={showOriginal}
-            onToggle={() => setShowOriginal(!showOriginal)}
-          />
-        )}
+        {!textOnly && translationNotice}
         <Link
           to={navigation.to}
           aria-label={title || description || ui('posts.readArticle_1f46e')}
-          className="block space-y-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className={cn(
+            'block space-y-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+            textOnly && 'space-y-4',
+          )}
         >
           {title && (
             <h2
@@ -134,28 +150,44 @@ export function PostArticleItem({
                 !showOriginal &&
                   !!readPostTitleI18n(post.i18n, normalizeLocale(language) ?? ''),
               )}
-              className="line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere"
+              className={cn(
+                'line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
+                textOnly && 'text-xl leading-normal text-balance break-keep',
+              )}
             >
               {title}
             </h2>
           )}
-          {description && (
+          {lead && (
             <p
-              lang={getPostTextLanguage(
-                post.lang,
-                language,
-                !showOriginal &&
-                  !!readPostDescriptionI18n(post.i18n, normalizeLocale(language) ?? ''),
+              data-slot="post-article-lead"
+              lang={descriptionLanguage}
+              className={cn(
+                'text-xl leading-normal font-semibold tracking-tight text-balance wrap-anywhere break-keep',
+                remainder ? 'line-clamp-3' : 'line-clamp-6',
               )}
-              className="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-foreground/75"
             >
-              {description}
+              {lead}
+            </p>
+          )}
+          {remainder && (
+            <p
+              lang={descriptionLanguage}
+              className={cn(
+                'wrap-anywhere text-foreground/75',
+                textOnly
+                  ? 'line-clamp-6 text-base leading-relaxed'
+                  : 'line-clamp-3 text-sm leading-relaxed',
+              )}
+            >
+              {remainder}
             </p>
           )}
           {!title && !description && (
             <h2 className="text-lg font-semibold">{ui('posts.readArticle_1f46e')}</h2>
           )}
         </Link>
+        {textOnly && translationNotice}
       </div>
       <div className="space-y-4 px-5 pt-5 pb-3 t:px-3">
         <PostItemHeader
