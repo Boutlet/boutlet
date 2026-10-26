@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/primitives/select';
+import { TextArea } from '~/components/ui/primitives/text-area';
 import type { PaywallCapabilities } from '~/lib/api/compose/paywall.api';
 
 import { usePaywallCopy } from './paywall-copy';
@@ -448,9 +449,11 @@ export function PaywallSettings({
               </Button>
             )}
           <Accordion>
-            <AccordionItem value="section-info">
+            <AccordionItem value="section-info" className="data-open:bg-transparent">
               <AccordionHeader>
-                <AccordionTrigger>{copy.publicDetails}</AccordionTrigger>
+                <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+                  {copy.publicDetails}
+                </AccordionTrigger>
               </AccordionHeader>
               <AccordionPanel keepMounted>
                 <AccordionContent className="space-y-4 pt-2 text-foreground">
@@ -471,15 +474,15 @@ export function PaywallSettings({
                     <label htmlFor={`${id}-description`} className="text-sm font-medium">
                       {copy.description}
                     </label>
-                    <textarea
+                    <TextArea
                       id={`${id}-description`}
                       value={description}
                       maxLength={500}
                       rows={3}
                       placeholder={copy.descriptionPlaceholder}
                       disabled={locked}
-                      onChange={(event) => setDescription(event.target.value)}
-                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring t:text-sm"
+                      onValueChange={setDescription}
+                      className="text-base t:text-sm"
                     />
                   </div>
                   <div className="space-y-2">

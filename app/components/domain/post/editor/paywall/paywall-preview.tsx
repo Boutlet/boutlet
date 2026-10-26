@@ -72,7 +72,7 @@ export function PaywallPreview({
     <PaywallOverlay
       open={open}
       onOpenChange={onOpenChange}
-      title={copy.preview}
+      title={copy.previewTitle}
       description={copy.previewHint}
       size="lg"
       footer={
