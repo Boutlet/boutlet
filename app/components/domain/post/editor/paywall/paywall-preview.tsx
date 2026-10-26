@@ -1,5 +1,5 @@
 import { BlockNoteViewRaw, useCreateBlockNote } from '@boutlet/blocknote-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import {
   type PaywallCardStage,
@@ -20,6 +20,7 @@ import { PaywallEditorContext } from './paywall-context';
 import { usePaywallCopy } from './paywall-copy';
 import { parsePaywallOptions } from './paywall-document';
 import { PaywallOverlay } from './paywall-overlay';
+import { buildEditorPaywallPreview } from './paywall-structure-preview';
 import { parsePaywallThumbnail } from './paywall-thumbnail';
 
 export type PaywallEditorBlock = Extract<
@@ -71,6 +72,10 @@ export function PaywallPreview({
     },
     [block.id],
   );
+  const structurePreview = useMemo(
+    () => buildEditorPaywallPreview(block.children),
+    [block.children],
+  );
   const thumbnail = parsePaywallThumbnail(block.props.thumbnailJson);
   const thumbnailFile = thumbnail.fileId ? media.filesById[thumbnail.fileId] : undefined;
   const thumbnailUrl = resolvePostImage(thumbnailFile).isNsfwBlocked
@@ -119,6 +124,7 @@ export function PaywallPreview({
             title={block.props.title}
             description={block.props.description}
             thumbnailUrl={thumbnailUrl}
+            structurePreview={structurePreview}
             options={options}
             optionId={optionId}
             onOptionChange={setOptionId}

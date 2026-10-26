@@ -14,6 +14,7 @@ export { GlobeIcon } from './globe-icon';
 export { GridIcon } from './grid-icon';
 export { HomeIcon } from './home-icon';
 export { Icon, type IconProps } from './icon';
+export { InfoIcon } from './info-icon';
 export { LeaderboardIcon } from './leaderboard-icon';
 export { LinkIcon } from './link-icon';
 export { ListIcon } from './list-icon';

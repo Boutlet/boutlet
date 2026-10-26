@@ -165,6 +165,7 @@ function PaywallPurchaseSession({
       title={lockedPaywall.title}
       description={lockedPaywall.description}
       thumbnailUrl={thumbnailUrl}
+      structurePreview={lockedPaywall.preview}
       options={options}
       optionId={selectedOption?.id}
       stage={

@@ -10,6 +10,12 @@ import type {
 
 import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { PostPaywallPreview } from '~/common/utils/paywall-structure-preview';
+
+export type {
+  PostPaywallPreview,
+  PostPaywallPreviewItem,
+} from '~/common/utils/paywall-structure-preview';
 import type {
   RenderCodeHtmlsById,
   RenderFile,
@@ -124,53 +130,6 @@ export type DraftBundlePaywall = {
   updatedAt: string;
   options: DraftBundlePaywallOption[];
   accesses?: BundlePaywallAccess[];
-};
-
-export type PostPaywallPreviewItem =
-  | {
-      type: 'image';
-      fileId: string;
-      width: number | null;
-      height: number | null;
-      blurhash: string | null;
-      dominantColorHex: string | null;
-    }
-  | {
-      type: 'text';
-      blockType: 'paragraph' | 'heading' | 'quote';
-      textLength: number;
-      level?: 1 | 2 | 3 | 4 | 5 | 6;
-    }
-  | {
-      type: 'list';
-      itemCount: number;
-    }
-  | {
-      type: 'code';
-      textLength: number;
-    }
-  | {
-      type: 'table';
-    }
-  | {
-      type: 'video';
-      fileId: string;
-      width: number | null;
-      height: number | null;
-      blurhash: string | null;
-      dominantColorHex: string | null;
-    }
-  | {
-      type: 'html';
-    }
-  | {
-      type: 'embed';
-    };
-
-export type PostPaywallPreview = {
-  version: 1;
-  totalTextLength: number;
-  items: PostPaywallPreviewItem[];
 };
 
 export type LockedPaywallOption = {

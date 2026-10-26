@@ -1,9 +1,9 @@
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { normalizePostPaywallPreview } from '~/common/utils/paywall-structure-preview';
 import type {
   DraftBundlePaywall,
   LockedPaywall,
   LockedPaywallOption,
-  PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
 import { collectFileIdsFromStructure } from './collect-file-ids';
@@ -105,13 +105,14 @@ export function filterAccessiblePaywallsForPost(
 ): PostWithPaywalls | null {
   if (!post) return null;
 
-  const filteredPaywalls = (post.paywalls ?? []).filter((paywall) =>
-    isPaywallAccessible({
-      postAuthorId: post.authorId,
-      paywall,
-      userId,
-    }),
-  );
+  const filteredPaywalls = (post.paywalls ?? [])
+    .filter((paywall) =>
+      isPaywallAccessible({ postAuthorId: post.authorId, paywall, userId }),
+    )
+    .map((paywall) => ({
+      ...paywall,
+      preview: normalizePostPaywallPreview(paywall.preview),
+    }));
 
   return {
     ...post,
@@ -138,7 +139,7 @@ function toDraftBundlePaywall(
     scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
-    preview: paywall.preview as PostPaywallPreview | null,
+    preview: normalizePostPaywallPreview(paywall.preview),
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     structure: (paywall.structure as PostDocumentV1 | null) ?? null,
     i18nByBlockId: (paywall.i18nByBlockId as DraftBundlePaywall['i18nByBlockId']) ?? null,
@@ -239,7 +240,7 @@ function toLockedPaywall(
     scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
-    preview: paywall.preview as PostPaywallPreview | null,
+    preview: normalizePostPaywallPreview(paywall.preview),
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,
     maxSupply: paywall.maxSupply,

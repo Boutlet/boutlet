@@ -111,3 +111,32 @@ test('legacy accessible rows without localization maps remain supported', () => 
   assert.equal(bundle.legacy.i18nByBlockId, null);
   assert.deepEqual(bundle.legacy.structure, row.structure);
 });
+
+test('legacy preview caches are whitelisted before locked and accessible bundle serialization', () => {
+  const row = paywall('legacy', {
+    preview: {
+      version: 1,
+      totalTextLength: 999,
+      structure: 'PRIVATE_BODY',
+      items: [
+        { type: 'text', blockType: 'heading', textLength: 80, text: 'PRIVATE_HEADING' },
+        {
+          type: 'image',
+          fileId: 'PRIVATE_FILE_ID',
+          blurhash: 'PRIVATE_HASH',
+          url: 'https://private.invalid/image',
+        },
+      ],
+    },
+  });
+  const post = { id: 'post', paywalls: [row] };
+  const locked = buildLockedPaywallsByKey({ originalPost: post, accessiblePost: null });
+  const draft = buildPaywallsByKey(post);
+  assert.deepEqual(locked.legacy.preview?.items, [
+    { type: 'heading', size: 1 },
+    { type: 'media', size: 2 },
+  ]);
+  assert.deepEqual(draft.legacy.preview, locked.legacy.preview);
+  assert.doesNotMatch(JSON.stringify(locked), /PRIVATE_|private\.invalid/);
+  assert.doesNotMatch(JSON.stringify(draft.legacy.preview), /PRIVATE_|private\.invalid/);
+});

@@ -3,13 +3,13 @@ import { PostStatus, type Prisma, UserFileAttachmentTargetType } from '@prisma/c
 import { prisma } from '~/.server/db/prisma/prisma';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { normalizePostPaywallPreview } from '~/common/utils/paywall-structure-preview';
 import type {
   DraftBundleDraft,
   DraftBundleFile,
   DraftBundleLinkPreview,
   DraftBundlePaywall,
   DraftBundleResult,
-  PostPaywallPreview,
 } from '~/lib/api/posts/types/post.types';
 
 import { buildCodeHtmlsById, parsePostDocumentStructure } from './utils/build-code-htmls';
@@ -315,7 +315,7 @@ export const findLatestPostDraft = async (
         scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
         title: paywall.title,
         description: paywall.description,
-        preview: paywall.preview as PostPaywallPreview | null,
+        preview: normalizePostPaywallPreview(paywall.preview),
         thumbnailFileId: paywall.thumbnailFileId ?? null,
         structure: (paywall.structure as PostDocumentV1 | null) ?? null,
         markdown: paywall.markdown ?? null,

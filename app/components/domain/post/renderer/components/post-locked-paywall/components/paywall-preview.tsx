@@ -1,158 +1,28 @@
-import { Blurhash } from 'react-blurhash';
-import { cn } from 'tailwind-variants';
+import { PaywallPurchaseCard } from '~/components/domain/post/paywall/paywall-purchase-card';
+import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
 
-import { Currency } from '~/common/config';
-import { Button } from '~/components/ui/primitives/button';
-// import FiatDecimalsValue from '~/components/ui/fiat-decimals-value';
-import { useCurrency } from '~/hooks/use-currency';
-import type {
-  LockedPaywall,
-  PostPaywallPreviewItem,
-} from '~/lib/api/posts/types/post.types';
-import { useUiTranslation } from '~/lib/i18n';
-import { clamp, isSafariBrowser, toComma } from '~/lib/utils';
-
-// * 결제 미리보기 카드
-interface Props {
+/** Keep older call sites on the same safe artwork as the current reader card. */
+export default function PaywallPreview({
+  lockedPaywall,
+  onPayClick,
+  className,
+}: {
   lockedPaywall: LockedPaywall;
   onPayClick: () => void;
   className?: string;
-}
-
-export default function PaywallPreview({ lockedPaywall, onPayClick, className }: Props) {
-  const ui = useUiTranslation();
-  const [currency] = useCurrency();
-
-  const preview = lockedPaywall?.preview;
-  const totalTextLength = preview?.totalTextLength ?? 0;
-
-  // 메인 이미지 배경 처리
-  const mainImage = preview?.items.find(
-    (item): item is Extract<PostPaywallPreviewItem, { type: 'image' }> =>
-      item.type === 'image',
-  );
-  const targetW = mainImage?.width ? clamp(mainImage.width, 1, 720) : 720;
-  const maxH = 240;
-  const hasRatioMeta =
-    typeof mainImage?.width === 'number' &&
-    typeof mainImage?.height === 'number' &&
-    mainImage?.width > 0 &&
-    mainImage?.height > 0;
-  const ratio = hasRatioMeta ? mainImage.height / mainImage.width : undefined;
-  const naturalH = ratio ? targetW * ratio : undefined;
-  const shouldCover = typeof naturalH === 'number' && naturalH > maxH;
-  const wrapperStyle: React.CSSProperties = {
-    width: '100%',
-    maxWidth: '100%',
-    ...(shouldCover
-      ? { height: `${maxH}px` }
-      : hasRatioMeta
-        ? { aspectRatio: `${mainImage.width}/${mainImage.height}` } // modern browsers
-        : {}),
-  };
-
-  // 기본 결제 옵션
-  const defaultOption =
-    lockedPaywall?.options.find((option) => option.isDefault) ??
-    lockedPaywall?.options[0];
-  const _maxDecimals =
-    Number(defaultOption?.priceDisplay) < 10 ? (currency === Currency.JPY ? 2 : 1) : 0;
-
-  // 사파리 여부
-  const isSafari = isSafariBrowser();
-
+}) {
   return (
-    <div className={cn('bg-card relative h-60 select-none', className)}>
-      {mainImage?.blurhash ? (
-        <div className="overflow-hidden rounded-lg" style={wrapperStyle}>
-          <Blurhash hash={mainImage.blurhash} width="100%" height="100%" punch={1} />
-        </div>
-      ) : (
-        <div className="dark:bg-accent bg-foreground/30" style={{ height: maxH }} />
-      )}
-
-      {/* 흐릿한 더미 라인(내용이 있는 느낌만) */}
-      {totalTextLength > 0 && (
-        <div
-          className={cn('absolute inset-4 top-21', {
-            'space-y-2.5': totalTextLength <= 100,
-            'space-y-2.75': totalTextLength > 100,
-          })}
-        >
-          {totalTextLength > 100 ? (
-            <>
-              <div className="h-3 w-[92%] rounded bg-background/50" />
-              <div className="h-3 w-[66%] rounded bg-background/50" />
-              <div className="h-3 w-[82%] rounded bg-background/50" />
-              <div className="h-3 w-[75%] rounded bg-background/50" />
-            </>
-          ) : (
-            <>
-              <div className="mt-1 h-4 w-[82%] rounded bg-background/50" />
-              <div className="h-4 w-[68%] rounded bg-background/50" />
-              <div className="h-4 w-[46%] rounded bg-background/50" />
-            </>
-          )}
-        </div>
-      )}
-
-      {/* blur/gradient overlay */}
-      <div className="pointer-events-none absolute inset-0 rounded-xl">
-        {!isSafari && <div className="absolute inset-1 backdrop-blur-[2px]" />}
-        <div className="via-card/40 to-card/80 absolute inset-0 bg-linear-to-b from-transparent" />
-      </div>
-
-      <div className="absolute top-0 left-0 flex w-full items-center justify-between gap-3 bg-background px-4 py-3.5 text-xs text-foreground/60 @lg:px-4.5">
-        <div className="z-1">
-          <h2 className="line-clamp-2 text-[17px] font-medium tracking-tight text-foreground">
-            {lockedPaywall?.title || ui('wallet.legacyPaywalledContent')}
-          </h2>
-          <div className="mt-0.5 flex flex-col items-baseline gap-0.5">
-            <div className="flex items-baseline gap-0.75">
-              <h3 className="text-[15px] font-medium text-foreground/75">
-                {toComma(defaultOption?.priceDisplay ?? 0)}
-              </h3>
-              <h4 className="text-[13px] font-medium text-foreground/75">
-                {defaultOption?.tokenSymbol ?? ''}
-              </h4>
-              {/* {currency !== Currency.USD && (
-                <p className="ml-0.75 text-[11px] text-muted-foreground/85">
-                  (
-                  <FiatDecimalsValue
-                    value={Number(defaultOption?.priceDisplay ?? 0)}
-                    quote={defaultOption?.tokenSymbol ?? ''}
-                    className="px-px text-sm text-muted-foreground/85"
-                    symbolClassName="text-[11px]"
-                    valueClassName="text-[13px]"
-                    decimalsClassName="text-[13px]"
-                    maxDecimals={maxDecimals}
-                  />
-                  )
-                </p>
-              )} */}
-            </div>
-          </div>
-        </div>
-
-        <div className="z-1">
-          <Button
-            className="gap-1.5 bg-foreground/90! text-[14px] text-background hover:bg-foreground! @lg:h-10 @lg:px-5.25 @lg:text-[14.5px]"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              onPayClick();
-            }}
-          >
-            {ui('wallet.legacyPayToUnlock')}
-          </Button>
-        </div>
-      </div>
-
-      {lockedPaywall?.description && (
-        <div className="bg-card/60 absolute bottom-0 left-0 mx-3 mb-3 w-[calc(100%-24px)] rounded-lg p-3 text-sm text-foreground/70 shadow-sm dark:shadow-none">
-          <p className="line-clamp-2">{lockedPaywall.description}</p>
-        </div>
-      )}
-    </div>
+    <PaywallPurchaseCard
+      title={lockedPaywall.title}
+      description={lockedPaywall.description}
+      structurePreview={lockedPaywall.preview}
+      options={lockedPaywall.options}
+      stage="preview"
+      onOptionChange={() => {}}
+      onPurchase={onPayClick}
+      onPay={onPayClick}
+      onBack={() => {}}
+      className={className}
+    />
   );
 }
