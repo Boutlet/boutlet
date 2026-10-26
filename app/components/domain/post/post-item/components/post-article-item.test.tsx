@@ -78,6 +78,7 @@ it('renders thumbnail, summary, author menu and reusable actions in order withou
       (position, index) => position >= 0 && (!index || position > positions[index - 1]),
     ),
   );
+  assert.match(html, /<h2[^>]*text-lg[^>]*>Article heading<\/h2>/);
   assert.match(html, /href="\/posts\/article-one"/);
   assert.match(html, /loading="lazy"/);
   assert.match(html, /aria-label="Comments: 4"/);
@@ -103,7 +104,7 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
 
 it('shows six preview lines with the standard article heading and bottom author', () => {
   const html = render({ ...post, thumbnailFile: null, thumbnailFileId: null });
-  assert.match(html, /<h2[^>]*text-lg[^>]*>Article heading<\/h2>/);
+  assert.match(html, /<h2[^>]*text-xl[^>]*>Article heading<\/h2>/);
   assert.match(html, /<p[^>]*line-clamp-6[^>]*>Preview description<\/p>/);
   assert.ok(
     html.indexOf('Preview description') < html.indexOf('data-slot="post-item-header"'),

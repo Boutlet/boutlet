@@ -151,8 +151,9 @@ export function PostArticleItem({
                   !!readPostTitleI18n(post.i18n, normalizeLocale(language) ?? ''),
               )}
               className={cn(
-                'line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
-                textOnly && 'text-balance break-keep',
+                'line-clamp-3 font-semibold tracking-tight wrap-anywhere',
+                textOnly ? 'text-[21px] text-balance break-keep' : 'text-lg',
+                'leading-snug',
               )}
             >
               {title}
