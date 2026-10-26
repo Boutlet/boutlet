@@ -131,7 +131,7 @@ export function PostArticleItem({
           <PostArticleThumbnail {...thumbnail} refreshFiles={refreshFiles} />
         </Link>
       )}
-      <div className={cn('space-y-2 px-5 pt-5 t:px-3', textOnly && 'space-y-3 pt-6')}>
+      <div className={cn('space-y-2 px-5 pt-5 t:px-3', textOnly && 'space-y-3 t:pt-3')}>
         <PostBoutBadges context={post.boutContext} snapshotAt={snapshotAt} />
         {!textOnly && translationNotice}
         <Link
@@ -139,7 +139,7 @@ export function PostArticleItem({
           aria-label={title || description || ui('posts.readArticle_1f46e')}
           className={cn(
             'block space-y-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-            textOnly && 'space-y-4',
+            textOnly && 'space-y-3',
           )}
         >
           {title && (
@@ -152,7 +152,7 @@ export function PostArticleItem({
               )}
               className={cn(
                 'line-clamp-3 text-lg leading-snug font-semibold tracking-tight wrap-anywhere',
-                textOnly && 'text-xl leading-normal text-balance break-keep',
+                textOnly && 'text-balance break-keep',
               )}
             >
               {title}
@@ -163,7 +163,7 @@ export function PostArticleItem({
               data-slot="post-article-lead"
               lang={descriptionLanguage}
               className={cn(
-                'text-xl leading-normal font-semibold tracking-tight text-balance wrap-anywhere break-keep',
+                'text-lg leading-snug font-semibold tracking-tight text-balance wrap-anywhere break-keep',
                 remainder ? 'line-clamp-3' : 'line-clamp-6',
               )}
             >
@@ -176,7 +176,7 @@ export function PostArticleItem({
               className={cn(
                 'wrap-anywhere text-foreground/75',
                 textOnly
-                  ? 'line-clamp-6 text-base leading-relaxed'
+                  ? 'line-clamp-6 text-[15px] leading-relaxed'
                   : 'line-clamp-3 text-sm leading-relaxed',
               )}
             >

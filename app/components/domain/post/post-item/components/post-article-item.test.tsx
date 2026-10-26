@@ -101,9 +101,9 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
   assert.match(html, /Post activity/);
 });
 
-it('shows a larger text-only preview while preserving its real title and bottom author', () => {
+it('shows six preview lines with the standard article heading and bottom author', () => {
   const html = render({ ...post, thumbnailFile: null, thumbnailFileId: null });
-  assert.match(html, /<h2[^>]*text-xl[^>]*>Article heading<\/h2>/);
+  assert.match(html, /<h2[^>]*text-lg[^>]*>Article heading<\/h2>/);
   assert.match(html, /<p[^>]*line-clamp-6[^>]*>Preview description<\/p>/);
   assert.ok(
     html.indexOf('Preview description') < html.indexOf('data-slot="post-item-header"'),
