@@ -4,7 +4,9 @@ import {
   GripVerticalIcon,
   ImagesIcon,
   LayoutListIcon,
+  LockKeyholeIcon,
   PlusIcon,
+  SettingsIcon,
   Trash2Icon,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
@@ -23,12 +25,16 @@ import { Toolbar, ToolbarButton } from '~/components/ui/primitives/toolbar';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { usePostEditorMediaContext } from '../media/post-editor-media-context';
+import { usePaywallEditorContext } from '../paywall/paywall-context';
+import { usePaywallCopy } from '../paywall/paywall-copy';
 import { EditorAction, useBoutletEditor } from './editor-controls';
 
 export function EditorSideMenu() {
   const ui = useUiTranslation();
   const editor = useBoutletEditor();
   const media = usePostEditorMediaContext();
+  const paywall = usePaywallEditorContext();
+  const paidCopy = usePaywallCopy();
   const sideMenu = useExtension(SideMenuExtension);
   const suggestionMenu = useExtension(SuggestionMenu);
   const [menuHandle] = useState(createMenuHandle);
@@ -161,16 +167,32 @@ export function EditorSideMenu() {
                   {ui('editor.showAsSeparateImages')}
                 </MenuItem>
               )}
-              <MenuItem
-                tone="danger"
-                onClick={() => {
-                  editor.removeBlocks([block]);
-                  editor.focus();
-                }}
-              >
-                <Trash2Icon />
-                {ui('editor.deleteBlock_20be4')}
-              </MenuItem>
+              {paywall?.enabled &&
+                !paywall.disabled &&
+                (block.type === 'paywall' ? (
+                  <MenuItem onClick={() => paywall.edit(block.id)}>
+                    <SettingsIcon />
+                    {paidCopy.settings}
+                  </MenuItem>
+                ) : !paywall.published &&
+                  editor.document.some((root) => root.id === block.id) ? (
+                  <MenuItem onClick={() => paywall.create?.([block.id])}>
+                    <LockKeyholeIcon />
+                    {paidCopy.wrap}
+                  </MenuItem>
+                ) : null)}
+              {block.type !== 'paywall' && (
+                <MenuItem
+                  tone="danger"
+                  onClick={() => {
+                    editor.removeBlocks([block]);
+                    editor.focus();
+                  }}
+                >
+                  <Trash2Icon />
+                  {ui('editor.deleteBlock_20be4')}
+                </MenuItem>
+              )}
             </MenuPopup>
           </MenuPositioner>
         </MenuPortal>

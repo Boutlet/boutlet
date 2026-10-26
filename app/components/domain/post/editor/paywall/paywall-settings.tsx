@@ -1,0 +1,648 @@
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  ImagePlusIcon,
+  PlusIcon,
+  Trash2Icon,
+} from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+
+import { Button } from '~/components/ui/primitives/button';
+import { Input } from '~/components/ui/primitives/input';
+import {
+  Select,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/primitives/select';
+import type { PaywallCapabilities } from '~/lib/api/compose/paywall.api';
+
+import { usePaywallCopy } from './paywall-copy';
+import {
+  createPaywallKey,
+  createPaywallOption,
+  parsePaywallOptions,
+  type PaywallPaymentOption,
+  validatePaywallPrice,
+} from './paywall-document';
+import { PaywallOverlay } from './paywall-overlay';
+import { parsePaywallThumbnail } from './paywall-thumbnail';
+
+export type PaywallSettingsValue = {
+  key: string;
+  title: string;
+  description: string;
+  optionsJson: string;
+  thumbnailJson: string;
+};
+export type PaywallThumbnailChoice = { fileId: string; url: string; label: string };
+export type PaywallSettingsProps = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  initialValue: PaywallSettingsValue | null;
+  capabilities: PaywallCapabilities | null;
+  published: boolean;
+  disabled?: boolean;
+  loading?: boolean;
+  capabilityError?: string | null;
+  onRetry?: () => void;
+  onApply: (value: PaywallSettingsValue) => void | Promise<void>;
+  onUnwrap?: () => void | Promise<void>;
+  thumbnailChoices?: PaywallThumbnailChoice[];
+  onUploadThumbnail?: (file: File) => Promise<string>;
+};
+
+const currencyId = (option: Pick<PaywallPaymentOption, 'network' | 'token'>) =>
+  `${option.network}:${option.token}`;
+
+/** Mount with a fresh session key when opening. Every field is local until Apply;
+ * cancel/close never updates the editor or sends an incomplete price to autosave. */
+export function PaywallSettings({
+  open,
+  onOpenChange,
+  initialValue,
+  capabilities,
+  published,
+  disabled,
+  loading,
+  capabilityError,
+  onRetry,
+  onApply,
+  onUnwrap,
+  thumbnailChoices = [],
+  onUploadThumbnail,
+}: PaywallSettingsProps) {
+  const copy = usePaywallCopy();
+  const id = useId();
+  const inputFile = useRef<HTMLInputElement>(null);
+  const [title, setTitle] = useState(initialValue?.title ?? '');
+  const [description, setDescription] = useState(initialValue?.description ?? '');
+  const [thumbnailJson, setThumbnailJson] = useState(initialValue?.thumbnailJson ?? '');
+  const [options, setOptions] = useState<PaywallPaymentOption[]>(() => {
+    if (initialValue) {
+      try {
+        return parsePaywallOptions(initialValue.optionsJson);
+      } catch {
+        return [];
+      }
+    }
+    return [
+      createPaywallOption(
+        capabilities?.currencies[0] ?? { network: '', tokenSymbol: '' },
+      ),
+    ];
+  });
+  const [details, setDetails] = useState(false);
+  const [confirmUnwrap, setConfirmUnwrap] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currencies = capabilities?.currencies ?? [];
+  const values = options.map((option) =>
+    !option.network && !option.token && !initialValue && currencies[0]
+      ? { ...option, network: currencies[0].network, token: currencies[0].tokenSymbol }
+      : option,
+  );
+  const invalidExisting = Boolean(initialValue && !options.length);
+  const unsupported = Boolean(
+    initialValue &&
+    capabilities &&
+    values.some(
+      (option) => !currencies.some((currency) => currency.id === currencyId(option)),
+    ),
+  );
+  // If a historical rail disappears, do not normalize it away or rewrite its
+  // serialized fields when the author is only updating the public introduction.
+  const preservePayment =
+    published || unsupported || Boolean(initialValue && !capabilities);
+  const locked = Boolean(disabled || pending);
+  const paymentLocked = locked || preservePayment || !capabilities;
+  const thumbnail = parsePaywallThumbnail(thumbnailJson);
+  const choices = [...thumbnailChoices];
+  if (thumbnail.fileId && !choices.some((choice) => choice.fileId === thumbnail.fileId))
+    choices.unshift({
+      fileId: thumbnail.fileId,
+      url: thumbnail.url ?? '',
+      label: copy.existingThumbnail,
+    });
+  const nextCurrency = currencies.find(
+    (currency) =>
+      !values.some((option) => currency.id === currencyId(option)) &&
+      (!values[0]?.network || currency.network === values[0].network),
+  );
+  const updateOption = (index: number, patch: Partial<PaywallPaymentOption>) =>
+    setOptions(
+      values.map((option, i) => (i === index ? { ...option, ...patch } : option)),
+    );
+
+  const apply = async () => {
+    setError(null);
+    if (invalidExisting) {
+      setError(copy.invalidOptions);
+      return;
+    }
+    if (!preservePayment) {
+      if (!capabilities?.currencies.length || !values.length) {
+        setError(copy.noCurrencies);
+        return;
+      }
+      if (new Set(values.map((option) => option.network)).size !== 1) {
+        setError(copy.invalidNetwork);
+        return;
+      }
+      if (
+        values.length > capabilities.maxOptions ||
+        new Set(values.map(currencyId)).size !== values.length ||
+        values.some((option) => {
+          const currency = currencies.find(
+            (currency) => currency.id === currencyId(option),
+          );
+          return (
+            !currency ||
+            !validatePaywallPrice(option.price.trim(), currency.tokenDecimals)
+          );
+        })
+      ) {
+        setError(copy.invalidPrice);
+        return;
+      }
+    }
+    setPending(true);
+    try {
+      await onApply({
+        key: initialValue?.key ?? createPaywallKey(),
+        title: title.trim(),
+        description: description.trim(),
+        thumbnailJson,
+        optionsJson:
+          preservePayment && initialValue
+            ? initialValue.optionsJson
+            : JSON.stringify(
+                values.map((option) => ({ ...option, price: option.price.trim() })),
+              ),
+      });
+      onOpenChange(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : copy.applyFailed);
+    } finally {
+      setPending(false);
+    }
+  };
+  const unwrap = async () => {
+    if (published || !onUnwrap) return;
+    setPending(true);
+    setError(null);
+    try {
+      await onUnwrap();
+      onOpenChange(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : copy.applyFailed);
+    } finally {
+      setPending(false);
+    }
+  };
+  const footer = confirmUnwrap ? (
+    <>
+      <Button
+        appearance="outline"
+        tone="neutral"
+        disabled={locked}
+        onClick={() => setConfirmUnwrap(false)}
+      >
+        {copy.back}
+      </Button>
+      <Button loading={pending} disabled={disabled} onClick={() => void unwrap()}>
+        {copy.unwrapConfirm}
+      </Button>
+    </>
+  ) : (
+    <>
+      <Button
+        appearance="outline"
+        tone="neutral"
+        disabled={locked}
+        onClick={() => onOpenChange(false)}
+      >
+        {copy.cancel}
+      </Button>
+      <Button
+        loading={pending}
+        disabled={disabled || invalidExisting || (!initialValue && !capabilities)}
+        onClick={() => void apply()}
+      >
+        {initialValue ? copy.apply : copy.create}
+      </Button>
+    </>
+  );
+  return (
+    <PaywallOverlay
+      open={open}
+      onOpenChange={(value) => {
+        if (!pending) onOpenChange(value);
+      }}
+      title={confirmUnwrap ? copy.unwrapTitle : initialValue ? copy.edit : copy.create}
+      description={
+        confirmUnwrap
+          ? copy.unwrapDescription
+          : published
+            ? copy.publishedIntro
+            : copy.intro
+      }
+      footer={footer}
+    >
+      {confirmUnwrap ? (
+        error && (
+          <p role="alert" className="text-sm text-danger-text">
+            {error}
+          </p>
+        )
+      ) : (
+        <div className="space-y-5" data-slot="paywall-settings">
+          {published && (
+            <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
+              {copy.frozen}
+            </p>
+          )}
+          {unsupported && !published && (
+            <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
+              {copy.unavailable}
+            </p>
+          )}
+          {(loading || capabilityError || (!capabilities && !loading)) && (
+            <div className="space-y-2 text-sm text-muted-foreground" role="status">
+              <p>{loading ? copy.loading : capabilityError || copy.noCurrencies}</p>
+              {!loading && onRetry && (
+                <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
+                  {copy.retry}
+                </Button>
+              )}
+            </div>
+          )}
+          {invalidExisting && (
+            <p role="alert" className="text-sm text-danger-text">
+              {copy.invalidOptions}
+            </p>
+          )}
+          {values.length > 1 && (
+            <p className="text-xs text-muted-foreground">{copy.chooseOne}</p>
+          )}
+          <div className="space-y-3">
+            {values.map((option, index) => {
+              const currency = currencies.find(
+                (currency) => currency.id === currencyId(option),
+              );
+              const available = currencies.filter(
+                (candidate) =>
+                  (candidate.id === currencyId(option) ||
+                    !values.some((value) => currencyId(value) === candidate.id)) &&
+                  (values.length < 2 ||
+                    candidate.network === values.find((_, i) => i !== index)?.network),
+              );
+              const items = available.map((item) => ({
+                value: item.id,
+                label: `${item.tokenSymbol} · ${item.networkLabel}`,
+              }));
+              if (!items.some((item) => item.value === currencyId(option)))
+                items.unshift({
+                  value: currencyId(option),
+                  label: `${option.token} · ${option.network}`,
+                });
+              return (
+                <div
+                  key={option.id}
+                  className="space-y-3 rounded-xl border border-border-subtle p-3 t:p-4"
+                  data-paywall-option={option.id}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted-foreground">
+                      {copy.method}
+                      {values.length > 1 ? ` ${index + 1}` : ''}
+                    </span>
+                    {!preservePayment && values.length > 1 && (
+                      <Button
+                        appearance="ghost"
+                        tone="neutral"
+                        size="xs"
+                        iconOnly
+                        aria-label={`${copy.removeMethod} ${index + 1}`}
+                        disabled={paymentLocked}
+                        onClick={() => {
+                          const remaining = values.filter((_, i) => i !== index);
+                          if (!remaining.some((value) => value.isDefault === 'true'))
+                            remaining[0] = { ...remaining[0], isDefault: 'true' };
+                          setOptions(remaining);
+                        }}
+                      >
+                        <Trash2Icon aria-hidden="true" className="size-4" />
+                      </Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 t:grid-cols-[1fr_1fr]">
+                    <div className="min-w-0 space-y-1.5">
+                      <label
+                        id={`${id}-currency-${index}`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {copy.currencies}
+                      </label>
+                      <PaywallSelect
+                        value={currencyId(option)}
+                        items={items}
+                        labelId={`${id}-currency-${index}`}
+                        disabled={paymentLocked}
+                        onChange={(value) => {
+                          const selected = currencies.find((item) => item.id === value);
+                          if (selected)
+                            updateOption(index, {
+                              network: selected.network,
+                              token: selected.tokenSymbol,
+                            });
+                        }}
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-1.5">
+                      <label
+                        htmlFor={`${id}-price-${index}`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {copy.price}
+                      </label>
+                      <div className="relative">
+                        <Input
+                          id={`${id}-price-${index}`}
+                          inputMode="decimal"
+                          value={option.price}
+                          readOnly={paymentLocked}
+                          disabled={locked}
+                          placeholder="0.00"
+                          className="pr-20 text-lg font-semibold tabular-nums"
+                          onValueChange={(value) => updateOption(index, { price: value })}
+                        />
+                        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                          {option.token}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {currency?.networkLabel ?? option.network}
+                    {currency?.testnet ? ` · ${copy.testnet}` : ''}
+                    {currency && !preservePayment
+                      ? ` · ${copy.decimalHint.replace('{decimals}', String(currency.tokenDecimals))}`
+                      : ''}
+                  </p>
+                  {values.length > 1 && (
+                    <Button
+                      appearance="ghost"
+                      tone={option.isDefault === 'true' ? 'brand' : 'neutral'}
+                      size="xs"
+                      disabled={paymentLocked}
+                      aria-pressed={option.isDefault === 'true'}
+                      onClick={() =>
+                        setOptions(
+                          values.map((value, i) => ({
+                            ...value,
+                            isDefault: i === index ? 'true' : 'false',
+                          })),
+                        )
+                      }
+                    >
+                      {option.isDefault === 'true' && (
+                        <CheckIcon aria-hidden="true" className="size-3.5" />
+                      )}
+                      {option.isDefault === 'true'
+                        ? copy.defaultMethod
+                        : copy.makeDefault}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          {!preservePayment &&
+            nextCurrency &&
+            values.length < (capabilities?.maxOptions ?? 3) && (
+              <Button
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+                disabled={paymentLocked}
+                onClick={() =>
+                  setOptions([
+                    ...values,
+                    { ...createPaywallOption(nextCurrency), isDefault: 'false' },
+                  ])
+                }
+              >
+                <PlusIcon aria-hidden="true" className="size-4" />
+                {copy.addMethod}
+              </Button>
+            )}
+          <div className="border-t border-border-subtle pt-1">
+            <Button
+              appearance="ghost"
+              tone="neutral"
+              className="w-full justify-between px-0"
+              aria-expanded={details}
+              onClick={() => setDetails(!details)}
+            >
+              {copy.publicDetails}
+              {details ? (
+                <ChevronUpIcon aria-hidden="true" className="size-4" />
+              ) : (
+                <ChevronDownIcon aria-hidden="true" className="size-4" />
+              )}
+            </Button>
+            {details && (
+              <div className="space-y-4 pt-3">
+                <div className="space-y-1.5">
+                  <label htmlFor={`${id}-title`} className="text-sm font-medium">
+                    {copy.title}
+                  </label>
+                  <Input
+                    id={`${id}-title`}
+                    value={title}
+                    maxLength={120}
+                    placeholder={copy.titlePlaceholder}
+                    disabled={locked}
+                    onValueChange={setTitle}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor={`${id}-description`} className="text-sm font-medium">
+                    {copy.description}
+                  </label>
+                  <textarea
+                    id={`${id}-description`}
+                    value={description}
+                    maxLength={500}
+                    rows={3}
+                    placeholder={copy.descriptionPlaceholder}
+                    disabled={locked}
+                    onChange={(event) => setDescription(event.target.value)}
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring t:text-sm"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <p id={`${id}-thumbnail`} className="text-sm font-medium">
+                    {copy.thumbnail}
+                  </p>
+                  {choices.length > 0 && (
+                    <PaywallSelect
+                      value={thumbnail.fileId ?? ''}
+                      items={[
+                        { value: '', label: copy.noThumbnail },
+                        ...choices.map((choice) => ({
+                          value: choice.fileId,
+                          label: choice.label,
+                        })),
+                      ]}
+                      labelId={`${id}-thumbnail`}
+                      disabled={locked}
+                      onChange={(value) => {
+                        const choice = choices.find((item) => item.fileId === value);
+                        setThumbnailJson(
+                          choice
+                            ? JSON.stringify({ fileId: choice.fileId, url: choice.url })
+                            : '',
+                        );
+                      }}
+                    />
+                  )}
+                  {(thumbnail.url ||
+                    choices.find((choice) => choice.fileId === thumbnail.fileId)
+                      ?.url) && (
+                    <img
+                      src={
+                        thumbnail.url ||
+                        choices.find((choice) => choice.fileId === thumbnail.fileId)?.url
+                      }
+                      alt={copy.thumbnail}
+                      className="h-28 max-w-full rounded-lg object-cover"
+                    />
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {onUploadThumbnail && (
+                      <>
+                        <input
+                          ref={inputFile}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(event) => {
+                            const file = event.currentTarget.files?.[0];
+                            event.currentTarget.value = '';
+                            if (!file) return;
+                            setPending(true);
+                            setError(null);
+                            void onUploadThumbnail(file)
+                              .then(setThumbnailJson)
+                              .catch((cause) =>
+                                setError(
+                                  cause instanceof Error
+                                    ? cause.message
+                                    : copy.uploadFailed,
+                                ),
+                              )
+                              .finally(() => setPending(false));
+                          }}
+                        />
+                        <Button
+                          appearance="outline"
+                          tone="neutral"
+                          size="sm"
+                          disabled={locked}
+                          onClick={() => inputFile.current?.click()}
+                        >
+                          <ImagePlusIcon aria-hidden="true" className="size-4" />
+                          {copy.uploadThumbnail}
+                        </Button>
+                      </>
+                    )}
+                    {thumbnailJson && (
+                      <Button
+                        appearance="ghost"
+                        tone="neutral"
+                        size="sm"
+                        disabled={locked}
+                        onClick={() => setThumbnailJson('')}
+                      >
+                        {copy.removeThumbnail}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">{copy.publicHint}</p>
+              </div>
+            )}
+          </div>
+          {error && (
+            <p role="alert" className="text-sm text-danger-text">
+              {error}
+            </p>
+          )}
+          {initialValue && !published && onUnwrap && (
+            <Button
+              appearance="ghost"
+              tone="neutral"
+              size="sm"
+              disabled={locked}
+              onClick={() => setConfirmUnwrap(true)}
+            >
+              {copy.unwrap}
+            </Button>
+          )}
+        </div>
+      )}
+    </PaywallOverlay>
+  );
+}
+
+export function PaywallSelect({
+  value,
+  items,
+  labelId,
+  disabled,
+  onChange,
+}: {
+  value: string;
+  items: { value: string; label: string }[];
+  labelId: string;
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Select<string>
+      value={value}
+      items={items}
+      disabled={disabled}
+      onValueChange={(value) => {
+        if (value !== null) onChange(value);
+      }}
+    >
+      <SelectTrigger aria-labelledby={labelId} className="w-full min-w-0">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectPortal>
+        <SelectPositioner sideOffset={6} alignItemWithTrigger={false}>
+          <SelectPopup>
+            <SelectList>
+              {items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  <SelectItemText>{item.label}</SelectItemText>
+                  <SelectItemIndicator />
+                </SelectItem>
+              ))}
+            </SelectList>
+          </SelectPopup>
+        </SelectPositioner>
+      </SelectPortal>
+    </Select>
+  );
+}

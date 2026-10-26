@@ -169,6 +169,7 @@ function ComposeSession({
   return (
     <PostEditor
       key={session.sequence}
+      allowPaywalls
       viewer={viewer}
       initialBundle={session.bundle}
       composeChannel={{

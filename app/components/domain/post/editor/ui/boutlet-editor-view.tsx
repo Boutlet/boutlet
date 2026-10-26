@@ -40,6 +40,7 @@ import {
   ImagesIcon,
   ListIcon,
   ListOrderedIcon,
+  LockKeyholeIcon,
   MinusIcon,
   PilcrowIcon,
   QuoteIcon,
@@ -50,8 +51,13 @@ import { useCallback } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
-import { uiText } from '~/lib/i18n';
+import { browserUiLanguage, uiText } from '~/lib/i18n';
 
+import {
+  type PaywallEditorActions,
+  usePaywallEditorContext,
+} from '../paywall/paywall-context';
+import { paywallCopy } from '../paywall/paywall-copy';
 import { EditorFilePanel } from './editor-file-panel';
 import { EditorFormattingToolbar } from './editor-formatting-toolbar';
 import { EditorLinkToolbar } from './editor-link-toolbar';
@@ -99,7 +105,10 @@ export function getBoutletSlashMenuItems<
   B extends BlockSchema,
   I extends InlineContentSchema,
   S extends StyleSchema,
->(editor: BlockNoteEditor<B, I, S>): DefaultReactSuggestionItem[] {
+>(
+  editor: BlockNoteEditor<B, I, S>,
+  paywall?: PaywallEditorActions | null,
+): DefaultReactSuggestionItem[] {
   const defaults: DefaultReactSuggestionItem[] = getDefaultSlashMenuItems(editor)
     .filter((item) => item.key in slashIcons)
     .map((item) => {
@@ -122,6 +131,20 @@ export function getBoutletSlashMenuItems<
         );
       },
     });
+  if (
+    'paywall' in editor.schema.blockSpecs &&
+    paywall?.enabled &&
+    !paywall.published &&
+    !paywall.disabled &&
+    paywall.create
+  )
+    defaults.push({
+      title: paywallCopy(browserUiLanguage()).create,
+      aliases: ['paywall', 'paid', 'premium', '유료', '유료 구간', '有料'],
+      group: uiText('editor.paidContent_db984'),
+      icon: <LockKeyholeIcon className="size-5" />,
+      onItemClick: () => paywall.create?.(),
+    });
   return defaults;
 }
 
@@ -140,10 +163,11 @@ export function BoutletEditorView<
   getMentionItems,
   getSlashMenuItems,
 }: BoutletEditorViewProps<B, I, S>) {
+  const paywall = usePaywallEditorContext();
   const getDefaultItems = useCallback(
     async (query: string) =>
-      filterSuggestionItems(getBoutletSlashMenuItems(editor), query),
-    [editor],
+      filterSuggestionItems(getBoutletSlashMenuItems(editor, paywall), query),
+    [editor, paywall],
   );
   return (
     <TooltipProvider>

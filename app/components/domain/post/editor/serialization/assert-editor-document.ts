@@ -7,11 +7,15 @@ import { parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { uiText } from '~/lib/i18n';
 
 import { parseCarouselItems } from '../media/image-carousel-editor-utils';
+import { assertPaywallDocument } from '../paywall/paywall-document';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
 
 // The current Server contract flattens root blocks and only keeps same-kind nested lists.
 // Reject shapes it cannot round-trip rather than let a successful save discard content.
 export function assertEditorDocumentSupported(document: PostEditorInstance['document']) {
+  // Validate the complete tree before autosave; a nested or duplicate paywall can
+  // otherwise hide content or overwrite another section's purchased identity.
+  assertPaywallDocument(document);
   const visit = (blocks: PostEditorInstance['document'], parentType?: string) => {
     for (const block of blocks) {
       if (parentType && parentType !== 'paywall' && block.type !== parentType)
