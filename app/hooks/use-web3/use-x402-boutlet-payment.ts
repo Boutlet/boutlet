@@ -108,8 +108,12 @@ export const useX402BoutletPayment = ({
   // WalletConnect and injected wallets both sign through the selected connector.
   // Recheck the application account as well as the wallet before every prompt.
   const createX402Client = useCallback(
-    async (network: string, wallet: OperationWallet, assertCurrent: () => void) => {
-      const chain = getChainByEip155(network);
+    async (
+      requirement: PaymentRequirements,
+      wallet: OperationWallet,
+      assertCurrent: () => void,
+    ) => {
+      const chain = getChainByEip155(requirement.network);
       const walletClient = await getOperationWalletClient(wagmiConfig, wallet, chain.id);
       assertCurrent();
       const evmSigner = buildX402EvmSigner(walletClient, wallet.address, {
@@ -128,10 +132,24 @@ export const useX402BoutletPayment = ({
           );
         },
       });
-      return new x402Client().register(
-        'eip155:*',
-        new BoutletExactEvmScheme(evmSigner, chain, http()),
-      );
+      // The SDK defaults to known assets with a $1 cap. Boutlet may use a
+      // custom token (e.g. GIWA tUSDC), so authorize only the requirement already
+      // matched to the user's selected asset, amount and recipient below.
+      // An exact atomic cap also preserves confirmed prices above the SDK default.
+      return new x402Client()
+        .register(
+          requirement.network,
+          new BoutletExactEvmScheme(evmSigner, chain, http()),
+        )
+        .setSpendControls({
+          allowedAssets: [
+            {
+              network: requirement.network,
+              asset: requirement.asset,
+              maxAmountPerPayment: requirement.amount,
+            },
+          ],
+        });
     },
     [beginWalletRequest],
   );
@@ -301,11 +319,7 @@ export const useX402BoutletPayment = ({
                 }
                 assertCurrent();
                 onStatus('signing');
-                const x402 = await createX402Client(
-                  matched.network,
-                  wallet,
-                  assertCurrent,
-                );
+                const x402 = await createX402Client(matched, wallet, assertCurrent);
                 const payload = await x402.createPaymentPayload({
                   ...paymentRequired,
                   accepts: [matched],
