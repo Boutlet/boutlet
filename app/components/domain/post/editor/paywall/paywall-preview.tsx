@@ -1,7 +1,7 @@
 import { BlockNoteViewRaw, useCreateBlockNote } from '@boutlet/blocknote-react';
-import { LockKeyholeIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 
+import { LockIcon } from '~/components/icons/lock-icon';
 import { Button } from '~/components/ui/primitives/button';
 import { useTheme } from '~/hooks/use-theme';
 
@@ -113,7 +113,7 @@ export function PaywallPreview({
             )}
             <div className="space-y-4 p-5 text-center t:p-7">
               <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-text">
-                <LockKeyholeIcon aria-hidden="true" className="size-5" />
+                <LockIcon aria-hidden="true" className="size-5" />
               </div>
               <h3 className="text-lg font-semibold wrap-anywhere">
                 {block.props.title || copy.lockedTitle}

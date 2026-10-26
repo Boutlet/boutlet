@@ -318,8 +318,17 @@
   .bn-block:has(> .bn-block-content[data-content-type='paywall'], > .node-paywall)
   > .bn-block-group {
   margin-left: 0;
-  padding: 0.875rem 0.75rem 1rem;
+  /* BlockNote probes 10px inside the parent's right edge when the cursor
+     moves into a nested block's gutter. Keep that probe inside the child. */
+  padding: 0.875rem 8px 1rem 0.75rem;
   border-left: none;
+}
+.boutlet-editor
+  .bn-block:has(> .bn-block-content[data-content-type='paywall'], > .node-paywall)
+  > .bn-block-group
+  > .bn-block-outer::before {
+  /* Paid content is a section, so its first level needs no list indent guide. */
+  content: none;
 }
 .boutlet-editor [data-editor-paywall-end] {
   position: absolute;
@@ -347,6 +356,16 @@
   .boutlet-editor
     .bn-block:has(> .bn-block-content[data-content-type='paywall'], > .node-paywall)
     > .bn-block-group {
-    padding: 1rem 1.25rem 1.25rem;
+    padding: 1rem 8px 1.25rem 1.25rem;
+  }
+}
+
+@media (any-hover: hover) and (any-pointer: fine) {
+  .boutlet-editor
+    .bn-editor[contenteditable='true']
+    .bn-block:has(> .bn-block-content[data-content-type='paywall'], > .node-paywall)
+    > .bn-block-group {
+    /* The two 24px side-menu buttons need a lane inside the paid boundary. */
+    padding-left: 3.5rem;
   }
 }

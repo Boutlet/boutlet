@@ -125,13 +125,9 @@ export function PaywallSettings({
   const locked = Boolean(disabled || pending);
   const paymentLocked = locked || preservePayment || !capabilities;
   const thumbnail = parsePaywallThumbnail(thumbnailJson);
-  const choices = [...thumbnailChoices];
-  if (thumbnail.fileId && !choices.some((choice) => choice.fileId === thumbnail.fileId))
-    choices.unshift({
-      fileId: thumbnail.fileId,
-      url: thumbnail.url ?? '',
-      label: copy.existingThumbnail,
-    });
+  const thumbnailUrl =
+    thumbnail.url ||
+    thumbnailChoices.find((choice) => choice.fileId === thumbnail.fileId)?.url;
   const nextCurrency = currencies.find(
     (currency) =>
       !values.some((option) => currency.id === currencyId(option)) &&
@@ -486,40 +482,10 @@ export function PaywallSettings({
                     />
                   </div>
                   <div className="space-y-2">
-                    <p id={`${id}-thumbnail`} className="text-sm font-medium">
-                      {copy.thumbnail}
-                    </p>
-                    {choices.length > 0 && (
-                      <PaywallSelect
-                        value={thumbnail.fileId ?? ''}
-                        items={[
-                          { value: '', label: copy.noThumbnail },
-                          ...choices.map((choice) => ({
-                            value: choice.fileId,
-                            label: choice.label,
-                          })),
-                        ]}
-                        labelId={`${id}-thumbnail`}
-                        disabled={locked}
-                        onChange={(value) => {
-                          const choice = choices.find((item) => item.fileId === value);
-                          setThumbnailJson(
-                            choice
-                              ? JSON.stringify({ fileId: choice.fileId, url: choice.url })
-                              : '',
-                          );
-                        }}
-                      />
-                    )}
-                    {(thumbnail.url ||
-                      choices.find((choice) => choice.fileId === thumbnail.fileId)
-                        ?.url) && (
+                    <p className="text-sm font-medium">{copy.thumbnail}</p>
+                    {thumbnailUrl && (
                       <img
-                        src={
-                          thumbnail.url ||
-                          choices.find((choice) => choice.fileId === thumbnail.fileId)
-                            ?.url
-                        }
+                        src={thumbnailUrl}
                         alt={copy.thumbnail}
                         className="h-28 max-w-full rounded-lg object-cover"
                       />

@@ -4,11 +4,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   EyeIcon,
-  LockKeyholeIcon,
   SlidersHorizontalIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 
+import { LockIcon } from '~/components/icons/lock-icon';
 import { Button } from '~/components/ui/primitives/button';
 
 import { usePaywallEditorContext } from '../paywall/paywall-context';
@@ -54,7 +54,7 @@ export const PaywallSpec = createReactBlockSpec(
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-2 text-sm font-semibold text-brand-text">
-              <LockKeyholeIcon aria-hidden="true" className="size-4 shrink-0" />
+              <LockIcon aria-hidden="true" className="size-4 shrink-0" />
               {copy.section}
             </span>
             <div className="flex min-w-0 flex-wrap items-center gap-2">

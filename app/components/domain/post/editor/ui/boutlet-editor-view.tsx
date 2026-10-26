@@ -40,7 +40,6 @@ import {
   ImagesIcon,
   ListIcon,
   ListOrderedIcon,
-  LockKeyholeIcon,
   MinusIcon,
   PilcrowIcon,
   QuoteIcon,
@@ -50,6 +49,7 @@ import {
 import { useCallback } from 'react';
 import { cn } from 'tailwind-variants';
 
+import { LockIcon } from '~/components/icons/lock-icon';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
 import { browserUiLanguage, uiText } from '~/lib/i18n';
 
@@ -142,7 +142,7 @@ export function getBoutletSlashMenuItems<
       title: paywallCopy(browserUiLanguage()).create,
       aliases: ['paywall', 'paid', 'premium', '유료', '유료 구간', '有料'],
       group: uiText('editor.paidContent_db984'),
-      icon: <LockKeyholeIcon className="size-5" />,
+      icon: <LockIcon className="size-5" />,
       onItemClick: () => paywall.create?.(),
     });
   return defaults;

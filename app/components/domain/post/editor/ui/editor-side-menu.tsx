@@ -4,13 +4,13 @@ import {
   GripVerticalIcon,
   ImagesIcon,
   LayoutListIcon,
-  LockKeyholeIcon,
   PlusIcon,
   SettingsIcon,
   Trash2Icon,
 } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
+import { LockIcon } from '~/components/icons/lock-icon';
 import {
   createMenuHandle,
   Menu,
@@ -177,7 +177,7 @@ export function EditorSideMenu() {
                 ) : !paywall.published &&
                   editor.document.some((root) => root.id === block.id) ? (
                   <MenuItem onClick={() => paywall.create?.([block.id])}>
-                    <LockKeyholeIcon />
+                    <LockIcon />
                     {paidCopy.wrap}
                   </MenuItem>
                 ) : null)}
