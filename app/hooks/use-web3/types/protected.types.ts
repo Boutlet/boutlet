@@ -2,7 +2,7 @@ import type {
   RenderCodeHtmlsById,
   RenderFilesById,
   RenderPaywallsByKey,
-} from '~/routes/layouts/components/post/renderer/types/post-renderer.types';
+} from '~/components/domain/post/renderer/types/post-renderer.types';
 
 export type ProtectedPaywallContentResponse = {
   filesById: RenderFilesById;

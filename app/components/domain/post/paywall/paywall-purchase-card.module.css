@@ -1,0 +1,176 @@
+.root {
+  container: paywall-purchase / inline-size;
+}
+
+.frame {
+  --paywall-cover-height: 7rem;
+  height: calc(var(--paywall-cover-height) + 16.5rem);
+}
+
+/* Reserve space from the configured cover, including while loading or failed. */
+.frame[data-thumbnail='true'] {
+  --paywall-cover-height: clamp(10rem, 56.25cqw, 13rem);
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.panel[data-view='preview'] {
+  grid-template-rows: var(--paywall-cover-height) minmax(0, 1fr);
+}
+
+.artwork {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.placeholderLines {
+  position: absolute;
+  inset: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  filter: blur(2px);
+  opacity: 0.6;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 1rem;
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  margin-top: -0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  margin: -0.25rem;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.title {
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.previewFooter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.previewPrice {
+  min-width: 0;
+  max-width: 48%;
+}
+
+.purchaseButton {
+  flex: 1;
+  min-width: 0;
+  max-width: 11rem;
+  height: auto;
+  min-height: 2.75rem;
+  white-space: normal;
+}
+
+.checkoutFooter {
+  flex-shrink: 0;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.summary {
+  display: none;
+}
+
+.summaryTitle {
+  flex-shrink: 0;
+  padding: 1rem 1.25rem;
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  margin: auto;
+  padding: 0.25rem 0;
+}
+
+/* Container width, not viewport width: a desktop Masonry card stays narrow. */
+@container paywall-purchase (min-width: 35rem) {
+  .frame {
+    height: 21rem;
+  }
+
+  .panel,
+  .panel[data-view='preview'] {
+    grid-template-columns: 44% minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .content {
+    padding: 1.25rem;
+  }
+
+  .title {
+    font-size: 1.25rem;
+    line-height: 1.4;
+  }
+
+  .previewFooter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .previewPrice,
+  .purchaseButton {
+    width: 100%;
+    max-width: none;
+  }
+
+  .summary {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+
+  .summary .artwork {
+    flex: 1;
+  }
+
+  .orderTitle {
+    display: none;
+  }
+}

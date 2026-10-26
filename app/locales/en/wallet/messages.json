@@ -147,5 +147,11 @@
   "browserConnectionDescription": "Choose a wallet installed in your browser.",
   "preparingMobileConnection": "Preparing your MetaMask connection…",
   "metaMaskInstallHint": "Don’t have MetaMask?",
-  "installMetaMask": "Install MetaMask"
+  "installMetaMask": "Install MetaMask",
+  "paywallCheckingAccess": "Checking purchase details…",
+  "paywallAwaitingSignature": "Approve the payment in your wallet",
+  "paywallConfirmingPayment": "Confirming your payment…",
+  "paywallPaymentUnconfirmed": "Your payment needs confirmation. Check your purchase before paying again.",
+  "paywallAccountChanged": "Your signed-in account changed. Please continue with your current account.",
+  "paywallAccessUnavailable": "We couldn’t confirm access to this content. Please reload it."
 }

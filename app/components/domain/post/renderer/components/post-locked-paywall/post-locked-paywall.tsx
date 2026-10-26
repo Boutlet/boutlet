@@ -1,151 +1,194 @@
-import { useEffect, useState } from 'react';
-import { cn } from 'tailwind-variants';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
-import { SmoothFadeIn } from '~/components/ui/animated/smooth-fade-in';
+import {
+  type PaywallCardStage,
+  PaywallPurchaseCard,
+} from '~/components/domain/post/paywall/paywall-purchase-card';
+import { usePaywallReaderCopy } from '~/components/domain/post/paywall/paywall-reader-copy';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useToast } from '~/hooks/use-toast';
-import { useX402BoutletPayment } from '~/hooks/use-web3/use-x402-boutlet-payment';
-import type {
-  LockedPaywall,
-  LockedPaywallOption,
-} from '~/lib/api/posts/types/post.types';
-import { useUiTranslation } from '~/lib/i18n';
-import { debounce } from '~/lib/utils';
+import {
+  isWalletRequestCancelled,
+  PaywallPaymentPendingError,
+  useX402BoutletPayment,
+} from '~/hooks/use-web3/use-x402-boutlet-payment';
+import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
+import { createPaywallContentActions } from '~/lib/posts/paywall-content';
+import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import type { RenderFilesById } from '../../types/post-renderer.types';
-import PaywallOptions from './components/paywall-options';
-import PaywallPayment from './components/paywall-payment';
-import PaywallPreview from './components/paywall-preview';
-import PaywallThumbnail from './components/paywall-thumbnail';
-
-type LockedPaywallTab = 'preview' | 'options' | 'payment';
+import { resolvePostImage } from '../../utils/post-media';
 
 interface Props {
   lockedPaywall: LockedPaywall;
-  filesById: RenderFilesById;
+  filesById?: RenderFilesById;
   className?: string;
 }
 
-export function PostLockedPaywall({ lockedPaywall, filesById, className }: Props) {
-  const ui = useUiTranslation();
-  const { user } = useRootLoaderData();
-  const toast = useToast();
-  const [tab, setTab] = useState<LockedPaywallTab>('preview');
-
-  // * 결제 옵션 화면으로
-  const { status, connectWallet, paymentPaywallContent } = useX402BoutletPayment();
-  const handlePayClick = async () => {
-    if (!user) {
-      // setLoginOpen(true);
-      return;
-    }
-    try {
-      const isConnected = await connectWallet();
-      if (!isConnected) {
-        toast.add({
-          title: ui('wallet.walletUnavailable'),
-          description: ui('wallet.installWallet'),
-          type: 'error',
-        });
-        setTab('preview');
-        return;
-      }
-      setTab('options');
-    } catch (error) {
-      console.error(error);
-      return;
-    }
-  };
-
-  // * 결제 취소
-  const handleCancelClick = () => {
-    setTab('preview');
-  };
-
-  // * 결제 진행
-  const [paymentOption, setPaymentOption] = useState<LockedPaywallOption | null>(null);
-  const handlePayment = debounce(async (optionId: string) => {
-    const option = lockedPaywall.options.find((opt) => opt.id === optionId);
-    if (!option) {
-      toast.add({
-        title: ui('wallet.invalidPaymentOption'),
-        description: ui('wallet.invalidPaymentOptionDescription'),
-        type: 'error',
-      });
-      return setTab('options');
-    }
-    setPaymentOption(option);
-    setTab('payment');
-    paymentPaywallContent({
-      postId: lockedPaywall.postId,
-      key: lockedPaywall.key,
-      option,
-    })
-      .then((_data) => {
-        // store.addFilesById(data.filesById);
-        // store.addPaywallsByKey(data.paywallsByKey);
-        // store.addPaywallsByPostId({ [lockedPaywall.postId]: data.paywallsByKey });
-        // store.addCodeHtmlsById(data.codeHtmlsById);
-        // store.addCodeHtmlsByPostId({ [lockedPaywall.postId]: data.codeHtmlsById });
-      })
-      .catch(() => {
-        setTab('options');
-      });
-  }, 300);
-
-  const existThumbnail = Boolean(
-    lockedPaywall?.thumbnailFileId && filesById?.[lockedPaywall.thumbnailFileId],
+export function PostLockedPaywall(props: Props) {
+  const { user, lang } = useRootLoaderData();
+  const [loginRequested, setLoginRequested] = useState(false);
+  return (
+    <PaywallPurchaseSession
+      key={`${props.lockedPaywall.postId}:${props.lockedPaywall.key}:${user?.id ?? 'anonymous'}`}
+      {...props}
+      viewerId={user?.id ?? null}
+      language={lang}
+      initialStage={loginRequested && user ? 'options' : 'preview'}
+      onLogin={() => {
+        setLoginRequested(true);
+        openLoginDialog();
+      }}
+    />
   );
+}
 
-  // ? Debug
+/** Keep the operation tied to the viewer who started it. A successful payment
+ * updates only that viewer's existing resource caches, never a new login session. */
+function PaywallPurchaseSession({
+  lockedPaywall,
+  filesById = {},
+  className,
+  viewerId,
+  language,
+  initialStage,
+  onLogin,
+}: Props & {
+  viewerId: string | null;
+  language: string;
+  initialStage: 'preview' | 'options';
+  onLogin: () => void;
+}) {
+  const client = useQueryClient();
+  const copy = usePaywallReaderCopy();
+  const { status, paymentPaywallContent, reloadPaywallContent } = useX402BoutletPayment({
+    viewerId,
+  });
+  const options = lockedPaywall.options.filter((option) => option.isActive);
+  const [optionId, setOptionId] = useState(
+    options.find((option) => option.isDefault)?.id ?? options[0]?.id,
+  );
+  const [stage, setStage] = useState<PaywallCardStage>(initialStage);
+  const [error, setError] = useState<string>();
+  const [recovery, setRecovery] = useState<'content' | 'pending'>('content');
+  const [retrying, setRetrying] = useState(false);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+  const pendingActions = useRef<ReturnType<typeof createPaywallContentActions> | null>(
+    null,
+  );
   useEffect(() => {
-    // console.log('status', status);
-  }, [status]);
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const selectedOption =
+    options.find((option) => option.id === optionId) ??
+    options.find((option) => option.isDefault) ??
+    options[0];
+  const image = resolvePostImage(filesById[lockedPaywall.thumbnailFileId ?? '']);
+  const thumbnailUrl =
+    image.sources.find((source) => source.width >= 720)?.url ?? image.fullscreenUrl;
+  const target = { postId: lockedPaywall.postId, key: lockedPaywall.key };
+
+  async function unlock(
+    data: Awaited<ReturnType<typeof reloadPaywallContent>>,
+    actions: ReturnType<typeof createPaywallContentActions>,
+  ) {
+    if (!actions.isCurrent()) return;
+    // The immediate bundle opens the section; canonical detail refresh supplies
+    // complete translation/media data. A failed refresh must never re-lock it.
+    const merged = await actions.merge(data);
+    try {
+      await actions.refresh();
+    } catch {
+      if (!merged) throw new Error('paywall-content-unavailable');
+    }
+    if (mounted.current && actions.isCurrent()) {
+      setRecovery('content');
+      setStage('recovery');
+    }
+  }
+
+  async function pay() {
+    if (!viewerId) return onLogin();
+    if (inFlight.current || !selectedOption) return;
+    inFlight.current = true;
+    const actions = createPaywallContentActions(client, { viewerId, language }, target);
+    pendingActions.current = actions;
+    setError(undefined);
+    setStage('loading');
+    let confirmed = false;
+    try {
+      const data = await paymentPaywallContent({ ...target, option: selectedOption });
+      confirmed = true;
+      await unlock(data, actions);
+    } catch (cause) {
+      if (!mounted.current || !actions.isCurrent()) return;
+      if (cause instanceof PaywallPaymentPendingError || confirmed) {
+        setRecovery(confirmed ? 'content' : 'pending');
+        setStage('recovery');
+      } else {
+        setStage('options');
+        setError(isWalletRequestCancelled(cause) ? copy.cancelled : copy.failed);
+      }
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  async function retry() {
+    if (!viewerId || inFlight.current) return;
+    const actions =
+      pendingActions.current ??
+      createPaywallContentActions(client, { viewerId, language }, target);
+    if (!actions.isCurrent()) return;
+    inFlight.current = true;
+    setRetrying(true);
+    setError(undefined);
+    try {
+      // Read-only recovery: this path never requests a wallet signature or pays.
+      const data = await reloadPaywallContent(target);
+      if (mounted.current && actions.isCurrent()) setRecovery('content');
+      await unlock(data, actions);
+    } catch {
+      if (mounted.current && actions.isCurrent()) setError(copy.retryFailed);
+    } finally {
+      inFlight.current = false;
+      if (mounted.current) setRetrying(false);
+    }
+  }
 
   return (
-    <div
-      className={cn(
-        'paywall-block @container my-4 min-h-55 max-w-xl overflow-hidden rounded-xl border shadow-sm dark:shadow-none',
-        className,
-      )}
-    >
-      <SmoothFadeIn
-        offsetX={16}
-        offsetY={0}
-        opacityDuration={0.15}
-        filterDuration={0.22}
-        moveDuration={0.35}
-        skipInitialAnimation
-        replayKey={tab}
-      >
-        {tab === 'preview' &&
-          (existThumbnail ? (
-            <PaywallThumbnail
-              lockedPaywall={lockedPaywall}
-              thumbnail={filesById[lockedPaywall.thumbnailFileId]}
-              onPayClick={handlePayClick}
-            />
-          ) : (
-            <PaywallPreview lockedPaywall={lockedPaywall} onPayClick={handlePayClick} />
-          ))}
-        {tab === 'options' && (
-          <PaywallOptions
-            lockedPaywall={lockedPaywall}
-            onCancel={handleCancelClick}
-            onPay={handlePayment}
-            existThumbnail={existThumbnail}
-          />
-        )}
-        {/* {tab === 'connecting' && (
-          <PaywallConnecting className={existThumbnail ? 'h-72' : 'h-55'} />
-        )} */}
-        {tab === 'payment' && (
-          <PaywallPayment
-            option={paymentOption}
-            className={existThumbnail ? 'h-72' : 'h-60'}
-          />
-        )}
-      </SmoothFadeIn>
-    </div>
+    <PaywallPurchaseCard
+      title={lockedPaywall.title}
+      description={lockedPaywall.description}
+      thumbnailUrl={thumbnailUrl}
+      options={options}
+      optionId={selectedOption?.id}
+      stage={
+        stage === 'loading' && ['connecting', 'signing', 'settle'].includes(status)
+          ? (status as PaywallCardStage)
+          : stage
+      }
+      error={error}
+      recovery={recovery}
+      retrying={retrying}
+      signedIn={!!viewerId}
+      onOptionChange={setOptionId}
+      onPurchase={() => {
+        if (!viewerId) return onLogin();
+        setError(undefined);
+        setStage('options');
+      }}
+      onBack={() => {
+        setError(undefined);
+        setStage('preview');
+      }}
+      onPay={() => void pay()}
+      onRetry={() => void retry()}
+      className={className}
+    />
   );
 }

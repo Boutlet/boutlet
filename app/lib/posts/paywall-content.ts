@@ -1,0 +1,196 @@
+import type { QueryClient } from '@tanstack/react-query';
+
+import type { SafePost } from '~/common/types/data.types';
+import type { ProtectedPaywallContentResponse } from '~/hooks/use-web3/types/protected.types';
+import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
+import { getListSession } from '~/lib/lists/list-session';
+import type { InfiniteListData } from '~/lib/lists/types';
+import { webSessionGet } from '~/lib/web-session-fetch';
+
+import { isRecord } from './home-posts.dto';
+import type {
+  HomePostsPage,
+  HomePostsResources,
+  HomePostsScope,
+} from './home-posts.types';
+import { toPostDetailPage } from './post-detail';
+
+type PostData = InfiniteListData<SafePost, HomePostsResources>;
+type PaywallTarget = { postId: string; key: string };
+
+export class PaywallContentUnavailableError extends Error {
+  constructor() {
+    super('The protected paywall content is unavailable.');
+    this.name = 'PaywallContentUnavailableError';
+  }
+}
+
+function hasTarget(page: HomePostsPage, postId: string) {
+  return (
+    page.items.some((post) => post.id === postId) ||
+    Object.hasOwn(page.resources.paywallsByPostId, postId) ||
+    Object.hasOwn(page.resources.lockedPaywallsByPostId, postId)
+  );
+}
+
+function isPostData(value: unknown): value is PostData {
+  return (
+    isRecord(value) &&
+    Array.isArray(value.pages) &&
+    value.pages.every(
+      (page) =>
+        isRecord(page) &&
+        Array.isArray(page.items) &&
+        isRecord(page.resources) &&
+        isRecord(page.resources.paywallsByPostId) &&
+        isRecord(page.resources.lockedPaywallsByPostId),
+    )
+  );
+}
+
+function authorizedTarget(
+  content: ProtectedPaywallContentResponse,
+  target: PaywallTarget,
+) {
+  const paywall = content?.paywallsByKey?.[target.key];
+  if (
+    !isRecord(paywall) ||
+    paywall.key !== target.key ||
+    paywall.postId !== target.postId ||
+    !isRecord(content.filesById) ||
+    !isRecord(content.codeHtmlsById)
+  ) {
+    throw new PaywallContentUnavailableError();
+  }
+  return paywall;
+}
+
+/**
+ * Capture this at the start of a purchase, before opening the wallet. A late wallet
+ * response must never insert paid content into a new account's cache after logout.
+ * Resource updates deliberately preserve post entities, page order and cursors.
+ */
+export function createPaywallContentActions(
+  client: QueryClient,
+  scope: HomePostsScope,
+  target: PaywallTarget,
+) {
+  const { viewerId } = scope;
+  const generation = getListSession(client).generation;
+  const queryKey = ['lists', 'posts', { viewerId }] as const;
+  const isCurrent = () => {
+    const current = getListSession(client);
+    return (
+      Boolean(viewerId) &&
+      current.generation === generation &&
+      (!current.session || current.session.viewerId === viewerId)
+    );
+  };
+  const matches = (value: unknown) =>
+    isPostData(value) && value.pages.some((page) => hasTarget(page, target.postId));
+
+  const mergeBundle = async (
+    content: ProtectedPaywallContentResponse,
+    linkPreviewsById: HomePostsResources['linkPreviewsById'] = {},
+  ) => {
+    if (!isCurrent()) return false;
+    const paywall = authorizedTarget(content, target);
+
+    // An in-flight request made before the purchase can still contain a locked
+    // version. Cancel it before publishing the server-confirmed access bundle.
+    await client.cancelQueries({
+      queryKey,
+      predicate: (query) => matches(query.state.data),
+    });
+    if (!isCurrent()) return false;
+
+    let updated = false;
+    client.setQueriesData<PostData>({ queryKey }, (existing) => {
+      if (!isPostData(existing) || !isCurrent()) return existing;
+      let changed = false;
+      const pages = existing.pages.map((page) => {
+        if (!hasTarget(page, target.postId)) return page;
+        changed = true;
+        const resources = page.resources;
+        const previous = resources.paywallsByPostId[target.postId]?.[target.key];
+        const locked = { ...resources.lockedPaywallsByPostId[target.postId] };
+        delete locked[target.key];
+        return {
+          ...page,
+          resources: {
+            ...resources,
+            filesById: { ...resources.filesById, ...content.filesById },
+            linkPreviewsById: { ...resources.linkPreviewsById, ...linkPreviewsById },
+            codeHtmlsByPostId: {
+              ...resources.codeHtmlsByPostId,
+              [target.postId]: {
+                ...resources.codeHtmlsByPostId[target.postId],
+                ...content.codeHtmlsById,
+              },
+            },
+            paywallsByPostId: {
+              ...resources.paywallsByPostId,
+              [target.postId]: {
+                ...resources.paywallsByPostId[target.postId],
+                [target.key]: {
+                  ...paywall,
+                  // Older payment bundles omit private translations. Keep any
+                  // canonical map already loaded until refresh obtains a new one.
+                  ...(paywall.i18nByBlockId === undefined &&
+                    previous?.i18nByBlockId !== undefined && {
+                      i18nByBlockId: previous.i18nByBlockId,
+                    }),
+                },
+              },
+            },
+            lockedPaywallsByPostId: {
+              ...resources.lockedPaywallsByPostId,
+              [target.postId]: locked,
+            },
+          },
+        };
+      });
+      if (!changed) return existing;
+      updated = true;
+      return { ...existing, pages };
+    });
+    return updated;
+  };
+
+  const refresh = async () => {
+    if (!isCurrent()) return false;
+    const response = await webSessionGet(
+      `/api/posts/${encodeURIComponent(target.postId)}`,
+      {
+        credentials: 'include',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(12_000),
+        headers: {
+          'X-Boutlet-Comment-Viewer': viewerId!,
+          [UI_LANGUAGE_HEADER]: scope.language,
+        },
+      },
+    );
+    if (!isCurrent()) return false;
+    if (!response.ok) throw new PaywallContentUnavailableError();
+    const page = toPostDetailPage(response.data, target.postId);
+
+    // Fetch directly instead of fetchInfiniteQuery: a failed/stale canonical
+    // response must not replace already-unlocked pages, or recreate a removed one.
+    // The detail response also carries i18nByBlockId and refreshed protected media.
+    return mergeBundle(
+      {
+        paywallsByKey: page.resources.paywallsByPostId[target.postId] ?? {},
+        filesById: page.resources.filesById,
+        codeHtmlsById: page.resources.codeHtmlsByPostId[target.postId] ?? {},
+      },
+      page.resources.linkPreviewsById,
+    );
+  };
+
+  return {
+    isCurrent,
+    merge: (content: ProtectedPaywallContentResponse) => mergeBundle(content),
+    refresh,
+  };
+}

@@ -147,5 +147,11 @@
   "browserConnectionDescription": "브라우저에 설치된 지갑을 선택하세요.",
   "preparingMobileConnection": "MetaMask 연결을 준비하고 있어요.",
   "metaMaskInstallHint": "MetaMask가 없나요?",
-  "installMetaMask": "설치하기"
+  "installMetaMask": "설치하기",
+  "paywallCheckingAccess": "구매 정보를 확인하고 있어요",
+  "paywallAwaitingSignature": "지갑에서 결제를 승인해 주세요",
+  "paywallConfirmingPayment": "결제를 확인하고 있어요",
+  "paywallPaymentUnconfirmed": "결제 결과를 확인해야 해요. 다시 결제하지 말고 구매 내역을 확인해 주세요.",
+  "paywallAccountChanged": "로그인한 계정이 변경됐어요. 현재 계정으로 다시 진행해 주세요.",
+  "paywallAccessUnavailable": "콘텐츠 접근 권한을 확인하지 못했어요. 다시 불러와 주세요."
 }

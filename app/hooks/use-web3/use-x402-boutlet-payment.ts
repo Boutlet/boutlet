@@ -1,20 +1,22 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { x402Client } from '@x402/core/client';
 import {
   decodePaymentRequiredHeader,
   encodePaymentSignatureHeader,
 } from '@x402/core/http';
 import type { PaymentRequirements } from '@x402/core/types';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { http } from 'viem';
 import { useConnection, useSwitchChain } from 'wagmi';
 
 import type { HandledError } from '~/common/types/common.types';
+import { useToast } from '~/components/ui/primitives/toast';
 import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
-import { safeFetch } from '~/lib/fetch';
+import { safeFetch, withTimeoutSignal } from '~/lib/fetch';
 import { useUiTranslation } from '~/lib/i18n';
+import { getListSession } from '~/lib/lists/list-session';
 import { wagmiConfig } from '~/lib/web3/wagmi';
 
-import { useToast } from '../use-toast';
 import type { ProtectedPaywallContentResponse } from './types/protected.types';
 import type { X402PaymentStatus } from './types/x402.types';
 import { useExternalWallet } from './use-external-wallet';
@@ -22,24 +24,59 @@ import { BoutletExactEvmScheme } from './utils/boutlet-exact-evm-scheme';
 import { buildX402EvmSigner } from './utils/build-x402-signer';
 import { getChainByEip155 } from './utils/network-utils';
 import {
+  createPaywallPaymentCoordinator,
+  isWalletRequestCancelled,
+  PaywallAccountChangedError,
+  PaywallPaymentPendingError,
+  requirePaywallContent,
+  runPaywallPayment,
+} from './utils/paywall-payment';
+import {
   assertOperationWallet,
   getOperationWalletClient,
   type OperationWallet,
   requestOperationWallet,
 } from './utils/wallet-operation';
 
-export const useX402BoutletPayment = () => {
+export {
+  isWalletRequestCancelled,
+  PaywallAccountChangedError,
+  PaywallContentError,
+  PaywallPaymentPendingError,
+  PaywallPaymentRejectedError,
+} from './utils/paywall-payment';
+
+const coordinators = new WeakMap<
+  object,
+  ReturnType<typeof createPaywallPaymentCoordinator>
+>();
+
+function getCoordinator(client: object) {
+  let coordinator = coordinators.get(client);
+  if (!coordinator) {
+    coordinator = createPaywallPaymentCoordinator();
+    coordinators.set(client, coordinator);
+  }
+  return coordinator;
+}
+
+type PaywallTarget = { postId: string; key: string };
+type PaymentArgs = PaywallTarget & { option: LockedPaywallOption };
+
+export const useX402BoutletPayment = ({
+  viewerId,
+}: { viewerId?: string | null } = {}) => {
   const ui = useUiTranslation();
+  const client = useQueryClient();
+  const viewer = useRef(viewerId);
+  viewer.current = viewerId;
   const connection = useConnection();
   const { ensureConnection, beginWalletRequest } = useExternalWallet();
   const { mutateAsync: switchChainAsync } = useSwitchChain();
   const toast = useToast();
-
-  // 상태 관리
   const [status, setStatus] = useState<X402PaymentStatus>('idle');
-  const [isFetching, setIsFetching] = useState(false);
+  const [fetchCount, setFetchCount] = useState(0);
 
-  // 미연결 상태에서 지갑이 연결 된 경우 상태를 idle로 변경
   useEffect(() => {
     if (
       status === 'disconnected' &&
@@ -50,21 +87,46 @@ export const useX402BoutletPayment = () => {
     }
   }, [status, connection.status, connection.address]);
 
+  const captureSession = useCallback(() => {
+    const account = viewer.current;
+    const generation = getListSession(client).generation;
+    const assertCurrent = () => {
+      const current = getListSession(client);
+      if (
+        !account ||
+        viewer.current !== account ||
+        generation !== current.generation ||
+        (current.session && current.session.viewerId !== account)
+      ) {
+        throw new PaywallAccountChangedError(ui('wallet.paywallAccountChanged'));
+      }
+    };
+    assertCurrent();
+    return { account, generation, assertCurrent };
+  }, [client, ui]);
+
   // WalletConnect and injected wallets both sign through the selected connector.
+  // Recheck the application account as well as the wallet before every prompt.
   const createX402Client = useCallback(
-    async (network: string, wallet: OperationWallet) => {
+    async (network: string, wallet: OperationWallet, assertCurrent: () => void) => {
       const chain = getChainByEip155(network);
       const walletClient = await getOperationWalletClient(wagmiConfig, wallet, chain.id);
+      assertCurrent();
       const evmSigner = buildX402EvmSigner(walletClient, wallet.address, {
-        assertCurrent: () => assertOperationWallet(wagmiConfig, wallet, chain.id),
-        request: (request) =>
-          requestOperationWallet(
+        assertCurrent: () => {
+          assertCurrent();
+          assertOperationWallet(wagmiConfig, wallet, chain.id);
+        },
+        request: (request) => {
+          assertCurrent();
+          return requestOperationWallet(
             wagmiConfig,
             wallet,
             beginWalletRequest,
             request,
             chain.id,
-          ),
+          );
+        },
       });
       return new x402Client().register(
         'eip155:*',
@@ -74,206 +136,234 @@ export const useX402BoutletPayment = () => {
     [beginWalletRequest],
   );
 
-  // * Paywall 컨텐츠 fetch 함수
   const fetchProtectedPaywallContent = useCallback(
-    ({ postId, key, signature }: { postId: string; key: string; signature?: string }) => {
-      setIsFetching(true);
-      return safeFetch<ProtectedPaywallContentResponse, HandledError>(
-        `/api/posts/${postId}/paywalls/${key}`,
-        {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(signature && { 'PAYMENT-SIGNATURE': signature }),
+    async ({ postId, key, signature }: PaywallTarget & { signature?: string }) => {
+      setFetchCount((count) => count + 1);
+      const timeout = withTimeoutSignal(60_000);
+      try {
+        return await safeFetch<ProtectedPaywallContentResponse, HandledError>(
+          `/api/posts/${encodeURIComponent(postId)}/paywalls/${encodeURIComponent(key)}`,
+          {
+            method: 'GET',
+            cache: 'no-store',
+            signal: timeout.signal,
+            headers: {
+              'Content-Type': 'application/json',
+              ...(signature && { 'PAYMENT-SIGNATURE': signature }),
+            },
           },
-        },
-      )
-        .then((res) => res)
-        .finally(() => {
-          setIsFetching(false);
-        });
+        );
+      } finally {
+        timeout.cancel();
+        setFetchCount((count) => count - 1);
+      }
     },
     [],
   );
 
-  // 내부 지갑 연결 함수 (중복 toast 방지 위해 외부 함수와 분리)
-  const connectWalletInternal = useCallback(async (): Promise<OperationWallet> => {
+  /** Access-only recovery: never opens a wallet or signs another payment. */
+  const reloadPaywallContent = useCallback(
+    async (target: PaywallTarget) => {
+      const { account, assertCurrent } = captureSession();
+      const result = await fetchProtectedPaywallContent(target);
+      assertCurrent();
+      const content = requirePaywallContent(
+        result,
+        target,
+        ui('wallet.paywallAccessUnavailable'),
+      );
+      getCoordinator(client).confirmAccess(
+        JSON.stringify([account, target.postId, target.key]),
+      );
+      return content;
+    },
+    [captureSession, client, fetchProtectedPaywallContent, ui],
+  );
+
+  const ensureWalletConnected = useCallback(async (): Promise<OperationWallet> => {
     try {
       setStatus('connecting');
-      const wallet = await ensureConnection();
-      setStatus('idle');
-      return wallet;
+      return await ensureConnection();
     } catch (error) {
       setStatus('disconnected');
       if (error instanceof Error) throw error;
       throw new Error(ui('wallet.connectFailed'));
+    } finally {
+      setStatus('idle');
     }
   }, [ensureConnection, ui]);
 
-  // * 지갑 연결 함수 (toast 포함)
+  // Kept for standalone callers; the purchase flow owns its one progressing toast.
   const connectWallet = useCallback((): Promise<boolean> => {
-    const task = connectWalletInternal().then(() => true);
+    const task = ensureWalletConnected().then(() => true);
     if (
       (connection.status !== 'connected' && connection.status !== 'reconnecting') ||
       !connection.address
     ) {
       return toast.promise(task, {
         loading: ui('wallet.legacyConnectingWallet'),
-        success: () => ui('wallet.legacyWalletConnected'),
-        error: (err: Error) => {
-          console.error(err);
-          if (err.message.includes('User rejected the request.')) {
-            return ui('wallet.legacyWalletConnectionCancelled');
-          }
-          return ui('wallet.legacyFailedToConnectWallet');
-        },
+        success: ui('wallet.legacyWalletConnected'),
+        error: (error) =>
+          ui(
+            isWalletRequestCancelled(error)
+              ? 'wallet.legacyWalletConnectionCancelled'
+              : 'wallet.legacyFailedToConnectWallet',
+          ),
       });
-    } else {
-      return task;
     }
-  }, [connectWalletInternal, connection, toast, ui]);
+    return task;
+  }, [ensureWalletConnected, connection, toast, ui]);
 
-  // * 지갑 연결 보장 함수 (toast 포함하지 않음)
-  const ensureWalletConnected = useCallback(async () => {
-    return connectWalletInternal();
-  }, [connectWalletInternal]);
-
-  // 내부 결제 함수
-  const paymentPaywallContentInternal = useCallback(
-    async ({
-      postId,
-      key,
-      option,
-    }: {
-      postId: string;
-      key: string;
-      option: LockedPaywallOption;
-    }): Promise<ProtectedPaywallContentResponse> => {
-      const wallet = await ensureWalletConnected();
-      // 결제 전 컨텐츠 요청
-      const res = await fetchProtectedPaywallContent({ postId, key });
-
-      // x402 결제 필요한 경우
-      if (res.ok === false && res.status === 402) {
-        setStatus('signing');
-
-        // PAYMENT-REQUIRED 헤더에서 결제 요구사항 디코딩
-        const paymentRequiredHeader = res.headers?.get('PAYMENT-REQUIRED');
-        if (!paymentRequiredHeader) {
-          setStatus('idle');
-          throw new Error(ui('wallet.paymentDetailsUnavailable'));
-        }
-        const paymentRequired = decodePaymentRequiredHeader(paymentRequiredHeader);
-        const requirements: PaymentRequirements[] = Array.isArray(paymentRequired.accepts)
-          ? paymentRequired.accepts
-          : [paymentRequired.accepts];
-
-        // 결제 요구사항 중 선택한 옵션과 일치하는 항목 찾기
-        const matchedRequirement =
-          option.tokenAddress &&
-          requirements.find(
-            (req) =>
-              req.scheme === 'boutlet-exact' &&
-              req.network === option.caip &&
-              req.asset.toLowerCase() === option.tokenAddress?.toLowerCase(),
-          );
-        if (!matchedRequirement) {
-          setStatus('idle');
-          throw new Error(ui('wallet.paymentOptionUnavailable'));
-        }
-
-        // 결제 서명 생성
-        let paymentHeader: string;
-        try {
-          const chain = getChainByEip155(matchedRequirement.network);
-          assertOperationWallet(wagmiConfig, wallet);
-          if ((await wallet.connector.getChainId()) !== chain.id) {
-            await requestOperationWallet(wagmiConfig, wallet, beginWalletRequest, () =>
-              switchChainAsync({
-                chainId: chain.id,
-                connector: wallet.connector,
-              }),
-            );
-          }
-          const client = await createX402Client(matchedRequirement.network, wallet);
-          const paymentPayload = await client.createPaymentPayload({
-            ...paymentRequired,
-            accepts: [matchedRequirement],
+  const paymentPaywallContent = useCallback(
+    (args: PaymentArgs): Promise<ProtectedPaywallContentResponse> => {
+      const { account, generation, assertCurrent } = captureSession();
+      const coordinator = getCoordinator(client);
+      const operationKey = JSON.stringify([account, generation, args.postId, args.key]);
+      const confirmationKey = JSON.stringify([account, args.postId, args.key]);
+      return coordinator.run(
+        operationKey,
+        async (publishStatus) => {
+          const toastId = toast.add({
+            title: ui('wallet.paywallCheckingAccess'),
+            type: 'loading',
+            timeout: 0,
           });
-          paymentHeader = encodePaymentSignatureHeader(paymentPayload);
-        } catch (error) {
-          setStatus('idle');
-          if (error instanceof Error) {
+          const onStatus = (next: X402PaymentStatus) => {
+            publishStatus(next);
+            toast.update(toastId, {
+              title: ui(
+                next === 'connecting'
+                  ? 'wallet.legacyConnectingWallet'
+                  : next === 'signing'
+                    ? 'wallet.paywallAwaitingSignature'
+                    : next === 'settle'
+                      ? 'wallet.paywallConfirmingPayment'
+                      : 'wallet.paywallCheckingAccess',
+              ),
+              type: 'loading',
+              timeout: 0,
+            });
+          };
+          try {
+            const result = await runPaywallPayment({
+              target: args,
+              request: (signature) =>
+                fetchProtectedPaywallContent({ ...args, signature }),
+              assertCurrent,
+              onStatus,
+              unavailableMessage: ui('wallet.paywallAccessUnavailable'),
+              pendingMessage: ui('wallet.paywallPaymentUnconfirmed'),
+              allowPayment: !coordinator.needsConfirmation(confirmationKey),
+              onSettlementRequested: () => coordinator.markUnconfirmed(confirmationKey),
+              onSettlementRejected: () => coordinator.confirmNotSettled(confirmationKey),
+              sign: async (required) => {
+                const header = required.headers?.get('PAYMENT-REQUIRED');
+                if (!header) throw new Error(ui('wallet.paymentDetailsUnavailable'));
+                const paymentRequired = decodePaymentRequiredHeader(header);
+                const requirements: PaymentRequirements[] = Array.isArray(
+                  paymentRequired.accepts,
+                )
+                  ? paymentRequired.accepts
+                  : [paymentRequired.accepts];
+                const { option } = args;
+                const matched =
+                  option.isActive &&
+                  option.tokenAddress &&
+                  requirements.find(
+                    (requirement) =>
+                      requirement?.scheme === 'boutlet-exact' &&
+                      requirement.network === option.caip &&
+                      requirement.asset?.toLowerCase() ===
+                        option.tokenAddress?.toLowerCase() &&
+                      requirement.amount === option.priceAtomic &&
+                      requirement.payTo?.toLowerCase() === option.payTo?.toLowerCase(),
+                  );
+                if (!matched) throw new Error(ui('wallet.paymentOptionUnavailable'));
+
+                assertCurrent();
+                onStatus('connecting');
+                const wallet = await ensureConnection();
+                assertCurrent();
+                const chain = getChainByEip155(matched.network);
+                assertOperationWallet(wagmiConfig, wallet);
+                if ((await wallet.connector.getChainId()) !== chain.id) {
+                  assertCurrent();
+                  await requestOperationWallet(
+                    wagmiConfig,
+                    wallet,
+                    beginWalletRequest,
+                    () =>
+                      switchChainAsync({
+                        chainId: chain.id,
+                        connector: wallet.connector,
+                      }),
+                  );
+                }
+                assertCurrent();
+                onStatus('signing');
+                const x402 = await createX402Client(
+                  matched.network,
+                  wallet,
+                  assertCurrent,
+                );
+                const payload = await x402.createPaymentPayload({
+                  ...paymentRequired,
+                  accepts: [matched],
+                });
+                assertCurrent();
+                assertOperationWallet(wagmiConfig, wallet, chain.id);
+                return encodePaymentSignatureHeader(payload);
+              },
+            });
+            assertCurrent();
+            coordinator.confirmAccess(confirmationKey);
+            toast.update(toastId, {
+              title: ui('wallet.legacyPaymentSuccessful'),
+              type: 'success',
+              timeout: 3500,
+            });
+            return result;
+          } catch (error) {
+            if (error instanceof PaywallAccountChangedError) {
+              toast.close(toastId);
+            } else {
+              toast.update(toastId, {
+                title:
+                  error instanceof PaywallPaymentPendingError
+                    ? ui('wallet.paywallPaymentUnconfirmed')
+                    : isWalletRequestCancelled(error)
+                      ? ui('wallet.legacyPaymentCancelled')
+                      : ui('wallet.legacyPaymentFailed'),
+                type: error instanceof PaywallPaymentPendingError ? 'info' : 'error',
+                timeout: 5000,
+              });
+            }
             throw error;
           }
-          throw new Error(ui('wallet.signatureFailed'));
-        }
-
-        // 결제 서명 후 컨텐츠 재요청
-        setStatus('settle');
-        try {
-          const paidRes = await fetchProtectedPaywallContent({
-            postId,
-            key,
-            signature: paymentHeader,
-          });
-          if (paidRes.ok === false) {
-            throw new Error(`Payment failed with status ${paidRes.status}`);
-          }
-          return paidRes.data;
-        } finally {
-          setStatus('idle');
-        }
-      }
-
-      // x402 결제 불필요한 경우 바로 컨텐츠 반환
-      setStatus('idle');
-      return res.data as ProtectedPaywallContentResponse;
+        },
+        setStatus,
+      );
     },
     [
       beginWalletRequest,
+      captureSession,
+      client,
       createX402Client,
-      ensureWalletConnected,
+      ensureConnection,
       fetchProtectedPaywallContent,
       switchChainAsync,
+      toast,
       ui,
     ],
   );
 
-  // * 결제 진행 함수 (toast 포함)
-  const paymentPaywallContent = useCallback(
-    ({
-      postId,
-      key,
-      option,
-    }: {
-      postId: string;
-      key: string;
-      option: LockedPaywallOption;
-    }): Promise<ProtectedPaywallContentResponse> => {
-      const task = paymentPaywallContentInternal({ postId, key, option });
-      return toast.promise(task, {
-        loading: ui('wallet.legacyProcessingPayment'),
-        success: () => ui('wallet.legacyPaymentSuccessful'),
-        error: (err: Error) => {
-          console.error(err);
-          if (err.message.includes('User rejected the request.')) {
-            return ui('wallet.legacyPaymentCancelled');
-          }
-          return ui('wallet.legacyPaymentFailed');
-        },
-      });
-    },
-
-    [paymentPaywallContentInternal, toast, ui],
-  );
-
   return {
     status,
-    isFetching,
+    isFetching: fetchCount > 0,
     connectWallet,
     ensureWalletConnected,
     fetchProtectedPaywallContent,
+    reloadPaywallContent,
     paymentPaywallContent,
   };
 };

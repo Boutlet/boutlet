@@ -1,0 +1,157 @@
+import { uiLanguage, useUiLanguage } from '~/lib/i18n';
+
+const ko = {
+  section: '유료 구간',
+  locked: '구매 후 공개',
+  approvalStep: '지갑 승인',
+  confirmStep: '결제 확인',
+  openStep: '열기',
+  title: '이어서 읽어보세요',
+  description: '이 구간을 구매하면 내용을 이어서 읽을 수 있어요.',
+  purchase: '결제하고 보기',
+  login: '로그인하고 구매하기',
+  otherOptions: '다른 결제 자산도 선택할 수 있어요.',
+  unavailable: '현재 구매 가능한 결제 수단이 없어요.',
+  back: '뒤로',
+  confirm: '유료 구간 결제',
+  progress: '결제 진행',
+  item: '구매 항목',
+  help: '유료 구간 안내',
+  close: '닫기',
+  asset: '결제 자산',
+  total: '최종 결제 금액',
+  walletHint: '다음 단계에서 지갑을 연결하고 결제를 승인해요.',
+  networkHint: '선택한 네트워크의 자산으로 결제돼요.',
+  pay: '{amount} {symbol} 결제',
+  previewPay: '구매 후 화면 보기',
+  previewHint: '미리보기에서는 실제 결제가 진행되지 않아요.',
+  connecting: '지갑을 연결해 주세요',
+  connectingHint: '결제에 사용할 지갑을 선택해 주세요.',
+  signing: '지갑에서 결제를 승인해 주세요',
+  signingHint: '연결된 지갑에서 자산과 금액을 확인해 주세요.',
+  settle: '결제를 확인하고 있어요',
+  settleHint: '확인이 끝나면 이 자리에서 내용을 열어드릴게요.',
+  loading: '콘텐츠를 불러오고 있어요',
+  loadingHint: '접근 권한을 확인하고 내용을 불러와요.',
+  failed: '결제를 완료하지 못했어요. 지갑과 결제 자산을 확인해 주세요.',
+  cancelled: '지갑에서 결제가 취소됐어요. 준비되면 다시 진행해 주세요.',
+  paid: '구매 완료',
+  reloadTitle: '콘텐츠를 다시 불러와 주세요',
+  reloadHint: '구매는 완료됐어요. 다시 결제하지 않고 내용을 불러올 수 있어요.',
+  pendingTitle: '구매 상태를 확인해 주세요',
+  pendingHint:
+    '결제 응답을 확인하지 못했어요. 중복 결제를 방지하기 위해 구매 상태부터 다시 확인해요.',
+  retry: '콘텐츠 다시 불러오기',
+  check: '구매 상태 다시 확인',
+  retryFailed: '아직 내용을 불러오지 못했어요. 잠시 후 다시 확인해 주세요.',
+};
+type Copy = { [K in keyof typeof ko]: string };
+const en: Copy = {
+  section: 'Paid section',
+  locked: 'Unlock with purchase',
+  approvalStep: 'Approval',
+  confirmStep: 'Confirmation',
+  openStep: 'Read',
+  title: 'Continue reading',
+  description: 'Purchase this section to continue reading.',
+  purchase: 'Purchase and read',
+  login: 'Sign in to purchase',
+  otherOptions: 'Other payment assets are available.',
+  unavailable: 'No payment method is currently available.',
+  back: 'Back',
+  confirm: 'Checkout',
+  progress: 'Payment in progress',
+  item: 'Your purchase',
+  help: 'About this purchase',
+  close: 'Close',
+  asset: 'Payment asset',
+  total: 'Total payment',
+  walletHint: 'Connect your wallet and approve the payment in the next step.',
+  networkHint: 'Payment uses the asset on the selected network.',
+  pay: 'Pay {amount} {symbol}',
+  previewPay: 'Preview unlocked content',
+  previewHint: 'No payment is made in this preview.',
+  connecting: 'Connect your wallet',
+  connectingHint: 'Choose the wallet you want to pay with.',
+  signing: 'Approve the payment in your wallet',
+  signingHint: 'Check the asset and amount in your connected wallet.',
+  settle: 'Confirming your payment',
+  settleHint: 'The content will open here once confirmed.',
+  loading: 'Loading your content',
+  loadingHint: 'Checking access and loading this section.',
+  failed: 'Payment could not be completed. Check your wallet and payment asset.',
+  cancelled: 'Payment was cancelled in your wallet. Try again when ready.',
+  paid: 'Purchased',
+  reloadTitle: 'Load your content again',
+  reloadHint: 'Your purchase is complete. Reload the content without paying again.',
+  pendingTitle: 'Check your purchase status',
+  pendingHint:
+    'We could not confirm the payment response. Check your purchase status first to avoid paying twice.',
+  retry: 'Reload content',
+  check: 'Check purchase status',
+  retryFailed: 'The content is not available yet. Please check again shortly.',
+};
+const ja: Copy = {
+  section: '有料セクション',
+  locked: '購入後に公開',
+  approvalStep: '承認',
+  confirmStep: '決済確認',
+  openStep: '読む',
+  title: '続きを読む',
+  description: 'このセクションを購入すると続きを読むことができます。',
+  purchase: '購入して読む',
+  login: 'ログインして購入',
+  otherOptions: '他の決済資産も選択できます。',
+  unavailable: '現在利用できる決済方法がありません。',
+  back: '戻る',
+  confirm: 'お支払い',
+  progress: '決済手続き中',
+  item: '購入内容',
+  help: '購入について',
+  close: '閉じる',
+  asset: '決済資産',
+  total: 'お支払い合計',
+  walletHint: '次にウォレットを接続して決済を承認します。',
+  networkHint: '選択したネットワークの資産で決済されます。',
+  pay: '{amount} {symbol}を支払う',
+  previewPay: '購入後の表示を確認',
+  previewHint: 'プレビューでは実際の決済は行われません。',
+  connecting: 'ウォレットを接続してください',
+  connectingHint: '決済に使用するウォレットを選択してください。',
+  signing: 'ウォレットで決済を承認してください',
+  signingHint: '接続したウォレットで資産と金額を確認してください。',
+  settle: '決済を確認しています',
+  settleHint: '確認が完了すると、ここに本文が表示されます。',
+  loading: 'コンテンツを読み込んでいます',
+  loadingHint: 'アクセス権を確認して本文を読み込みます。',
+  failed: '決済を完了できませんでした。ウォレットと決済資産を確認してください。',
+  cancelled: 'ウォレットで決済がキャンセルされました。準備ができたら再度お試しください。',
+  paid: '購入済み',
+  reloadTitle: 'コンテンツを再読み込みしてください',
+  reloadHint: '購入は完了しています。再決済せずに本文を読み込めます。',
+  pendingTitle: '購入状況を確認してください',
+  pendingHint:
+    '決済の応答を確認できませんでした。二重決済を防ぐため、まず購入状況を確認します。',
+  retry: '本文を再読み込み',
+  check: '購入状況を再確認',
+  retryFailed: 'まだ本文を読み込めません。しばらくしてから再度確認してください。',
+};
+
+export const paywallReaderCopy = (language: string): Copy =>
+  ({ ko, en, ja })[uiLanguage(language)];
+export const usePaywallReaderCopy = () => paywallReaderCopy(useUiLanguage());
+
+/** Display decimal strings without rounding payment amounts through Number. */
+export function formatPaywallAmount(value: string) {
+  const [whole, decimal] = value.split('.');
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decimal ? `.${decimal}` : '');
+}
+
+export function paywallNetworkLabel(network: string, translate: (key: string) => string) {
+  // The generic wallet label is "GIWA" for both chains; a payment must identify
+  // the test network explicitly so it cannot be mistaken for mainnet.
+  if (network === 'giwa-sepolia') return 'GIWA Sepolia';
+  const key = `wallet.network_${network}`;
+  const label = translate(key);
+  return label === key ? network : label;
+}

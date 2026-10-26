@@ -147,5 +147,11 @@
   "browserConnectionDescription": "ブラウザーにインストール済みのウォレットを選択してください。",
   "preparingMobileConnection": "MetaMaskの接続を準備しています…",
   "metaMaskInstallHint": "MetaMaskをお持ちでない方は",
-  "installMetaMask": "インストール"
+  "installMetaMask": "インストール",
+  "paywallCheckingAccess": "購入情報を確認しています",
+  "paywallAwaitingSignature": "ウォレットで支払いを承認してください",
+  "paywallConfirmingPayment": "支払いを確認しています",
+  "paywallPaymentUnconfirmed": "支払い結果の確認が必要です。再度支払わず、購入状況を確認してください。",
+  "paywallAccountChanged": "ログイン中のアカウントが変更されました。現在のアカウントでもう一度お試しください。",
+  "paywallAccessUnavailable": "コンテンツへのアクセス権を確認できませんでした。再読み込みしてください。"
 }

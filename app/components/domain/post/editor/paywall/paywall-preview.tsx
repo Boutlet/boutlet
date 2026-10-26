@@ -1,10 +1,14 @@
 import { BlockNoteViewRaw, useCreateBlockNote } from '@boutlet/blocknote-react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
-import { LockIcon } from '~/components/icons/lock-icon';
+import {
+  type PaywallCardStage,
+  PaywallPurchaseCard,
+} from '~/components/domain/post/paywall/paywall-purchase-card';
 import { Button } from '~/components/ui/primitives/button';
 import { useTheme } from '~/hooks/use-theme';
 
+import { PaywallAccessHeader } from '../../renderer/components/post-paywall-access';
 import { resolvePostImage } from '../../renderer/utils/post-media';
 import {
   type PostEditorMedia,
@@ -16,7 +20,6 @@ import { PaywallEditorContext } from './paywall-context';
 import { usePaywallCopy } from './paywall-copy';
 import { parsePaywallOptions } from './paywall-document';
 import { PaywallOverlay } from './paywall-overlay';
-import { PaywallSelect } from './paywall-settings';
 import { parsePaywallThumbnail } from './paywall-thumbnail';
 
 export type PaywallEditorBlock = Extract<
@@ -24,8 +27,8 @@ export type PaywallEditorBlock = Extract<
   { type: 'paywall' }
 >;
 
-/** An isolated, read-only snapshot in the preview overlay. It never replaces the
- * author's live document or triggers a payment, upload, or autosave operation. */
+/** An isolated, read-only snapshot: shared reader UI never connects a wallet,
+ * changes the author's live document, uploads, or triggers autosave. */
 export function PaywallPreview({
   open,
   onOpenChange,
@@ -41,19 +44,24 @@ export function PaywallPreview({
 }) {
   const copy = usePaywallCopy();
   const [theme] = useTheme();
-  const id = useId();
   const [purchased, setPurchased] = useState(false);
+  const [stage, setStage] = useState<PaywallCardStage>('preview');
   const options = (() => {
     try {
-      return parsePaywallOptions(block.props.optionsJson);
+      return parsePaywallOptions(block.props.optionsJson).map((option) => ({
+        id: option.id,
+        tokenSymbol: option.token,
+        network: option.network,
+        priceDisplay: option.price,
+        isDefault: option.isDefault === 'true',
+      }));
     } catch {
       return [];
     }
   })();
   const [optionId, setOptionId] = useState(
-    options.find((option) => option.isDefault === 'true')?.id ?? options[0]?.id ?? '',
+    options.find((option) => option.isDefault)?.id ?? options[0]?.id,
   );
-  const option = options.find((option) => option.id === optionId) ?? options[0];
   const previewEditor = useCreateBlockNote(
     {
       schema: editor.schema,
@@ -88,7 +96,10 @@ export function PaywallPreview({
             appearance={purchased ? 'outline' : 'solid'}
             tone="neutral"
             aria-pressed={!purchased}
-            onClick={() => setPurchased(false)}
+            onClick={() => {
+              setPurchased(false);
+              setStage('preview');
+            }}
           >
             {copy.before}
           </Button>
@@ -103,74 +114,41 @@ export function PaywallPreview({
           </Button>
         </div>
         {!purchased ? (
-          <section className="overflow-hidden rounded-xl border border-border bg-neutral-soft/35">
-            {thumbnailUrl && (
-              <img
-                src={thumbnailUrl}
-                alt={block.props.title || copy.thumbnail}
-                className="max-h-52 w-full object-cover"
-              />
-            )}
-            <div className="space-y-4 p-5 text-center t:p-7">
-              <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-brand-soft text-brand-text">
-                <LockIcon aria-hidden="true" className="size-5" />
-              </div>
-              <h3 className="text-lg font-semibold wrap-anywhere">
-                {block.props.title || copy.lockedTitle}
-              </h3>
-              {block.props.description && (
-                <p className="text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                  {block.props.description}
-                </p>
-              )}
-              {options.length > 1 && (
-                <div className="mx-auto max-w-xs text-left">
-                  <span
-                    id={`${id}-method`}
-                    className="mb-1.5 block text-xs text-muted-foreground"
-                  >
-                    {copy.selectedMethod}
-                  </span>
-                  <PaywallSelect
-                    value={optionId}
-                    items={options.map((item) => ({
-                      value: item.id,
-                      label: `${item.price} ${item.token} · ${item.network}`,
-                    }))}
-                    labelId={`${id}-method`}
-                    onChange={setOptionId}
-                  />
-                </div>
-              )}
-              {option && (
-                <p className="text-2xl font-semibold tabular-nums">
-                  {option.price}{' '}
-                  <span className="text-sm font-medium">{option.token}</span>
-                </p>
-              )}
-              <p className="text-sm text-muted-foreground">{copy.lockedDescription}</p>
-              <Button onClick={() => setPurchased(true)}>{copy.previewAfter}</Button>
-            </div>
-          </section>
+          <PaywallPurchaseCard
+            preview
+            title={block.props.title}
+            description={block.props.description}
+            thumbnailUrl={thumbnailUrl}
+            options={options}
+            optionId={optionId}
+            onOptionChange={setOptionId}
+            stage={stage}
+            onPurchase={() => setStage('options')}
+            onBack={() => setStage('preview')}
+            onPay={() => setPurchased(true)}
+          />
         ) : (
-          <PostEditorMediaContext.Provider value={media}>
-            <PaywallEditorContext.Provider value={null}>
-              <BlockNoteViewRaw
-                editor={previewEditor}
-                theme={theme ?? 'light'}
-                editable={false}
-                formattingToolbar={false}
-                linkToolbar={false}
-                slashMenu={false}
-                emojiPicker={false}
-                sideMenu={false}
-                filePanel={false}
-                tableHandles={false}
-                comments={false}
-                className="boutlet-editor boutlet-editor-preview"
-              />
-            </PaywallEditorContext.Provider>
-          </PostEditorMediaContext.Provider>
+          <div className="border-y border-border-subtle py-3">
+            <PaywallAccessHeader preview className="border-t-0 pt-0" />
+            <PostEditorMediaContext.Provider value={media}>
+              <PaywallEditorContext.Provider value={null}>
+                <BlockNoteViewRaw
+                  editor={previewEditor}
+                  theme={theme ?? 'light'}
+                  editable={false}
+                  formattingToolbar={false}
+                  linkToolbar={false}
+                  slashMenu={false}
+                  emojiPicker={false}
+                  sideMenu={false}
+                  filePanel={false}
+                  tableHandles={false}
+                  comments={false}
+                  className="boutlet-editor boutlet-editor-preview"
+                />
+              </PaywallEditorContext.Provider>
+            </PostEditorMediaContext.Provider>
+          </div>
         )}
       </div>
     </PaywallOverlay>
