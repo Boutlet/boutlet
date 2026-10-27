@@ -34,6 +34,8 @@ const ko = {
   loading: '콘텐츠를 불러오고 있어요',
   loadingHint: '접근 권한을 확인하고 내용을 불러와요.',
   failed: '결제를 완료하지 못했어요. 지갑과 결제 자산을 확인해 주세요.',
+  serviceUnavailable:
+    '결제 서비스에 연결하지 못했어요. 결제는 진행되지 않았으니 잠시 후 다시 시도해 주세요.',
   cancelled: '지갑에서 결제가 취소됐어요. 준비되면 다시 진행해 주세요.',
   paid: '구매 완료',
   reloadTitle: '콘텐츠를 다시 불러와 주세요',
@@ -80,6 +82,8 @@ const en: Copy = {
   loading: 'Loading your content',
   loadingHint: 'Checking access and loading this section.',
   failed: 'Payment could not be completed. Check your wallet and payment asset.',
+  serviceUnavailable:
+    'The payment service is unavailable. No payment was initiated. Please try again shortly.',
   cancelled: 'Payment was cancelled in your wallet. Try again when ready.',
   paid: 'Purchased',
   reloadTitle: 'Load your content again',
@@ -125,6 +129,8 @@ const ja: Copy = {
   loading: 'コンテンツを読み込んでいます',
   loadingHint: 'アクセス権を確認して本文を読み込みます。',
   failed: '決済を完了できませんでした。ウォレットと決済資産を確認してください。',
+  serviceUnavailable:
+    '決済サービスに接続できませんでした。決済は開始されていません。しばらくしてから再度お試しください。',
   cancelled: 'ウォレットで決済がキャンセルされました。準備ができたら再度お試しください。',
   paid: '購入済み',
   reloadTitle: 'コンテンツを再読み込みしてください',

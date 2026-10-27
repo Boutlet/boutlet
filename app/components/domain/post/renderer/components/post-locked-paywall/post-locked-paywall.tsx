@@ -10,6 +10,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import {
   isWalletRequestCancelled,
   PaywallPaymentPendingError,
+  PaywallPaymentRejectedError,
   useX402BoutletPayment,
 } from '~/hooks/use-web3/use-x402-boutlet-payment';
 import type { LockedPaywall } from '~/lib/api/posts/types/post.types';
@@ -100,15 +101,13 @@ function PaywallPurchaseSession({
     // The immediate bundle opens the section; canonical detail refresh supplies
     // complete translation/media data. A failed refresh must never re-lock it.
     const merged = await actions.merge(data);
-    try {
-      await actions.refresh();
-    } catch {
-      if (!merged) throw new Error('paywall-content-unavailable');
+    if (merged) {
+      // Publish confirmed content immediately. Translation/media refresh is
+      // supplemental and must not delay opening or turn success into recovery.
+      void actions.refresh().catch(() => {});
+      return;
     }
-    if (mounted.current && actions.isCurrent()) {
-      setRecovery('content');
-      setStage('recovery');
-    }
+    if (!(await actions.refresh())) throw new Error('paywall-content-unavailable');
   }
 
   async function pay() {
@@ -131,7 +130,14 @@ function PaywallPurchaseSession({
         setStage('recovery');
       } else {
         setStage('options');
-        setError(isWalletRequestCancelled(cause) ? copy.cancelled : copy.failed);
+        setError(
+          cause instanceof PaywallPaymentRejectedError &&
+            cause.reason === 'facilitator_unavailable'
+            ? copy.serviceUnavailable
+            : isWalletRequestCancelled(cause)
+              ? copy.cancelled
+              : copy.failed,
+        );
       }
     } finally {
       inFlight.current = false;

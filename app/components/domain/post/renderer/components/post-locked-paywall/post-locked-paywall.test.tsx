@@ -11,6 +11,7 @@ import type { ProtectedPaywallContentResponse } from '~/hooks/use-web3/types/pro
 import {
   isWalletRequestCancelled,
   PaywallPaymentPendingError,
+  PaywallPaymentRejectedError,
 } from '~/hooks/use-web3/utils/paywall-payment';
 import type {
   DraftBundlePaywall,
@@ -87,7 +88,12 @@ function harness(
     status = 'idle';
   let tree: Node;
   const Pending = PaywallPaymentPendingError;
-  const copy = { cancelled: 'cancelled', failed: 'failed', retryFailed: 'retryFailed' };
+  const copy = {
+    cancelled: 'cancelled',
+    failed: 'failed',
+    retryFailed: 'retryFailed',
+    serviceUnavailable: 'serviceUnavailable',
+  };
   const hooks = {
     useState(initial: unknown) {
       const i = index++;
@@ -155,6 +161,7 @@ function harness(
       if (id === '~/hooks/use-web3/use-x402-boutlet-payment')
         return {
           PaywallPaymentPendingError: Pending,
+          PaywallPaymentRejectedError,
           isWalletRequestCancelled,
           useX402BoutletPayment: () => ({
             status,
@@ -332,4 +339,30 @@ test('a late confirmed payment after account reset cannot populate the new sessi
   assert.equal(h.read(), undefined);
   assert.equal(h.fetch.mock.callCount(), 0);
   assert.equal(h.calls.updatesAfterUnmount, 0);
+});
+
+test('confirmed merged content never switches to recovery while React unmount is delayed', async (t) => {
+  const h = harness(t, { unmountOnUnlock: false });
+  h.props().onPay();
+  h.payment.resolve(bundle);
+  await setImmediate();
+  assert.ok(h.read()!.pages[0].resources.paywallsByPostId.post.paid);
+  assert.notEqual(h.render().stage, 'recovery');
+  h.canonical.resolve(new Response(null, { status: 503 }));
+  await setImmediate();
+  assert.ok(h.read()!.pages[0].resources.paywallsByPostId.post.paid);
+  assert.notEqual(h.render().stage, 'recovery');
+  assert.equal(h.props().error, undefined);
+});
+
+test('verification service failure returns to checkout with a distinct retryable message', async (t) => {
+  const h = harness(t);
+  h.props().onPay();
+  h.payment.reject(
+    new PaywallPaymentRejectedError('Unavailable', 'facilitator_unavailable', 503),
+  );
+  await setImmediate();
+  assert.equal(h.render().stage, 'options');
+  assert.equal(h.props().error, 'serviceUnavailable');
+  assert.equal(h.calls.reload, 0);
 });

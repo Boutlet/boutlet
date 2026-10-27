@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setImmediate } from 'node:timers/promises';
 
 import type { FetchJsonResult } from '~/lib/fetch';
 
@@ -324,4 +325,166 @@ test('wallet cancellation is recognized across injected and nested connector err
   assert.equal(isWalletRequestCancelled({ cause: { code: 'ACTION_REJECTED' } }), true);
   assert.equal(isWalletRequestCancelled(new Error('User rejected request')), true);
   assert.equal(isWalletRequestCancelled(new Error('Insufficient funds')), false);
+});
+
+test('delayed access stays in settlement loading and unlocks automatically after repeated access-only reads', async () => {
+  const requests: (string | undefined)[] = [];
+  const statuses: string[] = [];
+  let checks = 0,
+    signs = 0,
+    settled = false;
+  let finish!: (value: typeof ok) => void;
+  const waiting = new Promise<typeof ok>((resolve) => {
+    finish = resolve;
+  });
+  const task = payment(
+    async (signature) => {
+      requests.push(signature);
+      return signature ? { ok: false, status: 500 } : required;
+    },
+    {
+      sign: async () => {
+        signs++;
+        return 'one-signature';
+      },
+      checkAccess: async () => (++checks === 1 ? required : waiting),
+      confirmation: {
+        maxAttempts: 3,
+        maxWaitMs: 100,
+        intervalMs: 1,
+        now: () => 0,
+        sleep: async () => {},
+      },
+      onStatus: (status) => statuses.push(status),
+    },
+  );
+  void task.then(() => {
+    settled = true;
+  });
+  await setImmediate();
+  assert.equal(checks, 2);
+  assert.equal(settled, false);
+  assert.deepEqual(statuses, ['settle']);
+  finish(ok);
+  assert.equal(await task, content);
+  assert.deepEqual(requests, [undefined, 'one-signature']);
+  assert.equal(signs, 1);
+});
+
+test('automatic access confirmation has a finite attempt and wall-clock budget', async () => {
+  for (const maxWaitMs of [100, 4]) {
+    let checks = 0,
+      now = 0,
+      signs = 0;
+    const sleeps: number[] = [];
+    await assert.rejects(
+      payment(async (signature) => (signature ? { ok: false, status: 500 } : required), {
+        sign: async () => {
+          signs++;
+          return 'once';
+        },
+        checkAccess: async () => {
+          checks++;
+          return required;
+        },
+        confirmation: {
+          maxAttempts: 3,
+          maxWaitMs,
+          intervalMs: 3,
+          now: () => now,
+          sleep: async (ms) => {
+            sleeps.push(ms);
+            now += ms;
+          },
+        },
+      }),
+      PaywallPaymentPendingError,
+    );
+    assert.equal(checks, maxWaitMs === 100 ? 3 : 2);
+    assert.equal(signs, 1);
+    assert.deepEqual(sleeps, maxWaitMs === 100 ? [3, 3] : [3, 1]);
+  }
+});
+
+test('an unconfirmed prior purchase only checks access without creating a new challenge', async () => {
+  let checks = 0;
+  assert.equal(
+    await payment(
+      async () => {
+        throw new Error('Fresh payment challenge must not be requested');
+      },
+      {
+        allowPayment: false,
+        checkAccess: async () => {
+          checks++;
+          return ok;
+        },
+        sign: async () => {
+          throw new Error('Must not sign again');
+        },
+      },
+    ),
+    content,
+  );
+  assert.equal(checks, 1);
+});
+
+test('account changes interrupt confirmation before another access read', async () => {
+  let current = true,
+    checks = 0;
+  await assert.rejects(
+    payment(async (signature) => (signature ? { ok: false, status: 500 } : required), {
+      checkAccess: async () => {
+        checks++;
+        return required;
+      },
+      assertCurrent: () => {
+        if (!current) throw new PaywallAccountChangedError('Changed');
+      },
+      confirmation: {
+        maxAttempts: 3,
+        maxWaitMs: 100,
+        intervalMs: 1,
+        now: () => 0,
+        sleep: async () => {
+          current = false;
+        },
+      },
+    }),
+    PaywallAccountChangedError,
+  );
+  assert.equal(checks, 1);
+});
+
+test('a proven unavailable verifier releases the charge guard but unavailable settlement stays uncertain', async () => {
+  for (const stage of ['verification', 'settlement']) {
+    let rejected = 0,
+      checks = 0;
+    const task = payment(
+      async (signature) =>
+        signature
+          ? {
+              ok: false,
+              status: 503,
+              data: {
+                error: { message: `Payment ${stage} failed: facilitator_unavailable` },
+              },
+            }
+          : required,
+      {
+        onSettlementRejected: () => rejected++,
+        checkAccess: async () => {
+          checks++;
+          return required;
+        },
+        confirmation: { maxAttempts: 1 },
+      },
+    );
+    await assert.rejects(
+      task,
+      stage === 'verification' ? PaywallPaymentRejectedError : PaywallPaymentPendingError,
+    );
+    assert.equal(rejected, stage === 'verification' ? 1 : 0);
+    assert.equal(checks, stage === 'verification' ? 0 : 1);
+  }
 });

@@ -10,6 +10,7 @@ import { http } from 'viem';
 import { useConnection, useSwitchChain } from 'wagmi';
 
 import type { HandledError } from '~/common/types/common.types';
+import { usePaywallReaderCopy } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { useToast } from '~/components/ui/primitives/toast';
 import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
 import { safeFetch, withTimeoutSignal } from '~/lib/fetch';
@@ -28,6 +29,7 @@ import {
   isWalletRequestCancelled,
   PaywallAccountChangedError,
   PaywallPaymentPendingError,
+  PaywallPaymentRejectedError,
   requirePaywallContent,
   runPaywallPayment,
 } from './utils/paywall-payment';
@@ -67,6 +69,7 @@ export const useX402BoutletPayment = ({
   viewerId,
 }: { viewerId?: string | null } = {}) => {
   const ui = useUiTranslation();
+  const copy = usePaywallReaderCopy();
   const client = useQueryClient();
   const viewer = useRef(viewerId);
   viewer.current = viewerId;
@@ -155,12 +158,21 @@ export const useX402BoutletPayment = ({
   );
 
   const fetchProtectedPaywallContent = useCallback(
-    async ({ postId, key, signature }: PaywallTarget & { signature?: string }) => {
+    async ({
+      postId,
+      key,
+      signature,
+      accessOnly = false,
+    }: PaywallTarget & { signature?: string; accessOnly?: boolean }) => {
       setFetchCount((count) => count + 1);
-      const timeout = withTimeoutSignal(60_000);
+      // Signed settlement can wait for the chain receipt. Its budget exceeds
+      // the server's verify + settle limits; access checks never need that wait.
+      const timeout = withTimeoutSignal(
+        signature ? 240_000 : accessOnly ? 10_000 : 15_000,
+      );
       try {
         return await safeFetch<ProtectedPaywallContentResponse, HandledError>(
-          `/api/posts/${encodeURIComponent(postId)}/paywalls/${encodeURIComponent(key)}`,
+          `/api/posts/${encodeURIComponent(postId)}/paywalls/${encodeURIComponent(key)}${accessOnly ? '?accessOnly=true' : ''}`,
           {
             method: 'GET',
             cache: 'no-store',
@@ -183,7 +195,7 @@ export const useX402BoutletPayment = ({
   const reloadPaywallContent = useCallback(
     async (target: PaywallTarget) => {
       const { account, assertCurrent } = captureSession();
-      const result = await fetchProtectedPaywallContent(target);
+      const result = await fetchProtectedPaywallContent({ ...target, accessOnly: true });
       assertCurrent();
       const content = requirePaywallContent(
         result,
@@ -267,6 +279,8 @@ export const useX402BoutletPayment = ({
               target: args,
               request: (signature) =>
                 fetchProtectedPaywallContent({ ...args, signature }),
+              checkAccess: () =>
+                fetchProtectedPaywallContent({ ...args, accessOnly: true }),
               assertCurrent,
               onStatus,
               unavailableMessage: ui('wallet.paywallAccessUnavailable'),
@@ -343,11 +357,14 @@ export const useX402BoutletPayment = ({
             } else {
               toast.update(toastId, {
                 title:
-                  error instanceof PaywallPaymentPendingError
-                    ? ui('wallet.paywallPaymentUnconfirmed')
-                    : isWalletRequestCancelled(error)
-                      ? ui('wallet.legacyPaymentCancelled')
-                      : ui('wallet.legacyPaymentFailed'),
+                  error instanceof PaywallPaymentRejectedError &&
+                  error.reason === 'facilitator_unavailable'
+                    ? copy.serviceUnavailable
+                    : error instanceof PaywallPaymentPendingError
+                      ? ui('wallet.paywallPaymentUnconfirmed')
+                      : isWalletRequestCancelled(error)
+                        ? ui('wallet.legacyPaymentCancelled')
+                        : ui('wallet.legacyPaymentFailed'),
                 type: error instanceof PaywallPaymentPendingError ? 'info' : 'error',
                 timeout: 5000,
               });
@@ -363,6 +380,7 @@ export const useX402BoutletPayment = ({
       captureSession,
       client,
       createX402Client,
+      copy.serviceUnavailable,
       ensureConnection,
       fetchProtectedPaywallContent,
       switchChainAsync,

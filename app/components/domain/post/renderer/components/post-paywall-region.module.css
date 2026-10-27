@@ -1,0 +1,87 @@
+.region {
+  position: relative;
+  min-width: 0;
+  /* No padding, border or extra heading: block spacing belongs to the document. */
+}
+
+/* Range brackets are decoration outside the text measure. Interaction never
+ * changes content width, height, or the position of the following paragraph. */
+.region::before,
+.region::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 5px;
+  border-block: 1px solid var(--bui-brand-border);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.region::before {
+  inset-inline-start: -6px;
+  border-inline-start: 1px solid var(--bui-brand-border);
+}
+
+.region::after {
+  inset-inline-end: -6px;
+  border-inline-end: 1px solid var(--bui-brand-border);
+}
+
+.region[data-highlighted]::before,
+.region[data-highlighted]::after {
+  opacity: 0.75;
+}
+
+/* Detail PostItem already reserves 20px on each side. Stay inside that gutter
+ * on mobile, including the icon's focus ring, without narrowing the body. */
+.trigger {
+  position: absolute;
+  inset-inline-start: -20px;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 40px;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--bui-fg-muted);
+  opacity: 0.65;
+  outline-offset: -2px;
+  --tw-ring-inset: inset;
+}
+
+.trigger svg {
+  width: 12px;
+  height: 12px;
+}
+
+.trigger:hover,
+.trigger:focus-visible,
+.trigger[data-popup-open] {
+  color: var(--bui-brand-text);
+  opacity: 1;
+}
+
+@media (min-width: 800px) {
+  .trigger {
+    inset-inline-start: -36px;
+    width: 28px;
+    height: 32px;
+  }
+
+  .trigger svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .region::before,
+  .region::after {
+    transition: none;
+  }
+}

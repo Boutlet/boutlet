@@ -257,6 +257,8 @@ export function PostBlockRenderer({
           lockedPaywall={paywall?.lockedByKey?.[block.key]}
           filesById={filesById}
           className={className}
+          presentation={presentation?.variant ?? 'article'}
+          hoverPreview={!measurement}
           paidPreviewClassName={paywall?.previewClassName}
         />
       );

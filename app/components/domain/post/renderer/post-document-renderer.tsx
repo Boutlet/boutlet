@@ -166,6 +166,7 @@ export function PostDocumentRenderer({
                 paywall={unit.paywall}
                 lockedPaywall={paywall?.lockedByKey?.[unit.paywallBlock.key]}
                 filesById={assets?.filesById}
+                presentation={presentation?.variant ?? 'article'}
                 hoverPreview={!shouldClamp}
                 paidPreviewClassName={paywall?.previewClassName}
               >

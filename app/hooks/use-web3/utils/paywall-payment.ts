@@ -26,8 +26,9 @@ export class PaywallPaymentRejectedError extends PaywallContentError {
   constructor(
     message: string,
     readonly reason: string,
+    status = 403,
   ) {
-    super(message, 403);
+    super(message, status);
     this.name = 'PaywallPaymentRejectedError';
   }
 }
@@ -67,9 +68,17 @@ const definitelyUnsettledReasons = new Set([
 ]);
 
 function rejectedPaymentReason(response: ContentResult) {
-  if (response.ok !== false || response.status !== 403) return;
+  if (response.ok !== false || ![403, 503].includes(response.status ?? 0)) return;
   const error = isRecord(response.data) ? response.data.error : undefined;
   if (!isRecord(error) || typeof error.message !== 'string') return;
+  // Verification is completed before settlement is requested. The server can
+  // explicitly prove that an unavailable verifier did not initiate a transfer.
+  if (
+    response.status === 503 &&
+    error.message === 'Payment verification failed: facilitator_unavailable'
+  )
+    return 'facilitator_unavailable';
+  if (response.status !== 403) return;
   const match = /^Payment (?:verification|settlement) failed: ([a-z_]+)$/.exec(
     error.message,
   );
@@ -100,6 +109,70 @@ export function requirePaywallContent(
   return data;
 }
 
+export type PaywallConfirmationOptions = {
+  maxAttempts?: number;
+  maxWaitMs?: number;
+  intervalMs?: number;
+  now?: () => number;
+  sleep?: (milliseconds: number) => Promise<void>;
+};
+
+/** Confirm access without replaying a signature or generating another challenge.
+ * The original request may still finish after a browser/network timeout. */
+async function confirmPaywallAccess({
+  checkAccess,
+  target,
+  assertCurrent,
+  unavailableMessage,
+  pendingMessage,
+  cause,
+  options,
+}: {
+  checkAccess: () => Promise<ContentResult>;
+  target: ContentTarget;
+  assertCurrent: () => void;
+  unavailableMessage: string;
+  pendingMessage: string;
+  cause?: unknown;
+  options: PaywallConfirmationOptions;
+}) {
+  const now = options.now ?? Date.now;
+  const sleep =
+    options.sleep ??
+    ((milliseconds: number) =>
+      new Promise<void>((resolve) => setTimeout(resolve, milliseconds)));
+  const maxAttempts = Math.min(80, Math.max(1, options.maxAttempts ?? 80));
+  const maxWaitMs = Math.max(0, options.maxWaitMs ?? 180_000);
+  const intervalMs = Math.max(0, options.intervalMs ?? 3_000);
+  const started = now();
+  let lastCause = cause;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    assertCurrent();
+    if (attempt > 0) {
+      const remaining = maxWaitMs - (now() - started);
+      if (remaining <= 0) break;
+      await sleep(Math.min(intervalMs, remaining));
+      assertCurrent();
+      if (now() - started >= maxWaitMs) break;
+    }
+    try {
+      const response = await checkAccess();
+      assertCurrent();
+      if (response.ok === true)
+        return requirePaywallContent(response, target, unavailableMessage);
+      lastCause = new PaywallContentError(unavailableMessage, response.status);
+      // Session/resource access cannot recover merely by waiting. Never issue a
+      // fresh payment or probe another account when this read is forbidden.
+      if ([401, 403, 404].includes(response.status ?? 0)) break;
+    } catch (error) {
+      assertCurrent();
+      lastCause = error;
+    }
+  }
+  assertCurrent();
+  throw new PaywallPaymentPendingError(pendingMessage, lastCause);
+}
+
 /**
  * The unsigned request checks access first; existing access never opens a wallet.
  * Once a signed request has been sent, recovery only checks access and never signs
@@ -116,6 +189,8 @@ export async function runPaywallPayment({
   allowPayment = true,
   onSettlementRequested = () => {},
   onSettlementRejected = () => {},
+  checkAccess,
+  confirmation,
 }: {
   target: ContentTarget;
   request: (signature?: string) => Promise<ContentResult>;
@@ -127,8 +202,26 @@ export async function runPaywallPayment({
   allowPayment?: boolean;
   onSettlementRequested?: () => void;
   onSettlementRejected?: () => void;
+  checkAccess?: () => Promise<ContentResult>;
+  confirmation?: PaywallConfirmationOptions;
 }): Promise<ProtectedPaywallContentResponse> {
   assertCurrent();
+  const confirmAccess = (cause?: unknown) =>
+    confirmPaywallAccess({
+      checkAccess: checkAccess ?? (() => request()),
+      target,
+      assertCurrent,
+      unavailableMessage,
+      pendingMessage,
+      cause,
+      // Compatibility callers retain one immediate recovery read. Production
+      // always supplies the access-only callback and bounded automatic polling.
+      options: checkAccess ? (confirmation ?? {}) : { maxAttempts: 1, maxWaitMs: 0 },
+    });
+  if (!allowPayment && checkAccess) {
+    onStatus('settle');
+    return confirmAccess();
+  }
   const initial = await request();
   assertCurrent();
   if (initial.ok === true) {
@@ -148,7 +241,11 @@ export async function runPaywallPayment({
     assertCurrent();
     const rejectedReason = rejectedPaymentReason(paid);
     if (rejectedReason) {
-      throw new PaywallPaymentRejectedError(unavailableMessage, rejectedReason);
+      throw new PaywallPaymentRejectedError(
+        unavailableMessage,
+        rejectedReason,
+        paid.status,
+      );
     }
     return requirePaywallContent(paid, target, unavailableMessage);
   } catch (cause) {
@@ -158,14 +255,7 @@ export async function runPaywallPayment({
       onSettlementRejected();
       throw cause;
     }
-    try {
-      const recovered = await request();
-      assertCurrent();
-      return requirePaywallContent(recovered, target, unavailableMessage);
-    } catch {
-      assertCurrent();
-      throw new PaywallPaymentPendingError(pendingMessage, cause);
-    }
+    return confirmAccess(cause);
   }
 }
 

@@ -81,6 +81,10 @@ function fixture(
     existingAccess?: boolean;
     header?: string | null;
     afterSign?: () => void;
+    response?: (
+      url: string,
+      signature: string | null,
+    ) => Response | Promise<Response> | undefined;
   } = {},
 ) {
   const client = new QueryClient();
@@ -133,6 +137,8 @@ function fixture(
     async (url: string, init?: RequestInit) => {
       const payment = new Headers(init?.headers).get('PAYMENT-SIGNATURE');
       calls.requests.push({ url, signature: payment });
+      const override = await options.response?.(url, payment);
+      if (override) return override;
       if (options.existingAccess || payment) return Response.json(content);
       const header =
         options.header === undefined
@@ -219,6 +225,12 @@ function fixture(
               calls.switched.push(next);
               chainId = next;
             },
+          }),
+        };
+      if (id === '~/components/domain/post/paywall/paywall-reader-copy')
+        return {
+          usePaywallReaderCopy: () => ({
+            serviceUnavailable: 'Payment service unavailable',
           }),
         };
       if (id === '~/components/ui/primitives/toast')
@@ -443,4 +455,67 @@ test('tampered challenge asset, network, amount or recipient is rejected before 
     assert.equal(h.calls.signed, 0);
     h.fetch.mock.restore();
   }
+});
+
+test('access recovery uses accessOnly without asking for a fresh payment challenge', async (t) => {
+  const h = fixture(t, {
+    response: (url) =>
+      url.endsWith('?accessOnly=true') ? Response.json(content) : undefined,
+  });
+  assert.deepEqual(await h.hook.reloadPaywallContent(target), content);
+  assert.equal(h.calls.requests.length, 1);
+  assert.ok(h.calls.requests[0].url.endsWith('?accessOnly=true'));
+  assert.equal(h.calls.requests[0].signature, null);
+  assert.equal(h.calls.signed, 0);
+  assert.equal(h.calls.connected, 0);
+});
+
+test('a lost settlement response automatically checks access and succeeds without another signature', async (t) => {
+  const h = fixture(t, {
+    response: (url, payment) =>
+      payment
+        ? Response.json(
+            { error: { message: 'Temporary response failure' } },
+            { status: 500 },
+          )
+        : url.endsWith('?accessOnly=true')
+          ? Response.json(content)
+          : undefined,
+  });
+  assert.deepEqual(await h.hook.paymentPaywallContent({ ...target, option }), content);
+  assert.equal(h.calls.requests.length, 3);
+  assert.equal(h.calls.requests.filter((item) => item.signature).length, 1);
+  assert.ok(h.calls.requests[2].url.endsWith('?accessOnly=true'));
+  assert.equal(h.calls.signed, 1);
+  assert.equal(h.calls.toast.at(-1)?.type, 'success');
+});
+
+test('an unavailable verifier returns a retryable service error without false pending recovery', async (t) => {
+  let signedRequests = 0;
+  const h = fixture(t, {
+    response: (_url, payment) => {
+      if (!payment || signedRequests++ > 0) return undefined;
+      return Response.json(
+        { error: { message: 'Payment verification failed: facilitator_unavailable' } },
+        { status: 503 },
+      );
+    },
+  });
+  await assert.rejects(
+    h.hook.paymentPaywallContent({ ...target, option }),
+    (error) =>
+      error instanceof paymentUtils.PaywallPaymentRejectedError &&
+      error.reason === 'facilitator_unavailable' &&
+      error.status === 503,
+  );
+  assert.equal(h.calls.requests.length, 2);
+  assert.equal(
+    h.calls.requests.some((item) => item.url.includes('accessOnly')),
+    false,
+  );
+  assert.equal(h.calls.toast.at(-1)?.title, 'Payment service unavailable');
+  // Verification failed before settlement, so the coordinator permits an explicit
+  // user retry rather than preserving an unconfirmed-charge guard indefinitely.
+  assert.deepEqual(await h.hook.paymentPaywallContent({ ...target, option }), content);
+  assert.equal(h.calls.signed, 2);
 });

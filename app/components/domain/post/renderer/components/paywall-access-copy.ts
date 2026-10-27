@@ -11,12 +11,13 @@ const ko = {
   lastSale: '최근 판매',
   purchasedAt: '구매일',
   network: '네트워크',
-  transaction: '거래',
-  transactionLink: '거래 확인',
-  copyTransaction: '거래 해시 복사',
+  transaction: '트랜잭션',
+  transactionLink: '트랜잭션 확인',
+  copyTransaction: '트랜잭션 해시 복사',
   copied: '복사됨',
   close: '닫기',
   prices: '판매 가격',
+  regionInfo: '유료 구간 정보',
 };
 type PaywallAccessCopy = { [Key in keyof typeof ko]: string };
 const en: PaywallAccessCopy = {
@@ -36,6 +37,7 @@ const en: PaywallAccessCopy = {
   copied: 'Copied',
   close: 'Close',
   prices: 'Prices',
+  regionInfo: 'Paid section details',
 };
 const ja: PaywallAccessCopy = {
   author: '有料セクション · 自分のコンテンツ',
@@ -54,6 +56,7 @@ const ja: PaywallAccessCopy = {
   copied: 'コピーしました',
   close: '閉じる',
   prices: '販売価格',
+  regionInfo: '有料セクションの情報',
 };
 export function usePaywallAccessCopy() {
   return { ko, en, ja }[uiLanguage(useUiLanguage())];

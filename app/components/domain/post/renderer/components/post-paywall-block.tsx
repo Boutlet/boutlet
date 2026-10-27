@@ -6,12 +6,14 @@ import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/po
 import type { RenderFilesById } from '../types/post-renderer.types';
 import { PostLockedPaywall } from './post-locked-paywall/post-locked-paywall';
 import { PaywallAccessHeader } from './post-paywall-access';
+import { PostPaywallRegion } from './post-paywall-region';
 
 export function PostPaywallBlock({
   paywallBlock,
   paywall,
   lockedPaywall,
   filesById,
+  presentation = 'feed',
   hoverPreview = true,
   paidPreviewClassName,
   children,
@@ -21,19 +23,27 @@ export function PostPaywallBlock({
   paywall?: DraftBundlePaywall;
   lockedPaywall?: LockedPaywall;
   filesById?: RenderFilesById;
+  presentation?: 'article' | 'feed';
   hoverPreview?: boolean;
   paidPreviewClassName?: string;
   children?: React.ReactNode;
   className?: string;
 }) {
   if (paywall) {
+    if (presentation === 'article' && hoverPreview) {
+      return (
+        <PostPaywallRegion paywall={paywall} className={className}>
+          {children}
+        </PostPaywallRegion>
+      );
+    }
+
     return (
       <section
         data-paywall-key={paywallBlock.key}
         className={cn('paywall-block relative', className)}
       >
-        {/* Preserve the existing preview opt-out for measurement/editor renderers.
-            The visible state is explicit and touch-accessible, never hover-only. */}
+        {/* Measurement/editor renderers omit interactive access controls. */}
         {hoverPreview && (
           <PaywallAccessHeader paywall={paywall} actionClassName={paidPreviewClassName} />
         )}

@@ -3,6 +3,7 @@ import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { paywallNetworkLabel } from '~/components/domain/post/paywall/paywall-reader-copy';
+import CopyCheck from '~/components/icons/animated/copy-check';
 import { LockIcon } from '~/components/icons/lock-icon';
 import { Button } from '~/components/ui/primitives/button';
 import {
@@ -21,6 +22,11 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '~/components/ui/primitives/tooltip';
 import useClipboard from '~/hooks/use-clipboard';
 import { MediaQuery } from '~/hooks/use-media-query';
 import type { DraftBundlePaywall } from '~/lib/api/posts/types/post.types';
@@ -147,12 +153,12 @@ function DetailRow({ label, children }: { label: string; children: ReactNode }) 
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 border-t border-border-subtle py-3">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="m-0 min-w-0 text-right text-foreground">{children}</dd>
+      <dd className="m-0 ml-auto min-w-0 text-right text-foreground">{children}</dd>
     </div>
   );
 }
 
-function PaywallAccessDetails({
+export function PaywallAccessDetails({
   paywall,
   access,
 }: {
@@ -204,7 +210,11 @@ function PaywallAccessDetails({
   }
   if (access.kind !== 'purchased') return null;
   const { purchase } = access;
-  const transactionHref = paywallTransactionHref(purchase.network, purchase.txHash);
+  const txHash = purchase.txHash;
+  const transactionHref = paywallTransactionHref(purchase.network, txHash);
+  const shortHash =
+    txHash &&
+    (txHash.length > 20 ? `${txHash.slice(0, 10)}…${txHash.slice(-8)}` : txHash);
   return (
     <div className="min-w-0 space-y-4">
       <div>
@@ -223,48 +233,49 @@ function PaywallAccessDetails({
           {formatPaywallDate(purchase.createdAt, language)}
         </DetailRow>
         <DetailRow label={copy.network}>{networkLabel(purchase.network)}</DetailRow>
-        {purchase.txHash && (
+        {txHash && (
           <DetailRow label={copy.transaction}>
-            <span className="font-mono text-xs">
-              {purchase.txHash.length > 20
-                ? `${purchase.txHash.slice(0, 10)}…${purchase.txHash.slice(-8)}`
-                : purchase.txHash}
+            <span className="inline-flex min-w-0 items-center justify-end gap-1.5">
+              {transactionHref ? (
+                <a
+                  href={transactionHref}
+                  aria-label={`${copy.transactionLink}: ${txHash}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-sm font-mono text-xs text-brand-text underline underline-offset-4 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-brand-ring"
+                >
+                  {shortHash}
+                </a>
+              ) : (
+                <span className="font-mono text-xs">{shortHash}</span>
+              )}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      appearance="ghost"
+                      tone="neutral"
+                      size="xs"
+                      iconOnly
+                      aria-label={isCopied ? copy.copied : copy.copyTransaction}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        event.preventDefault();
+                        void copyText(txHash);
+                      }}
+                    >
+                      <CopyCheck isCopied={isCopied} />
+                    </Button>
+                  }
+                />
+                <TooltipContent>
+                  {isCopied ? copy.copied : ui('posts.copy_a55b1')}
+                </TooltipContent>
+              </Tooltip>
             </span>
           </DetailRow>
         )}
       </dl>
-      {purchase.txHash && (
-        <div className="flex flex-wrap gap-2">
-          {transactionHref && (
-            <Button
-              appearance="outline"
-              tone="neutral"
-              size="sm"
-              className="min-h-11 t:min-h-8"
-              nativeButton={false}
-              render={
-                <a
-                  href={transactionHref}
-                  aria-label={copy.transactionLink}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                />
-              }
-            >
-              {copy.transactionLink}
-            </Button>
-          )}
-          <Button
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            className="min-h-11 t:min-h-8"
-            onClick={() => void copyText(purchase.txHash)}
-          >
-            {isCopied ? copy.copied : copy.copyTransaction}
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
