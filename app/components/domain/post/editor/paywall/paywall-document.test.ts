@@ -130,6 +130,62 @@ test('published key/payment topology is fixed but metadata and body remain edita
   );
 });
 
+test('sale policy survives editor serialization and published transactions cannot change or remove it', () => {
+  const salePolicyJson = JSON.stringify({
+    saleEndsAt: '2026-11-02T00:00:00.000Z',
+    freeUnlockAfterSale: true,
+  });
+  const original = { ...paid(), props: { ...value, salePolicyJson } };
+  const editor = BlockNoteEditor.create({
+    schema: createPostEditorSchema(),
+    initialContent: [original as never],
+  });
+  try {
+    const block = editor.document[0];
+    if (block.type !== 'paywall') assert.fail('The paid section was lost');
+    assert.equal(block.props.salePolicyJson, salePolicyJson);
+    const before = editor.document;
+    const metadata = [
+      { ...original, props: { ...original.props, title: 'Updated title' } },
+    ];
+    assert.equal(
+      getPaywallTransitionError(before, metadata, { published: true, enabled: true }),
+      null,
+    );
+    for (const salePolicy of [
+      '',
+      JSON.stringify({ saleEndsAt: null, freeUnlockAfterSale: false }),
+      JSON.stringify({ saleEndsAt: '2026-11-03T00:00:00Z', freeUnlockAfterSale: true }),
+      JSON.stringify({ saleEndsAt: '2026-11-02T00:00:00Z', freeUnlockAfterSale: false }),
+    ]) {
+      const changed = [
+        { ...original, props: { ...original.props, salePolicyJson: salePolicy } },
+      ];
+      assert.equal(
+        getPaywallTransitionError(before, changed, {
+          published: true,
+          enabled: true,
+          history: true,
+        }),
+        'published-payment',
+      );
+      assert.equal(
+        getPaywallTransitionError(before, changed, { published: false, enabled: true }),
+        null,
+      );
+    }
+    assert.throws(
+      () =>
+        assertPaywallDocument([
+          { ...original, props: { ...original.props, salePolicyJson: '{}' } },
+        ]),
+      /invalid-sale-policy/,
+    );
+  } finally {
+    editor._tiptapEditor.destroy();
+  }
+});
+
 test('paid children cannot silently escape through outdent/drag; confirmed draft unwrap and undo are allowed', () => {
   const before = [paid()];
   const publicChild = paid().children![0];
@@ -274,6 +330,16 @@ test('real ProseMirror guard rejects keyboard-equivalent deletion and allows met
     });
     state = state.applyTransaction(metadataTransaction).state;
     assert.equal(paywallBlocksFromProseMirror(state.doc)[1].props!.title, 'Edited');
+    const beforePolicy = state.doc.toJSON();
+    const policyTransaction = state.tr.setNodeMarkup(paidPos + 1, undefined, {
+      ...state.doc.nodeAt(paidPos + 1)!.attrs,
+      salePolicyJson: JSON.stringify({
+        saleEndsAt: '2026-11-02T00:00:00Z',
+        freeUnlockAfterSale: true,
+      }),
+    });
+    state = state.applyTransaction(policyTransaction).state;
+    assert.deepEqual(state.doc.toJSON(), beforePolicy);
   } finally {
     editor._tiptapEditor.destroy();
   }

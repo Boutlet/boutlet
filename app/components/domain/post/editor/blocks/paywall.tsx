@@ -27,6 +27,7 @@ export const PaywallSpec = createReactBlockSpec(
       description: { default: '' },
       optionsJson: { default: '[]' },
       thumbnailJson: { default: '' },
+      salePolicyJson: { default: '' },
     },
     content: 'none',
   },

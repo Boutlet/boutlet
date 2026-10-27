@@ -35,6 +35,11 @@ import {
   validatePaywallPrice,
 } from './paywall-document';
 import { PaywallOverlay } from './paywall-overlay';
+import { parsePaywallSalePolicy, settingsSalePolicyJson } from './paywall-sale-policy';
+import {
+  PaywallSaleSettings,
+  type PaywallSaleSettingsValue,
+} from './paywall-sale-settings';
 import { parsePaywallThumbnail } from './paywall-thumbnail';
 
 export type PaywallSettingsValue = {
@@ -43,6 +48,7 @@ export type PaywallSettingsValue = {
   description: string;
   optionsJson: string;
   thumbnailJson: string;
+  salePolicyJson?: string;
 };
 export type PaywallThumbnailChoice = { fileId: string; url: string; label: string };
 export type PaywallSettingsProps = {
@@ -87,6 +93,22 @@ export function PaywallSettings({
   const [title, setTitle] = useState(initialValue?.title ?? '');
   const [description, setDescription] = useState(initialValue?.description ?? '');
   const [thumbnailJson, setThumbnailJson] = useState(initialValue?.thumbnailJson ?? '');
+  const [initialSale] = useState(() => {
+    try {
+      return {
+        policy: parsePaywallSalePolicy(initialValue?.salePolicyJson),
+        invalid: false,
+      };
+    } catch {
+      return { policy: undefined, invalid: true };
+    }
+  });
+  const [sale, setSale] = useState<PaywallSaleSettingsValue>(() => ({
+    enabled: Boolean(initialSale.policy?.saleEndsAt),
+    saleEndsAt: initialSale.policy?.saleEndsAt ?? '',
+    freeUnlockAfterSale: initialSale.policy?.freeUnlockAfterSale ?? false,
+  }));
+  const [saleChanged, setSaleChanged] = useState(false);
   const [options, setOptions] = useState<PaywallPaymentOption[]>(() => {
     if (initialValue) {
       try {
@@ -140,6 +162,10 @@ export function PaywallSettings({
 
   const apply = async () => {
     setError(null);
+    if (initialSale.invalid) {
+      setError(copy.saleInvalid);
+      return;
+    }
     if (invalidExisting) {
       setError(copy.invalidOptions);
       return;
@@ -170,6 +196,27 @@ export function PaywallSettings({
         return;
       }
     }
+    let salePolicyJson: string;
+    try {
+      salePolicyJson = settingsSalePolicyJson({
+        initial: initialValue ? (initialValue.salePolicyJson ?? '') : undefined,
+        changed: saleChanged,
+        published,
+        ...sale,
+      });
+    } catch {
+      setError(copy.saleInvalid);
+      return;
+    }
+    if (
+      !published &&
+      (!initialValue || saleChanged) &&
+      sale.enabled &&
+      Date.parse(sale.saleEndsAt) <= Date.now()
+    ) {
+      setError(copy.saleFuture);
+      return;
+    }
     setPending(true);
     try {
       await onApply({
@@ -177,6 +224,7 @@ export function PaywallSettings({
         title: title.trim(),
         description: description.trim(),
         thumbnailJson,
+        salePolicyJson,
         optionsJson:
           preservePayment && initialValue
             ? initialValue.optionsJson
@@ -546,6 +594,15 @@ export function PaywallSettings({
               </AccordionPanel>
             </AccordionItem>
           </Accordion>
+          <PaywallSaleSettings
+            value={sale}
+            published={published}
+            disabled={locked || initialSale.invalid}
+            onChange={(value) => {
+              setSale(value);
+              setSaleChanged(true);
+            }}
+          />
           {error && (
             <p role="alert" className="text-sm text-danger-text">
               {error}

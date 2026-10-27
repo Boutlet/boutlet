@@ -79,6 +79,14 @@ function rejectedPaymentReason(response: ContentResult) {
   )
     return 'facilitator_unavailable';
   if (response.status !== 403) return;
+  if (
+    [
+      'PAYWALL_SALE_ENDED',
+      'Payment challenge has expired',
+      'Payment authorization has expired',
+    ].includes(error.message)
+  )
+    return error.message;
   const match = /^Payment (?:verification|settlement) failed: ([a-z_]+)$/.exec(
     error.message,
   );
@@ -228,6 +236,9 @@ export async function runPaywallPayment({
     return requirePaywallContent(initial, target, unavailableMessage);
   }
   if (initial.status !== 402) {
+    const reason = rejectedPaymentReason(initial);
+    if (reason)
+      throw new PaywallPaymentRejectedError(unavailableMessage, reason, initial.status);
     throw new PaywallContentError(unavailableMessage, initial.status);
   }
   if (!allowPayment) throw new PaywallPaymentPendingError(pendingMessage);

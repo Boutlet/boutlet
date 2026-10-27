@@ -14,6 +14,7 @@ import { toHomePostsPage } from './home-posts.dto';
 import { homePostsKey, type HomePostsResources } from './home-posts.types';
 import {
   createPaywallContentActions,
+  createPublicPaywallContentActions,
   PaywallContentUnavailableError,
 } from './paywall-content';
 import { postDetailKey, toPostDetailPage } from './post-detail';
@@ -300,4 +301,90 @@ test('cancelled pre-purchase requests cannot later overwrite the unlocked resour
   );
   await request;
   assert.ok(read().pages[0].resources.paywallsByPostId[target.postId][target.key]);
+});
+
+test('anonymous publication refresh is canonical, deduplicated and scoped to guest caches', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const guest = { viewerId: null, language: 'ko' };
+  setListSession(client, guest);
+  const key = postDetailKey(guest, target.postId);
+  client.setQueryData(key, initialData());
+  const response = deferred<Response>();
+  const fetch = t.mock.method(globalThis, 'fetch', async () => response.promise);
+  const first = createPublicPaywallContentActions(client, guest, target);
+  const second = createPublicPaywallContentActions(client, guest, target);
+  const pending = first.refresh();
+  assert.equal(second.refresh(), pending);
+  assert.equal(fetch.mock.calls.length, 1);
+  response.resolve(
+    Response.json({
+      post: { id: target.postId },
+      ...content({
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2020-01-01T00:00:00Z',
+      }),
+    }),
+  );
+  assert.equal(await pending, true);
+  const cached = client.getQueryData<Data>(key)!;
+  assert.ok(cached.pages[0].resources.paywallsByPostId[target.postId][target.key]);
+  assert.equal(
+    cached.pages[0].resources.lockedPaywallsByPostId[target.postId][target.key],
+    undefined,
+  );
+  assert.equal(
+    new Headers(fetch.mock.calls[0].arguments[1]!.headers).get(
+      'X-Boutlet-Comment-Viewer',
+    ),
+    'anonymous',
+  );
+  assert.equal(createPaywallContentActions(client, guest, target).isCurrent(), false);
+});
+
+test('guest publication refresh rejects an unmarked private bundle and can retry', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const guest = { viewerId: null, language: 'en' };
+  setListSession(client, guest);
+  const key = postDetailKey(guest, target.postId);
+  client.setQueryData(key, initialData());
+  const before = client.getQueryData(key);
+  const responses = [
+    Response.json({ post: { id: target.postId }, ...content() }),
+    Response.json({
+      post: { id: target.postId },
+      ...content({ freeUnlockEnabled: true, freeUnlockAt: '2020-01-01' }),
+    }),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift()!);
+  const actions = createPublicPaywallContentActions(client, guest, target);
+  await assert.rejects(actions.refresh(), PaywallContentUnavailableError);
+  assert.equal(client.getQueryData(key), before);
+  assert.equal(await actions.refresh(), true);
+});
+
+test('guest publication arriving after login cannot write into the next session', async (t) => {
+  const client = new QueryClient();
+  t.after(() => client.clear());
+  const guest = { viewerId: null, language: 'ko' };
+  setListSession(client, guest);
+  const guestKey = postDetailKey(guest, target.postId);
+  client.setQueryData(guestKey, initialData());
+  const response = deferred<Response>();
+  t.mock.method(globalThis, 'fetch', async () => response.promise);
+  const pending = createPublicPaywallContentActions(client, guest, target).refresh();
+  resetListSession(client, false);
+  setListSession(client, scope);
+  const buyerData = initialData();
+  client.setQueryData(cacheKey, buyerData);
+  response.resolve(
+    Response.json({
+      post: { id: target.postId },
+      ...content({ freeUnlockEnabled: true, freeUnlockAt: '2020-01-01' }),
+    }),
+  );
+  assert.equal(await pending, false);
+  assert.equal(client.getQueryData(guestKey), undefined);
+  assert.equal(client.getQueryData(cacheKey), buyerData);
 });

@@ -4,6 +4,7 @@ import type {
   PartialPostEditorBlock,
   PostEditorInstance,
 } from '../schema/post-editor-schema';
+import { paywallSalePolicySignature } from './paywall-sale-policy';
 
 /** This is the existing editor wire format, not the public purchase-option DTO. */
 export type PaywallPaymentOption = {
@@ -24,6 +25,7 @@ export type PaywallEditorValue = {
   description: string;
   optionsJson: string;
   thumbnailJson: string;
+  salePolicyJson?: string;
 };
 
 export type PaywallBlockLike = {
@@ -35,6 +37,7 @@ export type PaywallBlockLike = {
 
 export type PaywallDocumentErrorCode =
   | 'invalid-options'
+  | 'invalid-sale-policy'
   | 'invalid-key'
   | 'duplicate-key'
   | 'nested-paywall'
@@ -120,7 +123,7 @@ export function createPaywallOption(
 }
 
 export type PaywallDocumentSnapshot = {
-  paywalls: Map<string, { blockId?: string; optionsJson: string }>;
+  paywalls: Map<string, { blockId?: string; optionsJson: string; salePolicy: string }>;
   /** Blocks retain their scope when dragged or outdented; this prevents silent disclosure. */
   scopeByBlockId: Map<string, string | null>;
 };
@@ -157,7 +160,15 @@ export function collectPaywallDocument(
             throw new PaywallDocumentError('mixed-network');
           network = option.network;
         }
-        paywalls.set(key, { blockId: block.id, optionsJson });
+        let salePolicy: string;
+        try {
+          const raw = block.props?.salePolicyJson;
+          if (raw !== undefined && typeof raw !== 'string') throw new Error();
+          salePolicy = paywallSalePolicySignature(raw as string | undefined);
+        } catch {
+          throw new PaywallDocumentError('invalid-sale-policy');
+        }
+        paywalls.set(key, { blockId: block.id, optionsJson, salePolicy });
         visit(block.children ?? [], key, depth + 1);
       } else visit(block.children ?? [], parentKey, depth + 1);
     }
@@ -189,7 +200,9 @@ export function getPaywallTransitionError(
       if (
         previous.paywalls.size !== next.paywalls.size ||
         [...previous.paywalls].some(
-          ([key, value]) => next.paywalls.get(key)?.optionsJson !== value.optionsJson,
+          ([key, value]) =>
+            next.paywalls.get(key)?.optionsJson !== value.optionsJson ||
+            next.paywalls.get(key)?.salePolicy !== value.salePolicy,
         )
       )
         return options.published ? 'published-payment' : 'paywall-unavailable';

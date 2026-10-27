@@ -21,7 +21,11 @@ import type {
 import { resetListSession, setListSession } from '~/lib/lists/list-session';
 import type { InfiniteListData } from '~/lib/lists/types';
 import type { HomePostsResources } from '~/lib/posts/home-posts.types';
-import { createPaywallContentActions } from '~/lib/posts/paywall-content';
+import {
+  createPaywallContentActions,
+  createPublicPaywallContentActions,
+} from '~/lib/posts/paywall-content';
+import { getPaywallSaleState } from '~/lib/posts/paywall-sale-status';
 import { postDetailKey, toPostDetailPage } from '~/lib/posts/post-detail';
 
 type Node = { type: unknown; props: Record<string, any>; key?: string };
@@ -95,6 +99,7 @@ function harness(
     serviceUnavailable: 'serviceUnavailable',
   };
   const hooks = {
+    useCallback: (callback: unknown) => callback,
     useState(initial: unknown) {
       const i = index++;
       if (!(i in values)) values[i] = typeof initial === 'function' ? initial() : initial;
@@ -151,6 +156,9 @@ function harness(
       if (id === '@tanstack/react-query') return { useQueryClient: () => client };
       if (id === '~/components/domain/post/paywall/paywall-purchase-card')
         return { PaywallPurchaseCard: 'purchase-card' };
+      if (id === '~/components/domain/post/paywall/use-paywall-sale-state')
+        return { usePaywallSaleState: getPaywallSaleState };
+      if (id === '~/lib/posts/paywall-sale-status') return { getPaywallSaleState };
       if (id === '~/components/domain/post/paywall/paywall-reader-copy')
         return { usePaywallReaderCopy: () => copy };
       if (id === '~/hooks/use-root-loader-data')
@@ -175,7 +183,8 @@ function harness(
             },
           }),
         };
-      if (id === '~/lib/posts/paywall-content') return { createPaywallContentActions };
+      if (id === '~/lib/posts/paywall-content')
+        return { createPaywallContentActions, createPublicPaywallContentActions };
       if (id === '~/stores/use-login-dialog-store')
         return {
           openLoginDialog: () => {

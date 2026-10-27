@@ -126,7 +126,17 @@ export class BoutletExactEvmScheme implements SchemeNetworkClient {
       timeoutSeconds > CHAIN_TIMESTAMP_SKEW_SECONDS
         ? timeoutSeconds - CHAIN_TIMESTAMP_SKEW_SECONDS
         : timeoutSeconds;
-    const validBefore = latestBlock.timestamp + validityWindow;
+    const defaultValidBefore = latestBlock.timestamp + validityWindow;
+    const expiresAt = requirements.extra?.authorizationExpiresAt;
+    let cap = defaultValidBefore;
+    if (expiresAt !== undefined) {
+      if (typeof expiresAt !== 'string' || !/^\d+$/.test(expiresAt))
+        throw new Error('Invalid payment authorization expiry');
+      cap = BigInt(expiresAt);
+    }
+    const validBefore = cap < defaultValidBefore ? cap : defaultValidBefore;
+    if (validBefore <= latestBlock.timestamp)
+      throw new Error('Payment authorization has expired');
 
     // Router와 동일한 입력으로 nonce를 계산해 결제 시도를 post/paywall/purchase에
     // 결속시킨다. 임의 nonce를 사용하는 공식 exact scheme과의 핵심 차이점이다.

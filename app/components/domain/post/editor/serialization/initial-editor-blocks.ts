@@ -36,6 +36,7 @@ import {
 import { createXEmbedProps } from '../blocks/x-embed-utils';
 import { createYouTubeEmbedProps } from '../blocks/youtube-embed-utils';
 import { serializeCarouselItems } from '../media/image-carousel-editor-utils';
+import { hydratePaywallSalePolicy } from '../paywall/paywall-sale-policy';
 import type {
   PartialPostEditorBlock,
   PostEditorSchema,
@@ -453,6 +454,7 @@ function convertBlock(
             title: paywall.title ?? '',
             description: paywall.description ?? '',
             thumbnailJson: thumbnailJson(paywall.thumbnailFileId, initial),
+            salePolicyJson: hydratePaywallSalePolicy(paywall),
             optionsJson: JSON.stringify(
               paywall.options.map((option) => ({
                 id: option.id,

@@ -231,6 +231,8 @@ function fixture(
         return {
           usePaywallReaderCopy: () => ({
             serviceUnavailable: 'Payment service unavailable',
+            saleEnded: 'Sales have ended',
+            contentOpened: 'Content opened',
           }),
         };
       if (id === '~/components/ui/primitives/toast')
@@ -518,4 +520,39 @@ test('an unavailable verifier returns a retryable service error without false pe
   // user retry rather than preserving an unconfirmed-charge guard indefinitely.
   assert.deepEqual(await h.hook.paymentPaywallContent({ ...target, option }), content);
   assert.equal(h.calls.signed, 2);
+});
+
+test('a sale that has ended is a definitive unpaid response and never opens a wallet', async (t) => {
+  const h = fixture(t, {
+    response: () =>
+      Response.json({ error: { message: 'PAYWALL_SALE_ENDED' } }, { status: 403 }),
+  });
+  await assert.rejects(
+    h.hook.paymentPaywallContent({ ...target, option }),
+    (error) =>
+      error instanceof paymentUtils.PaywallPaymentRejectedError &&
+      error.reason === 'PAYWALL_SALE_ENDED',
+  );
+  assert.equal(h.calls.connected, 0);
+  assert.equal(h.calls.signed, 0);
+  assert.equal(h.calls.requests.length, 1);
+  assert.equal(h.calls.toast.at(-1)?.title, 'Sales have ended');
+  assert.equal(h.calls.toast.at(-1)?.type, 'info');
+});
+
+test('scheduled public access opens content without claiming a new payment', async (t) => {
+  const opened = {
+    ...content,
+    paywallsByKey: {
+      [target.key]: {
+        ...content.paywallsByKey[target.key],
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2020-01-01T00:00:00Z',
+      },
+    },
+  };
+  const h = fixture(t, { response: () => Response.json(opened) });
+  assert.deepEqual(await h.hook.paymentPaywallContent({ ...target, option }), opened);
+  assert.equal(h.calls.signed, 0);
+  assert.equal(h.calls.toast.at(-1)?.title, 'Content opened');
 });

@@ -7,6 +7,7 @@ import {
 } from '~/components/domain/post/paywall/paywall-purchase-card';
 import { Button } from '~/components/ui/primitives/button';
 import { useTheme } from '~/hooks/use-theme';
+import { getPaywallSaleState } from '~/lib/posts/paywall-sale-status';
 
 import { PaywallAccessHeader } from '../../renderer/components/post-paywall-access';
 import { resolvePostImage } from '../../renderer/utils/post-media';
@@ -20,6 +21,7 @@ import { PaywallEditorContext } from './paywall-context';
 import { usePaywallCopy } from './paywall-copy';
 import { parsePaywallOptions } from './paywall-document';
 import { PaywallOverlay } from './paywall-overlay';
+import { parsePaywallSalePolicy } from './paywall-sale-policy';
 import { buildEditorPaywallPreview } from './paywall-structure-preview';
 import { parsePaywallThumbnail } from './paywall-thumbnail';
 
@@ -47,6 +49,20 @@ export function PaywallPreview({
   const [theme] = useTheme();
   const [purchased, setPurchased] = useState(false);
   const [stage, setStage] = useState<PaywallCardStage>('preview');
+  const salePolicy = (() => {
+    try {
+      return parsePaywallSalePolicy(block.props.salePolicyJson);
+    } catch {
+      return undefined;
+    }
+  })();
+  const sale = salePolicy
+    ? {
+        saleEndsAt: salePolicy.saleEndsAt,
+        freeUnlockEnabled: salePolicy.freeUnlockAfterSale,
+        freeUnlockAt: salePolicy.freeUnlockAfterSale ? salePolicy.saleEndsAt : null,
+      }
+    : undefined;
   const options = (() => {
     try {
       return parsePaywallOptions(block.props.optionsJson).map((option) => ({
@@ -125,11 +141,15 @@ export function PaywallPreview({
             description={block.props.description}
             thumbnailUrl={thumbnailUrl}
             structurePreview={structurePreview}
+            sale={sale}
             options={options}
             optionId={optionId}
             onOptionChange={setOptionId}
             stage={stage}
-            onPurchase={() => setStage('options')}
+            onPurchase={() => {
+              if (getPaywallSaleState(sale).state === 'public') setPurchased(true);
+              else setStage('options');
+            }}
             onBack={() => setStage('preview')}
             onPay={() => setPurchased(true)}
           />

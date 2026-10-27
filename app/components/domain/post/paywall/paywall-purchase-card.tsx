@@ -25,7 +25,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/primitives/select';
-import { useUiTranslation } from '~/lib/i18n';
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import type { PaywallSaleFields } from '~/lib/posts/paywall-sale-status';
 
 import styles from './paywall-purchase-card.module.css';
 import {
@@ -34,6 +36,7 @@ import {
   usePaywallReaderCopy,
 } from './paywall-reader-copy';
 import { PaywallStructureArtwork } from './paywall-structure-artwork';
+import { usePaywallSaleState } from './use-paywall-sale-state';
 
 export type PaywallCardOption = {
   id: string;
@@ -69,7 +72,15 @@ const handleAction = (action?: () => void) => (event: MouseEvent) => {
   action?.();
 };
 
-function PurchaseHelp({ preview, multiple }: { preview: boolean; multiple: boolean }) {
+function PurchaseHelp({
+  preview,
+  multiple,
+  availability,
+}: {
+  preview: boolean;
+  multiple: boolean;
+  availability?: 'ended' | 'public';
+}) {
   const copy = usePaywallReaderCopy();
   return (
     <Popover>
@@ -97,14 +108,24 @@ function PurchaseHelp({ preview, multiple }: { preview: boolean; multiple: boole
       >
         <PopoverTitle className="pr-7">{copy.help}</PopoverTitle>
         <PopoverCloseButton label={copy.close} />
-        <PopoverDescription>{copy.description}</PopoverDescription>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {preview ? copy.previewHint : copy.walletHint}
-        </p>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {multiple && `${copy.otherOptions} `}
-          {copy.networkHint}
-        </p>
+        <PopoverDescription>
+          {availability === 'ended'
+            ? copy.saleEndedHint
+            : availability === 'public'
+              ? copy.publicOpeningHint
+              : copy.description}
+        </PopoverDescription>
+        {!availability && (
+          <>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {preview ? copy.previewHint : copy.walletHint}
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {multiple && `${copy.otherOptions} `}
+              {copy.networkHint}
+            </p>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );
@@ -232,6 +253,10 @@ export function PaywallPurchaseCard({
   description,
   thumbnailUrl,
   structurePreview,
+  sale,
+  saleEnded = false,
+  onRefresh,
+  refreshing = false,
   options,
   optionId,
   stage,
@@ -251,6 +276,10 @@ export function PaywallPurchaseCard({
   description?: string | null;
   thumbnailUrl?: string;
   structurePreview?: unknown;
+  sale?: PaywallSaleFields;
+  saleEnded?: boolean;
+  onRefresh?: () => void;
+  refreshing?: boolean;
   options: PaywallCardOption[];
   optionId?: string;
   stage: PaywallCardStage;
@@ -267,6 +296,8 @@ export function PaywallPurchaseCard({
   className?: string;
 }) {
   const copy = usePaywallReaderCopy();
+  const dates = useClientDateTime(useUiLanguage());
+  const saleState = usePaywallSaleState(sale);
   const [failedImage, setFailedImage] = useState<string>();
   const panel = useRef<HTMLDivElement>(null);
   const action = useRef<HTMLButtonElement>(null);
@@ -281,7 +312,15 @@ export function PaywallPurchaseCard({
     stage === 'signing' ||
     stage === 'settle' ||
     stage === 'loading';
-  const view = busy ? 'progress' : stage;
+  const view = busy
+    ? 'progress'
+    : stage === 'recovery'
+      ? 'recovery'
+      : saleState.state === 'public'
+        ? 'public'
+        : saleEnded || saleState.state === 'ended'
+          ? 'ended'
+          : stage;
   const previousView = useRef(view);
 
   useLayoutEffect(() => {
@@ -299,7 +338,8 @@ export function PaywallPurchaseCard({
           { duration: 200, easing: 'cubic-bezier(0.22,1,0.36,1)' },
         )
       : undefined;
-    (action.current ?? statusHeading.current)?.focus({ preventScroll: true });
+    if (view !== 'ended' && view !== 'public')
+      (action.current ?? statusHeading.current)?.focus({ preventScroll: true });
     return () => animation?.cancel();
   }, [view]);
 
@@ -329,7 +369,7 @@ export function PaywallPurchaseCard({
         className,
       )}
       data-slot="paywall-purchase-card"
-      data-stage={stage}
+      data-stage={view === 'progress' ? stage : view}
       aria-label={`${copy.section}: ${visibleTitle}`}
     >
       <div
@@ -343,7 +383,7 @@ export function PaywallPurchaseCard({
           <aside
             className={styles.cover}
             data-slot="paywall-cover"
-            data-summary-visible={stage !== 'preview'}
+            data-summary-visible={view !== 'preview'}
           >
             {artwork}
             <div
@@ -352,7 +392,7 @@ export function PaywallPurchaseCard({
                 'border-t border-border-subtle bg-surface/95 backdrop-blur-sm',
               )}
               data-slot="paywall-cover-caption"
-              aria-hidden={stage === 'preview'}
+              aria-hidden={view === 'preview'}
             >
               <p className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere">
                 {visibleTitle}
@@ -373,7 +413,7 @@ export function PaywallPurchaseCard({
             >
               <div className={styles.header}>
                 <div className="flex min-w-0 items-center gap-2">
-                  {stage === 'options' ? (
+                  {view === 'options' ? (
                     <>
                       <Button
                         iconOnly
@@ -395,15 +435,72 @@ export function PaywallPurchaseCard({
                   )}
                 </div>
                 <div className="-mr-2 flex shrink-0 items-center gap-1">
-                  {stage !== 'preview' && (
+                  {(view === 'options' || view === 'progress' || view === 'recovery') && (
                     <span className="text-[11px] text-muted-foreground tabular-nums">
-                      {stage === 'options' ? 2 : 3} / 3
+                      {view === 'options' ? 2 : 3} / 3
                     </span>
                   )}
-                  <PurchaseHelp preview={preview} multiple={options.length > 1} />
+                  <PurchaseHelp
+                    preview={preview}
+                    multiple={options.length > 1}
+                    availability={
+                      view === 'ended' || view === 'public' ? view : undefined
+                    }
+                  />
                 </div>
               </div>
-              {stage === 'preview' ? (
+              {saleState.showDeadline &&
+                (view === 'preview' || view === 'options') &&
+                sale?.saleEndsAt && (
+                  <p className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-brand-border bg-brand-soft/40 px-2.5 py-2 text-xs leading-4 font-medium text-brand-text">
+                    <span>{copy.saleDeadline}</span>
+                    <time dateTime={sale.saleEndsAt} title={dates.timeZone}>
+                      {dates.format(sale.saleEndsAt)}
+                    </time>
+                  </p>
+                )}
+              {view === 'ended' || view === 'public' ? (
+                <>
+                  <div
+                    className={cn(styles.scroll, 'flex text-center')}
+                    aria-live="polite"
+                  >
+                    <div className="m-auto space-y-3 py-2">
+                      <h3
+                        ref={statusHeading}
+                        tabIndex={-1}
+                        className="text-base font-semibold break-keep outline-none"
+                      >
+                        {view === 'public' ? copy.publicOpening : copy.saleEnded}
+                      </h3>
+                      <p className="text-xs leading-5 text-muted-foreground">
+                        {view === 'public' ? copy.publicOpeningHint : copy.saleEndedHint}
+                      </p>
+                      {view === 'ended' && sale?.saleEndsAt && (
+                        <p className="text-xs text-muted-foreground">
+                          {copy.saleDeadline} · {dates.format(sale.saleEndsAt)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    ref={action}
+                    size="md"
+                    className="mt-3 h-auto min-h-11 w-full shrink-0 whitespace-normal"
+                    disabled={view === 'ended'}
+                    loading={view === 'public' && refreshing}
+                    onClick={handleAction(
+                      view === 'public' ? (preview ? onPurchase : onRefresh) : undefined,
+                    )}
+                  >
+                    {view === 'public'
+                      ? preview
+                        ? copy.previewPay
+                        : copy.retry
+                      : copy.saleEnded}
+                  </Button>
+                </>
+              ) : view === 'preview' ? (
                 <>
                   <div className={styles.scroll}>
                     <h3
@@ -440,13 +537,13 @@ export function PaywallPurchaseCard({
                       size="md"
                       className={styles.purchaseButton}
                       onClick={handleAction(onPurchase)}
-                      disabled={!option}
+                      disabled={!option || saleEnded || saleState.state !== 'selling'}
                     >
                       {signedIn || preview ? copy.purchase : copy.login}
                     </Button>
                   </div>
                 </>
-              ) : stage === 'options' ? (
+              ) : view === 'options' ? (
                 <>
                   <div className={cn(styles.scroll, 'space-y-4')}>
                     <div
@@ -488,7 +585,7 @@ export function PaywallPurchaseCard({
                       size="md"
                       className="h-auto min-h-11 w-full whitespace-normal"
                       onClick={handleAction(onPay)}
-                      disabled={!option}
+                      disabled={!option || saleEnded || saleState.state !== 'selling'}
                     >
                       <WalletIcon className="size-4 shrink-0" aria-hidden="true" />
                       {preview

@@ -70,10 +70,11 @@ function authorizedTarget(
  * response must never insert paid content into a new account's cache after logout.
  * Resource updates deliberately preserve post entities, page order and cursors.
  */
-export function createPaywallContentActions(
+function createPaywallContentActionsInternal(
   client: QueryClient,
   scope: HomePostsScope,
   target: PaywallTarget,
+  publicRead = false,
 ) {
   const { viewerId } = scope;
   const generation = getListSession(client).generation;
@@ -81,7 +82,7 @@ export function createPaywallContentActions(
   const isCurrent = () => {
     const current = getListSession(client);
     return (
-      Boolean(viewerId) &&
+      (Boolean(viewerId) || publicRead) &&
       current.generation === generation &&
       (!current.session || current.session.viewerId === viewerId)
     );
@@ -95,6 +96,16 @@ export function createPaywallContentActions(
   ) => {
     if (!isCurrent()) return false;
     const paywall = authorizedTarget(content, target);
+    // Anonymous refresh accepts only a canonical server response for a scheduled
+    // public section. The browser clock never grants access or unmasks content.
+    if (
+      publicRead &&
+      (!paywall.freeUnlockEnabled ||
+        !paywall.freeUnlockAt ||
+        !Number.isFinite(Date.parse(paywall.freeUnlockAt)))
+    ) {
+      throw new PaywallContentUnavailableError();
+    }
 
     // An in-flight request made before the purchase can still contain a locked
     // version. Cancel it before publishing the server-confirmed access bundle.
@@ -166,7 +177,7 @@ export function createPaywallContentActions(
         cache: 'no-store',
         signal: AbortSignal.timeout(12_000),
         headers: {
-          'X-Boutlet-Comment-Viewer': viewerId!,
+          'X-Boutlet-Comment-Viewer': viewerId ?? 'anonymous',
           [UI_LANGUAGE_HEADER]: scope.language,
         },
       },
@@ -192,5 +203,47 @@ export function createPaywallContentActions(
     isCurrent,
     merge: (content: ProtectedPaywallContentResponse) => mergeBundle(content),
     refresh,
+  };
+}
+
+export function createPaywallContentActions(
+  client: QueryClient,
+  scope: HomePostsScope,
+  target: PaywallTarget,
+) {
+  return createPaywallContentActionsInternal(client, scope, target);
+}
+
+const publicRefreshes = new WeakMap<QueryClient, Map<string, Promise<boolean>>>();
+
+/** Read-only canonical refresh for scheduled publication, including guests. It
+ * cannot merge caller-supplied bundles or request a payment/signature. */
+export function createPublicPaywallContentActions(
+  client: QueryClient,
+  scope: HomePostsScope,
+  target: PaywallTarget,
+) {
+  const actions = createPaywallContentActionsInternal(client, scope, target, true);
+  const generation = getListSession(client).generation;
+  const key = JSON.stringify([
+    scope.viewerId,
+    scope.language,
+    generation,
+    target.postId,
+    target.key,
+  ]);
+  return {
+    isCurrent: actions.isCurrent,
+    refresh: () => {
+      let pending = publicRefreshes.get(client);
+      if (!pending) publicRefreshes.set(client, (pending = new Map()));
+      const existing = pending.get(key);
+      if (existing) return existing;
+      const request = actions.refresh().finally(() => {
+        if (pending.get(key) === request) pending.delete(key);
+      });
+      pending.set(key, request);
+      return request;
+    },
   };
 }

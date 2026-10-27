@@ -238,7 +238,8 @@ export type PaywallOption = {
 export type PaywallSalePolicy = {
   limitedSaleEnabled?: boolean;
   maxSupply?: number;
-  saleEndsAt?: string; // ISO datetime
+  saleEndsAt?: string | null; // ISO datetime; null explicitly removes the deadline
+  freeUnlockAfterSale?: boolean;
   reserveSeconds?: number;
 };
 

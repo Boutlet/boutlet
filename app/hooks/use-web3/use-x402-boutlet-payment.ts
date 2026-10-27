@@ -345,8 +345,15 @@ export const useX402BoutletPayment = ({
             });
             assertCurrent();
             coordinator.confirmAccess(confirmationKey);
+            const opened = result.paywallsByKey[args.key];
+            const publiclyOpened =
+              opened?.freeUnlockEnabled &&
+              opened.freeUnlockAt &&
+              Date.parse(opened.freeUnlockAt) <= Date.now();
             toast.update(toastId, {
-              title: ui('wallet.legacyPaymentSuccessful'),
+              title: publiclyOpened
+                ? copy.contentOpened
+                : ui('wallet.legacyPaymentSuccessful'),
               type: 'success',
               timeout: 3500,
             });
@@ -358,14 +365,22 @@ export const useX402BoutletPayment = ({
               toast.update(toastId, {
                 title:
                   error instanceof PaywallPaymentRejectedError &&
-                  error.reason === 'facilitator_unavailable'
-                    ? copy.serviceUnavailable
-                    : error instanceof PaywallPaymentPendingError
-                      ? ui('wallet.paywallPaymentUnconfirmed')
-                      : isWalletRequestCancelled(error)
-                        ? ui('wallet.legacyPaymentCancelled')
-                        : ui('wallet.legacyPaymentFailed'),
-                type: error instanceof PaywallPaymentPendingError ? 'info' : 'error',
+                  error.reason === 'PAYWALL_SALE_ENDED'
+                    ? copy.saleEnded
+                    : error instanceof PaywallPaymentRejectedError &&
+                        error.reason === 'facilitator_unavailable'
+                      ? copy.serviceUnavailable
+                      : error instanceof PaywallPaymentPendingError
+                        ? ui('wallet.paywallPaymentUnconfirmed')
+                        : isWalletRequestCancelled(error)
+                          ? ui('wallet.legacyPaymentCancelled')
+                          : ui('wallet.legacyPaymentFailed'),
+                type:
+                  error instanceof PaywallPaymentPendingError ||
+                  (error instanceof PaywallPaymentRejectedError &&
+                    error.reason === 'PAYWALL_SALE_ENDED')
+                    ? 'info'
+                    : 'error',
                 timeout: 5000,
               });
             }
@@ -381,6 +396,8 @@ export const useX402BoutletPayment = ({
       client,
       createX402Client,
       copy.serviceUnavailable,
+      copy.saleEnded,
+      copy.contentOpened,
       ensureConnection,
       fetchProtectedPaywallContent,
       switchChainAsync,
