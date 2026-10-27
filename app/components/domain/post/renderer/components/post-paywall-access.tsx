@@ -174,6 +174,16 @@ export function PaywallAccessDetails({
   if (access.kind === 'author') {
     const activeOptions = paywall.options.filter((option) => option.isActive);
     const options = activeOptions.length ? activeOptions : paywall.options;
+    const saleEndsAt =
+      paywall.saleEndsAt && Number.isFinite(Date.parse(paywall.saleEndsAt))
+        ? paywall.saleEndsAt
+        : null;
+    const freeUnlockAt =
+      paywall.freeUnlockEnabled &&
+      paywall.freeUnlockAt &&
+      Number.isFinite(Date.parse(paywall.freeUnlockAt))
+        ? paywall.freeUnlockAt
+        : null;
     return (
       <div className="min-w-0 space-y-4">
         {paywall.title && (
@@ -198,6 +208,18 @@ export function PaywallAccessDetails({
           </ul>
         )}
         <dl className="text-sm">
+          {saleEndsAt && (
+            <DetailRow label={copy.saleEndsAt}>
+              <time dateTime={saleEndsAt}>{formatPaywallDate(saleEndsAt, language)}</time>
+            </DetailRow>
+          )}
+          {freeUnlockAt && (
+            <DetailRow label={copy.freeUnlockAt}>
+              <time dateTime={freeUnlockAt}>
+                {formatPaywallDate(freeUnlockAt, language)}
+              </time>
+            </DetailRow>
+          )}
           <DetailRow label={copy.saleCount}>
             {paywall.purchaseCount.toLocaleString(language)}
           </DetailRow>
