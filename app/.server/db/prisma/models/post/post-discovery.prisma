@@ -90,13 +90,14 @@ model PostDiscoveryState {
 
 /// Immutable candidate order; viewer-specific access is applied when each page is hydrated.
 model PostDiscoverySnapshot {
-  id         String                      @id @db.VarChar(36)
-  key        String                      @db.VarChar(160)
-  filterHash String                      @db.VarChar(64)
-  createdAt  DateTime                    @default(now()) @db.Timestamptz
-  expiresAt  DateTime                    @db.Timestamptz
-  count      Int                         @default(0)
-  items      PostDiscoverySnapshotItem[]
+  id              String                      @id @db.VarChar(36)
+  key             String                      @db.VarChar(160)
+  filterHash      String                      @db.VarChar(64)
+  createdAt       DateTime                    @default(now()) @db.Timestamptz
+  expiresAt       DateTime                    @db.Timestamptz
+  count           Int                         @default(0)
+  items           PostDiscoverySnapshotItem[]
+  homeCheckpoints HomeDiscoveryCheckpoint[]
 
   @@index([key, createdAt(sort: Desc)], map: "discovery_snapshot_key_idx")
   @@index([expiresAt], map: "discovery_snapshot_expiry_idx")
@@ -110,10 +111,32 @@ model PostDiscoverySnapshotItem {
   authorId             String?               @db.VarChar(32)
   announcementSlot     Int?
   recruitmentCandidate Boolean?
+  homeLane             String?               @db.VarChar(24)
+  homeAuthorKey        String?               @db.VarChar(80)
+  homeAuthorRank       Int?
+  homeAuthorCount      Int?
+  homeLaneOrdinal      Int?
+  homeRole             String?               @db.VarChar(16)
   snapshot             PostDiscoverySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
 
-  // Notice/recruitment-only partial indexes are defined in their additive migrations.
+  // Notice/recruitment/home-only partial indexes are defined in their additive migrations.
   @@id([snapshotId, ordinal])
   @@index([postId], map: "discovery_snapshot_post_idx")
   @@map("post_discovery_snapshot_items")
+}
+
+/// Immutable composition checkpoints keep opaque cursors short while retaining deferred authors.
+/// Access is always rechecked at page hydration; this state contains only rank metadata.
+model HomeDiscoveryCheckpoint {
+  id         String                @id @db.VarChar(36)
+  snapshotId String                @db.VarChar(36)
+  scope      String                @db.VarChar(64)
+  state      Json
+  expiresAt  DateTime              @db.Timestamptz
+  createdAt  DateTime              @default(now()) @db.Timestamptz
+  snapshot   PostDiscoverySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@index([snapshotId, scope], map: "home_discovery_checkpoint_scope_idx")
+  @@index([expiresAt], map: "home_discovery_checkpoint_expiry_idx")
+  @@map("home_discovery_checkpoints")
 }

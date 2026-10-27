@@ -3,6 +3,12 @@ import { Prisma } from '@prisma/client';
 import { normalizedDiscoveryFilters } from './discovery.core';
 import type { DiscoveryPostsArgs } from './discovery.types';
 import { isHomeAnnouncementFeed } from './discovery-announcements';
+import { isHomeRecommendedFeed } from './discovery-home-recommended';
+import {
+  HOME_DAILY_DECAY,
+  HOME_FRESH_DAYS,
+  HOME_WEEKLY_DECAY,
+} from './discovery-home-score';
 import { isRecruitmentMixFeed } from './discovery-recruitment-mix';
 
 /** Pure SQL contract mirrored to the Worker for shared, scheduled public prewarming. */
@@ -10,6 +16,7 @@ export function buildDiscoveryCandidateSql(
   args: DiscoveryPostsArgs,
   options: {
     privateChannels?: string[];
+    homeRecommended?: boolean;
     connectedTarget?: { postId: string; boutId: string | null; missionId: string | null };
   } = {},
 ): Prisma.Sql {
@@ -92,8 +99,17 @@ export function buildDiscoveryCandidateSql(
     if (filters.connectedPostType === 'quote')
       clauses.push(Prisma.sql`d.role NOT IN ('MISSION','SIGNAL')`);
   }
-  const score =
-    filters.sort === 'popular'
+  const homeRecommended =
+    options.homeRecommended !== false && isHomeRecommendedFeed(args);
+  const ageDays = Prisma.sql`GREATEST(0, EXTRACT(EPOCH FROM (NOW() - d."publishedAt")) / 86400.0)::double precision`;
+  const quality =
+    filters.type === 'recruitment'
+      ? Prisma.sql`d."recruitmentScore"`
+      : Prisma.sql`(4 * LN(1 + LEAST(GREATEST(d."reactionCount", 0), 10000)) + 3 * LN(1 + LEAST(GREATEST(d."commentCount", 0), 10000)) + 2 * LN(1 + LEAST(GREATEST(d."readCount", 0), 100000)) + 0.15 * LN(1 + LEAST(GREATEST(d."viewCount", 0), 1000000)))`;
+  const homeScore = Prisma.sql`(${quality} * POWER(${HOME_DAILY_DECAY}::double precision, LEAST(${ageDays}, 7)) * POWER(${HOME_WEEKLY_DECAY}::double precision, GREATEST(0, ${ageDays} - 7) / 7) + 2 * EXP(-${ageDays} / 2))`;
+  const score = homeRecommended
+    ? homeScore
+    : filters.sort === 'popular'
       ? Prisma.sql`d."popularScore"`
       : filters.type === 'recruitment'
         ? Prisma.sql`d."recruitmentScore"`
@@ -129,13 +145,10 @@ export function buildDiscoveryCandidateSql(
     SELECT "postId", "authorId", "recruitmentCandidate", ROW_NUMBER() OVER(ORDER BY ${order}) AS base_ordinal
     FROM diversity ${filters.distinctAuthors ? Prisma.sql`WHERE author_rank = 0` : Prisma.empty}
   )`;
-  if (!announcementsEnabled)
-    return Prisma.sql`${candidateCtes}
-      SELECT "postId", "authorId", base_ordinal::integer AS ordinal, NULL::integer AS "announcementSlot", "recruitmentCandidate" FROM ranked_posts`;
-
-  // Persist both the combined order and each notice's original slot. The latter lets
-  // hydration preserve the placement even when viewer-specific access removes rows.
-  return Prisma.sql`${candidateCtes}, announcements AS (
+  const ranked = !announcementsEnabled
+    ? Prisma.sql`${candidateCtes}
+      SELECT "postId", "authorId", base_ordinal::integer AS ordinal, NULL::integer AS "announcementSlot", "recruitmentCandidate" FROM ranked_posts`
+    : Prisma.sql`${candidateCtes}, announcements AS (
     SELECT "postId", "authorId", "publishedAt",
       ROW_NUMBER() OVER(ORDER BY "publishedAt" DESC, "postId" ASC) AS announcement_rank,
       MAX(CASE WHEN "publishedAt" >= NOW() - interval '14 days' THEN 1 ELSE 0 END) OVER() AS has_recent
@@ -153,4 +166,37 @@ export function buildDiscoveryCandidateSql(
       announcement_rank, "announcementSlot", false AS "recruitmentCandidate" FROM scheduled_announcements
   ) SELECT "postId", "authorId", ROW_NUMBER() OVER(ORDER BY position, announcement_rank)::integer AS ordinal,
       "announcementSlot", "recruitmentCandidate" FROM combined`;
+
+  if (!homeRecommended)
+    return Prisma.sql`SELECT ranked.*,
+    NULL::varchar AS "homeLane", NULL::varchar AS "homeAuthorKey",
+    NULL::integer AS "homeAuthorRank", NULL::integer AS "homeLaneOrdinal", NULL::varchar AS "homeRole", NULL::integer AS "homeAuthorCount"
+    FROM (${ranked}) ranked`;
+
+  // Freeze lane membership at snapshot creation. A fresh Signal belongs to one
+  // lane and can satisfy both freshness and Signal targets without a duplicate.
+  // Hidden system authors are distinct entities, rather than one internal user.
+  return Prisma.sql`WITH base AS (${ranked}), classified AS (
+    SELECT base.*, d.role AS "homeRole", d."publishedAt",
+      CASE WHEN base."announcementSlot" IS NOT NULL THEN 'announcements'
+        WHEN base."recruitmentCandidate" THEN 'recruitment'
+        WHEN d.role = 'SIGNAL' AND d."publishedAt" >= NOW() - (${HOME_FRESH_DAYS} * interval '1 day') THEN 'fresh-signal'
+        WHEN d.role = 'SIGNAL' THEN 'signal'
+        WHEN d.role = 'POST' AND d."publishedAt" >= NOW() - (${HOME_FRESH_DAYS} * interval '1 day') THEN 'fresh-post'
+        ELSE 'ranked' END AS "homeLane",
+      CASE WHEN d."authorId" IS NULL
+        OR (d.role = 'BOUT' AND EXISTS(SELECT 1 FROM bouts b WHERE b."rootPostId" = d."postId" AND b."publicationOrigin" <> 'USER_CREATED'))
+        OR (d.role = 'MISSION' AND EXISTS(SELECT 1 FROM missions m WHERE m."postId" = d."postId" AND m."publicationOrigin" <> 'USER_CREATED'))
+        THEN 'post:' || d."postId" ELSE 'user:' || d."authorId" END AS "homeAuthorKey"
+    FROM base JOIN post_discovery_index d ON d."postId" = base."postId"
+  ), lane_order AS (
+    SELECT *, ROW_NUMBER() OVER(PARTITION BY
+      CASE WHEN "homeLane" IN ('fresh-post', 'fresh-signal') THEN 'fresh' ELSE "homeLane" END ORDER BY
+      CASE WHEN "homeLane" IN ('fresh-post', 'fresh-signal') THEN "publishedAt" END DESC,
+      ordinal ASC)::integer AS "homeLaneOrdinal" FROM classified
+  ) SELECT "postId", "authorId", ordinal, "announcementSlot", "recruitmentCandidate",
+    "homeLane", "homeAuthorKey", "homeRole", "homeLaneOrdinal",
+    ROW_NUMBER() OVER(PARTITION BY "homeLane", "homeAuthorKey" ORDER BY "homeLaneOrdinal")::integer AS "homeAuthorRank",
+    COUNT(*) OVER(PARTITION BY "homeLane", "homeAuthorKey")::integer AS "homeAuthorCount"
+  FROM lane_order`;
 }

@@ -38,7 +38,12 @@ export async function materializeDiscoverySnapshot(
   filterHash: string,
   freshnessMs: number,
   candidates: Prisma.Sql,
+  homeMetadata = false,
 ): Promise<DiscoverySnapshot> {
+  // Old readers/heads remain usable while the additive home migration is rolling out.
+  const columns = homeMetadata
+    ? Prisma.sql`ordinal,"postId","authorId","announcementSlot","recruitmentCandidate","homeLane","homeAuthorKey","homeAuthorRank","homeLaneOrdinal","homeRole","homeAuthorCount"`
+    : Prisma.sql`ordinal,"postId","authorId","announcementSlot","recruitmentCandidate"`;
   try {
     return await db().$transaction(
       async (tx) => {
@@ -60,7 +65,7 @@ export async function materializeDiscoverySnapshot(
           Prisma.sql`INSERT INTO post_discovery_snapshots (id,key,"filterHash","createdAt","expiresAt",count) VALUES (${id},${key},${filterHash},${now},${expires},0)`,
         );
         const count = await tx.$executeRaw(
-          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",ordinal,"postId","authorId","announcementSlot","recruitmentCandidate") SELECT ${id}, ordinal, "postId", "authorId", "announcementSlot", "recruitmentCandidate" FROM (${candidates}) ranked`,
+          Prisma.sql`INSERT INTO post_discovery_snapshot_items ("snapshotId",${columns}) SELECT ${id}, ${columns} FROM (${candidates}) ranked`,
         );
         await checkDiscoverySnapshotItemBudget(tx, count);
         await tx.$executeRaw(

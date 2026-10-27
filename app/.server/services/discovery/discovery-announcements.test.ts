@@ -187,7 +187,7 @@ test('official placement is only enabled for matching home recommendation feeds'
 test('new ranking cache keys are isolated while old cursor keys remain reconstructible', () => {
   const home = normalizedDiscoveryFilters({ surface: 'home' });
   assert.notEqual(discoverySnapshotKey(home), discoverySnapshotKey(home, 'public', true));
-  for (const surface of ['explore', 'channel', 'sidebar', 'search'] as const) {
+  for (const surface of ['explore', 'sidebar', 'search'] as const) {
     const filters = normalizedDiscoveryFilters({ surface });
     assert.equal(
       discoverySnapshotKey(filters),

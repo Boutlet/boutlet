@@ -12,7 +12,17 @@ import type {
   DiscoverySnapshotItem,
 } from './discovery.types';
 import * as announcements from './discovery-announcements';
+import * as homeRecommended from './discovery-home-recommended';
 import * as recruitmentMix from './discovery-recruitment-mix';
+
+// Explicitly exercise the pre-v4 reader and its still-valid in-flight cursors.
+process.env.DISCOVERY_HOME_RECOMMENDED_V2 = 'false';
+const legacySnapshotKey: typeof core.discoverySnapshotKey = (
+  filters,
+  visibility = 'public',
+  legacy = false,
+  mix = true,
+) => core.discoverySnapshotKey(filters, visibility, legacy, mix, false);
 
 type Result = { items: Array<{ id: string }>; cursor: string | null };
 type Service = { searchDiscoveryPosts(args: DiscoveryPostsArgs): Promise<Result> };
@@ -60,13 +70,18 @@ function fixture(
   }
   const mocks: Record<string, unknown> = {
     '@prisma/client': { Prisma },
+    '~/db/prisma/prisma': { prisma: () => db },
     '~/.server/db/prisma/prisma': { prisma: db },
+    '~/lib/exceptions': { HttpException, InvalidException: Error },
     '~/.server/lib/exceptions': { HttpException, InvalidException: Error },
     '../posts/utils/build-quote-post-policy': { buildQuotePostPolicy: () => ({}) },
     '../posts/utils/read-connected-post-target': {
       readConnectedPostTarget: async () => null,
     },
     './discovery.core': core,
+    './discovery-home-recommended': homeRecommended,
+    './discovery-home-ready': { isHomeDiscoverySchemaReady: async () => true },
+    './discovery-home.store': {},
     './discovery-announcements': announcements,
     './discovery-recruitment-mix': recruitmentMix,
     './discovery-cache': {
@@ -295,7 +310,7 @@ test('legacy v2 home announcement cursors continue their original two streams', 
   const f = fixture(rows);
   const filters = core.normalizedDiscoveryFilters(home);
   const saved = f.store(
-    core.discoverySnapshotKey(filters, 'public', false, false),
+    legacySnapshotKey(filters, 'public', false, false),
     core.discoveryHash(filters),
   );
   const cursor = core.encodeDiscoveryCursor({
@@ -323,7 +338,7 @@ test('legacy v1 channel cursors keep their immutable ordinal order', async () =>
   const f = fixture(rows);
   const filters = core.normalizedDiscoveryFilters(channel);
   const saved = f.store(
-    core.discoverySnapshotKey(filters, 'public', true, false),
+    legacySnapshotKey(filters, 'public', true, false),
     core.discoveryHash(filters),
   );
   const cursor = core.encodeDiscoveryCursor({

@@ -5,6 +5,7 @@ import {
   type AnnouncementCursorState,
   isHomeAnnouncementFeed,
 } from './discovery-announcements';
+import { isHomeRecommendedFeed } from './discovery-home-recommended';
 import {
   isRecruitmentMixFeed,
   type RecruitmentMixCursorState,
@@ -55,6 +56,8 @@ export interface DiscoveryCursor {
   expires: number;
   announcements?: AnnouncementCursorState;
   recruitmentMix?: RecruitmentMixCursorState;
+  /** State stays in the durable DB cache, so cursor size is independent of scroll depth. */
+  homeRecommended?: { v: 1; checkpoint: string };
 }
 export function encodeDiscoveryCursor(value: DiscoveryCursor) {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -80,6 +83,12 @@ export function decodeDiscoveryCursor(
     !Number.isSafeInteger(value.position) ||
     value.position < 0 ||
     !Number.isSafeInteger(value.expires) ||
+    (value.homeRecommended !== undefined &&
+      (!value.homeRecommended ||
+        value.homeRecommended.v !== 1 ||
+        !/^[a-f0-9-]{36}$/.test(value.homeRecommended.checkpoint) ||
+        value.announcements !== undefined ||
+        value.recruitmentMix !== undefined)) ||
     (value.announcements !== undefined &&
       (!value.announcements ||
         !Number.isSafeInteger(value.announcements.position) ||
@@ -116,14 +125,17 @@ export function discoverySnapshotKey(
   visibility: unknown = 'public',
   legacy = false,
   recruitmentMix = true,
+  homeRecommended = true,
 ) {
   // Old cursors explicitly select their original immutable ranking contract.
   const version =
-    !legacy && recruitmentMix && isRecruitmentMixFeed(filters)
-      ? 3
-      : !legacy && isHomeAnnouncementFeed(filters)
-        ? 2
-        : 1;
+    !legacy && homeRecommended && isHomeRecommendedFeed(filters)
+      ? 4
+      : !legacy && recruitmentMix && isRecruitmentMixFeed(filters)
+        ? 3
+        : !legacy && isHomeAnnouncementFeed(filters)
+          ? 2
+          : 1;
   return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version, filters, visibility })}`;
 }
 export function discoverySnapshotPolicy(

@@ -12,7 +12,17 @@ import type {
   DiscoverySnapshotItem,
 } from './discovery.types';
 import * as announcements from './discovery-announcements';
+import * as homeRecommended from './discovery-home-recommended';
 import * as recruitmentMix from './discovery-recruitment-mix';
+
+// Explicitly exercise the pre-v4 reader and its still-valid in-flight cursors.
+process.env.DISCOVERY_HOME_RECOMMENDED_V2 = 'false';
+const legacySnapshotKey: typeof core.discoverySnapshotKey = (
+  filters,
+  visibility = 'public',
+  legacy = false,
+  mix = true,
+) => core.discoverySnapshotKey(filters, visibility, legacy, mix, false);
 
 type Result = { items: Array<{ id: string }>; cursor: string | null };
 type Service = { searchDiscoveryPosts(args: DiscoveryPostsArgs): Promise<Result> };
@@ -54,6 +64,9 @@ function fixture(rows: DiscoverySnapshotItem[], hidden = new Set<string>()) {
       readConnectedPostTarget: async () => null,
     },
     './discovery.core': core,
+    './discovery-home-recommended': homeRecommended,
+    './discovery-home-ready': { isHomeDiscoverySchemaReady: async () => true },
+    './discovery-home.store': {},
     './discovery-announcements': announcements,
     './discovery-recruitment-mix': recruitmentMix,
     './discovery-cache': {
@@ -115,7 +128,10 @@ function fixture(rows: DiscoverySnapshotItem[], hidden = new Set<string>()) {
   const code = ts.transpileModule(
     readFileSync(new URL('./discovery-posts.service.ts', import.meta.url), 'utf8'),
     {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+      },
     },
   ).outputText;
   new Function('require', 'module', 'exports', code)(
@@ -189,10 +205,7 @@ test('service pages keep notices at displayed slots without skips or repeats aft
     new Set(rows.filter((row) => !hidden.has(row.postId)).map((row) => row.postId)),
   );
   assert.equal(f.builds, 1);
-  assert.equal(
-    f.keys[0],
-    core.discoverySnapshotKey(core.normalizedDiscoveryFilters(home)),
-  );
+  assert.equal(f.keys[0], legacySnapshotKey(core.normalizedDiscoveryFilters(home)));
   assert(f.streams.includes(true) && f.streams.includes(false));
 });
 
@@ -201,7 +214,7 @@ test('legacy cursor continues its immutable old home snapshot without entering n
   const f = fixture(rows);
   const filters = core.normalizedDiscoveryFilters(home);
   const saved = f.store(
-    core.discoverySnapshotKey(filters, 'public', true),
+    legacySnapshotKey(filters, 'public', true),
     core.discoveryHash(filters),
   );
   const cursor = core.encodeDiscoveryCursor({

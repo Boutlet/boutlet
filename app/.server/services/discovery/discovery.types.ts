@@ -52,6 +52,15 @@ export type DiscoverySnapshotStream =
   | 'recruitment'
   | 'announcements';
 
+export type DiscoveryHomeLane =
+  | 'ranked'
+  | 'fresh-post'
+  | 'signal'
+  | 'fresh-signal'
+  | 'recruitment'
+  | 'announcements';
+export type DiscoveryHomeRole = 'POST' | 'BOUT' | 'MISSION' | 'SIGNAL';
+
 export interface DiscoverySnapshotItem {
   ordinal: number;
   postId: string;
@@ -60,4 +69,11 @@ export interface DiscoverySnapshotItem {
   announcementSlot?: number | null;
   /** Frozen open/recent recruitment classification for disjoint mixed-feed streams. */
   recruitmentCandidate?: boolean | null;
+  /** V4 home snapshots retain disjoint lanes and per-author offsets for bounded reads. */
+  homeLane?: DiscoveryHomeLane | null;
+  homeAuthorKey?: string | null;
+  homeAuthorRank?: number | null;
+  homeLaneOrdinal?: number | null;
+  homeRole?: DiscoveryHomeRole | null;
+  homeAuthorCount?: number | null;
 }

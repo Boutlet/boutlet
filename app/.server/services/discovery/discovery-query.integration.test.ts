@@ -12,9 +12,11 @@ before(async () => {
   "postId" varchar PRIMARY KEY, "authorId" varchar, "boutId" varchar, "missionId" varchar,
   "publishedAt" timestamptz, "isEligible" boolean, "isPublic" boolean, role varchar,
   "channelId" varchar, "topicKeys" varchar[], "relatedAssets" varchar[], "reactionCount" int,
+  "commentCount" int NOT NULL DEFAULT 0, "readCount" int NOT NULL DEFAULT 0, "viewCount" int NOT NULL DEFAULT 0,
   "recruitmentOpen" boolean,"hasBounty" boolean,"searchText" text,
   "recommendedScore" float,"popularScore" float,"recruitmentScore" float,"recruitmentCohort" int
  ); CREATE TABLE channels (id varchar, slug varchar);
+ CREATE TABLE users (id varchar, handle varchar);
  CREATE TABLE posts (id varchar, "originalPostId" varchar);
  CREATE TABLE bouts ("rootPostId" varchar, "publicationOrigin" varchar);
  CREATE TABLE missions ("postId" varchar, "publicationOrigin" varchar);`);
@@ -26,7 +28,7 @@ before(async () => {
     ['mission-new', 'MISSION', 'crypto', 'BTC', true, 1, 2, 'c'],
   ]) {
     await db.query(
-      `INSERT INTO post_discovery_index VALUES ($1,$2,NULL,NULL,NOW(),true,$3,$4,NULL,ARRAY[$5]::varchar[],ARRAY[$6]::varchar[],1,true,true,'literal btc%_ token', $7,$7,$7,$8)`,
+      `INSERT INTO post_discovery_index ("postId","authorId","boutId","missionId","publishedAt","isEligible","isPublic",role,"channelId","topicKeys","relatedAssets","reactionCount","recruitmentOpen","hasBounty","searchText","recommendedScore","popularScore","recruitmentScore","recruitmentCohort") VALUES ($1,$2,NULL,NULL,NOW(),true,$3,$4,NULL,ARRAY[$5]::varchar[],ARRAY[$6]::varchar[],1,true,true,'literal btc%_ token', $7,$7,$7,$8)`,
       [id, author, pub, role, topic, asset, score, cohort],
     );
   }
@@ -76,7 +78,7 @@ test('percent and underscore search remain literal substrings', async () => {
 });
 test('archive snapshots have no arbitrary top-N cutoff', async () => {
   await db.exec(
-    `INSERT INTO post_discovery_index SELECT 'archive-' || n, 'author-' || n, NULL,NULL,NOW(),true,true,'POST',NULL,'{society}'::varchar[],'{}'::varchar[],0,false,false,'archive',0,0,0,0 FROM generate_series(1,5010) n`,
+    `INSERT INTO post_discovery_index ("postId","authorId","boutId","missionId","publishedAt","isEligible","isPublic",role,"channelId","topicKeys","relatedAssets","reactionCount","recruitmentOpen","hasBounty","searchText","recommendedScore","popularScore","recruitmentScore","recruitmentCohort") SELECT 'archive-' || n, 'author-' || n, NULL,NULL,NOW(),true,true,'POST',NULL,'{society}'::varchar[],'{}'::varchar[],0,false,false,'archive',0,0,0,0 FROM generate_series(1,5010) n`,
   );
   const rows = await read({ surface: 'explore', topic: 'society' });
   assert.equal(rows.length, 5010);

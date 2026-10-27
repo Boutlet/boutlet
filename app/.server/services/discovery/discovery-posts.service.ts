@@ -26,6 +26,18 @@ import {
   readDiscoverySnapshotItems,
 } from './discovery-cache';
 import { filterCurrentDiscoveryClassification } from './discovery-classification';
+import {
+  readHomeRecommendedCandidates,
+  readHomeRecommendedCheckpoint,
+  saveHomeRecommendedCheckpoint,
+} from './discovery-home.store';
+import { isHomeDiscoverySchemaReady } from './discovery-home-ready';
+import {
+  type HomeRecommendedState,
+  initialHomeRecommendedState,
+  isHomeRecommendedFeed,
+  readHomeRecommendedPage,
+} from './discovery-home-recommended';
 import { hydrateDiscoveryRows } from './discovery-hydrate';
 import { discoveryAccessWhere, discoveryRecruitmentWhere } from './discovery-policy';
 import { buildDiscoveryCandidateSql } from './discovery-query';
@@ -122,6 +134,12 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
   let position = 0;
   let announcementState: AnnouncementCursorState | undefined;
   let recruitmentMix: RecruitmentMixCursorState | undefined;
+  let homeRecommended: HomeRecommendedState | undefined;
+  let homeCheckpoint: string | undefined;
+  const enableHomeRecommended =
+    process.env.DISCOVERY_HOME_RECOMMENDED_V2 !== 'false' &&
+    isHomeRecommendedFeed(args) &&
+    (await isHomeDiscoverySchemaReady(db()));
   if (args.cursor) {
     let cursor;
     try {
@@ -132,6 +150,8 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
         error instanceof Error ? error.message : 'INVALID_DISCOVERY_CURSOR',
       );
     }
+    if (cursor.homeRecommended && !isHomeRecommendedFeed(args))
+      throw new HttpException(409, 'INVALID_DISCOVERY_CURSOR');
     if (cursor.announcements && !isHomeAnnouncementFeed(args))
       throw new HttpException(409, 'INVALID_DISCOVERY_CURSOR');
     if (cursor.recruitmentMix && !isRecruitmentMixFeed(args))
@@ -144,16 +164,20 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
         discoverySnapshotKey(
           filters,
           'public',
-          !cursor.announcements && !cursor.recruitmentMix,
+          !cursor.announcements && !cursor.recruitmentMix && !cursor.homeRecommended,
           !!cursor.recruitmentMix,
+          !!cursor.homeRecommended,
         ),
         ...(args.userId && ['home', 'channel', 'search'].includes(args.surface)
           ? [
               discoverySnapshotKey(
                 filters,
                 { viewer: args.userId, memberships },
-                !cursor.announcements && !cursor.recruitmentMix,
+                !cursor.announcements &&
+                  !cursor.recruitmentMix &&
+                  !cursor.homeRecommended,
                 !!cursor.recruitmentMix,
+                !!cursor.homeRecommended,
               ),
             ]
           : []),
@@ -175,8 +199,19 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
     position = cursor.position;
     announcementState = cursor.announcements;
     recruitmentMix = cursor.recruitmentMix;
+    if (cursor.homeRecommended) {
+      const savedState = await readHomeRecommendedCheckpoint(
+        snapshot,
+        scope,
+        cursor.homeRecommended.checkpoint,
+      );
+      if (!savedState || savedState.emitted !== cursor.position)
+        throw new HttpException(409, 'DISCOVERY_CURSOR_EXPIRED');
+      homeRecommended = savedState;
+    }
   } else {
-    if (isRecruitmentMixFeed(args))
+    if (enableHomeRecommended) homeRecommended = initialHomeRecommendedState();
+    else if (isRecruitmentMixFeed(args))
       recruitmentMix = {
         v: 1,
         recruitmentPosition: 0,
@@ -203,6 +238,9 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
     const key = discoverySnapshotKey(
       filters,
       privateChannels ? { viewer: args.userId, memberships } : 'public',
+      false,
+      true,
+      enableHomeRecommended,
     );
     try {
       snapshot = await getDiscoverySnapshot(key, freshness, () =>
@@ -210,7 +248,12 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
           key,
           filterHash,
           freshness,
-          buildDiscoveryCandidateSql(args, { privateChannels, connectedTarget }),
+          buildDiscoveryCandidateSql(args, {
+            privateChannels,
+            connectedTarget,
+            homeRecommended: enableHomeRecommended,
+          }),
+          enableHomeRecommended,
         ),
       );
     } catch (error) {
@@ -227,7 +270,91 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
   let nextPosition = position;
   let hasMore = false;
   let mixedResult: Awaited<ReturnType<typeof hydrateDiscoveryRows>> | undefined;
-  if (recruitmentMix) {
+  if (homeRecommended) {
+    const initialState = homeRecommended;
+    // Exclude whole blocked authors before reading bounded lane heads. Live
+    // hydration still rechecks blocks, including rows retained in a checkpoint.
+    const blockedAuthorIds = args.userId
+      ? (
+          await db().userBlock.findMany({
+            where: { blockerId: args.userId },
+            select: { blockedUserId: true },
+          })
+        ).map((row) => row.blockedUserId)
+      : [];
+    const dropped = new Set<string>();
+    const now = new Date();
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const page = await readHomeRecommendedPage({
+          limit,
+          state: initialState,
+          readCandidates: (state) =>
+            readHomeRecommendedCandidates(snapshot.id, state, db(), blockedAuthorIds),
+          visibleIds: async (rows) => {
+            args.signal?.throwIfAborted();
+            const visible = await db().post.findMany({
+              where: { AND: [where, { id: { in: rows.map((row) => row.postId) } }] },
+              select: { id: true },
+            });
+            return filterCurrentDiscoveryClassification(
+              visible.map((row) => row.id).filter((id) => !dropped.has(id)),
+              args,
+              db(),
+            );
+          },
+          promotableIds: async (rows) => {
+            if (!rows.length) return [];
+            args.signal?.throwIfAborted();
+            const open = await db().post.findMany({
+              where: {
+                AND: [
+                  where,
+                  { id: { in: rows.map((row) => row.postId) } },
+                  {
+                    signal: { is: null },
+                    publishedAt: {
+                      gte: new Date(now.getTime() - 28 * 86400000),
+                      lte: now,
+                    },
+                  },
+                  discoveryRecruitmentWhere(now),
+                ],
+              },
+              select: { id: true },
+            });
+            return open.map((row) => row.id);
+          },
+          signal: args.signal,
+        });
+        accepted = page.ids;
+        mixedResult = await hydrateDiscoveryRows(accepted, where, {
+          ...args,
+          accessibleChannelIds: memberships,
+        });
+        const hydrated = new Set(mixedResult.items.map((item) => item.id));
+        if (hydrated.size !== accepted.length) {
+          for (const id of accepted) if (!hydrated.has(id)) dropped.add(id);
+          if (attempt === 2) throw new DiscoveryBusyError();
+          continue;
+        }
+        homeRecommended = page.state;
+        nextPosition = homeRecommended.emitted;
+        hasMore = page.hasMore;
+        if (hasMore)
+          homeCheckpoint = await saveHomeRecommendedCheckpoint(
+            snapshot,
+            scope,
+            homeRecommended,
+          );
+        break;
+      }
+    } catch (error) {
+      if (error instanceof DiscoveryBusyError)
+        throw new HttpException(503, error.message);
+      throw error;
+    }
+  } else if (recruitmentMix) {
     const initialMix = recruitmentMix;
     const dropped = new Set<string>();
     const now = new Date();
@@ -369,7 +496,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
     console.info(
       JSON.stringify({
         event: 'discovery.query',
-        version: 1,
+        version: homeRecommended ? 4 : recruitmentMix ? 3 : announcementState ? 2 : 1,
         surface: args.surface,
         sort: filters.sort,
         type: filters.type,
@@ -391,6 +518,9 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
           expires: snapshot.expiresAt,
           ...(announcementState ? { announcements: announcementState } : {}),
           ...(recruitmentMix ? { recruitmentMix } : {}),
+          ...(homeCheckpoint
+            ? { homeRecommended: { v: 1 as const, checkpoint: homeCheckpoint } }
+            : {}),
         })
       : null,
   };
