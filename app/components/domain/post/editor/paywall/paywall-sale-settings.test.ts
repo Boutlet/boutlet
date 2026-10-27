@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { type ComponentProps, createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { Accordion } from '~/components/ui/primitives/accordion';
 import { UiLocaleProvider } from '~/lib/i18n';
 
 import {
@@ -17,13 +18,17 @@ function render(value: PaywallSaleSettingsValue, published = false) {
     createElement(
       UiLocaleProvider,
       { language: 'ko' } as ComponentProps<typeof UiLocaleProvider>,
-      createElement(PaywallSaleSettings, {
-        value,
-        published,
-        onChange: () => {
-          mutations++;
-        },
-      }),
+      createElement(
+        Accordion,
+        { multiple: true },
+        createElement(PaywallSaleSettings, {
+          value,
+          published,
+          onChange: () => {
+            mutations++;
+          },
+        }),
+      ),
     ),
   );
   assert.equal(
@@ -37,7 +42,7 @@ function render(value: PaywallSaleSettingsValue, published = false) {
 test('optional unlimited policy exposes a collapsed BUI Accordion and disables free release without a deadline', () => {
   const html = render({ enabled: false, saleEndsAt: '', freeUnlockAfterSale: false });
   assert.match(html, /판매 기간/);
-  assert.match(html, /기간 제한 없음/);
+  assert.doesNotMatch(html, /기간 제한 없음|>선택</);
   assert.match(html, /aria-expanded="false"/);
   assert.doesNotMatch(html, /data-slot="date-time-picker"/);
   const checkboxes = [...html.matchAll(/<input\b[^>]*>/g)]
@@ -55,7 +60,7 @@ test('deadline uses BUI date/time controls and published settings keep expired s
   };
   const html = render(value, true);
   assert.match(html, /data-slot="date-time-picker"/);
-  assert.match(html, /무료 공개/);
+  assert.match(html, /판매 종료 · 무료 공개/);
   assert.match(html, /게시 후에는 판매 기간과 무료 공개 설정을 바꿀 수 없어요/);
   const clock = [...html.matchAll(/<input\b[^>]*>/g)]
     .map((match) => match[0])

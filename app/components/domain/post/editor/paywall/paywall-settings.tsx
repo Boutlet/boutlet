@@ -492,7 +492,7 @@ export function PaywallSettings({
                 {copy.addMethod}
               </Button>
             )}
-          <Accordion>
+          <Accordion multiple>
             <AccordionItem value="section-info" className="data-open:bg-transparent">
               <AccordionHeader>
                 <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
@@ -593,16 +593,16 @@ export function PaywallSettings({
                 </AccordionContent>
               </AccordionPanel>
             </AccordionItem>
+            <PaywallSaleSettings
+              value={sale}
+              published={published}
+              disabled={locked || initialSale.invalid}
+              onChange={(value) => {
+                setSale(value);
+                setSaleChanged(true);
+              }}
+            />
           </Accordion>
-          <PaywallSaleSettings
-            value={sale}
-            published={published}
-            disabled={locked || initialSale.invalid}
-            onChange={(value) => {
-              setSale(value);
-              setSaleChanged(true);
-            }}
-          />
           {error && (
             <p role="alert" className="text-sm text-danger-text">
               {error}
