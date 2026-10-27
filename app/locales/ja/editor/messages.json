@@ -65,6 +65,8 @@
   "image_981f8": "画像",
   "video_e9d6e": "動画",
   "postType_49ffe": "投稿タイプ",
+  "postNote": "ノート",
+  "postArticle": "記事",
   "typeOfTheLastSavedPost_26e01": "最後に保存した投稿のタイプ",
   "publishThisPost_16504": "この投稿を公開しますか?",
   "yourPostWillBePublishedInValue_96c99": "投稿は{{p0}}に公開されます.",

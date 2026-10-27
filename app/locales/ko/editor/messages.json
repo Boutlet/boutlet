@@ -65,6 +65,8 @@
   "image_981f8": "이미지",
   "video_e9d6e": "영상",
   "postType_49ffe": "포스트 유형",
+  "postNote": "노트",
+  "postArticle": "아티클",
   "typeOfTheLastSavedPost_26e01": "마지막으로 저장된 포스트의 유형",
   "publishThisPost_16504": "포스트를 게시할까요?",
   "yourPostWillBePublishedInValue_96c99": "{{p0}} 채널에 포스트가 게시됩니다.",

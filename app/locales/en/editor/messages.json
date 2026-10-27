@@ -65,6 +65,8 @@
   "image_981f8": "Image",
   "video_e9d6e": "Video",
   "postType_49ffe": "Post type",
+  "postNote": "Note",
+  "postArticle": "Article",
   "typeOfTheLastSavedPost_26e01": "Type of the last saved post",
   "publishThisPost_16504": "Publish this post?",
   "yourPostWillBePublishedInValue_96c99": "Your post will be published in {{p0}}.",
