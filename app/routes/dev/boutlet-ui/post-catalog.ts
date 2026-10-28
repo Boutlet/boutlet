@@ -22,6 +22,7 @@ import {
 } from './stories/post/media.story';
 import { PostMoreStory } from './stories/post/more.story';
 import { PostNotionStory } from './stories/post/notion.story';
+import { PostPaywallEditorStory } from './stories/post/paywall-editor.story';
 import { PostReactionsStory } from './stories/post/reactions.story';
 import {
   PostChecklistStory,
@@ -160,6 +161,13 @@ export const postComponentGroup = {
       description:
         '상단 사진 컨트롤과 마지막 사진 옆 추가 버튼, 하단 현재 사진 안내·순서·삭제, 블록 전환과 실행 취소·다시 실행을 확인합니다.',
       Story: PostImageCarouselEditorStory,
+    },
+    {
+      id: 'paywall-editor',
+      label: 'Paywall Editor',
+      description:
+        '로컬 전용 편집기에서 유료 구간의 빈 문단·연속 Enter와 초안·게시된 글의 경계 보호를 확인합니다. 서버 저장과 업로드는 실행하지 않습니다.',
+      Story: PostPaywallEditorStory,
     },
     {
       id: 'video',

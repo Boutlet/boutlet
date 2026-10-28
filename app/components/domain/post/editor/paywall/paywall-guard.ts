@@ -1,7 +1,11 @@
-import { createExtension, type ExtensionOptions } from '@boutlet/blocknote-core';
+import {
+  type BlockNoteEditor,
+  createExtension,
+  type ExtensionOptions,
+} from '@boutlet/blocknote-core';
 import { isHistoryTransaction } from '@tiptap/pm/history';
 import type { Node } from '@tiptap/pm/model';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 
 import {
   getPaywallTransitionError,
@@ -39,10 +43,43 @@ type PaywallGuardOptions = {
   onBlocked?: (code: PaywallDocumentErrorCode) => void;
 };
 
+/**
+ * BlockNote normally outdents an empty nested paragraph on Enter. Paid sections
+ * are nesting boundaries, so keep the blank paragraph and its new sibling paid.
+ * Do not relax the transaction guard: even an empty escaped block could later be
+ * filled with text that the writer intended to keep inside the paid section.
+ */
+export function insertParagraphAfterEmptyPaywallParagraph(
+  editor: BlockNoteEditor<any, any, any>,
+): boolean {
+  const { selection } = editor._tiptapEditor.state;
+  if (
+    !(selection instanceof TextSelection) ||
+    !selection.empty ||
+    selection.$from.parent.type.name !== 'paragraph' ||
+    selection.$from.parent.content.size !== 0
+  )
+    return false;
+
+  const { block, parentBlock } = editor.getTextCursorPosition();
+  if (parentBlock?.type !== 'paywall' || block.children.length > 0) return false;
+
+  editor.transact((tr) => {
+    const [next] = editor.insertBlocks([{ type: 'paragraph' }], block, 'after');
+    editor.setTextCursorPosition(next, 'start');
+    tr.scrollIntoView();
+  });
+  return true;
+}
+
 /** Public BlockNote extension: applies equally to typing, drag/drop, paste, and commands. */
 export const PostEditorPaywallGuardExtension = createExtension(
   ({ options }: ExtensionOptions<PaywallGuardOptions>) => ({
     key: 'boutletPaywallGuard',
+    // Extension shortcuts run before BlockNote's default empty-block outdent.
+    keyboardShortcuts: {
+      Enter: ({ editor }) => insertParagraphAfterEmptyPaywallParagraph(editor),
+    },
     prosemirrorPlugins: [
       new Plugin({
         key: new PluginKey('boutletPaywallGuard'),
