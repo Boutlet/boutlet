@@ -50,9 +50,7 @@ export function PostItemHeader({
         {(post.channel || post.publishedAt) && (
           <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
             {post.channel && (
-              <span className="truncate">
-                {getLocalizedChannelName(post.channel, language)}
-              </span>
+              <PostChannelLink channel={post.channel} language={language} />
             )}
             {post.channel && post.publishedAt && (
               <span aria-hidden="true" className="shrink-0">
@@ -74,6 +72,26 @@ export function PostItemHeader({
       </div>
       {actions}
     </div>
+  );
+}
+
+/** Channel attribution shares author-link hover/focus behavior in cards and details. */
+export function PostChannelLink({
+  channel,
+  language,
+}: {
+  channel: NonNullable<SafePost['channel']>;
+  language: string;
+}) {
+  const name = getLocalizedChannelName(channel, language);
+  if (!channel.slug?.trim()) return <span className="truncate">{name}</span>;
+  return (
+    <Link
+      to={`/channels/${encodeURIComponent(channel.slug)}`}
+      className="truncate rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+    >
+      {name}
+    </Link>
   );
 }
 

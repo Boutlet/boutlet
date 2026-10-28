@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
-import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 
 import { PostBoutBadges } from './post-bout-badges';
-import { PostItemHeader } from './post-item-header';
+import { PostChannelLink, PostItemHeader } from './post-item-header';
 
 /** Role cards and details share a badge/menu row and show dates only with a speaker. */
 export function PostFeedHeader({
@@ -40,7 +39,7 @@ export function PostFeedHeader({
         <PostItemHeader post={post} language={language} />
       ) : post.channel ? (
         <p className="truncate text-xs text-muted-foreground">
-          {getLocalizedChannelName(post.channel, language)}
+          <PostChannelLink channel={post.channel} language={language} />
         </p>
       ) : null}
     </div>
