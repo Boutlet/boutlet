@@ -7,7 +7,11 @@ import { describe, it } from 'node:test';
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
 
 import { resolveEffectiveI18nLocale } from './post-document-i18n';
-import { inlineNodesSourceHash, resolveInlineI18n } from './post-inline-i18n';
+import {
+  applyI18nPlainTextToInlineNodes,
+  inlineNodesSourceHash,
+  resolveInlineI18n,
+} from './post-inline-i18n';
 
 describe('inlineNodesSourceHash', () => {
   it('matches Node SHA-256 hex of canonical inline JSON (crypto-js compatible)', async () => {
@@ -112,6 +116,44 @@ describe('post content translation fallback', () => {
     );
     assert.equal(resolveEffectiveI18nLocale({ postLang: 'ko', i18nLocale: 'en' }), 'en');
     assert.equal(resolveEffectiveI18nLocale({ postLang: 'ko' }), null);
+  });
+});
+
+describe('plain inline translation fallback', () => {
+  it('preserves a source link destination and title even for a URL-shaped label', () => {
+    const sourceNodes = [
+      {
+        type: 'link',
+        href: 'https://example.com/original',
+        title: 'Original title',
+        children: [
+          {
+            type: 'text',
+            text: '원문',
+            marks: { bold: true },
+            style: { textColor: 'red' },
+          },
+        ],
+      },
+    ] satisfies InlineNode[];
+
+    assert.deepEqual(
+      applyI18nPlainTextToInlineNodes(sourceNodes, 'https://example.org/번역'),
+      [
+        {
+          ...sourceNodes[0],
+          children: [
+            {
+              type: 'text',
+              text: 'https://example.org/번역',
+              marks: { bold: true },
+              style: { textColor: 'red' },
+            },
+          ],
+        },
+      ],
+    );
+    assert.equal(sourceNodes[0].children[0].text, '원문');
   });
 });
 

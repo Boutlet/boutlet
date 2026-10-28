@@ -19,8 +19,13 @@ import {
   shortDocument,
   tableDocument,
 } from './fixtures';
+import {
+  inlineLinkDocument,
+  inlineLinkTranslations,
+} from './inline-link-localization-fixtures';
 
 type Variant = NonNullable<PostPresentationOptions['variant']>;
+type ContentLocale = 'source' | 'ko' | 'en' | 'ja';
 const examples = {
   mixed: document,
   short: shortDocument,
@@ -28,6 +33,7 @@ const examples = {
   table: tableDocument,
   code: codeDocument,
   checklist: checklistDocument,
+  'translated-links': inlineLinkDocument,
 };
 type DocumentExample = keyof typeof examples;
 
@@ -38,6 +44,7 @@ export function PostDocumentStory() {
   const [lines, setLines] = useState('8');
   const [clamped, setClamped] = useState(true);
   const [showExpand, setShowExpand] = useState(true);
+  const [locale, setLocale] = useState<ContentLocale>('en');
 
   return (
     <StorySection
@@ -54,10 +61,24 @@ export function PostDocumentStory() {
             { label: '긴 표 하나', value: 'table' },
             { label: '긴 코드 하나', value: 'code' },
             { label: '긴 체크리스트 하나', value: 'checklist' },
+            { label: '링크 텍스트 번역', value: 'translated-links' },
           ]}
           value={example}
           onValueChange={setExample}
         />
+        {example === 'translated-links' && (
+          <StorySelectControl<ContentLocale>
+            label="본문 언어"
+            options={[
+              { label: '원문 보기', value: 'source' },
+              { label: '한국어', value: 'ko' },
+              { label: 'English', value: 'en' },
+              { label: '日本語', value: 'ja' },
+            ]}
+            value={locale}
+            onValueChange={setLocale}
+          />
+        )}
         <StorySelectControl<Variant>
           label="표시 위치"
           options={[
@@ -104,6 +125,15 @@ export function PostDocumentStory() {
           <PostDocumentRenderer
             document={examples[example]}
             assets={{ filesById }}
+            translation={
+              example === 'translated-links'
+                ? {
+                    byBlockId: inlineLinkTranslations,
+                    postLang: 'ko',
+                    locale: locale === 'source' ? null : locale,
+                  }
+                : undefined
+            }
             presentation={{ variant, mentionMode: 'none' }}
             media={{ maxHeight: 360, linkPreviewMaxHeight: 180 }}
             clamp={

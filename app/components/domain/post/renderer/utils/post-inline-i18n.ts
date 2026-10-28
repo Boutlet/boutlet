@@ -101,12 +101,8 @@ export function applyI18nPlainTextToInlineNodes(
     switch (node.type) {
       case 'text':
         return [{ ...node, text }];
-      case 'link': {
-        const href = looksLikeUrl(text) ? text : node.href;
-        return [
-          { ...node, href, children: applyTextToLinkChildren(node.children, text) },
-        ];
-      }
+      case 'link':
+        return [{ ...node, children: applyTextToLinkChildren(node.children, text) }];
       case 'mention':
         return nodes;
       case 'br':

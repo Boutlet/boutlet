@@ -6,6 +6,7 @@ import {
   getPostLocalization,
   normalizePostLocale,
   postInlineSourceHash,
+  readPostInlineTranslation,
   resolvePostLocaleRoute,
 } from './post-localization';
 
@@ -100,7 +101,7 @@ test('hashes use the localization worker canonical JSON and Node SHA-256 encodin
   );
 });
 
-test('protected code, links, mentions, bare URLs and numeric-only fields do not block prose translation', () => {
+test('protected code, URL-only links, mentions, bare URLs and numeric-only fields do not block prose translation', () => {
   const protectedBlocks = [
     { id: 'code', type: 'code', code: 'const untranslated = true;' },
     {
@@ -115,7 +116,7 @@ test('protected code, links, mentions, bare URLs and numeric-only fields do not 
         {
           type: 'link',
           href: 'https://example.com',
-          children: text('Original link label'),
+          children: text('https://example.com'),
         },
       ],
     },
@@ -639,5 +640,434 @@ test('an unknown source never adopts an available translation on the base URL', 
     resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'en', localization })
       .contentLocale,
     'en',
+  );
+});
+
+test('rich translations allow nested link labels while preserving all metadata and protected leaves', () => {
+  const source = [
+    { type: 'text', text: '본문 ', marks: { bold: true } },
+    {
+      type: 'link',
+      href: 'https://example.com/guide?q=original#part',
+      title: 'Original tooltip',
+      children: [
+        { type: 'text', text: '안내 ', marks: { italic: true } },
+        {
+          type: 'link',
+          href: 'https://example.com/nested',
+          title: 'Nested tooltip',
+          children: [
+            { type: 'text', text: '자세히', marks: { underline: true } },
+            { type: 'text', text: 'literal.code', marks: { code: true } },
+            { type: 'mention', handle: 'author', label: 'Original author' },
+            { type: 'br' },
+          ],
+        },
+      ],
+    },
+  ];
+  const translated = structuredClone(source);
+  translated[0].text = 'Body ';
+  translated[1].children![0].text = 'Guide ';
+  translated[1].children![1].children![0].text = 'Details';
+  const payload = {
+    version: 1,
+    sourceHash: postInlineSourceHash(source),
+    nodes: translated,
+  };
+  const read = (value: unknown) =>
+    readPostInlineTranslation({
+      i18nByBlockId: {
+        block: {
+          '$inline:content': { en: value },
+          content: { en: '  Safe plain fallback  ' },
+        },
+      },
+      blockId: 'block',
+      key: 'content',
+      locale: 'en',
+      sourceNodes: source,
+    });
+  assert.deepEqual(read(payload), { localizedNodes: translated });
+  const originalSource = structuredClone(source);
+  const originalTranslated = structuredClone(translated);
+  type MutableNode = {
+    type?: string;
+    text?: unknown;
+    href?: string;
+    title?: string;
+    handle?: string;
+    label?: string;
+    marks?: Record<string, unknown>;
+    children?: MutableNode[];
+    unexpected?: boolean;
+  };
+  const changes: [string, (nodes: MutableNode[]) => void][] = [
+    ['top-level count', (nodes) => nodes.pop()],
+    ['child added', (nodes) => nodes[1].children!.push({ type: 'br' })],
+    ['child removed', (nodes) => nodes[1].children!.pop()],
+    ['child order', (nodes) => nodes[1].children!.reverse()],
+    ['outer href', (nodes) => (nodes[1].href = 'https://evil.example')],
+    ['outer title', (nodes) => (nodes[1].title = 'Translated tooltip')],
+    ['link metadata added', (nodes) => (nodes[1].unexpected = true)],
+    ['link metadata removed', (nodes) => delete nodes[1].title],
+    ['leaf marks removed', (nodes) => delete nodes[1].children![0].marks],
+    ['leaf marks added', (nodes) => (nodes[1].children![0].marks!.bold = true)],
+    ['leaf metadata added', (nodes) => (nodes[1].children![0].unexpected = true)],
+    ['invalid text', (nodes) => (nodes[1].children![0].text = 42)],
+    ['nested href', (nodes) => (nodes[1].children![1].href = 'https://evil.example')],
+    ['nested title', (nodes) => (nodes[1].children![1].title = 'Changed tooltip')],
+    ['nested child count', (nodes) => nodes[1].children![1].children!.pop()],
+    ['code text', (nodes) => (nodes[1].children![1].children![1].text = 'modified.code')],
+    ['code mark', (nodes) => delete nodes[1].children![1].children![1].marks!.code],
+    ['mention handle', (nodes) => (nodes[1].children![1].children![2].handle = 'other')],
+    [
+      'mention label',
+      (nodes) => (nodes[1].children![1].children![2].label = 'Translated author'),
+    ],
+    ['break type', (nodes) => (nodes[1].children![1].children![3].type = 'future')],
+    ['break metadata', (nodes) => (nodes[1].children![1].children![3].unexpected = true)],
+  ];
+  for (const [name, change] of changes) {
+    const nodes = structuredClone(translated) as MutableNode[];
+    change(nodes);
+    assert.deepEqual(
+      read({ ...payload, nodes }),
+      { plainText: 'Safe plain fallback' },
+      name,
+    );
+  }
+  for (const invalid of [
+    { ...payload, version: 2 },
+    { ...payload, sourceHash: '0'.repeat(64) },
+    { ...payload, nodes: [{ ...translated[1], children: null }] },
+  ])
+    assert.deepEqual(read(invalid), { plainText: 'Safe plain fallback' });
+  assert.deepEqual(source, originalSource);
+  assert.deepEqual(translated, originalTranslated);
+});
+
+test('rich source hashes retain link URLs, titles, nested labels, marks and protected nodes', () => {
+  const source = [
+    {
+      type: 'link',
+      href: 'https://example.com',
+      title: 'Original title',
+      children: [
+        { type: 'text', text: '안내 😀', marks: { italic: true, bold: true } },
+        { type: 'mention', handle: 'author', label: 'Author' },
+      ],
+    },
+  ];
+  const canonical =
+    '[{"children":[{"marks":{"bold":true,"italic":true},"text":"안내 😀","type":"text"},{"handle":"author","label":"Author","type":"mention"}],"href":"https://example.com","title":"Original title","type":"link"}]';
+  const sourceHash = createHash('sha256').update(canonical).digest('hex');
+  assert.equal(postInlineSourceHash(source), sourceHash);
+  const changed = [
+    [{ ...source[0], href: 'https://example.com/changed' }],
+    [{ ...source[0], title: 'Changed title' }],
+    [{ ...source[0], children: text('변경된 안내') }],
+    [
+      {
+        ...source[0],
+        children: [{ type: 'text', text: '안내 😀' }, source[0].children[1]],
+      },
+    ],
+    [
+      {
+        ...source[0],
+        children: [source[0].children[0], { type: 'mention', handle: 'other' }],
+      },
+    ],
+  ];
+  for (const nodes of changed) assert.notEqual(postInlineSourceHash(nodes), sourceHash);
+});
+
+test('authored link labels are required recursively in every public translated field', () => {
+  const label = (value: string) => [
+    {
+      type: 'link',
+      href: 'https://example.com/outer',
+      title: 'Protected tooltip',
+      children: [
+        {
+          type: 'link',
+          href: 'https://example.com/inner',
+          children: text(value),
+        },
+      ],
+    },
+  ];
+  const source = label('원문 링크');
+  const payload = (value: string) => ({
+    version: 1,
+    sourceHash: postInlineSourceHash(source),
+    nodes: label(value),
+  });
+  const translatedField = () => ({
+    en: payload('English link'),
+    ja: payload('日本語のリンク'),
+  });
+  const post = {
+    lang: 'KO',
+    accessMode: 'FREE',
+    i18n: { localizationVersion: 3 },
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          { id: 'paragraph', type: 'paragraph', content: source },
+          { id: 'heading', type: 'heading', content: source },
+          { id: 'quote', type: 'quote', content: source },
+          { id: 'image', type: 'image', fileId: 'image', caption: source },
+          { id: 'video', type: 'video', fileId: 'video', caption: source },
+          {
+            id: 'list',
+            type: 'list',
+            items: [
+              { id: 'parent', content: [], children: [{ id: 'child', content: source }] },
+            ],
+          },
+          { id: 'table', type: 'table', rows: [{ cells: [{ content: source }] }] },
+        ],
+      },
+      i18nByBlockId: {
+        paragraph: { '$inline:content': translatedField() },
+        heading: { '$inline:content': translatedField() },
+        quote: { '$inline:content': translatedField() },
+        image: { '$inline:caption': translatedField() },
+        video: { '$inline:caption': translatedField() },
+        list: { '$inline:item:child': translatedField() },
+        table: { '$inline:row:0:cell:0': translatedField() },
+      },
+    },
+  };
+  assert.deepEqual(getPostLocalization(post).availableLocales, ['ko', 'en', 'ja']);
+  assert.equal(getPostLocalization(post).languageNeutral, undefined);
+  for (const [blockId, fields] of Object.entries(post.document.i18nByBlockId)) {
+    const key = Object.keys(fields)[0];
+    const missing = {
+      ...post,
+      document: {
+        ...post.document,
+        i18nByBlockId: {
+          ...post.document.i18nByBlockId,
+          [blockId]: { [key]: { ja: payload('日本語のリンク') } },
+        },
+      },
+    };
+    assert.deepEqual(
+      getPostLocalization(missing).availableLocales,
+      ['ko', 'ja'],
+      blockId,
+    );
+    const tampered = {
+      ...post,
+      document: {
+        ...post.document,
+        i18nByBlockId: {
+          ...post.document.i18nByBlockId,
+          [blockId]: {
+            [key]: { en: { ...payload('English link'), sourceHash: 'stale' } },
+          },
+        },
+      },
+    };
+    assert.deepEqual(getPostLocalization(tampered).availableLocales, ['ko'], blockId);
+  }
+});
+
+test('link contract version 3 checks authored labels without withdrawing legacy mixed-prose locales', () => {
+  const source = [
+    {
+      type: 'link',
+      href: 'https://example.com',
+      children: text('원문 링크'),
+    },
+  ];
+  const linkOnly = {
+    lang: 'KO',
+    i18n: { localizationVersion: 2 },
+    document: {
+      structure: {
+        version: 1,
+        blocks: [{ id: 'link', type: 'paragraph', content: source }],
+      },
+      i18nByBlockId: { link: { content: { ko: '원문 링크', en: '원문 링크' } } },
+    },
+  };
+  assert.deepEqual(getPostLocalization(linkOnly).availableLocales, ['ko']);
+  const withTitle = {
+    ...linkOnly,
+    title: '원문 제목',
+    i18n: { localizationVersion: 2, title: { ko: '원문 제목', en: 'English title' } },
+  };
+  assert.deepEqual(getPostLocalization(withTitle).availableLocales, ['ko', 'en']);
+  const mixed = {
+    ...linkOnly,
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          { id: 'link', type: 'paragraph', content: [...text('본문 '), ...source] },
+        ],
+      },
+      i18nByBlockId: {
+        link: { content: { ko: '본문 원문 링크', en: 'Body 원문 링크' } },
+      },
+    },
+  };
+  assert.deepEqual(getPostLocalization(mixed).availableLocales, ['ko', 'en']);
+  for (const localizationVersion of [2, 3])
+    assert.deepEqual(
+      getPostLocalization({ ...base, i18n: { ...base.i18n, localizationVersion } })
+        .availableLocales,
+      ['ko', 'en'],
+    );
+  const missingV3 = {
+    ...withTitle,
+    i18n: { ...withTitle.i18n, localizationVersion: 3 },
+    document: { ...withTitle.document, i18nByBlockId: {} },
+  };
+  assert.deepEqual(getPostLocalization(missingV3).availableLocales, ['ko']);
+  assert.deepEqual(
+    getPostLocalization({
+      ...missingV3,
+      document: {
+        ...missingV3.document,
+        i18nByBlockId: {
+          link: {
+            '$inline:content': {
+              en: {
+                version: 1,
+                sourceHash: postInlineSourceHash(source),
+                nodes: [{ ...source[0], children: text('English link') }],
+              },
+            },
+          },
+        },
+      },
+    }).availableLocales,
+    ['ko', 'en'],
+  );
+});
+
+test('URL-only link labels stay neutral when their URL is split across styled leaves', () => {
+  const labels = [
+    { href: 'https://example.com/', parts: ['example.', 'com'] },
+    { href: 'https://example.com/', parts: ['http://exam', 'ple.com'] },
+    { href: 'https://example.com/path', parts: ['https://exam', 'ple.com/path'] },
+    { href: 'https://elsewhere.example', parts: ['www.exam', 'ple.com/path'] },
+    { href: 'https://elsewhere.example', parts: ['other.', 'example/path'] },
+    { href: 'https://elsewhere.example', parts: ['mailto:user', '@example.com'] },
+  ];
+  for (const { href, parts } of labels) {
+    const nodes = [
+      {
+        type: 'link',
+        href,
+        children: parts.map((value, index) => ({
+          type: 'text',
+          text: value,
+          marks: { bold: index === 0 },
+        })),
+      },
+    ];
+    const post = {
+      lang: 'KO',
+      i18n: { localizationVersion: 3 },
+      document: {
+        structure: {
+          version: 1,
+          blocks: [{ id: 'url', type: 'paragraph', content: nodes }],
+        },
+      },
+    };
+    assert.deepEqual(getPostLocalization(post), {
+      sourceLocale: 'ko',
+      availableLocales: [],
+      languageNeutral: true,
+    });
+    assert.deepEqual(
+      getPostLocalization({
+        ...base,
+        i18n: { ...base.i18n, localizationVersion: 3 },
+        document: {
+          ...base.document,
+          structure: {
+            version: 1,
+            blocks: [
+              ...base.document.structure.blocks,
+              ...post.document.structure.blocks,
+            ],
+          },
+        },
+      }).availableLocales,
+      ['ko', 'en'],
+    );
+  }
+});
+
+test('newly public paywalls require translations of their authored link labels', () => {
+  const nodes = [
+    { type: 'link', href: 'https://example.com', children: text('유료 안내') },
+  ];
+  const post = {
+    ...base,
+    accessMode: 'BLOCK_PAYWALL',
+    i18n: { ...base.i18n, localizationVersion: 3 },
+    document: {
+      ...base.document,
+      structure: {
+        version: 1,
+        blocks: [
+          ...base.document.structure.blocks,
+          { id: 'gate', type: 'paywall', key: 'paid' },
+        ],
+      },
+    },
+  };
+  const paywall = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: true,
+    freeUnlockAt: '2026-10-28T00:00:00Z',
+    structure: {
+      version: 1,
+      blocks: [{ id: 'secret', type: 'paragraph', content: nodes }],
+    },
+  };
+  assert.deepEqual(
+    getPostLocalization(post, {
+      paywallsByKey: { paid: paywall },
+      now: Date.parse('2026-10-27T00:00:00Z'),
+    }).availableLocales,
+    ['ko', 'en'],
+  );
+  const options = {
+    paywallsByKey: { paid: paywall },
+    now: Date.parse('2026-10-28T00:00:00Z'),
+  };
+  assert.deepEqual(getPostLocalization(post, options).availableLocales, ['ko']);
+  assert.deepEqual(
+    getPostLocalization(post, {
+      ...options,
+      paywallsByKey: {
+        paid: {
+          ...paywall,
+          i18nByBlockId: {
+            secret: {
+              '$inline:content': {
+                en: {
+                  version: 1,
+                  sourceHash: postInlineSourceHash(nodes),
+                  nodes: [{ ...nodes[0], children: text('Paid guide') }],
+                },
+              },
+            },
+          },
+        },
+      },
+    }).availableLocales,
+    ['ko', 'en'],
   );
 });

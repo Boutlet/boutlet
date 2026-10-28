@@ -73,6 +73,40 @@ function validNode(value: unknown): boolean {
       return false;
   }
 }
+/** Only authored text may differ; every container and protected leaf stays exact. */
+function matchingInlineStructure(
+  sourceNodes: readonly unknown[],
+  localizedNodes: readonly unknown[],
+): boolean {
+  return (
+    sourceNodes.length === localizedNodes.length &&
+    sourceNodes.every((value, index) => {
+      const source = record(value),
+        localized = record(localizedNodes[index]);
+      if (!source || !localized || source.type !== localized.type) return false;
+      if (source.type === 'text') {
+        const { text: sourceText, ...sourceMetadata } = source;
+        const { text: localizedText, ...localizedMetadata } = localized;
+        return (
+          typeof sourceText === 'string' &&
+          same(sourceMetadata, localizedMetadata) &&
+          (record(source.marks)?.code !== true || sourceText === localizedText)
+        );
+      }
+      if (source.type === 'link') {
+        const { children: sourceChildren, ...sourceMetadata } = source;
+        const { children: localizedChildren, ...localizedMetadata } = localized;
+        return (
+          Array.isArray(sourceChildren) &&
+          Array.isArray(localizedChildren) &&
+          same(sourceMetadata, localizedMetadata) &&
+          matchingInlineStructure(sourceChildren, localizedChildren)
+        );
+      }
+      return same(source, localized);
+    })
+  );
+}
 export function extractPostInlineText(nodes: readonly unknown[]): string {
   return nodes
     .map((value) => {
@@ -111,19 +145,7 @@ export function readPostInlineTranslation({
     Array.isArray(payload.nodes) &&
     payload.nodes.every(validNode) &&
     payload.sourceHash === postInlineSourceHash(sourceNodes) &&
-    payload.nodes.length === sourceNodes.length &&
-    sourceNodes.every((value, index) => {
-      const source = record(value),
-        localized = record((payload.nodes as unknown[])[index]);
-      if (!source || !localized || source.type !== localized.type) return false;
-      if (source.type !== 'text') return same(source, localized);
-      const { text: sourceText, ...sourceMetadata } = source;
-      const { text: localizedText, ...localizedMetadata } = localized;
-      return (
-        same(sourceMetadata, localizedMetadata) &&
-        (record(source.marks)?.code !== true || sourceText === localizedText)
-      );
-    })
+    matchingInlineStructure(sourceNodes, payload.nodes)
   )
     return { localizedNodes: payload.nodes };
   return { plainText: fieldText(block, key, locale) };
@@ -134,14 +156,42 @@ function translatableText(value: unknown): boolean {
     /\p{L}/u.test(value.replace(/https?:\/\/\S+|www\.\S+|@\S+/gu, ''))
   );
 }
-function translatableNodes(nodes: readonly unknown[]): boolean {
-  // Code, mentions, URLs and links are protected by the localization worker.
+function isRawLinkLabel(text: string, href: string): boolean {
+  const label = text.trim();
+  if (!label) return false;
+  const normalize = (value: string) =>
+    value
+      .trim()
+      .replace(/^https?:\/\//i, '')
+      .replace(/\/$/, '');
+  if (normalize(label) === normalize(href)) return true;
+  // Styling may split a URL across leaves; inspect the complete label first.
+  return (
+    /^(?:[a-z][a-z\d+.-]*:|www\.)\S+$/i.test(label) ||
+    /^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/i.test(label)
+  );
+}
+function translatableNodes(
+  nodes: readonly unknown[],
+  includeLinkLabels: boolean,
+  linkHref?: string,
+): boolean {
   return nodes.some((value) => {
     const node = record(value);
+    if (node?.type === 'text')
+      return (
+        record(node.marks)?.code !== true &&
+        translatableText(node.text) &&
+        (linkHref === undefined || !isRawLinkLabel(String(node.text), linkHref))
+      );
+    // Version 2 treated the entire link as protected; keep its existing locales.
     return (
-      node?.type === 'text' &&
-      record(node.marks)?.code !== true &&
-      translatableText(node.text)
+      includeLinkLabels &&
+      node?.type === 'link' &&
+      typeof node.href === 'string' &&
+      Array.isArray(node.children) &&
+      !isRawLinkLabel(extractPostInlineText(node.children), node.href) &&
+      translatableNodes(node.children, includeLinkLabels, node.href)
     );
   });
 }
@@ -162,13 +212,14 @@ function fieldsForDocument(
   i18n: unknown,
   paywalls: Record<string, PublicLocalizationPaywall>,
   now: number,
+  includeLinkLabels: boolean,
   visiting = new Set<string>(),
 ): Field[] {
   const document = record(structure);
   if (document?.version !== 1 || !Array.isArray(document.blocks)) return [];
   const fields: Field[] = [];
   const add = (blockId: string, key: string, nodes: unknown) => {
-    if (Array.isArray(nodes) && translatableNodes(nodes))
+    if (Array.isArray(nodes) && translatableNodes(nodes, includeLinkLabels))
       fields.push({ blockId, key, nodes, i18n });
   };
   for (const value of document.blocks) {
@@ -219,6 +270,7 @@ function fieldsForDocument(
               paywall.i18nByBlockId ?? i18n,
               paywalls,
               now,
+              includeLinkLabels,
               visiting,
             ),
           );
@@ -245,7 +297,13 @@ function languageNeutralInline(value: unknown, optional = false): boolean {
       case 'text':
         return typeof node.text === 'string' && !translatableText(node.text);
       case 'link':
-        return typeof node.href === 'string' && languageNeutralInline(node.children);
+        return (
+          typeof node.href === 'string' &&
+          Array.isArray(node.children) &&
+          node.children.every(validNode) &&
+          (isRawLinkLabel(extractPostInlineText(node.children), node.href) ||
+            languageNeutralInline(node.children))
+        );
       case 'mention':
         return typeof node.handle === 'string';
       case 'br':
@@ -368,12 +426,14 @@ export function getPostLocalization(
     post.accessMode !== 'PREMIUM' ||
     (postPaywalls.length > 0 &&
       postPaywalls.every((paywall) => publiclyAccessible(paywall, now)));
+  const version = record(post.i18n)?.localizationVersion;
   const fields = publicDocument
     ? fieldsForDocument(
         post.document?.structure,
         post.document?.i18nByBlockId,
         paywallsByKey,
         now,
+        typeof version === 'number' && version >= 3,
       )
     : [];
   const metadata = ['title', 'previewText'].filter((key) =>
@@ -385,7 +445,6 @@ export function getPostLocalization(
     languageNeutralDocument(post.document?.structure, paywallsByKey, now)
   )
     return { sourceLocale, availableLocales: [], languageNeutral: true };
-  const version = record(post.i18n)?.localizationVersion;
   const stale =
     (version !== undefined && (typeof version !== 'number' || version < 2)) ||
     date(post.lastEditedAt) > date(post.lastLocalizedAt);
