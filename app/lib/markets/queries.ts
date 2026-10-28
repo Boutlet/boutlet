@@ -12,7 +12,7 @@ export const MARKET_PAGE_SIZE = 20;
 export const MARKET_LIST_FETCH_SIZE = 40;
 export const MARKET_LIST_SCAN_LIMIT = 3;
 export const MARKET_STORIES_PAGE_SIZE = 20;
-export const MARKET_ORDERS: MarketOrder[] = ['market-cap', 'volume', 'gainers', 'losers'];
+export const MARKET_ORDERS: MarketOrder[] = ['volume', 'market-cap', 'gainers', 'losers'];
 export const MARKET_VENUES: MarketVenue[] = [
   { exchange: 'upbit', quote: 'KRW' },
   { exchange: 'bithumb', quote: 'KRW' },
@@ -102,7 +102,7 @@ export function getMarketListQuery(
     keyword: (params.get('keyword') ?? params.get('q') ?? '').trim().slice(0, 100),
     orderBy: MARKET_ORDERS.includes(order as MarketOrder)
       ? (order as MarketOrder)
-      : 'market-cap',
+      : MARKET_ORDERS[0],
     view: params.get('view') === 'watchlist' ? 'watchlist' : 'all',
     symbols,
     cursor: cursor(params, 'cursor'),

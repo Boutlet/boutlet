@@ -16,7 +16,7 @@ describe('market URL query boundary', () => {
       exchange: 'coinbase',
       quote: 'USD',
       keyword: '',
-      orderBy: 'market-cap',
+      orderBy: 'volume',
       view: 'all',
       symbols: [],
       cursor: null,
@@ -25,7 +25,7 @@ describe('market URL query boundary', () => {
       exchange: 'bitbank',
       quote: 'JPY',
       keyword: '',
-      orderBy: 'market-cap',
+      orderBy: 'volume',
       view: 'all',
       symbols: [],
       cursor: null,
@@ -36,7 +36,7 @@ describe('market URL query boundary', () => {
     );
     assert.equal(query.exchange, 'upbit');
     assert.equal(query.quote, 'KRW');
-    assert.equal(query.orderBy, 'market-cap');
+    assert.equal(query.orderBy, 'volume');
   });
 
   it('normalizes and deduplicates bookmark symbols while retaining search and pagination', () => {
