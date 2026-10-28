@@ -12,6 +12,12 @@ import {
   MARKET_VENUES,
 } from '~/lib/markets/queries';
 import type { MarketListQuery, MarketRange, MarketVenue } from '~/lib/markets/types';
+import {
+  encodeVenueVolumeCursor,
+  nextVenueVolumeEntries,
+  rankVenueTickers,
+  venueVolumePageStart,
+} from '~/lib/markets/venue-volume';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-tickers.types';
 import type { News } from '~/lib/warehouse/types/news/news.types';
@@ -56,8 +62,11 @@ export function loadMarketAssets(
   query: MarketListQuery,
   signal: AbortSignal,
   limit = MARKET_PAGE_SIZE,
+  symbols?: string[],
 ) {
-  if (query.view === 'watchlist' && query.symbols.length === 0) {
+  const requestedSymbols =
+    symbols ?? (query.view === 'watchlist' ? query.symbols : undefined);
+  if (!symbols && query.view === 'watchlist' && query.symbols.length === 0) {
     return Promise.resolve({
       items: [],
       cursor: null,
@@ -68,20 +77,24 @@ export function loadMarketAssets(
     {
       orderBy: query.orderBy,
       limit,
-      cursor: query.cursor,
-      keyword: query.keyword,
-      symbols: query.view === 'watchlist' ? query.symbols : undefined,
+      cursor: symbols ? undefined : query.cursor,
+      keyword: symbols ? undefined : query.keyword,
+      symbols: requestedSymbols,
       withMiniChart24h: false,
     },
     signal,
   );
 }
 
+const KEYWORD_MATCH_PAGE_SIZE = 100;
+const KEYWORD_MATCH_SCAN_LIMIT = 8;
+
 /** Directory pages skip assets that are not listed on the selected venue. */
 export async function loadListedMarketDirectory(
   query: MarketListQuery,
   signal: AbortSignal,
 ) {
+  if (query.orderBy === 'volume') return loadVenueVolumeDirectory(query, signal);
   const items: CryptoAsset[] = [];
   const tickers: WarehouseTicker[] = [];
   let cursor = query.cursor;
@@ -112,6 +125,128 @@ export async function loadListedMarketDirectory(
       break;
   }
   return { assets: { items, cursor: nextCursor }, tickers };
+}
+
+/**
+ * Quote-turnover order follows the selected venue's spot ticker, then pages with
+ * a cursor on that ranking. Warehouse asset order stays global and is not used.
+ */
+async function loadVenueVolumeDirectory(query: MarketListQuery, signal: AbortSignal) {
+  if (query.view === 'watchlist' && query.symbols.length === 0) {
+    return { assets: { items: [], cursor: null }, tickers: [] };
+  }
+  if (query.view === 'watchlist') {
+    const assets = await loadMarketAssets(
+      { ...query, cursor: null },
+      signal,
+      Math.max(query.symbols.length, 1),
+    );
+    const tickers = await loadMarketTickers(
+      assets.items.map((asset) => asset.symbol),
+      signal,
+      query,
+    );
+    const preloaded = new Map(
+      assets.items.map((asset) => [asset.symbol.toUpperCase(), asset]),
+    );
+    return pageVenueVolumeDirectory(
+      rankVenueTickers(tickers, query),
+      query.cursor,
+      (bases) =>
+        Promise.resolve(
+          bases.flatMap((base) => {
+            const asset = preloaded.get(base.toUpperCase());
+            return asset ? [asset] : [];
+          }),
+        ),
+    );
+  }
+  let ranked = rankVenueTickers(await loadVenueTickers(query, signal), query);
+  if (query.keyword) {
+    const matched = await loadKeywordSymbols(query, signal);
+    ranked = ranked.filter((ticker) => matched.has(ticker.base));
+  }
+  return pageVenueVolumeDirectory(ranked, query.cursor, (bases) =>
+    loadAssetsBySymbols(query, bases, signal),
+  );
+}
+
+function loadVenueTickers(venue: MarketVenue, signal: AbortSignal) {
+  return readWarehouse<WarehouseItemsData<WarehouseTicker>>(
+    '/v1/markets/tickers',
+    {
+      exchanges: [venue.exchange],
+      type: 'spot',
+      quotes: [venue.quote],
+    },
+    signal,
+  ).then((result) => result.items);
+}
+
+async function loadKeywordSymbols(query: MarketListQuery, signal: AbortSignal) {
+  const symbols = new Set<string>();
+  let cursor: string | null = null;
+  for (let page = 0; page < KEYWORD_MATCH_SCAN_LIMIT; page++) {
+    const assets = await loadMarketAssets(
+      { ...query, view: 'all', cursor, orderBy: 'market-cap' },
+      signal,
+      KEYWORD_MATCH_PAGE_SIZE,
+    );
+    for (const asset of assets.items) symbols.add(asset.symbol.toUpperCase());
+    const next = assets.cursor ?? null;
+    if (!next || next === cursor) break;
+    cursor = next;
+  }
+  return symbols;
+}
+
+function loadAssetsBySymbols(
+  query: MarketListQuery,
+  symbols: string[],
+  signal: AbortSignal,
+) {
+  if (symbols.length === 0) return Promise.resolve([] as CryptoAsset[]);
+  return loadMarketAssets(
+    { ...query, keyword: '', view: 'all', cursor: null, orderBy: 'market-cap' },
+    signal,
+    symbols.length,
+    symbols,
+  ).then((result) => result.items);
+}
+
+async function pageVenueVolumeDirectory(
+  ranked: WarehouseTicker[],
+  cursor: string | null,
+  loadAssets: (symbols: string[]) => Promise<CryptoAsset[]>,
+) {
+  const items: CryptoAsset[] = [];
+  const tickers: WarehouseTicker[] = [];
+  let index = venueVolumePageStart(ranked, cursor);
+  while (items.length < MARKET_PAGE_SIZE && index < ranked.length) {
+    const batch = ranked.slice(index, index + MARKET_PAGE_SIZE);
+    const assets = await loadAssets(batch.map((ticker) => ticker.base));
+    const bySymbol = new Map(assets.map((asset) => [asset.symbol.toUpperCase(), asset]));
+    const selected = nextVenueVolumeEntries(
+      batch,
+      new Set(bySymbol.keys()),
+      0,
+      MARKET_PAGE_SIZE - items.length,
+    );
+    for (const ticker of selected.entries) {
+      const asset = bySymbol.get(ticker.base);
+      if (!asset) continue;
+      items.push(asset);
+      tickers.push(ticker);
+    }
+    index += selected.index;
+  }
+  return {
+    assets: {
+      items,
+      cursor: index < ranked.length ? encodeVenueVolumeCursor(ranked[index - 1]!) : null,
+    },
+    tickers,
+  };
 }
 
 export function loadMarketAsset(symbol: string, signal: AbortSignal) {
