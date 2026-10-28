@@ -56,12 +56,14 @@ function makeDocumentExample({
   resourceState,
   aspect,
   shape,
+  storedWidth,
 }: {
   count: number;
   captions: boolean;
   resourceState: CarouselFixtureResourceState;
   aspect: CarouselFixtureAspect;
   shape: DocumentShape;
+  storedWidth?: number;
 }): { post: SafePost; resources: HomePostsResources } {
   const id = `bui-carousel-document-${shape}`;
   const primary = makeImageCarouselFixture({
@@ -71,6 +73,7 @@ function makeDocumentExample({
     resourceState,
     aspect,
   });
+  primary.block.props = { width: storedWidth };
   const secondary = makeImageCarouselFixture({
     id: `${id}-second`,
     count: 2,
@@ -186,6 +189,7 @@ export function PostImageCarouselStory() {
   const [reset, setReset] = useState(0);
   const [remount, setRemount] = useState(0);
   const [shape, setShape] = useState<DocumentShape>('single-carousel');
+  const [storedWidth, setStoredWidth] = useState('auto');
   const [presentation, setPresentation] = useState<PostPresentation>('feed');
   const [expanded, setExpanded] = useState(false);
   const fixture = useMemo(
@@ -207,8 +211,9 @@ export function PostImageCarouselStory() {
         resourceState,
         aspect,
         shape,
+        storedWidth: storedWidth === 'auto' ? undefined : Number(storedWidth),
       }),
-    [count, captions, resourceState, aspect, shape],
+    [count, captions, resourceState, aspect, shape, storedWidth],
   );
 
   return (
@@ -276,6 +281,16 @@ export function PostImageCarouselStory() {
             }))}
             value={maxHeight}
             onValueChange={setMaxHeight}
+          />
+          <StorySelectControl
+            label="저장된 슬라이드 폭"
+            options={[
+              { label: '지정 없음', value: 'auto' },
+              { label: '160px · 작은 이미지', value: '160' },
+              { label: '500px · 기존 문서', value: '500' },
+            ]}
+            value={storedWidth}
+            onValueChange={setStoredWidth}
           />
           <StorySelectControl<Alignment>
             label="정렬"
@@ -365,7 +380,9 @@ export function PostImageCarouselStory() {
                 block={{
                   ...fixture.block,
                   align: alignment,
-                  props: { width: Number(width) },
+                  props: {
+                    width: storedWidth === 'auto' ? undefined : Number(storedWidth),
+                  },
                 }}
                 filesById={fixture.filesById}
                 i18nByBlockId={fixture.i18nByBlockId}

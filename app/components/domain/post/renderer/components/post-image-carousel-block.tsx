@@ -270,12 +270,10 @@ export function PostImageCarouselBlock({
     }),
     block.items.length ? 0 : 4 / 3,
   );
-  const requestedWidth = block.props?.width;
   const containerStyle: CSSProperties = {
-    width:
-      requestedWidth && Number.isFinite(requestedWidth) && requestedWidth > 0
-        ? requestedWidth
-        : '100%',
+    // Saved media widths must not crop the scrollable viewport. Individual slides
+    // keep their aspect ratio and height cap within the full available post width.
+    width: '100%',
     maxWidth: '100%',
   };
   if (!firstItem || !selectedItem) return null;
