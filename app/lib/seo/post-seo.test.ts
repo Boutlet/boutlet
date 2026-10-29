@@ -110,7 +110,7 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.equal(work(seo)?.['@type'], 'Article');
   assert.equal(work(seo)?.inLanguage, 'en');
   assert.deepEqual(work(seo)?.translationOfWork, {
-    '@type': 'Article',
+    '@type': 'CreativeWork',
     '@id': 'https://www.boutlet.io/posts/post%2Fid/ko#post',
     url: 'https://www.boutlet.io/posts/post%2Fid/ko',
     inLanguage: 'ko',
@@ -185,7 +185,7 @@ test('keeps both neutral and explicit source self-canonicals with reciprocal alt
   assert.equal(work(source)?.translationOfWork, undefined);
   assert.deepEqual(work(source)?.workTranslation, [
     {
-      '@type': 'Article',
+      '@type': 'CreativeWork',
       '@id': 'https://www.boutlet.io/posts/post%2Fid/en#post',
       url: 'https://www.boutlet.io/posts/post%2Fid/en',
       inLanguage: 'en',
@@ -484,7 +484,7 @@ test('preserves the real Spanish source route and links its complete English tra
     urlLanguage: 'en',
   });
   assert.deepEqual(work(translated)?.translationOfWork, {
-    '@type': 'Article',
+    '@type': 'CreativeWork',
     '@id': 'https://www.boutlet.io/posts/post%2Fid/es#post',
     url: 'https://www.boutlet.io/posts/post%2Fid/es',
     inLanguage: 'es',

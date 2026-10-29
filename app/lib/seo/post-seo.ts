@@ -381,8 +381,9 @@ export function buildPostSeoData({
         name: authorName,
       }
     : undefined;
+  // Related locales describe the translation relationship with a generic work reference.
   const workReference = (locale: string) => ({
-    '@type': workType,
+    '@type': 'CreativeWork',
     '@id': `${localeUrl(locale)}#post`,
     url: localeUrl(locale),
     inLanguage: locale,
