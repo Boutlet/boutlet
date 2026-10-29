@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "boutlet.reward-claim.v1",
+  "fixtureOnly": true,
+  "domain": {
+    "name": "BoutletRewardClaim",
+    "version": "1",
+    "chainId": 91342,
+    "verifyingContract": "0x1111111111111111111111111111111111111111"
+  },
+  "types": {
+    "RewardClaim": [
+      {
+        "name": "domainKey32",
+        "type": "bytes32"
+      },
+      {
+        "name": "claimId32",
+        "type": "bytes32"
+      },
+      {
+        "name": "payoutId32",
+        "type": "bytes32"
+      },
+      {
+        "name": "fundingKey32",
+        "type": "bytes32"
+      },
+      {
+        "name": "fundingLegIdHash32",
+        "type": "bytes32"
+      },
+      {
+        "name": "fundingLegRevision",
+        "type": "uint256"
+      },
+      {
+        "name": "environment",
+        "type": "uint8"
+      },
+      {
+        "name": "fundingKind",
+        "type": "uint8"
+      },
+      {
+        "name": "payoutMethod",
+        "type": "uint8"
+      },
+      {
+        "name": "token",
+        "type": "address"
+      },
+      {
+        "name": "recipient",
+        "type": "address"
+      },
+      {
+        "name": "amountAtomic",
+        "type": "uint256"
+      },
+      {
+        "name": "claimRevision",
+        "type": "uint256"
+      },
+      {
+        "name": "ledgerVersion",
+        "type": "uint256"
+      },
+      {
+        "name": "nonce",
+        "type": "bytes32"
+      },
+      {
+        "name": "validAfter",
+        "type": "uint256"
+      },
+      {
+        "name": "deadline",
+        "type": "uint256"
+      },
+      {
+        "name": "signerEpoch",
+        "type": "uint256"
+      }
+    ]
+  },
+  "primaryType": "RewardClaim",
+  "message": {
+    "domainKey32": "0x0f9908c1d9fec770fddf6367b220929207d9a87eb975403ffc0b3e25dce610e5",
+    "claimId32": "0x9c05d7a0de2dad5f02ee133a446a19e2354aee4d6d9a84fb374fd6d71811a760",
+    "payoutId32": "0x9c05d7a0de2dad5f02ee133a446a19e2354aee4d6d9a84fb374fd6d71811a760",
+    "fundingKey32": "0x0d8778095cd53d97921cc1fa7fbda81400ff6c1b877fe1ad285ed78443ac4c21",
+    "fundingLegIdHash32": "0x8d10bd1b0c867612c7fc8c77191015fd83bc02201eba8af3c6187da28dbcd4c5",
+    "fundingLegRevision": "0",
+    "environment": 0,
+    "fundingKind": 0,
+    "payoutMethod": 0,
+    "token": "0x2222222222222222222222222222222222222222",
+    "recipient": "0x3333333333333333333333333333333333333333",
+    "amountAtomic": "1250000000000000000",
+    "claimRevision": "0",
+    "ledgerVersion": "1",
+    "nonce": "0x000000000000000000000000000000000000000000000000000000000000007b",
+    "validAfter": "1700000000",
+    "deadline": "1700000600",
+    "signerEpoch": "1"
+  },
+  "digest": "0x6f7adf760c247683a20a4f79d28deaa60e02c76aaf564ee6d30b65a90f7b0487"
+}

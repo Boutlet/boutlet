@@ -1,5 +1,74 @@
 export default {
   activity: {
+    claimServicePaused: '報酬の支払いを一時停止しています。再開後にご確認ください。',
+    claimServicePreparing:
+      'テストネット報酬の支払いを準備しています。準備ができ次第、ここで受け取れます。',
+    claimPaymentReview:
+      '支払状況を確認しています。重複を防ぐため、確認が終わるまでお待ちください。',
+    claimExpiryChecking: '以前の申請の有効期限を確認しています。確認後に再試行できます。',
+    claimBudgetUnavailable:
+      '現在、支払用の報酬予算が不足しています。準備ができてから再度ご確認ください。',
+    claimFundingPreparing:
+      'この報酬のテストネット支払いを準備しています。後ほど再度ご確認ください。',
+    claimSponsorUnavailable:
+      'ガス代の立替を準備しています。ETHを送らず、しばらくしてから再度ご確認ください。',
+    claimNetworkUnavailable:
+      'ネットワーク状況を確認できませんでした。しばらくしてから更新してください。',
+    claimSettlementPending: 'この報酬は精算完了後に受け取れます。',
+    claimRewardUnavailable:
+      '現在、この報酬は受取対象ではありません。アクティビティで最新の報酬をご確認ください。',
+
+    claimRetryUnsent: '未送信の申請を再試行',
+    claimRetryUnsentHint:
+      '以前の申請は送信されずに期限切れになったことが確認されました。元の受取ウォレットで再試行できます。',
+    claimRecipientLocked:
+      '申請結果を確認するまでは元の受取ウォレットを維持します。再試行でも同じウォレットと申請を使用します。',
+    claimTitle: 'テストネットBOUTを受け取る',
+    claimMetaTitle: 'テストネットBOUTを受け取る | Boutlet',
+    claimDescription: '確定した報酬をGIWA SepoliaのBOUTで受け取れます。',
+    claimTestnet: 'テストネット',
+    claimTestnetNotice:
+      'GIWA SepoliaテストネットのBOUTで支払われます。テストネットでの受取はメインネットの報酬権利とは別に記録されます。',
+    claimGasSponsored:
+      'ガス代はBoutletが負担します。登録済みウォレットにETHは必要ありません。',
+    claimAvailable: '受取可能な報酬',
+    claimPending: '支払処理中',
+    claimReceived: '受取済み',
+    claimUnavailable: '現在、報酬を受け取れません。しばらくしてから再度ご確認ください。',
+    claimRecipient: '受取ウォレット',
+    claimWallet: '登録済みウォレット',
+    claimChooseWallet: '受取ウォレットを選択してください',
+    claimPrimary: 'メイン',
+    claimWalletRequired:
+      '報酬を受け取るには、所有権確認済みのウォレットを1つ以上登録してください。',
+    claimRegisterWallet: 'ウォレットを登録',
+    claimSubmit: '選択したウォレットで受け取る',
+    claimFinalOnly:
+      '確定・精算済みの報酬のうち受取可能なものを申請します。暫定報酬は含まれません。',
+    claimProgress: '{{total}}件中{{accepted}}件の受取申請を確認しました。',
+    claimRewardList: '報酬ごとの受取状況',
+    claimRefresh: '状況を更新',
+    claimPolling: '支払状況を自動確認しています。このページを離れても処理は続きます。',
+    claimRewardId: '報酬ID: {{id}}',
+    claimTransaction: 'トランザクションを確認',
+    claimEmpty: '受取可能な確定報酬はまだありません。',
+    claimSuccess: 'BOUT報酬を受け取りました。',
+    claimSessionChanged:
+      'ログイン状態が変わりました。アクティビティに戻って再度ご確認ください。',
+    claimLoading: '受取可能な報酬を確認しています…',
+    claimLoadFailed: '報酬情報を読み込めませんでした。',
+    claimRefreshFailed:
+      '最新の状況を確認できませんでした。下のボタンで更新してください。',
+    claimRequestFailed:
+      '一部の申請結果を確認できませんでした。受理済みの申請は引き続き処理されます。状況を更新してから残りの報酬を再度申請してください。',
+    claimStatus_AVAILABLE: '受取可能',
+    claimStatus_AUTHORIZED: '申請受付済み',
+    claimStatus_SUBMITTED: 'ネットワークで確認中',
+    claimStatus_CONFIRMED: '受取済み',
+    claimStatus_HELD: '支払保留',
+    claimStatus_UNAVAILABLE: '受取不可',
+    claimStatus_RECONCILING: '支払結果を再確認中',
+
     freeParticipation: '通常の参加',
     freeParticipationDescription: '報酬募集とは別に参加した記録です。',
     recentHistory: '直近{{count}}件の提出履歴',

@@ -49,6 +49,7 @@ import type {
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiTranslation } from '~/lib/i18n';
 import { formatLeaderboardAmount } from '~/lib/leaderboard/queries';
+import { BOUT_CLAIM_PATH } from '~/lib/rewards/bout-claim';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import { ActivityAppealDialog } from './activity-appeal-dialog';
@@ -919,6 +920,15 @@ export function ActivityContent({
         <p className="text-sm text-muted-foreground">{ui('activity.subtitle')}</p>
       </header>
       <Summary data={data} />
+      <div className="flex justify-end">
+        <Button
+          appearance="outline"
+          nativeButton={false}
+          render={<Link to={BOUT_CLAIM_PATH} />}
+        >
+          {ui('activity.claimTitle')}
+        </Button>
+      </div>
       <Tabs
         value={data.query.tab}
         onValueChange={(value) =>

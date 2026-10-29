@@ -182,6 +182,12 @@ model RewardAdjustment {
 
 /// season당 TESTNET/MAINNET 각각 하나인 영구 지급 범위. 배포/체인 변경은 새 지급 권리를 만들지 않는다.
 /// frozenAt(최초 서명 공개) 이후 domain/chain/contract/token/변환/finality 설정은 불변이다.
+/// DB Bout별 재원과 온체인 지급 예산을 구분한다. 기존 Claim은 PER_BOUNTY 스냅샷을 유지한다.
+enum RewardOnchainFundingMode {
+  PER_BOUNTY
+  SEASON_POOL
+}
+
 model RewardDistribution {
   id String @id @default(cuid()) @db.VarChar(32)
 
@@ -191,6 +197,11 @@ model RewardDistribution {
   environment RewardEnvironment
   status      RewardDistributionStatus @default(DRAFT)
   domainKey32 String                   @unique @db.VarChar(66)
+
+  onchainFundingMode  RewardOnchainFundingMode @default(PER_BOUNTY)
+  onchainFundingKey32 String?                  @db.VarChar(66)
+  // 시즌 공용 지급을 최초 설정할 때 고정하는 atomic 한도. 기존 지급도 같은 Distribution에 누적된다.
+  budgetAtomic        Decimal?                 @db.Decimal(78, 0)
 
   chainId         Int
   caip            String @db.VarChar(128)
@@ -251,18 +262,19 @@ model RewardClaim {
   distributionId String             @db.VarChar(32)
   distribution   RewardDistribution @relation(fields: [distributionId, seasonId, environment], references: [id, seasonId, environment], onDelete: Restrict)
 
-  claimId32          String             @unique @db.VarChar(66)
+  claimId32          String                   @unique @db.VarChar(66)
   // 첫 구현 claimId32=payoutId32. 공통 gateway가 fundingKind/method/lot까지 검증하고 1회 소비한다.
-  payoutId32         String             @unique @db.VarChar(66)
-  fundingKey32       String             @db.VarChar(66)
+  payoutId32         String                   @unique @db.VarChar(66)
+  fundingKey32       String                   @db.VarChar(66)
+  onchainFundingMode RewardOnchainFundingMode @default(PER_BOUNTY)
   fundingKind        BountyFundingKind
   payoutMethod       RewardPayoutMethod
-  amountUnits        Decimal            @db.Decimal(78, 0)
-  amountAtomic       Decimal            @db.Decimal(78, 0)
+  amountUnits        Decimal                  @db.Decimal(78, 0)
+  amountAtomic       Decimal                  @db.Decimal(78, 0)
   ledgerVersion      Int
   fundingLegRevision Int
-  revision           Int                @default(0)
-  status             RewardClaimStatus  @default(READY)
+  revision           Int                      @default(0)
+  status             RewardClaimStatus        @default(READY)
 
   // 지급 문맥 스냅샷. 현재 distribution/UserAccount 값으로 기존 서명/영수증을 다시 해석하지 않는다.
   domainKey32      String @db.VarChar(66)
@@ -300,6 +312,7 @@ model RewardClaim {
   authorizations RewardClaimAuthorization[]
   transactions   RewardClaimTransaction[]
   receipts       RewardClaimReceipt[]
+  executions     RewardClaimExecution[]
 
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
@@ -326,26 +339,27 @@ model RewardClaimAuthorization {
   environment RewardEnvironment
   claim       RewardClaim       @relation(fields: [claimId, claimId32, environment], references: [id, claimId32, environment], onDelete: Restrict)
 
-  idempotencyKey       String             @db.VarChar(100)
-  requestHash          String             @db.VarChar(64) // 논리 요청 hash. 서버가 생성한 nonce/deadline을 제외한다.
-  payloadHash32        String             @db.VarChar(66)
+  idempotencyKey       String                   @db.VarChar(100)
+  requestHash          String                   @db.VarChar(64) // 논리 요청 hash. 서버가 생성한 nonce/deadline을 제외한다.
+  payloadHash32        String                   @db.VarChar(66)
   // 실제 EIP-712 message에 아래 source/leg 지급 값이 모두 포함되어야 한다.
-  fundingLegId         String             @db.VarChar(32)
+  fundingLegId         String                   @db.VarChar(32)
   fundingLegRevision   Int
-  payoutId32           String             @db.VarChar(66)
-  fundingKey32         String             @db.VarChar(66)
+  payoutId32           String                   @db.VarChar(66)
+  fundingKey32         String                   @db.VarChar(66)
+  onchainFundingMode   RewardOnchainFundingMode @default(PER_BOUNTY)
   fundingKind          BountyFundingKind
   payoutMethod         RewardPayoutMethod
-  signingSchemaVersion String             @db.VarChar(80)
-  typedDataSnapshot    Json               @db.JsonB // 실제 EIP-712 types/primaryType/domain/message. 해석을 영구 보존한다.
-  intentMethod         String             @db.VarChar(64)
-  intentProof          Json               @db.JsonB // 인증된 청구 액션 또는 새 청구 challenge 공개 검증자료. 등록 서명 재사용 금지.
-  intentVerifiedAt     DateTime           @db.Timestamptz
-  nonce                String             @db.VarChar(66)
-  signature            String             @db.Text
-  signerAddress        String             @db.VarChar(120)
+  signingSchemaVersion String                   @db.VarChar(80)
+  typedDataSnapshot    Json                     @db.JsonB // 실제 EIP-712 types/primaryType/domain/message. 해석을 영구 보존한다.
+  intentMethod         String                   @db.VarChar(64)
+  intentProof          Json                     @db.JsonB // 인증된 청구 액션 또는 새 청구 challenge 공개 검증자료. 등록 서명 재사용 금지.
+  intentVerifiedAt     DateTime                 @db.Timestamptz
+  nonce                String                   @db.VarChar(66)
+  signature            String                   @db.Text
+  signerAddress        String                   @db.VarChar(120)
   // 공개 주소/키 버전 참조만 저장한다. private key, mnemonic, keystore 비밀값 저장 금지.
-  signerKeyRef         String             @db.VarChar(128)
+  signerKeyRef         String                   @db.VarChar(128)
 
   claimRevision           Int
   ledgerVersion           Int
@@ -377,6 +391,7 @@ model RewardClaimAuthorization {
   // 같은 claim의 여러 서명도 반드시 같은 claimId32를 소비한다. 재발급은 새 지급 권리가 아니다.
   // 발급 전 금액>0, uint256 범위, hex 길이/소문자 정규화, deadline, snapshot 일치를 검사한다.
   transactions RewardClaimTransaction[]
+  execution    RewardClaimExecution?
 
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz
@@ -504,4 +519,56 @@ model RewardClaimReceipt {
   @@index([chainId, contractAddress, blockNumber])
   @@index([blockHash])
   @@map("reward_claim_receipts")
+}
+
+/// Durable sponsored execution. Redis is only a wakeup; signed bytes are persisted before broadcast.
+/// A nonce reservation survives process restarts and ambiguous RPC responses.
+enum RewardClaimExecutionStatus {
+  QUEUED
+  SIGNED
+  SUBMITTED
+  CONFIRMED
+  RETRY
+  HELD
+}
+
+model RewardClaimExecution {
+  id                   String                     @id @default(cuid()) @db.VarChar(32)
+  claimId              String                     @db.VarChar(32)
+  claim                RewardClaim                @relation(fields: [claimId], references: [id], onDelete: Restrict)
+  authorizationId      String                     @unique @db.VarChar(32)
+  authorization        RewardClaimAuthorization   @relation(fields: [authorizationId, claimId], references: [id, claimId], onDelete: Restrict)
+  chainId              Int
+  relayerAddress       String                     @db.VarChar(120)
+  transactionNonce     Decimal?                   @db.Decimal(78, 0)
+  rawSignedTransaction String?                    @db.Text
+  txHash               String?                    @db.VarChar(120)
+  status               RewardClaimExecutionStatus @default(QUEUED)
+  attempts             Int                        @default(0)
+  nextAttemptAt        DateTime                   @default(now()) @db.Timestamptz
+  leaseToken           String?                    @db.VarChar(64)
+  leaseUntil           DateTime?                  @db.Timestamptz
+  lastError            String?                    @db.VarChar(500)
+  submittedAt          DateTime?                  @db.Timestamptz
+  confirmedAt          DateTime?                  @db.Timestamptz
+  createdAt            DateTime                   @default(now()) @db.Timestamptz
+  updatedAt            DateTime                   @updatedAt @db.Timestamptz
+
+  @@unique([authorizationId, claimId])
+  @@unique([chainId, relayerAddress, transactionNonce], map: "reward_claim_execution_relayer_nonce_key")
+  @@index([status, nextAttemptAt])
+  @@index([claimId, status])
+  @@index([leaseUntil])
+  @@map("reward_claim_executions")
+}
+
+/// One row per gas wallet; executor locks it while reserving and persisting a signed transaction.
+model RewardClaimRelayerNonce {
+  chainId        Int
+  relayerAddress String   @db.VarChar(120)
+  nextNonce      Decimal  @db.Decimal(78, 0)
+  updatedAt      DateTime @updatedAt @db.Timestamptz
+
+  @@id([chainId, relayerAddress])
+  @@map("reward_claim_relayer_nonces")
 }

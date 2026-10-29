@@ -1,5 +1,75 @@
 export default {
   activity: {
+    claimServicePaused:
+      'Reward payments are temporarily paused. Check again when payments resume.',
+    claimServicePreparing:
+      'Testnet reward payments are being prepared. You can claim here when they are ready.',
+    claimPaymentReview:
+      'We are checking this payment. Please wait for confirmation to avoid a duplicate request.',
+    claimExpiryChecking:
+      'We are checking whether the previous request has expired. You can retry after the check completes.',
+    claimBudgetUnavailable:
+      'The payment budget is currently unavailable. Check again after reward funding is ready.',
+    claimFundingPreparing:
+      'Testnet payment for this reward is being prepared. Please check again later.',
+    claimSponsorUnavailable:
+      'Gas sponsorship is being prepared. You do not need to send ETH; please check again later.',
+    claimNetworkUnavailable:
+      'Could not check the network. Refresh the status in a moment.',
+    claimSettlementPending: 'This reward can be claimed after settlement.',
+    claimRewardUnavailable:
+      'This reward is not currently payable. Check the latest reward details in My activity.',
+
+    claimRetryUnsent: 'Retry unsent claim',
+    claimRetryUnsentHint:
+      'The previous request expired without being sent. Retry explicitly to the original recipient wallet.',
+    claimRecipientLocked:
+      'Keep the original recipient while the request is being reconciled. Retrying uses the same wallet and request key.',
+    claimTitle: 'Claim testnet BOUT',
+    claimMetaTitle: 'Claim testnet BOUT | Boutlet',
+    claimDescription: 'Receive finalized rewards as BOUT on GIWA Sepolia.',
+    claimTestnet: 'Testnet',
+    claimTestnetNotice:
+      'Rewards are sent as BOUT on GIWA Sepolia testnet. Testnet claims are recorded separately from mainnet reward entitlements.',
+    claimGasSponsored:
+      'Boutlet covers the gas fee. Your registered wallet does not need ETH.',
+    claimAvailable: 'Available to claim',
+    claimPending: 'Claim in progress',
+    claimReceived: 'Claimed',
+    claimUnavailable: 'Claims are currently unavailable. Please check again later.',
+    claimRecipient: 'Recipient wallet',
+    claimWallet: 'Registered wallet',
+    claimChooseWallet: 'Choose a recipient wallet',
+    claimPrimary: 'Primary',
+    claimWalletRequired: 'Register at least one verified wallet to receive rewards.',
+    claimRegisterWallet: 'Register wallet',
+    claimSubmit: 'Claim to selected wallet',
+    claimFinalOnly:
+      'Request eligible finalized and settled rewards. Provisional rewards are excluded.',
+    claimProgress: 'Confirmed {{accepted}} of {{total}} claim requests.',
+    claimRewardList: 'Reward claim status',
+    claimRefresh: 'Refresh status',
+    claimPolling:
+      'Checking payment status automatically. Processing continues after you leave this page.',
+    claimRewardId: 'Reward ID: {{id}}',
+    claimTransaction: 'View transaction',
+    claimEmpty: 'No eligible finalized rewards yet.',
+    claimSuccess: 'Your BOUT reward has arrived.',
+    claimSessionChanged:
+      'Your login session changed. Return to My activity and try again.',
+    claimLoading: 'Checking eligible rewards…',
+    claimLoadFailed: 'Could not load reward information.',
+    claimRefreshFailed: 'Could not check the latest status. Refresh below to try again.',
+    claimRequestFailed:
+      'Could not confirm some requests. Accepted requests continue processing. Refresh the status before requesting remaining rewards again.',
+    claimStatus_AVAILABLE: 'Available',
+    claimStatus_AUTHORIZED: 'Request accepted',
+    claimStatus_SUBMITTED: 'Confirming on network',
+    claimStatus_CONFIRMED: 'Claimed',
+    claimStatus_HELD: 'On hold',
+    claimStatus_UNAVAILABLE: 'Unavailable',
+    claimStatus_RECONCILING: 'Reconciling payment',
+
     freeParticipation: 'Participation without a bounty',
     freeParticipationDescription: 'This participation is not attached to a reward round.',
     recentHistory: 'Latest {{count}} submissions',

@@ -1,5 +1,77 @@
 export default {
   activity: {
+    claimServicePaused:
+      '보상 지급이 잠시 중단되었어요. 지급이 재개된 뒤 다시 확인해 주세요.',
+    claimServicePreparing:
+      '테스트넷 보상 지급을 준비하고 있어요. 준비가 끝나면 여기서 받을 수 있어요.',
+    claimPaymentReview:
+      '지급 상태를 확인하고 있어요. 중복 지급을 막기 위해 확인이 끝날 때까지 기다려 주세요.',
+    claimExpiryChecking:
+      '이전 요청의 만료 상태를 확인하고 있어요. 확인이 끝나면 다시 요청할 수 있어요.',
+    claimBudgetUnavailable:
+      '현재 지급 가능한 보상 예산이 부족해요. 지급 준비가 완료된 뒤 다시 확인해 주세요.',
+    claimFundingPreparing:
+      '이 보상의 테스트넷 지급을 준비하고 있어요. 준비가 끝난 뒤 다시 확인해 주세요.',
+    claimSponsorUnavailable:
+      '가스비 대납을 준비하고 있어요. 별도로 ETH를 보내지 말고 잠시 후 다시 확인해 주세요.',
+    claimNetworkUnavailable:
+      '네트워크 상태를 확인하지 못했어요. 잠시 후 상태를 새로고침해 주세요.',
+    claimSettlementPending: '보상 정산이 끝난 뒤 받을 수 있어요.',
+    claimRewardUnavailable:
+      '현재 이 보상은 지급 대상이 아니에요. 내 활동에서 최신 보상 내역을 확인해 주세요.',
+
+    claimRetryUnsent: '미전송 요청 다시 받기',
+    claimRetryUnsentHint:
+      '이전 요청은 전송되지 않은 채 만료된 것으로 확인됐어요. 기존 받을 지갑으로만 다시 요청할 수 있어요.',
+    claimRecipientLocked:
+      '요청 결과를 확인할 때까지 받을 지갑을 유지해요. 같은 지갑과 요청으로 다시 확인할 수 있어요.',
+    claimTitle: '테스트넷 BOUT 받기',
+    claimMetaTitle: '테스트넷 BOUT 받기 | Boutlet',
+    claimDescription: '확정된 보상을 GIWA Sepolia 테스트넷 BOUT으로 받으세요.',
+    claimTestnet: '테스트넷',
+    claimTestnetNotice:
+      'GIWA Sepolia 테스트넷 BOUT으로 지급돼요. 테스트넷 수령은 메인넷 보상 권리와 별도로 기록돼요.',
+    claimGasSponsored:
+      '가스비는 Boutlet이 부담해요. 등록된 지갑에 ETH가 없어도 받을 수 있어요.',
+    claimAvailable: '받을 수 있는 보상',
+    claimPending: '지급 진행 중',
+    claimReceived: '수령 완료',
+    claimUnavailable: '지금은 보상을 받을 수 없어요. 잠시 후 다시 확인해 주세요.',
+    claimRecipient: '받을 지갑',
+    claimWallet: '등록된 지갑',
+    claimChooseWallet: '받을 지갑을 선택해 주세요',
+    claimPrimary: '대표',
+    claimWalletRequired:
+      '보상을 받으려면 본인 인증을 마친 지갑을 한 개 이상 등록해 주세요.',
+    claimRegisterWallet: '지갑 등록',
+    claimSubmit: '선택한 지갑으로 보상 받기',
+    claimFinalOnly:
+      '확정·정산된 보상 중 지급 가능한 내역을 요청해요. 잠정 보상은 포함되지 않아요.',
+    claimProgress: '{{total}}개 중 {{accepted}}개 지급 요청을 확인했어요.',
+    claimRewardList: '보상별 지급 상태',
+    claimRefresh: '상태 새로고침',
+    claimPolling:
+      '지급 상태를 자동으로 확인하고 있어요. 페이지를 나가도 지급 처리는 계속돼요.',
+    claimRewardId: '보상 ID: {{id}}',
+    claimTransaction: '트랜잭션 확인',
+    claimEmpty: '아직 지급 가능한 확정 보상이 없어요.',
+    claimSuccess: 'BOUT 보상을 받았어요.',
+    claimSessionChanged:
+      '로그인 상태가 변경되었어요. 내 활동으로 돌아가 다시 확인해 주세요.',
+    claimLoading: '지급 가능한 보상을 확인하고 있어요…',
+    claimLoadFailed: '보상 정보를 불러오지 못했어요.',
+    claimRefreshFailed:
+      '최신 상태를 확인하지 못했어요. 아래 버튼으로 다시 확인해 주세요.',
+    claimRequestFailed:
+      '일부 요청의 결과를 확인하지 못했어요. 이미 접수된 요청은 계속 처리돼요. 상태를 새로고침한 뒤 남은 보상을 다시 요청해 주세요.',
+    claimStatus_AVAILABLE: '받기 가능',
+    claimStatus_AUTHORIZED: '지급 요청 접수됨',
+    claimStatus_SUBMITTED: '네트워크 확인 중',
+    claimStatus_CONFIRMED: '수령 완료',
+    claimStatus_HELD: '지급 보류',
+    claimStatus_UNAVAILABLE: '지급 불가',
+    claimStatus_RECONCILING: '지급 결과 재확인 중',
+
     freeParticipation: '일반 참여',
     freeParticipationDescription: '보상 모집과 별도로 참여한 기록이에요.',
     recentHistory: '최근 {{count}}개 제출 이력',
