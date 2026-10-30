@@ -465,7 +465,10 @@ it('applies publication policy with card-style role actions in feed and detail',
             );
           } else {
             assert.match(html, /data-slot="post-feed-header"/);
-            assert.doesNotMatch(html, /<time|post-bout-published-at/);
+            assert.doesNotMatch(
+              html.slice(0, html.indexOf('data-slot="post-document"')),
+              /<time|post-bout-published-at/,
+            );
             assert.match(html, /post-bout-header-actions/);
           }
           assert.equal((html.match(/More post options/g) ?? []).length, 1);

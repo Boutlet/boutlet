@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { cn } from 'tailwind-variants';
 
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getSignalComposeTarget } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -70,6 +71,16 @@ export default function PostItem({
   const headerActions = (
     <PostMoreMenu post={post} allowPin={allowPin} postPath={postPath} />
   );
+  const actions = (
+    <PostItemViewActions
+      size={isFeed ? 'sm' : 'lg'}
+      scope={scope}
+      post={post}
+      language={uiLanguage}
+      store={viewStore}
+      onCommentClick={onCommentClick}
+    />
+  );
   return (
     // The detail link provides keyboard access; delegation covers the remaining card surface.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
@@ -130,15 +141,36 @@ export default function PostItem({
           snapshotAt={snapshotAt}
         />
       )}
-      <PostItemViewActions
-        size={isFeed ? 'sm' : 'lg'}
-        scope={scope}
-        post={post}
-        language={uiLanguage}
-        store={viewStore}
-        onCommentClick={onCommentClick}
-        className={cn({ 'mt-12': !isFeed })}
-      />
+      {isFeed ? (
+        actions
+      ) : (
+        <footer className="mt-12 space-y-3">
+          <PostPublishedTime publishedAt={post.publishedAt} language={uiLanguage} />
+          {actions}
+        </footer>
+      )}
     </article>
+  );
+}
+
+/** Only details subscribe to the browser's local date/time preferences. */
+function PostPublishedTime({
+  publishedAt,
+  language,
+}: {
+  publishedAt: string | null;
+  language: string;
+}) {
+  const dates = useClientDateTime(language);
+  if (!publishedAt || !Number.isFinite(Date.parse(publishedAt))) return null;
+  return (
+    <time
+      data-slot="post-published-at"
+      dateTime={publishedAt}
+      title={dates.timeZone}
+      className="block text-xs leading-5 text-muted-foreground"
+    >
+      {dates.format(publishedAt)}
+    </time>
   );
 }

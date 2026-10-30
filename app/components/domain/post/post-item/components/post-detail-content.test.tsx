@@ -85,7 +85,7 @@ it('hides platform and promoted Bout/Mission speakers while keeping the role bad
       const html = render(post);
       assert.match(html, /data-slot="post-feed-header" data-author-presentation="NONE"/);
       assert.doesNotMatch(
-        html,
+        html.slice(0, html.indexOf('data-slot="post-document"')),
         /data-slot="avatar"|href="\/@(jin|boutlet)"|<time|post-detail-speaker-marker/,
       );
       assert.match(html, /data-presentation="badge"/);
@@ -150,7 +150,7 @@ it('omits absent and self-quotes without a connector while retaining the badge a
       };
       const html = render(post);
       assert.doesNotMatch(
-        html,
+        html.slice(0, html.indexOf('data-slot="post-document"')),
         /post-detail-thread-line|post-detail-reference|post-bout-context|post-bout-quote|data-slot="avatar"|<time/,
       );
       for (const marker of [
