@@ -686,7 +686,9 @@ function EntryCard({
             <TargetTitle target={entry.target} />
           </div>
           <p className="mt-1.5 line-clamp-2 text-sm leading-6 wrap-anywhere text-muted-foreground">
-            {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')} ·{' '}
+            <span className="mr-1.5 inline-flex items-center rounded-md bg-neutral-soft px-1.5 py-0.5 align-middle text-xs leading-4 font-medium whitespace-nowrap text-muted-foreground">
+              {ui(entry.kind === 'draft' ? 'activity.myDraft' : 'activity.myPost')}
+            </span>
             {entry.title ||
               entry.excerpt ||
               ui(
