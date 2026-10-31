@@ -117,7 +117,7 @@ test('maps routes onto the bottom tabs and leaves unrelated routes unassigned', 
 
 test('turns a web-action into a path, or null when login is required', () => {
   const user = { handle: 'alice' };
-  assert.equal(pathForMobileTab('home', null), '/');
+  assert.equal(pathForMobileTab('home', null), '/en');
   assert.equal(pathForMobileTab('channels', null), '/channels');
   assert.equal(pathForMobileTab('explore', null), '/explore');
   assert.equal(pathForMobileTab('notifications', null), null);
@@ -141,16 +141,43 @@ test('compose selects the profile tab on direct entry regardless of query, trail
   assert.equal(tabForPathname('/posts/42/edit', '/@alice'), null);
 });
 
-test('localized pages map to the same native tabs with neutral navigation destinations', () => {
+test('localized pages map to the same native tabs while non-home destinations stay neutral', () => {
   assert.equal(tabForPathname('/en', null), 'home');
   assert.equal(tabForPathname('/ja/', null), 'home');
   assert.equal(tabForPathname('/ko/channels/btc', null), 'channels');
   assert.equal(tabForPathname('/en/explore', null), 'explore');
   assert.equal(tabForPathname('/ja/explore/topics/art/', null), 'explore');
-  assert.equal(pathForMobileTab('home', null), '/');
+  assert.equal(pathForMobileTab('home', null), '/en');
   assert.equal(pathForMobileTab('channels', null), '/channels');
   assert.equal(pathForMobileTab('explore', null), '/explore');
   assert.equal(pathForMobileTab('profile', { handle: 'alice' }), '/@alice');
+});
+
+test('home destinations use the finalized UI locale with an English fallback', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    for (const user of [null, { handle: 'alice' }])
+      assert.equal(pathForMobileTab('home', user, language), `/${language}`);
+  }
+  for (const [language, expected] of [
+    [undefined, '/en'],
+    ['', '/en'],
+    ['fr-FR', '/en'],
+    ['en-GB', '/en'],
+    ['JA-jp', '/ja'],
+    ['ko-KR', '/ko'],
+  ])
+    assert.equal(pathForMobileTab('home', null, language), expected);
+  for (const language of ['en', 'ja', 'ko', 'unsupported']) {
+    assert.equal(pathForMobileTab('explore', null, language), '/explore');
+    assert.equal(pathForMobileTab('channels', null, language), '/channels');
+    assert.equal(pathForMobileTab('notifications', null, language), null);
+    assert.equal(pathForMobileTab('profile', null, language), null);
+    assert.equal(
+      pathForMobileTab('notifications', { handle: 'alice' }, language),
+      '/notifications',
+    );
+    assert.equal(pathForMobileTab('profile', { handle: 'alice' }, language), '/@alice');
+  }
 });
 
 test('shares the exact sidebar labels for every supported UI language', () => {

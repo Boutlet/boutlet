@@ -77,11 +77,7 @@ function savedLanguageCookie(language: Language) {
 test('localized home GETs save each signed language and carry it to a neutral request', async () => {
   for (const language of Object.values(Language)) {
     const otherLanguage = language === Language.KO ? Language.JA : Language.KO;
-    for (const path of [
-      `/${language}`,
-      `/${language}/`,
-      `/${language.toUpperCase()}?from=menu`,
-    ]) {
+    for (const path of [`/${language}`, `/${language}?from=menu`]) {
       const response = await runMiddleware(
         new Request(`https://www.boutlet.io${path}`, {
           headers: {
@@ -149,7 +145,6 @@ test('home persistence appends cookies while preserving the downstream response 
 
 test('neutral, post, legal, localized subpage and resource URLs do not save a language', async () => {
   for (const path of [
-    '/',
     '/explore',
     '/posts/article/ja',
     '/privacy/ja',
@@ -301,9 +296,7 @@ test('real React Router document and single-fetch home requests persist language
   for (const [path, pathname, ids] of [
     ['/ja', '/ja', ['root', 'page']],
     ['/ja.data', '/ja', ['root', 'page']],
-    ['/ja/_.data', '/ja/', ['root', 'page']],
     ['/ja.data?_routes=root', '/ja', ['root']],
-    ['/ja/_.data?_routes=root', '/ja/', ['root']],
   ] as const) {
     const calls: LoaderCall[] = [];
     const handler = routerFixture(calls);

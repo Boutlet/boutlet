@@ -11,9 +11,11 @@ import {
 } from 'react-router';
 
 import { homeLoader } from '~/.server/controllers/home/home.controller';
+import { resolveHomeLocaleRoute } from '~/common/utils/site-home-locale';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { useUiTranslation } from '~/lib/i18n';
+import { finalizeHomeClientRedirect } from '~/lib/i18n/home-locale-redirect';
 import { uiLanguage } from '~/lib/i18n/translate';
 import { loadCachedList } from '~/lib/lists/cached-list-loader';
 import {
@@ -76,9 +78,27 @@ export const shouldRevalidate: ShouldRevalidateFunction = ({
   return defaultShouldRevalidate;
 };
 
-export async function clientLoader({ serverLoader, request }: Route.ClientLoaderArgs) {
+export async function clientLoader({
+  serverLoader,
+  request,
+  url,
+}: Route.ClientLoaderArgs) {
+  const requestUrl = url ?? new URL(request.url);
+  // A cached list cannot turn the neutral entry/aliases into a second home page.
+  // Let the server choose from its signed preference, then retain client-only fragments.
+  if (resolveHomeLocaleRoute(requestUrl.pathname)?.redirect) {
+    try {
+      return await serverLoader();
+    } catch (error) {
+      throw finalizeHomeClientRedirect(
+        error,
+        requestUrl,
+        typeof window !== 'undefined' ? new URL(window.location.href) : undefined,
+      );
+    }
+  }
   const client = getQueryClient();
-  const selection = getDiscoverySelection(new URL(request.url).searchParams);
+  const selection = getDiscoverySelection(requestUrl.searchParams);
   const { sort } = selection;
   const filters = homePostsFilter(sort, selection);
   const result = await loadCachedList({

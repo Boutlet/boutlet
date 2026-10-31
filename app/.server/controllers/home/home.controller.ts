@@ -9,14 +9,26 @@ import {
 import { loadDiscoveryFeedPage } from '~/.server/services/posts/discovery-feed.service';
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
 import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
+import {
+  applyHomeLocaleHeaders,
+  getHomeLocaleRedirect,
+} from '~/lib/i18n/home-locale-redirect';
 import { getDiscoverySelection } from '~/lib/posts/discovery-posts';
 import { homePostsFilter } from '~/lib/posts/home-posts.types';
 
 export const homeLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'homeLoader' },
-  async ({ request, context }: LoaderFunctionArgs) => {
-    const scope = await getHomePostsScope(getRequestContext(context));
-    const selection = getDiscoverySelection(new URL(request.url).searchParams);
+  async ({ request, context, url }: LoaderFunctionArgs) => {
+    const ctx = getRequestContext(context);
+    const requestUrl = url ?? new URL(request.url);
+    const homeRedirect = getHomeLocaleRedirect(
+      requestUrl,
+      ctx.getLanguage,
+      request.method,
+    );
+    if (homeRedirect) throw homeRedirect;
+    const scope = await getHomePostsScope(ctx);
+    const selection = getDiscoverySelection(requestUrl.searchParams);
     const { sort } = selection;
     const filters = homePostsFilter(sort, selection);
     const posts = createStreamedList({
@@ -32,7 +44,7 @@ export const homeLoader = withControllerErrorLog(
     });
     return data(
       { scope, sort, selection, filters, posts },
-      { headers: PRIVATE_LIST_HEADERS },
+      { headers: applyHomeLocaleHeaders(new Headers(PRIVATE_LIST_HEADERS)) },
     );
   },
 );

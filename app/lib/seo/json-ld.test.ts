@@ -119,7 +119,7 @@ test('an explicit public URL governs the graph language and strips URL state', (
   assert.equal(page.inLanguage, 'ko');
 });
 
-test('neutral home graph keeps the root identity while preserving the negotiated UI language', () => {
+test('home entry graph uses its locale canonical while keeping global site identities', () => {
   for (const language of ['en', 'ja', 'ko']) {
     const graph = buildPageJsonLd({
       url: '/?sort=recent#feed',
@@ -128,8 +128,8 @@ test('neutral home graph keeps the root identity while preserving the negotiated
       type: 'CollectionPage',
     });
     const [organization, website, page] = graphNodes(graph);
-    assert.equal(page.url, 'https://www.boutlet.io/');
-    assert.equal(page['@id'], 'https://www.boutlet.io/#webpage');
+    assert.equal(page.url, `https://www.boutlet.io/${language}`);
+    assert.equal(page['@id'], `https://www.boutlet.io/${language}#webpage`);
     assert.equal(page['@type'], 'CollectionPage');
     assert.equal(page.inLanguage, language);
     assert.equal(organization['@id'], 'https://www.boutlet.io/#organization');

@@ -1,5 +1,10 @@
 import { OG_LOCALES } from '~/common/config';
 import {
+  getHomeCanonicalVariants,
+  HOME_DEFAULT_LOCALE,
+  resolveHomeLocaleRoute,
+} from '~/common/utils/site-home-locale';
+import {
   getLocalizedSitePath,
   getSitePathLanguage,
   isLocalizedSitePath,
@@ -30,25 +35,42 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
   if (parsed.origin !== BOUTLET_SITE_ORIGIN || !isLocalizedSitePath(parsed.pathname)) {
     return null;
   }
-  const locale = getSitePathLanguage(parsed.pathname) ?? uiLanguage(language ?? 'en');
+  const home = resolveHomeLocaleRoute(parsed.pathname, language);
+  const locale =
+    home?.locale ?? getSitePathLanguage(parsed.pathname) ?? uiLanguage(language ?? 'en');
   const basePath = stripSitePathLanguage(getLocalizedSitePath(parsed.pathname, locale));
-  // Neutral navigation keeps one identity while display language is negotiated.
-  // Explicit locale URLs remain available as independently addressable SEO variants.
-  const canonicalPath = getSitePathLanguage(parsed.pathname)
-    ? getLocalizedSitePath(basePath, locale)
-    : basePath;
+  // Home's neutral entry redirects to one of three canonical locale URLs. Other
+  // public routes keep their existing neutral navigation and locale variants.
+  const canonicalPath =
+    home?.canonicalPath ??
+    (getSitePathLanguage(parsed.pathname)
+      ? getLocalizedSitePath(basePath, locale)
+      : basePath);
   const canonicalUrl = new URL(canonicalPath, BOUTLET_SITE_ORIGIN).href;
   return {
     locale,
     canonicalUrl,
     alternateUrls: indexable
       ? [
-          ...SITE_LOCALES.map((hrefLang) => ({
-            hrefLang,
-            href: new URL(getLocalizedSitePath(basePath, hrefLang), BOUTLET_SITE_ORIGIN)
-              .href,
-          })),
-          { hrefLang: 'x-default', href: new URL(basePath, BOUTLET_SITE_ORIGIN).href },
+          ...(home
+            ? getHomeCanonicalVariants().map(({ locale: hrefLang, path }) => ({
+                hrefLang,
+                href: new URL(path, BOUTLET_SITE_ORIGIN).href,
+              }))
+            : SITE_LOCALES.map((hrefLang) => ({
+                hrefLang,
+                href: new URL(
+                  getLocalizedSitePath(basePath, hrefLang),
+                  BOUTLET_SITE_ORIGIN,
+                ).href,
+              }))),
+          {
+            hrefLang: 'x-default',
+            href: new URL(
+              home ? `/${HOME_DEFAULT_LOCALE}` : basePath,
+              BOUTLET_SITE_ORIGIN,
+            ).href,
+          },
         ]
       : [],
     ogAlternateLocales: indexable

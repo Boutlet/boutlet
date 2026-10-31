@@ -17,7 +17,8 @@ import {
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
-import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { getMarketDetailBackLink } from '~/lib/markets/detail-navigation';
 import type { MarketDetailData } from '~/lib/markets/types';
 import { isPostDetailPathname } from '~/lib/native/mobile-navigation';
@@ -42,6 +43,7 @@ const appHeaderBackActionClassName = cn(
 
 export default function MobileHeader() {
   const root = useRootLoaderData();
+  const homePath = getLocalizedSitePath('/', uiLanguage(root?.lang));
   const shell = useNativeShell();
   const ui = useUiTranslation();
   const location = useLocation();
@@ -177,7 +179,7 @@ export default function MobileHeader() {
           )}
           {appKind === 'main' && (
             <Link
-              to="/"
+              to={homePath}
               aria-label={ui('shell.goToBoutletHome_46a50')}
               className="absolute left-1/2 -translate-x-1/2 rounded-lg p-2 text-brand outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
@@ -303,7 +305,7 @@ export default function MobileHeader() {
           />
         ) : (
           <Link
-            to="/"
+            to={homePath}
             aria-label={ui('shell.goToBoutletHome_46a50')}
             className="inline-flex w-fit shrink-0 items-center rounded-lg px-2 py-1 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus"
           >

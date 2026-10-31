@@ -4,7 +4,8 @@ import { cn } from 'tailwind-variants';
 import { ComposeIcon, NotificationIcon, UserIcon } from '~/components/icons';
 import Logo from '~/components/svg/logo.svg?react';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { useNotificationUnreadCount } from '~/lib/notifications/use-notification-unread-count';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
@@ -27,7 +28,9 @@ export default function SideMenuContent({
   className,
 }: SideMenuContentProps) {
   const ui = useUiTranslation();
-  const user = useRootLoaderData()?.user;
+  const root = useRootLoaderData();
+  const user = root?.user;
+  const homePath = getLocalizedSitePath('/', uiLanguage(root?.lang));
   const { data: unreadCount } = useNotificationUnreadCount(user?.id ?? null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -45,7 +48,7 @@ export default function SideMenuContent({
         )}
       >
         <a
-          href="/"
+          href={homePath}
           aria-label={ui('shell.goToBoutletHome_46a50')}
           className="inline-flex w-fit shrink-0 items-center rounded-lg px-2.5 py-1.5 text-brand transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-focus t:px-3 t:py-2"
         >

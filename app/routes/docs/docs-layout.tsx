@@ -37,6 +37,7 @@ import { Theme, useTheme } from '~/hooks/use-theme';
 import { resolveDocsLocale } from '~/lib/docs/locales';
 import { docsPath } from '~/lib/docs/paths';
 import { useUiLanguage } from '~/lib/i18n/context';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 
 import type { Route } from './+types/docs-layout';
 import { DocsNavigation } from './components/docs-navigation';
@@ -75,7 +76,7 @@ export default function DocsLayout({ loaderData }: Route.ComponentProps) {
         <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-3 px-4 py-3 t:px-7 d:px-10">
           <div className="flex items-center gap-3">
             <Link
-              to="/"
+              to={getLocalizedSitePath('/', locale)}
               prefetch="none"
               aria-label="Boutlet"
               className="flex shrink-0 items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"

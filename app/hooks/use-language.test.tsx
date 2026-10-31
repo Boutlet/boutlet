@@ -188,9 +188,10 @@ function createLanguageHarness(
 
 test('localized home settings save the selected preference before leaving the old home URL', async (t) => {
   for (const [path, initialLanguage, nextLanguage, destination] of [
-    ['/ko', Language.KO, Language.EN, '/'],
-    ['/ja/', Language.JA, Language.EN, '/'],
-    ['/en?sort=latest#feed', Language.EN, Language.JA, '/?sort=latest#feed'],
+    ['/', Language.KO, Language.EN, '/en'],
+    ['/ko', Language.KO, Language.EN, '/en'],
+    ['/ja/', Language.JA, Language.EN, '/en'],
+    ['/en?sort=latest#feed', Language.EN, Language.JA, '/ja?sort=latest#feed'],
   ] as const) {
     await t.test(path, async (t) => {
       const harness = createLanguageHarness(t, path, initialLanguage);
@@ -204,16 +205,16 @@ test('localized home settings save the selected preference before leaving the ol
       // The project uses SSR rendering in tests, which does not run the hook's
       // idle effect. Continue with its actual destination through the real router.
       await harness.router.navigate(href);
-      assert.equal(harness.router.state.location.pathname, '/');
+      assert.equal(harness.router.state.location.pathname, `/${nextLanguage}`);
       assert.equal(harness.router.state.loaderData.root.lang, nextLanguage);
       assert.equal(harness.savedLanguage(), nextLanguage);
-      assert.deepEqual(harness.calls, ['POST:/api/language', 'GET:/']);
+      assert.deepEqual(harness.calls, ['POST:/api/language', `GET:/${nextLanguage}`]);
     });
   }
 });
 
 test('neutral page settings retain normal action revalidation', async (t) => {
-  for (const path of ['/', '/explore?q=btc#results']) {
+  for (const path of ['/explore?q=btc#results']) {
     await t.test(path, async (t) => {
       const harness = createLanguageHarness(t, path, Language.KO);
       assert.equal(harness.getLanguageHref(Language.EN), path);
@@ -226,6 +227,23 @@ test('neutral page settings retain normal action revalidation', async (t) => {
       assert.equal(harness.savedLanguage(), Language.EN);
     });
   }
+});
+
+test('root-destination settings save the preference before entering the selected home', async (t) => {
+  const harness = createLanguageHarness(
+    t,
+    '/posts/post/ko?ref=share#comment',
+    Language.KO,
+    { destination: 'root' },
+  );
+  assert.equal(harness.getLanguageHref(Language.JA), '/ja');
+  await harness.setLanguage(Language.JA);
+  assert.equal(harness.savedLanguage(), Language.JA);
+  assert.deepEqual(harness.calls, ['POST:/api/language', 'GET:/posts/post/ko']);
+  await harness.router.navigate('/ja');
+  assert.equal(harness.router.state.location.pathname, '/ja');
+  assert.equal(harness.router.state.loaderData.root.lang, Language.JA);
+  assert.equal(harness.savedLanguage(), Language.JA);
 });
 
 test('changing global settings retains explicit post content language and navigation state', async (t) => {

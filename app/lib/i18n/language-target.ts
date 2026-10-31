@@ -1,21 +1,27 @@
 import { Language } from '~/common/config';
 
-import { stripSitePathLanguage } from './site-path';
+import {
+  getHomePathLanguage,
+  getLocalizedSitePath,
+  stripSitePathLanguage,
+} from './site-path';
 
 export type LanguageNavigationOptions = {
   destination?: 'current' | 'root';
 };
 
-/** Save a UI preference without introducing language parameters into navigation. */
+/** Home URLs carry the selected UI language; other neutral page policies stay intact. */
 export function getLanguageTargetPath(
   path: string,
   language: string,
   { destination = 'current' }: LanguageNavigationOptions = {},
 ): string {
-  if (destination === 'root') return '/';
+  if (destination === 'root') return getLocalizedSitePath('/', language);
   if (!path.startsWith('/') || path.startsWith('//')) return path;
   const pathname = path.split(/[?#]/, 1)[0];
   const suffix = path.slice(pathname.length);
+  if (pathname === '/' || getHomePathLanguage(pathname) !== null)
+    return getLocalizedSitePath(path, language);
   const docs = /^\/docs\/[^/]+(?=\/|$)/i.exec(pathname);
   if (docs && Object.values(Language).includes(language as Language)) {
     // Translated headings have different anchors; switch to the same document.

@@ -117,11 +117,13 @@ export function RegisterForm({
   registration,
   terms,
   privacy,
+  homePath = '/',
 }: {
   copy: RegisterCopy;
   registration: RegisterSession;
   terms: { title: string; content: string };
   privacy: { title: string; content: string };
+  homePath?: string;
 }) {
   const termsId = useId();
   const [name, setName] = useState('');
@@ -205,7 +207,7 @@ export function RegisterForm({
   return (
     <section className="flex min-h-full w-full flex-2 justify-center bg-background px-6 py-8 t:px-10">
       <div className="flex w-full max-w-120 flex-col justify-start gap-10 pt-2 pb-10 t:justify-center t:gap-12 t:py-16">
-        <Link to="/" className="d:hidden">
+        <Link to={homePath} className="d:hidden">
           <Logo aria-hidden="true" className="h-8 w-auto text-brand" />
         </Link>
         <h1 className="text-2xl font-bold tracking-tight t:text-4xl">

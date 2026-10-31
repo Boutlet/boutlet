@@ -18,7 +18,7 @@ import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { Theme, useTheme } from '~/hooks/use-theme';
 import { uiLanguage, useUiTranslation } from '~/lib/i18n';
 import { getLanguageTargetPath } from '~/lib/i18n/language-target';
-import { getHomePathLanguage } from '~/lib/i18n/site-path';
+import { getHomePathLanguage, getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { LIST_SESSION_RESET_EVENT } from '~/lib/lists/list-session';
 import {
   appHeaderKind,
@@ -317,7 +317,11 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
       if (!hasNativeShell()) return;
       // Router POP honors editor blockers; WebView history.goBack does not.
       if ((window.history.state?.idx ?? 0) > 0) void navigate(-1);
-      else if (location.pathname !== '/') void navigate('/');
+      else if (
+        location.pathname !== '/' &&
+        getHomePathLanguage(location.pathname) === null
+      )
+        void navigate(getLocalizedSitePath('/', locale));
     };
     const opened = (event: Event) => {
       if (!(event instanceof CustomEvent)) return;
@@ -453,7 +457,10 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
               if (!isCurrentShellAction(value, latest.current)) return;
               const current = `${location.pathname}${location.search}${location.hash}`;
               const target = getLanguageTargetPath(current, value.value as string);
-              if (getHomePathLanguage(location.pathname) !== null)
+              if (
+                location.pathname === '/' ||
+                getHomePathLanguage(location.pathname) !== null
+              )
                 await waitForNativePreference(
                   Promise.resolve(navigate(target)),
                   request.signal,
@@ -556,6 +563,7 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
     commitTheme,
     navigate,
     location,
+    locale,
     revalidator,
   ]);
   const open = useCallback(

@@ -47,7 +47,18 @@ test('global language settings preserve the explicit post language and navigatio
   );
 });
 
-test('footer language settings navigate to the neutral root without carrying page state', () => {
+test('home language selection goes directly to the selected locale and retains navigation state', () => {
+  for (const path of ['/', '/en', '/ja/', '/KO?sort=latest#feed']) {
+    for (const language of ['en', 'ja', 'ko']) {
+      const suffix = path.includes('?') ? '?sort=latest#feed' : '';
+      assert.equal(getLanguageTargetPath(path, language), `/${language}${suffix}`);
+    }
+  }
+  assert.equal(getLanguageTargetPath('/enough', 'ko'), '/enough');
+  assert.equal(getLanguageTargetPath('/en/unknown', 'ko'), '/en/unknown');
+});
+
+test('footer language settings navigate to the selected home without carrying page state', () => {
   for (const path of [
     '/posts/post/en?ref=share#comment',
     '/ja/explore?q=test#results',
@@ -55,7 +66,10 @@ test('footer language settings navigate to the neutral root without carrying pag
     '/@jin/accounts',
   ]) {
     for (const language of ['en', 'ja', 'ko']) {
-      assert.equal(getLanguageTargetPath(path, language, { destination: 'root' }), '/');
+      assert.equal(
+        getLanguageTargetPath(path, language, { destination: 'root' }),
+        `/${language}`,
+      );
     }
   }
 });

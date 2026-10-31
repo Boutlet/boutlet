@@ -33,21 +33,21 @@ for (const path of [
   });
 }
 
-test('the neutral home keeps its canonical identity across negotiated languages and URL state', () => {
+test('the neutral home resolves only to locale canonicals and strips URL state', () => {
   for (const language of ['en', 'ja', 'ko']) {
     for (const url of ['/', '/?sort=latest#feed', `${origin}/?sort=latest#feed`]) {
       const seo = resolveSitePageSeo(url, language)!;
       assert.equal(seo.locale, language);
-      assert.equal(seo.canonicalUrl, `${origin}/`);
+      assert.equal(seo.canonicalUrl, `${origin}/${language}`);
       assert.deepEqual(seo.alternateUrls, [
         { hrefLang: 'en', href: `${origin}/en` },
         { hrefLang: 'ja', href: `${origin}/ja` },
         { hrefLang: 'ko', href: `${origin}/ko` },
-        { hrefLang: 'x-default', href: `${origin}/` },
+        { hrefLang: 'x-default', href: `${origin}/en` },
       ]);
     }
   }
-  assert.equal(resolveSitePageSeo('/')?.canonicalUrl, `${origin}/`);
+  assert.equal(resolveSitePageSeo('/')?.canonicalUrl, `${origin}/en`);
   assert.equal(resolveSitePageSeo('/')?.locale, 'en');
 });
 
@@ -101,4 +101,26 @@ test('static URL aliases normalize canonical and x-default paths consistently', 
     seo?.alternateUrls.find((link) => link.hrefLang === 'x-default')?.href,
     'https://www.boutlet.io/explore',
   );
+});
+
+test('all home aliases use canonical-only alternates and an English fallback', () => {
+  const alternates = resolveSitePageSeo('/en')!.alternateUrls;
+  for (const url of ['/', '/EN', '/JA/', '/Ko?type=signal#feed']) {
+    const seo = resolveSitePageSeo(url, 'ko-KR')!;
+    assert.deepEqual(seo.alternateUrls, alternates);
+    assert.equal(
+      seo.alternateUrls.some(({ href }) => href === `${origin}/`),
+      false,
+    );
+  }
+  for (const language of [undefined, 'fr', '', 'en_US']) {
+    assert.equal(resolveSitePageSeo('/', language)?.canonicalUrl, `${origin}/en`);
+  }
+});
+
+test('noindex localized homes do not advertise alternate URLs or OG locales', () => {
+  const seo = resolveSitePageSeo('/ja?type=signal', 'ko', false)!;
+  assert.equal(seo.canonicalUrl, `${origin}/ja`);
+  assert.deepEqual(seo.alternateUrls, []);
+  assert.deepEqual(seo.ogAlternateLocales, []);
 });

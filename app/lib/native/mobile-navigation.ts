@@ -1,4 +1,4 @@
-import { stripSitePathLanguage } from '~/lib/i18n/site-path';
+import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
@@ -211,10 +211,11 @@ export function tabForPathname(
 export function pathForMobileTab(
   tab: MobileTab,
   user: { handle: string } | null,
+  language?: string,
 ): string | null {
   switch (tab) {
     case 'home':
-      return '/';
+      return getLocalizedSitePath('/', uiLanguage(language));
     case 'explore':
       return '/explore';
     case 'channels':

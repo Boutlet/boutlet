@@ -43,9 +43,9 @@ export const useLanguage = (options: LanguageNavigationOptions = {}) => {
       {
         method: 'post',
         action: '/api/language',
-        // Navigate to the neutral home after saving, without revalidating the
+        // Navigate to the selected home after saving, without revalidating the
         // old localized home and overwriting the newly selected preference.
-        ...(getHomePathLanguage(location.pathname) !== null
+        ...(location.pathname === '/' || getHomePathLanguage(location.pathname) !== null
           ? { defaultShouldRevalidate: false }
           : {}),
       },

@@ -14,7 +14,8 @@ import ts from 'typescript';
 import { ComposeIcon } from '~/components/icons/compose-icon';
 import { NotificationIcon } from '~/components/icons/notification-icon';
 import { UserIcon } from '~/components/icons/user-icon';
-import { createUiTranslator, type UiLanguage } from '~/lib/i18n/translate';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import { createUiTranslator, type UiLanguage, uiLanguage } from '~/lib/i18n/translate';
 import { notificationUnreadCountKey } from '~/lib/notifications/notifications.types';
 import { userProfilePath } from '~/lib/users/user-profile.types';
 
@@ -146,8 +147,9 @@ function fixture({
       'tailwind-variants': { cn },
       '~/components/icons': { ComposeIcon, NotificationIcon, UserIcon },
       '~/components/svg/logo.svg?react': { default: () => null },
-      '~/hooks/use-root-loader-data': { default: () => ({ user }) },
-      '~/lib/i18n': { useUiTranslation: () => createUiTranslator(language) },
+      '~/hooks/use-root-loader-data': { default: () => ({ lang: language, user }) },
+      '~/lib/i18n': { uiLanguage, useUiTranslation: () => createUiTranslator(language) },
+      '~/lib/i18n/site-path': { getLocalizedSitePath },
       '~/lib/notifications/use-notification-unread-count': {
         useNotificationUnreadCount: (
           viewerId: string | null,
@@ -220,6 +222,21 @@ test('Sidebar and Drawer hide the indicator for unknown/zero counts and show it 
       }
     }
   }
+});
+
+test('Sidebar and Drawer brand links target the confirmed UI locale directly', () => {
+  for (const language of languages)
+    for (const variant of variants) {
+      const f = fixture({ language });
+      try {
+        assert.match(
+          f.render(variant),
+          new RegExp(`href="/${language}"[^>]*aria-label=`),
+        );
+      } finally {
+        f.dispose();
+      }
+    }
 });
 
 test('anonymous Sidebar and Drawer never expose a stale account unread count', () => {

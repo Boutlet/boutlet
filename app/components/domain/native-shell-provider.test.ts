@@ -4,6 +4,8 @@ import test from 'node:test';
 
 import ts from 'typescript';
 
+import { getLanguageTargetPath } from '~/lib/i18n/language-target';
+import { getHomePathLanguage, getLocalizedSitePath } from '~/lib/i18n/site-path';
 import { createUiTranslator } from '~/lib/i18n/translate';
 import * as protocol from '~/lib/native/native-shell';
 import {
@@ -63,10 +65,16 @@ function harness() {
   };
   const location = { pathname: '/@alice', search: '', hash: '', key: 'entry-profile' };
   const navigations: unknown[] = [];
+  const preferenceSteps: string[] = [];
   const navigate = async (target: unknown) => {
+    preferenceSteps.push(`navigate:${target}`);
     navigations.push(target);
   };
-  const revalidator = { revalidate: async () => {} };
+  const revalidator = {
+    revalidate: async () => {
+      preferenceSteps.push('revalidate');
+    },
+  };
   let push = {
     available: true,
     viewerId: root.user!.id as string | null,
@@ -212,14 +220,15 @@ function harness() {
       useTheme: () => ['light', () => {}, commitTheme],
     },
     '~/lib/i18n': { uiLanguage: (value: string) => value, useUiTranslation: () => ui },
-    '~/lib/i18n/language-target': { getLanguageTargetPath: (path: string) => path },
-    '~/lib/i18n/site-path': { getHomePathLanguage: () => null },
+    '~/lib/i18n/language-target': { getLanguageTargetPath },
+    '~/lib/i18n/site-path': { getHomePathLanguage, getLocalizedSitePath },
     '~/lib/lists/list-session': {
       LIST_SESSION_RESET_EVENT: 'boutlet:list-session-reset',
     },
     '~/lib/native/native-shell': protocol,
     '~/lib/native/native-shell-settings': {
-      saveNativeShellPreference: async () => {
+      saveNativeShellPreference: async (kind: string) => {
+        preferenceSteps.push(`save:${kind}`);
         if (failSave) throw new Error('offline');
       },
       waitForNativePreference: (promise: Promise<unknown>) => promise,
@@ -292,6 +301,7 @@ function harness() {
     'react/jsx-runtime': mocks['react/jsx-runtime'],
     'react-router': { useRevalidator: () => revalidator },
     './hooks/use-media-query': { useMobileQuery: () => false },
+    './hooks/use-user-activity': { useUserActivity: () => {} },
     './lib/query-client': { getQueryClient: () => ({}) },
     './lib/lists/list-session': {
       setListSession: (_client: unknown, value: { viewerId: string | null }) => {
@@ -345,6 +355,13 @@ function harness() {
     },
     location,
     navigations,
+    preferenceSteps,
+    setRootLanguage: (language: string) => {
+      root = { ...root, lang: language };
+    },
+    setHistoryIndex: (index: number) => {
+      browser.history = { state: { idx: index } };
+    },
     snapshot,
     render,
     flush,
@@ -389,6 +406,67 @@ function harness() {
     },
   };
 }
+
+test('native back uses real history and otherwise returns directly to the current locale home once', async () => {
+  const app = harness();
+  try {
+    for (const language of ['en', 'ja', 'ko']) {
+      app.setRootLanguage(language);
+      app.setHistoryIndex(0);
+      for (const pathname of ['/', `/${language}`, `/${language}/`]) {
+        app.location.pathname = pathname;
+        app.render();
+        app.event('boutlet:native-shell-back', {});
+        await app.flush();
+        assert.deepEqual(app.navigations, [], pathname);
+      }
+      app.location.pathname = '/posts/post';
+      app.render();
+      app.event('boutlet:native-shell-back', {});
+      await app.flush();
+      assert.deepEqual(app.navigations, [`/${language}`]);
+      app.navigations.length = 0;
+      app.setHistoryIndex(1);
+      app.location.pathname = `/${language}`;
+      app.render();
+      app.event('boutlet:native-shell-back', {});
+      await app.flush();
+      assert.deepEqual(app.navigations, [-1]);
+      app.navigations.length = 0;
+    }
+  } finally {
+    app.dispose();
+  }
+});
+
+test('native home language settings save before direct locale navigation without revalidating the old home', async () => {
+  for (const pathname of ['/', '/ko', '/ko/']) {
+    const app = harness();
+    try {
+      app.location.pathname = pathname;
+      app.location.search = '?type=ARTICLE';
+      app.location.hash = '#feed';
+      app.render();
+      const snapshot = app.snapshot();
+      app.event(protocol.NATIVE_SHELL_ACTION, {
+        routeKey: snapshot.routeKey,
+        sessionKey: snapshot.sessionKey,
+        requestId: 'home-language',
+        id: 'set-language',
+        value: 'ja',
+      });
+      assert.deepEqual(app.navigations, []);
+      await app.flush();
+      assert.deepEqual(app.preferenceSteps, [
+        'save:language',
+        'navigate:/ja?type=ARTICLE#feed',
+      ]);
+      assert.deepEqual(app.navigations, ['/ja?type=ARTICLE#feed']);
+    } finally {
+      app.dispose();
+    }
+  }
+});
 
 test('provider sends public display data, accepts only current scoped actions and resets after account changes', async () => {
   const app = harness();

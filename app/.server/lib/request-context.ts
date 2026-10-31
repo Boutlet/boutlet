@@ -7,6 +7,10 @@ import {
 
 import type { Language } from '~/common/config';
 import type { UserSessionData } from '~/common/types/data.types';
+import {
+  applyHomeLocaleHeaders,
+  getHomeLocaleRedirect,
+} from '~/lib/i18n/home-locale-redirect';
 import { readUiLanguageHeader } from '~/lib/i18n/request-language';
 import { getHomePathLanguage, getUiRouteLanguage } from '~/lib/i18n/site-path';
 import { normalizeLocale } from '~/lib/utils';
@@ -87,13 +91,16 @@ export function createRequestMiddleware(
   return async ({ request, params, context, url }, next) => {
     const ctx = createRequestContext(request, params, dependencies, url);
     context.set(requestContext, ctx);
+    // Normalize the home before root/feed loaders or a root-only .data request can run.
+    const homeRedirect = getHomeLocaleRedirect(url, ctx.getLanguage, request.method);
+    if (homeRedirect) return homeRedirect;
 
     const response = await next();
     const homeLanguage = getHomePathLanguage(url.pathname);
     if (request.method === 'GET' && response.ok && homeLanguage) {
       // Append after route headers are resolved, preserving other cookies.
       response.headers.append('Set-Cookie', ctx.setLanguage(homeLanguage));
-      response.headers.set('Cache-Control', 'private, no-store');
+      applyHomeLocaleHeaders(response.headers);
     }
     return response;
   };

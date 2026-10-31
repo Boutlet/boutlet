@@ -33,13 +33,13 @@ function renderNavigation(language: string, pathname: string) {
   }
 }
 
-test('sidebar links keep neutral destinations in every UI language and on localized pages', () => {
+test('sidebar home links use the UI locale while other destinations stay neutral', () => {
   for (const language of ['en', 'ja', 'ko']) {
     const html = renderNavigation(language, `/${language}/channels/crypto`);
     assert.deepEqual(
       [...html.matchAll(/href="([^"]+)"/g)].map((match) => match[1]),
       [
-        '/',
+        `/${language}`,
         '/explore',
         '/channels',
         '/leaderboard',
@@ -56,7 +56,7 @@ test('sidebar links keep neutral destinations in every UI language and on locali
 test('sidebar recognizes localized home and market URLs without propagating their prefixes', () => {
   for (const language of ['en', 'ja', 'ko']) {
     for (const [pathname, destination] of [
-      [`/${language}`, '/'],
+      [`/${language}`, `/${language}`],
       [`/${language}/markets/BTC`, '/markets'],
     ]) {
       const html = renderNavigation(language, pathname);

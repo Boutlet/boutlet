@@ -4,11 +4,17 @@ import { Link } from 'react-router';
 import type { RegisterCopy } from '~/components/domain/auth/register-copy';
 import Logo from '~/components/svg/logo.svg?react';
 
-export function RegisterIntro({ intro }: { intro: RegisterCopy['intro'] }) {
+export function RegisterIntro({
+  intro,
+  homePath = '/',
+}: {
+  intro: RegisterCopy['intro'];
+  homePath?: string;
+}) {
   return (
     <aside className="hidden min-h-full flex-1 justify-center bg-muted px-10 pt-40 d:flex">
       <div className="flex w-full max-w-xl flex-col items-center gap-14">
-        <Link to="/">
+        <Link to={homePath}>
           <Logo aria-hidden="true" className="h-12 w-auto text-brand" />
         </Link>
         <div className="flex flex-col items-center gap-4 text-center">

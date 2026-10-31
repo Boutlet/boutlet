@@ -10,8 +10,8 @@ import {
   MarketIcon,
 } from '~/components/icons';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import { useUiTranslation } from '~/lib/i18n';
-import { stripSitePathLanguage } from '~/lib/i18n/site-path';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
+import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import SideMenuItem from './side-menu-item';
@@ -46,7 +46,9 @@ const navigationItems = [
 
 export default function SideMenuNavigation() {
   const ui = useUiTranslation();
-  const user = useRootLoaderData()?.user;
+  const root = useRootLoaderData();
+  const user = root?.user;
+  const homePath = getLocalizedSitePath('/', uiLanguage(root?.lang));
   const { pathname } = useLocation();
   const sitePathname = stripSitePathLanguage(pathname);
   return (
@@ -62,7 +64,7 @@ export default function SideMenuNavigation() {
             }
           >
             <SideMenuItem
-              href={item.to}
+              href={item.id === 'home' ? homePath : item.to}
               icon={item.icon}
               label={ui(item.label)}
               isActive={

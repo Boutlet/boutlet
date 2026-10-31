@@ -17,8 +17,8 @@ import { cn } from 'tailwind-variants';
 import ts from 'typescript';
 
 import type { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
-import { stripSitePathLanguage } from '~/lib/i18n/site-path';
-import { createUiTranslator } from '~/lib/i18n/translate';
+import { getLocalizedSitePath, stripSitePathLanguage } from '~/lib/i18n/site-path';
+import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import * as marketNavigation from '~/lib/markets/detail-navigation';
 import * as marketPresentation from '~/lib/markets/presentation';
 import * as marketQueries from '~/lib/markets/queries';
@@ -122,8 +122,8 @@ function sharedMocks(language: string) {
     '~/components/domain/native-shell-provider': {
       useNativeShell: () => ({ available: false, open: () => false }),
     },
-    '~/lib/i18n': { useUiTranslation: () => ui },
-    '~/lib/i18n/site-path': { stripSitePathLanguage },
+    '~/lib/i18n': { uiLanguage, useUiTranslation: () => ui },
+    '~/lib/i18n/site-path': { getLocalizedSitePath, stripSitePathLanguage },
     '~/lib/markets/detail-navigation': marketNavigation,
     '~/lib/markets/queries': marketQueries,
   };
@@ -554,9 +554,24 @@ test('market list pages keep the home logo instead of the detail back link', () 
       matches: [{ id: 'market-list', handle: { pageSeo: true } }],
     });
     const html = renderToStaticMarkup(header.render());
-    assert.match(html, /href="\/"[^>]*><svg data-header-logo/);
+    assert.match(html, /href="\/ko"[^>]*><svg data-header-logo/);
     assert.doesNotMatch(html, /data-post-back|href="\/markets/);
   }
+});
+
+test('browser and native header logos link to the confirmed locale home directly', () => {
+  for (const language of ['en', 'ja', 'ko'])
+    for (const nativeShell of [false, true]) {
+      const header = headerFixture({
+        pathname: `/${language}`,
+        language,
+        matches: [],
+        nativeShell,
+      });
+      const html = renderToStaticMarkup(header.render());
+      assert.match(html, new RegExp(`href="/${language}"[^>]*><svg data-header-logo`));
+      assert.doesNotMatch(html, /href="\/"/);
+    }
 });
 
 test('wide app home renders a web header and requests the left native menu instead of a web overlay', () => {

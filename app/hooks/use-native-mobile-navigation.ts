@@ -56,7 +56,7 @@ export function useNativeMobileNavigation() {
       const tab = mobileTabFromEvent(event);
       if (!tab) return;
 
-      const destination = pathForMobileTab(tab, user);
+      const destination = pathForMobileTab(tab, user, language);
       // 로그인 전 알림/프로필은 페이지를 바꾸지 않는다.
       // 선택 표시도 현재 화면에 남겨 둔다.
       if (!destination) {
@@ -66,7 +66,9 @@ export function useNativeMobileNavigation() {
 
       // 같은 주소를 다시 push하면 뒤로 가기가 중복된다.
       // 재탭은 선택 표시만 갱신하면 된다.
-      if (pathname !== destination) void navigate(destination);
+      const currentPathname =
+        tab === 'home' ? pathname.replace(/\/+$/, '') || '/' : pathname;
+      if (currentPathname !== destination) void navigate(destination);
 
       reportedTab.current = tab;
       postMobileBarReady(tab, language, theme);
