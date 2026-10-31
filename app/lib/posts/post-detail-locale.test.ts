@@ -36,14 +36,10 @@ test('a Korean UI cache can satisfy an explicit English content URL without chan
     }),
     { contentLanguage: 'en' },
   );
-  assert.deepEqual(
-    validateCachedPostDetailLocale({
-      page,
-      postId: post.id,
-      preferredLocale: 'ja',
-      requestedLocale: 'ko',
-    }),
-    { contentLanguage: 'ko' },
+  // Even an existing source-language snapshot must let the server normalize its alias.
+  assert.equal(
+    validateCachedPostDetailLocale({ page, postId: post.id, requestedLocale: 'ko' }),
+    null,
   );
 });
 
@@ -57,7 +53,7 @@ test('a base entry uses the source even when a cached preferred translation is a
 });
 
 test('cached missing translations, aliases and invalid locales defer to fresh server redirects or 404s', () => {
-  for (const requestedLocale of ['ja', 'en-US', 'EN', 'fr', 'invalid']) {
+  for (const requestedLocale of ['ko', 'KO-kr', 'ja', 'en-US', 'EN', 'fr', 'invalid']) {
     assert.equal(
       validateCachedPostDetailLocale({
         page,

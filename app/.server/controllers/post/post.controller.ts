@@ -62,7 +62,7 @@ export const postLoader = withControllerErrorLog(
     });
     if (policy.notFound) throw new Response('Post language not found', { status: 404 });
     if (policy.redirect)
-      throw redirect(policy.redirect.path, {
+      throw redirect(`${policy.redirect.path}${new URL(request.url).search}`, {
         status: policy.redirect.status,
         headers: {
           'Cache-Control':

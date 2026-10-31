@@ -21,7 +21,8 @@ export interface PageSeoProps {
   description: string;
   canonicalUrl?: string;
   locale: string;
-  ogLocale?: string;
+  /** null explicitly omits an unknown/neutral content locale; undefined uses the UI fallback. */
+  ogLocale?: string | null;
   ogAlternateLocales?: string[];
   alternateUrls?: Array<{ hrefLang: string; href: string }>;
   imageUrl?: string;
@@ -117,10 +118,12 @@ export function PageSeo({
       {imageType && <meta property="og:image:type" content={imageType} />}
       {imageWidth && <meta property="og:image:width" content={String(imageWidth)} />}
       {imageHeight && <meta property="og:image:height" content={String(imageHeight)} />}
-      <meta
-        property="og:locale"
-        content={ogLocale ?? OG_LOCALES[uiLanguage(resolvedLocale)]}
-      />
+      {ogLocale !== null && (
+        <meta
+          property="og:locale"
+          content={ogLocale ?? OG_LOCALES[uiLanguage(resolvedLocale)]}
+        />
+      )}
       {resolvedOgAlternateLocales.map((alternateLocale) => (
         <meta
           key={alternateLocale}

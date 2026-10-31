@@ -184,7 +184,6 @@ function translatableNodes(
         translatableText(node.text) &&
         (linkHref === undefined || !isRawLinkLabel(String(node.text), linkHref))
       );
-    // Version 2 treated the entire link as protected; keep its existing locales.
     return (
       includeLinkLabels &&
       node?.type === 'link' &&
@@ -206,21 +205,36 @@ function publiclyAccessible(paywall: PublicLocalizationPaywall, now: number): bo
     date(paywall.freeUnlockAt) <= now
   );
 }
-type Field = { blockId: string; key: string; nodes: unknown[]; i18n: unknown };
+type Field = {
+  blockId: string;
+  key: string;
+  nodes: unknown[];
+  i18n: unknown;
+  requiresRichTranslation: boolean;
+};
 function fieldsForDocument(
   structure: unknown,
   i18n: unknown,
   paywalls: Record<string, PublicLocalizationPaywall>,
   now: number,
-  includeLinkLabels: boolean,
   visiting = new Set<string>(),
 ): Field[] {
   const document = record(structure);
   if (document?.version !== 1 || !Array.isArray(document.blocks)) return [];
   const fields: Field[] = [];
   const add = (blockId: string, key: string, nodes: unknown) => {
-    if (Array.isArray(nodes) && translatableNodes(nodes, includeLinkLabels))
-      fields.push({ blockId, key, nodes, i18n });
+    if (Array.isArray(nodes) && translatableNodes(nodes, true))
+      fields.push({
+        blockId,
+        key,
+        nodes,
+        i18n,
+        // Legacy plain fallbacks preserve source link labels when rendered. They
+        // remain readable, but cannot prove a complete independent translation.
+        requiresRichTranslation: nodes.some(
+          (node) => record(node)?.type === 'link' && translatableNodes([node], true),
+        ),
+      });
   };
   for (const value of document.blocks) {
     const block = record(value);
@@ -270,7 +284,6 @@ function fieldsForDocument(
               paywall.i18nByBlockId ?? i18n,
               paywalls,
               now,
-              includeLinkLabels,
               visiting,
             ),
           );
@@ -433,7 +446,6 @@ export function getPostLocalization(
         post.document?.i18nByBlockId,
         paywallsByKey,
         now,
-        typeof version === 'number' && version >= 3,
       )
     : [];
   const metadata = ['title', 'previewText'].filter((key) =>
@@ -478,11 +490,44 @@ export function getPostLocalization(
         locale,
         sourceNodes: field.nodes,
       });
-      return !!translated.plainText || !!translated.localizedNodes;
+      return (
+        !!translated.localizedNodes ||
+        (!field.requiresRichTranslation && !!translated.plainText)
+      );
     });
     if (metadataComplete && documentComplete) availableLocales.push(locale);
   }
   return { sourceLocale, availableLocales };
+}
+
+/** The authored source has one base URL; only complete translations add routes. */
+export function getPostCanonicalVariants(
+  postId: string,
+  localization: PostLocalization,
+): { locale: string | null; path: string }[] {
+  const base = `/posts/${encodeURIComponent(postId)}`;
+  const { sourceLocale, availableLocales, languageNeutral } = localization;
+  return [
+    { locale: languageNeutral ? null : sourceLocale, path: base },
+    ...(!languageNeutral
+      ? POST_TRANSLATION_LOCALES.filter(
+          (locale) => locale !== sourceLocale && availableLocales.includes(locale),
+        ).map((locale) => ({ locale, path: `${base}/${locale}` }))
+      : []),
+  ];
+}
+
+/** Missing, original and neutral locales resolve to the authored base URL. */
+export function getPostCanonicalPath(
+  postId: string,
+  locale: string | null | undefined,
+  localization: PostLocalization,
+): string {
+  const variants = getPostCanonicalVariants(postId, localization);
+  const normalized = normalizePostLocale(locale);
+  return (
+    variants.find((variant) => variant.locale === normalized)?.path ?? variants[0].path
+  );
 }
 
 export function resolvePostLocaleRoute({
@@ -502,7 +547,6 @@ export function resolvePostLocaleRoute({
   redirect?: { status: 308 | 302; path: string };
 } {
   const base = `/posts/${encodeURIComponent(postId)}`;
-  const path = (locale: string | null) => (locale ? `${base}/${locale}` : base);
   const { sourceLocale, availableLocales, languageNeutral } = localization;
   // The base URL always represents the original, including for crawlers with
   // no language headers. A translation must be explicitly selected in the URL.
@@ -520,29 +564,29 @@ export function resolvePostLocaleRoute({
   )
     return {
       contentLocale: sourceLocale,
-      canonicalPath: path(sourceLocale),
+      canonicalPath: base,
       notFound: true,
     };
-  if (languageNeutral)
+  // Source-language metadata can change after publication, so source aliases
+  // must stay temporary rather than permanently caching their destination.
+  if (
+    languageNeutral ||
+    requested === sourceLocale ||
+    !availableLocales.includes(requested)
+  )
     return {
-      contentLocale: null,
+      contentLocale: languageNeutral ? null : sourceLocale,
       canonicalPath: base,
       notFound: false,
       redirect: { status: 302, path: base },
     };
-  if (!availableLocales.includes(requested))
-    return {
-      contentLocale: sourceLocale,
-      canonicalPath: base,
-      notFound: false,
-      redirect: { status: 302, path: base },
-    };
+  const canonicalPath = getPostCanonicalPath(postId, requested, localization);
   return {
     contentLocale: requested,
-    canonicalPath: path(requested),
+    canonicalPath,
     notFound: false,
     ...(requestedLocale !== requested && {
-      redirect: { status: 308 as const, path: path(requested) },
+      redirect: { status: 308 as const, path: canonicalPath },
     }),
   };
 }

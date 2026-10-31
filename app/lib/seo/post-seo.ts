@@ -1,9 +1,12 @@
 import type { SafePost } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import {
+  getPostCanonicalPath,
+  getPostCanonicalVariants,
   getPostLocalization,
   resolvePostLocaleRoute,
 } from '~/common/utils/post-localization';
+import { getPostSeoModifiedAt } from '~/common/utils/post-seo-policy';
 import type {
   RenderLockedPaywallsByKey,
   RenderPaywallsByKey,
@@ -13,7 +16,7 @@ import { getLocalizedChannelName } from '~/lib/channels/channel-presentation';
 import { createUiTranslator } from '~/lib/i18n';
 import { getPostAuthorPresentation } from '~/lib/posts/post-bout-presentation';
 import { userProfilePath } from '~/lib/users/user-profile.types';
-import { getPostPath, normalizeMetaText } from '~/lib/utils';
+import { normalizeMetaText } from '~/lib/utils';
 
 import { BOUTLET_SITE_ORIGIN, DEFAULT_SEO_IMAGE_URL } from './constants';
 import { buildPageJsonLd, type JsonLdNode } from './json-ld';
@@ -42,7 +45,7 @@ export type PostSeoData = {
   canonicalUrl: string;
   pageUrl: string;
   locale: PostSeoLocale;
-  ogLocale: string;
+  ogLocale: string | null;
   ogAlternateLocales: string[];
   alternateUrls: Array<{ hrefLang: string; href: string }>;
   image: SeoImage;
@@ -176,10 +179,6 @@ function postRobots(post: SafePost): PostSeoData['robots'] {
   return 'index,follow';
 }
 
-function absolutePostUrl(post: SafePost, locale?: PostSeoLocale) {
-  return `${BOUTLET_SITE_ORIGIN}${getPostPath(post, locale)}`;
-}
-
 function cleanDate(value: unknown) {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value))
     ? value
@@ -282,7 +281,7 @@ export function buildPostSeoData({
           ? 'posts.boutRoleMission'
           : 'posts.boutRoleTopic',
       );
-  const baseUrl = absolutePostUrl(post);
+  const baseUrl = `${BOUTLET_SITE_ORIGIN}${getPostCanonicalPath(post.id, null, localization)}`;
   const canonicalUrl = `${BOUTLET_SITE_ORIGIN}${routePolicy.canonicalPath}`;
   const copy =
     contentLocale === originalLocale
@@ -306,15 +305,19 @@ export function buildPostSeoData({
   const description = normalizeMetaText(descriptionSource || titleSource || fallbackText);
   const robots = routePolicy.notFound ? 'noindex,nofollow' : postRobots(post);
   const indexable = robots === 'index,follow';
-  const localeUrl = (locale: PostSeoLocale) => absolutePostUrl(post, locale);
+  const variants = getPostCanonicalVariants(post.id, localization);
+  const translatedVariants = variants.filter(
+    ({ locale }) => locale !== null && locale !== originalLocale,
+  );
+  const localeUrl = (locale: PostSeoLocale) =>
+    `${BOUTLET_SITE_ORIGIN}${getPostCanonicalPath(post.id, locale, localization)}`;
   const alternateUrls =
-    indexable && !languageNeutral
+    indexable && translatedVariants.length > 0
       ? [
           { hrefLang: 'x-default', href: baseUrl },
-          ...availableLocales.map((locale) => ({
-            hrefLang: locale,
-            href: localeUrl(locale),
-          })),
+          ...variants.flatMap(({ locale, path }) =>
+            locale ? [{ hrefLang: locale, href: `${BOUTLET_SITE_ORIGIN}${path}` }] : [],
+          ),
         ]
       : [];
   const ogAlternateLocales =
@@ -329,7 +332,10 @@ export function buildPostSeoData({
       ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
       : undefined;
   const publishedTime = cleanDate(post.publishedAt);
-  const modifiedTime = cleanDate(post.lastEditedAt) ?? publishedTime;
+  const modifiedTime = getPostSeoModifiedAt(post, routePolicy.contentLocale, {
+    paywallsByKey: publicPaywalls,
+    now: evaluatedAt,
+  });
   const section = post.channel?.name
     ? getLocalizedChannelName(post.channel, contentLocale)
     : typeof post.categories?.[0] === 'string'
@@ -452,11 +458,11 @@ export function buildPostSeoData({
           ? {
               translationOfWork: workReference(originalLocale!),
             }
-          : hasSourceLanguageRoute && availableLocales.length > 1
+          : hasSourceLanguageRoute && translatedVariants.length > 0
             ? {
-                workTranslation: availableLocales
-                  .filter((locale) => locale !== originalLocale)
-                  .map(workReference),
+                workTranslation: translatedVariants.map(({ locale }) =>
+                  workReference(locale!),
+                ),
               }
             : {}),
       }
@@ -478,7 +484,7 @@ export function buildPostSeoData({
     canonicalUrl,
     pageUrl: canonicalUrl,
     locale: contentLocale,
-    ogLocale: POST_OG_LOCALES[contentLocale] ?? 'en_US',
+    ogLocale: POST_OG_LOCALES[contentLocale] ?? null,
     ogAlternateLocales,
     alternateUrls,
     image,

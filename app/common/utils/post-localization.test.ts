@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 
 import {
+  getPostCanonicalPath,
+  getPostCanonicalVariants,
   getPostLocalization,
   normalizePostLocale,
   postInlineSourceHash,
@@ -270,7 +272,7 @@ test('paid-only text and translations do not change publicly eligible languages 
   );
 });
 
-test('real source languages outside the UI set keep their own routes and never invent English', () => {
+test('real source languages outside the UI set redirect to the original base without inventing English', () => {
   const source = {
     ...base,
     lang: 'ES',
@@ -290,7 +292,12 @@ test('real source languages outside the UI set keep their own routes and never i
       preferredLocale: 'en',
       localization: getPostLocalization(source),
     }),
-    { contentLocale: 'es', canonicalPath: '/posts/id/es', notFound: false },
+    {
+      contentLocale: 'es',
+      canonicalPath: '/posts/id',
+      notFound: false,
+      redirect: { status: 302, path: '/posts/id' },
+    },
   );
   assert.equal(normalizePostLocale('ES-es'), 'es');
   assert.equal(normalizePostLocale('en_US'), null);
@@ -314,7 +321,12 @@ test('base requests always use the source even when a preferred translation is a
       preferredLocale: 'en',
       localization,
     }),
-    { contentLocale: 'ko', canonicalPath: '/posts/id/ko', notFound: false },
+    {
+      contentLocale: 'ko',
+      canonicalPath: '/posts/id',
+      notFound: false,
+      redirect: { status: 302, path: '/posts/id' },
+    },
   );
 });
 
@@ -877,7 +889,7 @@ test('authored link labels are required recursively in every public translated f
   }
 });
 
-test('link contract version 3 checks authored labels without withdrawing legacy mixed-prose locales', () => {
+test('incomplete authored link labels exclude legacy routes while plain v2 prose remains complete', () => {
   const source = [
     {
       type: 'link',
@@ -902,7 +914,7 @@ test('link contract version 3 checks authored labels without withdrawing legacy 
     title: '원문 제목',
     i18n: { localizationVersion: 2, title: { ko: '원문 제목', en: 'English title' } },
   };
-  assert.deepEqual(getPostLocalization(withTitle).availableLocales, ['ko', 'en']);
+  assert.deepEqual(getPostLocalization(withTitle).availableLocales, ['ko']);
   const mixed = {
     ...linkOnly,
     document: {
@@ -917,7 +929,19 @@ test('link contract version 3 checks authored labels without withdrawing legacy 
       },
     },
   };
-  assert.deepEqual(getPostLocalization(mixed).availableLocales, ['ko', 'en']);
+  assert.deepEqual(getPostLocalization(mixed).availableLocales, ['ko']);
+  // Compatibility readers may still show legacy prose while leaving link text
+  // protected. That readable fallback does not make the full page translated.
+  assert.deepEqual(
+    readPostInlineTranslation({
+      i18nByBlockId: mixed.document.i18nByBlockId,
+      blockId: 'link',
+      key: 'content',
+      locale: 'en',
+      sourceNodes: mixed.document.structure.blocks[0].content,
+    }),
+    { plainText: 'Body 원문 링크' },
+  );
   for (const localizationVersion of [2, 3])
     assert.deepEqual(
       getPostLocalization({ ...base, i18n: { ...base.i18n, localizationVersion } })
@@ -1069,5 +1093,172 @@ test('newly public paywalls require translations of their authored link labels',
       },
     }).availableLocales,
     ['ko', 'en'],
+  );
+});
+
+test('canonical variants contain the original base and only complete translation URLs', () => {
+  const localization = {
+    sourceLocale: 'ko',
+    availableLocales: ['ko', 'en', 'ja', 'en', 'es'],
+  };
+  assert.deepEqual(getPostCanonicalVariants('post/id', localization), [
+    { locale: 'ko', path: '/posts/post%2Fid' },
+    { locale: 'en', path: '/posts/post%2Fid/en' },
+    { locale: 'ja', path: '/posts/post%2Fid/ja' },
+  ]);
+  for (const [locale, expected] of [
+    [null, '/posts/post%2Fid'],
+    [undefined, '/posts/post%2Fid'],
+    ['KO-kr', '/posts/post%2Fid'],
+    ['EN-us', '/posts/post%2Fid/en'],
+    ['ja', '/posts/post%2Fid/ja'],
+    ['es', '/posts/post%2Fid'],
+    ['xx', '/posts/post%2Fid'],
+  ] as const)
+    assert.equal(getPostCanonicalPath('post/id', locale, localization), expected);
+  for (const variant of getPostCanonicalVariants('post/id', localization)) {
+    const policy = resolvePostLocaleRoute({
+      postId: 'post/id',
+      localization,
+      requestedLocale: variant.path === '/posts/post%2Fid' ? undefined : variant.locale,
+    });
+    assert.equal(policy.notFound, false);
+    assert.equal(policy.redirect, undefined);
+    assert.equal(policy.canonicalPath, variant.path);
+  }
+});
+
+test('unknown and neutral originals never invent language routes or hide actual translations', () => {
+  const unknown = {
+    sourceLocale: null,
+    availableLocales: ['en', 'ko', 'ja'],
+  };
+  assert.deepEqual(getPostCanonicalVariants('id', unknown), [
+    { locale: null, path: '/posts/id' },
+    { locale: 'en', path: '/posts/id/en' },
+    { locale: 'ja', path: '/posts/id/ja' },
+    { locale: 'ko', path: '/posts/id/ko' },
+  ]);
+  assert.deepEqual(
+    getPostCanonicalVariants('id', {
+      ...unknown,
+      sourceLocale: 'es',
+      languageNeutral: true,
+    }),
+    [{ locale: null, path: '/posts/id' }],
+  );
+  assert.deepEqual(
+    getPostCanonicalVariants('id', {
+      sourceLocale: 'es',
+      availableLocales: ['es', 'en'],
+    }),
+    [
+      { locale: 'es', path: '/posts/id' },
+      { locale: 'en', path: '/posts/id/en' },
+    ],
+  );
+  assert.deepEqual(
+    resolvePostLocaleRoute({
+      postId: 'id',
+      requestedLocale: 'und',
+      localization: unknown,
+    }),
+    { contentLocale: null, canonicalPath: '/posts/id', notFound: true },
+  );
+});
+
+test('source and unavailable aliases stay temporary while only complete translation aliases use 308', () => {
+  for (const sourceLocale of ['en', 'es', 'ko', 'ja', 'fr', 'de', 'ru', 'zh']) {
+    const localization = {
+      sourceLocale,
+      availableLocales: [sourceLocale, 'en', 'ja', 'ko'],
+    };
+    for (const requestedLocale of [sourceLocale, `${sourceLocale.toUpperCase()}-US`])
+      assert.deepEqual(
+        resolvePostLocaleRoute({ postId: 'id', requestedLocale, localization }),
+        {
+          contentLocale: sourceLocale,
+          canonicalPath: '/posts/id',
+          notFound: false,
+          redirect: { status: 302, path: '/posts/id' },
+        },
+      );
+  }
+  const localization = { sourceLocale: 'ko', availableLocales: ['ko', 'en'] };
+  assert.deepEqual(
+    resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'JA-jp', localization })
+      .redirect,
+    { status: 302, path: '/posts/id' },
+  );
+  assert.deepEqual(
+    resolvePostLocaleRoute({ postId: 'id', requestedLocale: 'EN-us', localization }),
+    {
+      contentLocale: 'en',
+      canonicalPath: '/posts/id/en',
+      notFound: false,
+      redirect: { status: 308, path: '/posts/id/en' },
+    },
+  );
+  for (const requestedLocale of ['xx', 'en_US', '../en', 'en-'])
+    assert.deepEqual(
+      resolvePostLocaleRoute({ postId: 'id', requestedLocale, localization }),
+      { contentLocale: 'ko', canonicalPath: '/posts/id', notFound: true },
+    );
+});
+
+test('v2 rich link translations can be complete but a stale rich payload cannot fall back into indexability', () => {
+  const sourceNodes = [
+    ...text('본문 '),
+    { type: 'link', href: 'https://example.com', children: text('자세히') },
+  ];
+  const localizedNodes = [
+    ...text('Body '),
+    { type: 'link', href: 'https://example.com', children: text('Details') },
+  ];
+  const payload = {
+    version: 1,
+    sourceHash: postInlineSourceHash(sourceNodes),
+    nodes: localizedNodes,
+  };
+  const post = {
+    lang: 'KO',
+    i18n: { localizationVersion: 2 },
+    document: {
+      structure: {
+        version: 1,
+        blocks: [{ id: 'one', type: 'paragraph', content: sourceNodes }],
+      },
+      i18nByBlockId: {
+        one: {
+          '$inline:content': { en: payload },
+          content: { en: 'Body 자세히' },
+        },
+      },
+    },
+  };
+  assert.deepEqual(getPostLocalization(post).availableLocales, ['ko', 'en']);
+  const staleMap = {
+    one: {
+      ...post.document.i18nByBlockId.one,
+      '$inline:content': { en: { ...payload, sourceHash: 'stale' } },
+    },
+  };
+  const stale = getPostLocalization({
+    ...post,
+    document: { ...post.document, i18nByBlockId: staleMap },
+  });
+  assert.deepEqual(stale.availableLocales, ['ko']);
+  assert.deepEqual(getPostCanonicalVariants('id', stale), [
+    { locale: 'ko', path: '/posts/id' },
+  ]);
+  assert.deepEqual(
+    readPostInlineTranslation({
+      i18nByBlockId: staleMap,
+      blockId: 'one',
+      key: 'content',
+      locale: 'en',
+      sourceNodes,
+    }),
+    { plainText: 'Body 자세히' },
   );
 });

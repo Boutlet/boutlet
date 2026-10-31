@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import type { SafePost } from '~/common/types/data.types';
 import { postInlineSourceHash } from '~/common/utils/post-localization';
+import { buildPostLocalizationSeoMetadata } from '~/common/utils/post-localization-seo';
 
 import { DEFAULT_SEO_IMAGE_URL } from './constants';
 import {
@@ -86,7 +87,7 @@ test('builds self-canonical localized metadata with public post image and articl
     { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
     {
       hrefLang: 'ko',
-      href: 'https://www.boutlet.io/posts/post%2Fid/ko',
+      href: 'https://www.boutlet.io/posts/post%2Fid',
     },
     {
       hrefLang: 'en',
@@ -103,7 +104,7 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.deepEqual(seo.article, {
     author: 'https://www.boutlet.io/@alice',
     publishedTime: publishedAt,
-    modifiedTime: publishedAt,
+    modifiedTime: undefined,
     section: 'Research',
     tags: ['AI', 'Web3'],
   });
@@ -111,8 +112,8 @@ test('builds self-canonical localized metadata with public post image and articl
   assert.equal(work(seo)?.inLanguage, 'en');
   assert.deepEqual(work(seo)?.translationOfWork, {
     '@type': 'CreativeWork',
-    '@id': 'https://www.boutlet.io/posts/post%2Fid/ko#post',
-    url: 'https://www.boutlet.io/posts/post%2Fid/ko',
+    '@id': 'https://www.boutlet.io/posts/post%2Fid#post',
+    url: 'https://www.boutlet.io/posts/post%2Fid',
     inLanguage: 'ko',
   });
 });
@@ -158,7 +159,7 @@ test('uses Japanese channel i18n for localized article metadata', () => {
   assert.equal(work(seo)?.articleSection, 'リサーチ');
 });
 
-test('keeps both neutral and explicit source self-canonicals with reciprocal alternatives', () => {
+test('source aliases resolve to the original canonical and reciprocal alternatives point at canonical URLs', () => {
   const source = buildPostSeoData({
     post,
     language: 'ko',
@@ -169,13 +170,13 @@ test('keeps both neutral and explicit source self-canonicals with reciprocal alt
     language: 'ko',
   });
 
-  assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(source.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.equal(base.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.deepEqual(base.alternateUrls, [
     { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
     {
       hrefLang: 'ko',
-      href: 'https://www.boutlet.io/posts/post%2Fid/ko',
+      href: 'https://www.boutlet.io/posts/post%2Fid',
     },
     {
       hrefLang: 'en',
@@ -468,7 +469,7 @@ test('unsupported post types keep a WebPage instead of pretending to be a social
   assert.equal(work(seo), undefined);
 });
 
-test('preserves the real Spanish source route and links its complete English translation', () => {
+test('keeps Spanish source metadata on the original canonical and links its complete English translation', () => {
   const seo = build(
     documentPost([paragraph('body', 'Texto original')], {
       lang: 'es',
@@ -485,14 +486,14 @@ test('preserves the real Spanish source route and links its complete English tra
   });
   assert.deepEqual(work(translated)?.translationOfWork, {
     '@type': 'CreativeWork',
-    '@id': 'https://www.boutlet.io/posts/post%2Fid/es#post',
-    url: 'https://www.boutlet.io/posts/post%2Fid/es',
+    '@id': 'https://www.boutlet.io/posts/post%2Fid#post',
+    url: 'https://www.boutlet.io/posts/post%2Fid',
     inLanguage: 'es',
   });
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/es');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.equal(
     seo.alternateUrls.some(({ hrefLang }) => hrefLang === 'es'),
-    true,
+    false,
   );
   assert.equal(work(translated)?.workTranslation, undefined);
 });
@@ -531,9 +532,10 @@ test('unknown original language never acquires a fake en hreflang or graph langu
   assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.deepEqual(
     seo.alternateUrls.map(({ hrefLang }) => hrefLang),
-    ['x-default'],
+    [],
   );
   assert.equal(work(seo)?.inLanguage, undefined);
+  assert.equal(seo.ogLocale, null);
   const page = (seo.jsonLd?.['@graph'] as Record<string, unknown>[]).find(
     (node) => node['@type'] === 'WebPage',
   )!;
@@ -709,6 +711,7 @@ test('media-only posts have a single neutral canonical without invented language
   assert.equal(englishUi.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   assert.equal(koreanUi.canonicalUrl, englishUi.canonicalUrl);
   assert.equal(koreanUi.locale, 'und');
+  assert.equal(koreanUi.ogLocale, null);
   assert.deepEqual(koreanUi.alternateUrls, []);
   assert.deepEqual(koreanUi.ogAlternateLocales, []);
   assert.deepEqual(getAvailablePostSeoLocales(item), []);
@@ -737,10 +740,11 @@ test('a locked body does not turn a post into neutral media-only content', () =>
     },
   );
   const seo = build(item, { language: 'ko', urlLanguage: 'en' });
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/en');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
+  assert.equal(seo.locale, 'en');
   assert.deepEqual(
     seo.alternateUrls.map(({ hrefLang }) => hrefLang),
-    ['x-default', 'en'],
+    [],
   );
 });
 
@@ -784,8 +788,17 @@ test('unknown-source base content stays original even with a complete English tr
   assert.equal(work(seo)?.articleBody, '원문 본문');
   assert.equal(work(seo)?.inLanguage, undefined);
   assert.equal(work(seo)?.translationOfWork, undefined);
+  assert.equal(work(seo)?.workTranslation, undefined);
+  assert.equal(seo.ogLocale, null);
+  assert.deepEqual(seo.alternateUrls, [
+    { hrefLang: 'x-default', href: 'https://www.boutlet.io/posts/post%2Fid' },
+    { hrefLang: 'en', href: 'https://www.boutlet.io/posts/post%2Fid/en' },
+  ]);
   const translated = build(item, { language: 'ko', urlLanguage: 'en' });
   assert.equal(work(translated)?.articleBody, 'English body');
+  assert.equal(work(translated)?.inLanguage, 'en');
+  assert.equal(work(translated)?.translationOfWork, undefined);
+  assert.equal(work(translated)?.workTranslation, undefined);
 });
 
 const publicQuote = (overrides: Record<string, unknown> = {}) => ({
@@ -827,7 +840,7 @@ test('social quotes link a shallow public source without borrowing its text, aut
   assert.equal(node.citation, undefined);
   assert.equal(node.about, undefined);
   assert.equal(node.text, 'My own response');
-  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
   for (const value of [
     'Quoted source title',
     'Quoted source preview',
@@ -849,7 +862,7 @@ test('articles use citation for both article and note sources, preserving their 
     assert.deepEqual(node.citation, sourceReference);
     assert.equal(node.sharedContent, undefined);
     assert.equal(node.articleBody, 'My article body');
-    assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+    assert.equal(seo.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid');
     assert.equal(node.url, seo.canonicalUrl);
   }
 });
@@ -1062,4 +1075,116 @@ test('public premium quote references never copy a teaser or purchased source co
     JSON.stringify(seo.jsonLd),
     /Public premium|PURCHASED SOURCE SECRET|PAID SOURCE BODY/,
   );
+});
+
+test('legacy translated metadata omits an unproven modified date while the source keeps its content-edit date', () => {
+  const editedAt = '2026-09-23T04:05:06.000Z';
+  const item = { ...post, lastEditedAt: editedAt, lastLocalizedAt: editedAt } as SafePost;
+  const source = buildPostSeoData({ post: item, language: 'en' });
+  const translated = buildPostSeoData({ post: item, language: 'ko', urlLanguage: 'en' });
+  assert.equal(source.article.modifiedTime, editedAt);
+  assert.equal(work(source)?.dateModified, editedAt);
+  assert.equal(translated.article.modifiedTime, undefined);
+  assert.equal(work(translated)?.dateModified, undefined);
+  assert.equal(work(translated)?.datePublished, publishedAt);
+  assert.equal(translated.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/en');
+  assert.ok(translated.jsonLd);
+});
+
+test('verified translated modification times are locale-specific, stable on reruns and shared by OG and JSON-LD', () => {
+  const source = documentPost([paragraph('body', '원문 본문')], {
+    i18n: null,
+    lastEditedAt: '2026-09-21T00:00:00Z',
+  });
+  const firstAt = Date.parse('2026-09-23T00:00:00Z');
+  const sourceMap = {
+    body: { content: { en: 'English body', ja: '日本語の本文' } },
+  };
+  const copy = {
+    title: { en: 'English first', ja: '日本語のタイトル' },
+    previewText: { en: 'English preview', ja: '日本語の説明' },
+  };
+  const firstMetadata = buildPostLocalizationSeoMetadata({
+    post: source,
+    nextI18n: copy,
+    nextI18nByBlockId: sourceMap,
+    generatedLocales: ['en', 'ja'],
+    now: firstAt,
+  });
+  assert.ok(firstMetadata?.locales.en.modifiedAt);
+  const localized = {
+    ...source,
+    i18n: { ...copy, localizationSeo: firstMetadata },
+    document: { ...source.document, i18nByBlockId: sourceMap },
+    lastLocalizedAt: new Date(firstAt).toISOString(),
+  } as unknown as SafePost;
+  const unchangedMetadata = buildPostLocalizationSeoMetadata({
+    post: localized,
+    nextI18n: localized.i18n,
+    nextI18nByBlockId: sourceMap,
+    generatedLocales: ['en', 'ja'],
+    now: firstAt + 86_400_000,
+  });
+  const changedCopy = { ...copy, title: { ...copy.title, en: 'English revised' } };
+  const changedAt = firstAt + 2 * 86_400_000;
+  const changedMetadata = buildPostLocalizationSeoMetadata({
+    post: localized,
+    nextI18n: changedCopy,
+    nextI18nByBlockId: sourceMap,
+    generatedLocales: ['en'],
+    now: changedAt,
+  });
+  const revised = {
+    ...localized,
+    i18n: { ...changedCopy, localizationSeo: changedMetadata },
+  } as unknown as SafePost;
+  const rerun = {
+    ...localized,
+    i18n: { ...copy, localizationSeo: unchangedMetadata },
+    updatedAt: '2026-10-30T00:00:00Z',
+  } as unknown as SafePost;
+  for (const [item, locale, expectedAt] of [
+    [localized, undefined, '2026-09-21T00:00:00.000Z'],
+    [localized, 'en', new Date(firstAt).toISOString()],
+    [rerun, 'en', new Date(firstAt).toISOString()],
+    [revised, 'en', new Date(changedAt).toISOString()],
+    [revised, 'ja', new Date(firstAt).toISOString()],
+  ] as const) {
+    const seo = buildPostSeoData({ post: item, language: 'ko', urlLanguage: locale });
+    assert.equal(seo.article.modifiedTime, expectedAt);
+    assert.equal(work(seo)?.dateModified, expectedAt);
+  }
+  const unverified = {
+    ...revised,
+    i18n: {
+      ...revised.i18n,
+      title: { ...changedCopy.title, en: 'Another untracked edit' },
+    },
+  } as SafePost;
+  const seo = buildPostSeoData({ post: unverified, language: 'ko', urlLanguage: 'en' });
+  assert.equal(seo.article.modifiedTime, undefined);
+  assert.equal(work(seo)?.dateModified, undefined);
+});
+
+test('public paywall content changes and free publication share the source OG and graph modification date', () => {
+  const item = documentPost([{ id: 'gate', type: 'paywall', key: 'paid' }], {
+    i18n: null,
+  });
+  const seo = buildPostSeoData({
+    post: item,
+    language: 'en',
+    evaluatedAt: Date.parse('2026-10-01T00:00:00Z'),
+    paywallsByKey: {
+      paid: {
+        scope: 'BLOCK',
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2026-09-22T00:00:00Z',
+        updatedAt: '2026-09-24T00:00:00Z',
+        structure: { version: 1, blocks: [paragraph('paid-body', '공개된 본문')] },
+      },
+    } as unknown as Parameters<typeof buildPostSeoData>[0]['paywallsByKey'],
+  });
+  assert.equal(seo.article.modifiedTime, '2026-09-24T00:00:00.000Z');
+  assert.equal(work(seo)?.dateModified, seo.article.modifiedTime);
+  assert.equal(work(seo)?.articleBody, '공개된 본문');
 });

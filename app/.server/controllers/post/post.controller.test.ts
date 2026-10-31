@@ -130,10 +130,10 @@ function fixture({
     calls,
     participationRequests,
     reports,
-    load: (lang?: string) =>
+    load: (lang?: string, search = '') =>
       module.exports.postLoader({
         request: new Request(
-          `https://www.boutlet.io/posts/post-1${lang ? `/${lang}` : ''}`,
+          `https://www.boutlet.io/posts/post-1${lang ? `/${lang}` : ''}${search}`,
           {
             headers: requestHeaders,
           },
@@ -149,8 +149,9 @@ async function rejection(
   lang: string,
   status: number,
   location?: string,
+  search = '',
 ) {
-  await assert.rejects(fixtureValue.load(lang), (error: unknown) => {
+  await assert.rejects(fixtureValue.load(lang, search), (error: unknown) => {
     assert.ok(error instanceof Response);
     assert.equal(error.status, status);
     assert.equal(error.headers.get('Location'), location ?? null);
@@ -163,7 +164,7 @@ async function rejection(
 
 test('an explicit content language wins over the viewer preference without changing the UI scope', async () => {
   for (const [language, route, expected] of [
-    ['en', 'ko', 'ko'],
+    ['ko', 'en', 'en'],
     ['ja', 'en', 'en'],
   ]) {
     const current = fixture({ language });
@@ -217,8 +218,22 @@ test('base requests always return the original while preserving the global UI sc
     document: null,
   } as unknown as SafePost;
   assert.equal((await fixture({ post: spanish }).load()).data.contentLanguage, 'es');
-  assert.equal((await fixture({ post: spanish }).load('es')).data.contentLanguage, 'es');
+  await rejection(fixture({ post: spanish }), 'es', 302, '/posts/post-1');
 });
+
+test('source-language aliases normalize temporarily without losing query state or starting secondary streams', async () => {
+  const search = '?from=feed&highlight=comment%2F1';
+  for (const lang of ['ko', 'KO', 'ko-KR', 'KO-kr']) {
+    const current = fixture({
+      post: { ...source, boutContext: { role: 'BOUT' } } as SafePost,
+    });
+    await rejection(current, lang, 302, `/posts/post-1${search}`, search);
+    assert.deepEqual(current.participationRequests, []);
+  }
+  await rejection(fixture(), 'EN-us', 308, `/posts/post-1/en${search}`, search);
+  await rejection(fixture(), 'ja', 302, `/posts/post-1${search}`, search);
+});
+
 test('unknown original language falls back to base without assigning a false English locale', async () => {
   const post = {
     ...source,

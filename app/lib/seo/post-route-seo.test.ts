@@ -130,21 +130,21 @@ test('explicit content URLs retain their identity while the neutral entry is sel
   );
   assert.equal(
     getPostRouteSeo({ data, root, urlLanguage: 'ko' })?.canonicalUrl,
-    'https://www.boutlet.io/posts/post-1/ko',
+    'https://www.boutlet.io/posts/post-1',
   );
 });
 
-test('a real non-UI source language retains its canonical route while the UI language remains English', () => {
+test('a real non-UI source language uses the original canonical while the UI language remains English', () => {
   const spanishData = {
     ...data,
     page: page([{ ...post, lang: 'ES', i18n: null } as unknown as SafePost]),
   };
   const seo = getPostRouteSeo({ data: spanishData, root, urlLanguage: 'es' });
-  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1/es');
+  assert.equal(seo?.canonicalUrl, 'https://www.boutlet.io/posts/post-1');
   assert.equal(seo?.locale, 'es');
   assert.deepEqual(
     seo?.alternateUrls.map(({ hrefLang }) => hrefLang),
-    ['x-default', 'es'],
+    [],
   );
 });
 
