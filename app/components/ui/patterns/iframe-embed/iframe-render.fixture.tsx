@@ -18,6 +18,7 @@ import * as i18n from '~/lib/i18n';
 export function admittedIframeComponent<T>(
   file: URL,
   status: 'loading' | 'loaded' | 'failed' = 'loading',
+  onLoadOptions?: (options: { lazy?: boolean; src?: string }) => void,
 ): T {
   const source = ts.transpileModule(readFileSync(file, 'utf8'), {
     compilerOptions: {
@@ -39,15 +40,18 @@ export function admittedIframeComponent<T>(
     '~/lib/i18n': i18n,
     '../iframe-embed/use-embed-retention': { useEmbedRetention() {} },
     '../iframe-embed/use-iframe-load': {
-      useIframeLoad: () => ({
-        started: status !== 'failed',
-        loaded: status === 'loaded',
-        failed: status === 'failed',
-        generation: 1,
-        onLoad() {},
-        onError() {},
-        retry() {},
-      }),
+      useIframeLoad: (_target: unknown, options: { lazy?: boolean; src?: string }) => {
+        onLoadOptions?.(options);
+        return {
+          started: status !== 'failed',
+          loaded: status === 'loaded',
+          failed: status === 'failed',
+          generation: 1,
+          onLoad() {},
+          onError() {},
+          retry() {},
+        };
+      },
     },
   };
   const module = { exports: {} };

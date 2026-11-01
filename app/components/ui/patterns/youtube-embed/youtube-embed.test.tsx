@@ -15,6 +15,35 @@ const { YouTubeEmbed: AdmittedYouTubeEmbed } = admittedIframeComponent<
 >(new URL('./youtube-embed.tsx', import.meta.url));
 
 const url = 'https://youtu.be/M7lc1UVf-VE?t=90';
+
+test('connection warm-up receives only the validated, localized iframe destination', () => {
+  const calls: { lazy?: boolean; src?: string }[] = [];
+  const { YouTubeEmbed: ProbedYouTubeEmbed } = admittedIframeComponent<
+    typeof import('./youtube-embed')
+  >(new URL('./youtube-embed.tsx', import.meta.url), 'loading', (options) =>
+    calls.push(options),
+  );
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="ja">
+      <ProbedYouTubeEmbed url={url} lazy={false} />
+    </UiLocaleProvider>,
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].lazy, false);
+  const iframeSrc = html.match(/<iframe[^>]+src="([^"]+)"/)?.[1].replaceAll('&amp;', '&');
+  assert.equal(calls[0].src, iframeSrc);
+  const destination = new URL(calls[0].src!);
+  assert.equal(destination.origin, 'https://www.youtube-nocookie.com');
+  assert.equal(destination.pathname, '/embed/M7lc1UVf-VE');
+  assert.equal(destination.searchParams.get('hl'), 'ja');
+  assert.equal(destination.searchParams.get('start'), '90');
+  assert.equal(destination.searchParams.get('autoplay'), '0');
+  renderToStaticMarkup(
+    <ProbedYouTubeEmbed url="https://evil.test/watch?v=M7lc1UVf-VE" />,
+  );
+  assert.equal(calls.length, 1, 'an invalid source must never reach connection warm-up');
+});
+
 for (const [language, label, title] of [
   ['ko', 'YouTube에서 보기', 'YouTube 영상'],
   ['en', 'Watch on YouTube', 'YouTube video'],

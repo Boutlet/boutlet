@@ -11,25 +11,32 @@ only on standalone pages. In the WebApp this is normally `#root`; a nearer edito
 or Drawer scrollport takes precedence. Observers are shared per root and provider
 policy and rebuild when the root height changes.
 
-| Embed                             | SDK warm-up                     | Actual viewer creation |
-| --------------------------------- | ------------------------------- | ---------------------- |
-| X, Threads, Instagram             | 3 viewport heights before entry | 2 viewport heights     |
-| YouTube, Notion, Google Workspace | No separate SDK                 | 1.5 viewport heights   |
+| Embed                             | Early preparation                | Actual viewer creation |
+| --------------------------------- | -------------------------------- | ---------------------- |
+| X, Threads, Instagram             | SDK at 3 viewport heights        | 2 viewport heights     |
+| YouTube, Notion, Google Workspace | Preconnect at 3 viewport heights | 2 viewport heights     |
 
 The SDK loaders retain their existing per-document promises and official provider
-APIs. SDK preparation never occupies a render slot. All viewers share one render
+APIs. SDK preparation and iframe preconnect never occupy a render slot. All viewers share one render
 queue: 3 on desktop, 2 below 768px window width, or 1 when Save-Data is enabled.
 Visible viewers take priority over speculative work. Queued work leaving the
 preload range is discarded, while an already running viewer is allowed to finish.
 Hidden documents pause new admissions. History restoration pauses speculative
 work while allowing actually visible viewers to load.
 
-Iframe admission happens after hydration. Once admitted the iframe uses
+Iframe warm-up prepares only the validated provider origin and does not fetch the
+iframe document. Only the validated HTTPS YouTube, Workspace and published
+Notion host origins are prepared. Repeated cards share per-document connection
+hints, including existing hints, with at most eight origins per document. This
+limit applies only to speculative connections; it never blocks actual iframe
+loading. Actual iframe admission happens after hydration. Once admitted the iframe uses
 `loading="eager"`, so native lazy loading cannot add a second viewport gate. The
 slot remains occupied until load, error or the 20-second iframe deadline. Social
 providers retain their existing deadlines; a shared 25-second watchdog prevents
 an unsettled provider callback from blocking the whole queue. Late completions
-and removed generations cannot update the current viewer.
+and removed generations cannot update the current viewer. An iframe load event
+means the document loaded; it is not a guarantee that YouTube has emitted its
+separate player `onReady` event.
 
 ## DOM, retention and layout
 
@@ -38,7 +45,9 @@ cards. The extra mount budget is 24 on scrollports at least 768px wide, or 12 on
 narrower scrollports. Cached virtualizer geometry selects a bounded neighborhood;
 there is no full-list scan or extra DOM measurement loop on scroll. The ordinary
 overscan, lane assignment, infinite-scroll page boundary and cursor remain owned
-by their existing implementations.
+by their existing implementations. At page boundaries, the iframe still has to
+wait for the next feed data page; increasing its preload distance cannot load a
+post that has not arrived yet.
 
 Only started viewers join the retention pool. Nearby and focused/interacting
 viewers are protected; far inactive viewers retain only the latest 6 entries, or

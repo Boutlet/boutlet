@@ -9,14 +9,20 @@ type Hook = typeof import('./use-iframe-load').useIframeLoad;
 type State = ReturnType<Hook>;
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-function fixture({ lazy = true, timeoutMs = 1000 } = {}) {
-  const targetRef = { current: {} as HTMLElement };
+function fixture({
+  lazy = true,
+  timeoutMs = 1000,
+  src = 'https://www.youtube-nocookie.com/embed/dQw4w9WgXc',
+} = {}) {
+  const ownerDocument = {} as Document;
+  const targetRef = { current: { ownerDocument } as HTMLElement };
+  const preconnections: { src: string; document: Document }[] = [];
   const states: unknown[] = [];
   const refs: { current: unknown }[] = [];
   const observations: {
     start: (signal: AbortSignal) => Promise<void> | void;
     controller: AbortController;
-    options: { lazy: boolean; kind: string };
+    options: { lazy: boolean; kind: string; warmup: () => void };
     stops: number;
   }[] = [];
   let cursor = 0,
@@ -70,7 +76,7 @@ function fixture({ lazy = true, timeoutMs = 1000 } = {}) {
             _target: HTMLElement,
             start: (signal: AbortSignal) => Promise<void> | void,
             _browser: Window,
-            options: { lazy: boolean; kind: string },
+            options: { lazy: boolean; kind: string; warmup: () => void },
           ) => {
             const observation = {
               start,
@@ -85,6 +91,11 @@ function fixture({ lazy = true, timeoutMs = 1000 } = {}) {
             };
           },
         };
+      if (name === './iframe-preconnect')
+        return {
+          preconnectIframeSource: (src: string, document: Document) =>
+            preconnections.push({ src, document }),
+        };
       throw new Error(`Unexpected hook dependency ${name}`);
     },
   });
@@ -92,7 +103,7 @@ function fixture({ lazy = true, timeoutMs = 1000 } = {}) {
   const render = (commit = true) => {
     cursor = 0;
     refCursor = 0;
-    state = exports.useIframeLoad(targetRef, { lazy, timeoutMs });
+    state = exports.useIframeLoad(targetRef, { lazy, timeoutMs, src });
     if (commit && pending) {
       pending = false;
       effect?.cleanup?.();
@@ -103,6 +114,8 @@ function fixture({ lazy = true, timeoutMs = 1000 } = {}) {
   return {
     render,
     observations,
+    preconnections,
+    ownerDocument,
     admit: () => {
       const current = observations.at(-1)!;
       const task = Promise.resolve(current.start(current.controller.signal));
@@ -125,6 +138,24 @@ test('SSR and eager editor SSR remain placeholders; hydration requests iframe ad
     assert.equal(h.observations[0].options.lazy, lazy);
     h.dispose();
   }
+});
+
+test('the scheduler warm phase prepares the iframe origin without creating a viewer or reserving a slot', () => {
+  const src = 'https://docs.google.com/document/d/document-id/preview';
+  const h = fixture({ src });
+  assert.equal(h.render(false).started, false);
+  assert.equal(h.preconnections.length, 0, 'SSR cannot create connection hints');
+  h.render();
+  assert.equal(
+    h.preconnections.length,
+    0,
+    'observation alone does not warm a distant viewer',
+  );
+  h.observations[0].options.warmup();
+  assert.deepEqual(h.preconnections, [{ src, document: h.ownerDocument }]);
+  assert.equal(h.render().started, false, 'warmup cannot attach the iframe src');
+  assert.equal(h.observations.length, 1);
+  h.dispose();
 });
 
 test('the queue promise stays pending until the real iframe load and state renders do not release its slot', async () => {

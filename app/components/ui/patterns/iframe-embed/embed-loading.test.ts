@@ -132,7 +132,8 @@ function fixture({ mobile = false, saveData = false, observer = true } = {}) {
 test('distances use the actual scrollport height for the two loading stages', () => {
   assert.equal(embedLoadDistance(600, 'social', true), 1800);
   assert.equal(embedLoadDistance(600, 'social'), 1200);
-  assert.equal(embedLoadDistance(600, 'iframe'), 900);
+  assert.equal(embedLoadDistance(600, 'iframe', true), 1800);
+  assert.equal(embedLoadDistance(600, 'iframe'), 1200);
   assert.equal(embedLoadDistance(0, 'social'), 1600);
 });
 
@@ -179,55 +180,58 @@ test('proximity observers are shared across widgets and retention listeners and 
   );
 });
 
-test('SDK warming starts earlier than widget creation and cannot reserve a render slot', async () => {
-  const f = fixture();
-  const source = f.target();
-  const sdk = deferred();
-  let warm = 0,
-    starts = 0,
-    ordinary = 0;
-  const stop = observeEmbedLoad(
-    source,
-    () => {
-      starts++;
-    },
-    f.browser,
-    {
-      warmup: () => {
-        warm++;
-        return sdk.promise;
-      },
-    },
-  );
-  f.emit(source, 1800);
-  assert.equal(warm, 1);
-  assert.equal(starts, 0);
-  f.emit(source, 1200);
-  const others = Array.from({ length: 3 }, () => {
-    const element = f.target();
-    const cleanup = observeEmbedLoad(
-      element,
+for (const kind of ['social', 'iframe'] as const) {
+  test(`${kind} warming starts at three screens without reserving a render slot; actual creation waits for two screens`, async () => {
+    const f = fixture();
+    const source = f.target();
+    const sdk = deferred();
+    let warm = 0,
+      starts = 0,
+      ordinary = 0;
+    const stop = observeEmbedLoad(
+      source,
       () => {
-        ordinary++;
+        starts++;
       },
       f.browser,
-      { kind: 'iframe' },
+      {
+        kind,
+        warmup: () => {
+          warm++;
+          return sdk.promise;
+        },
+      },
     );
-    f.emit(element, 900);
-    return cleanup;
+    f.emit(source, 1800);
+    assert.equal(warm, 1);
+    assert.equal(starts, 0);
+    f.emit(source, 1200);
+    const others = Array.from({ length: 3 }, () => {
+      const element = f.target();
+      const cleanup = observeEmbedLoad(
+        element,
+        () => {
+          ordinary++;
+        },
+        f.browser,
+        { kind: 'iframe' },
+      );
+      f.emit(element, 1200);
+      return cleanup;
+    });
+    await flush();
+    assert.equal(ordinary, 3);
+    assert.equal(starts, 0);
+    sdk.resolve();
+    await flush();
+    assert.equal(starts, 1);
+    f.emit(source, 1200);
+    await flush();
+    assert.equal(starts, 1);
+    stop();
+    others.forEach((cleanup) => cleanup());
   });
-  await flush();
-  assert.equal(ordinary, 3);
-  assert.equal(starts, 0);
-  sdk.resolve();
-  await flush();
-  assert.equal(starts, 1);
-  f.emit(source, 1200);
-  await flush();
-  assert.equal(starts, 1);
-  stop();
-  others.forEach((cleanup) => cleanup());
-});
+}
 
 test('leaving the near range before SDK readiness discards admission and can resume later', async () => {
   const f = fixture();

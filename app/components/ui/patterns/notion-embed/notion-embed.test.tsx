@@ -34,6 +34,30 @@ const block: EmbedBlock = {
   documentId: id,
 };
 
+test('connection warm-up receives the computed published embed URL, never an unverified source', () => {
+  const calls: { lazy?: boolean; src?: string }[] = [];
+  const { NotionEmbed: ProbedNotionEmbed } = admittedIframeComponent<
+    typeof import('./notion-embed')
+  >(new URL('./notion-embed.tsx', import.meta.url), 'loading', (options) =>
+    calls.push(options),
+  );
+  const html = renderToStaticMarkup(<ProbedNotionEmbed url={url} />);
+  assert.deepEqual(calls, [
+    { lazy: true, src: `https://workshop.notion.site/ebd/${id}?v=${viewId}` },
+  ]);
+  const iframeSrc = html.match(/<iframe[^>]+src="([^"]+)"/)?.[1].replaceAll('&amp;', '&');
+  assert.equal(calls[0].src, iframeSrc);
+  renderToStaticMarkup(<ProbedNotionEmbed url={`https://notion.so/${id}`} />);
+  renderToStaticMarkup(
+    <ProbedNotionEmbed url={`https://workshop.notion.site.evil.test/${id}`} />,
+  );
+  assert.equal(
+    calls.length,
+    1,
+    'unresolved and hostile sources must not warm connections',
+  );
+});
+
 test('eager editor viewers keep the same safe SSR placeholder until hydration admission', () => {
   const html = renderToStaticMarkup(
     <NotionEmbed url={url} context="editor" lazy={false} />,

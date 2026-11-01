@@ -69,7 +69,7 @@ function NotionViewer({
   const viewportId = useId();
   const { started, loaded, failed, generation, onLoad, onError, retry } = useIframeLoad(
     viewportRef,
-    { lazy },
+    { lazy, src: resource.embedUrl },
   );
   useEmbedRetention(viewportRef, started && !failed);
   const [expanded, setExpanded] = useState(false);

@@ -41,9 +41,15 @@ export function getEmbedScrollRoot(
   return null;
 }
 
+const LOAD_DISTANCE_MULTIPLIERS: Record<EmbedKind, { warm: number; near: number }> = {
+  social: { warm: 3, near: 2 },
+  iframe: { warm: 3, near: 2 },
+};
+
 export function embedLoadDistance(height: number, kind: EmbedKind, warm = false) {
   const viewport = Number.isFinite(height) && height > 0 ? height : 800;
-  return Math.round(viewport * (kind === 'social' ? (warm ? 3 : 2) : 1.5));
+  const policy = LOAD_DISTANCE_MULTIPLIERS[kind];
+  return Math.round(viewport * (warm ? policy.warm : policy.near));
 }
 
 type Watch = {
@@ -97,9 +103,8 @@ function proximityBucket(
       ['near', embedLoadDistance(height, kind)],
       ['visible', 0],
     ];
-    // iframe warm and near are identical; one observer can update both flags.
+    // Both policies prepare connections/SDKs before admitting actual viewers.
     for (const [role, margin] of distances) {
-      if (kind === 'iframe' && role === 'warm') continue;
       const observer = new api.IntersectionObserver!(
         (entries) => {
           if (disposed || generation !== version) return;
@@ -107,8 +112,6 @@ function proximityBucket(
             const watch = targets.get(entry.target as HTMLElement);
             if (!watch) continue;
             watch.flags[role] = entry.isIntersecting;
-            if (kind === 'iframe' && role === 'near')
-              watch.flags.warm = entry.isIntersecting;
             if (entry.rootBounds && entry.boundingClientRect) {
               watch.state.distance = Math.max(
                 0,

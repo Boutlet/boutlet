@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useRef, useState } from 'react';
 
 import { observeEmbedLoad } from './embed-loading';
+import { preconnectIframeSource } from './iframe-preconnect';
 
 export const IFRAME_EMBED_LOAD_TIMEOUT_MS = 20_000;
 type LoadState = { status: 'idle' | 'loading' | 'loaded' | 'failed'; generation: number };
@@ -15,7 +16,8 @@ export function useIframeLoad(
   {
     lazy = true,
     timeoutMs = IFRAME_EMBED_LOAD_TIMEOUT_MS,
-  }: { lazy?: boolean; timeoutMs?: number } = {},
+    src,
+  }: { lazy?: boolean; timeoutMs?: number; src?: string } = {},
 ) {
   // Even eager editor viewers wait for hydration, so an SSR iframe cannot load
   // before React installs its onLoad handler and leave the queue permanently busy.
@@ -61,14 +63,18 @@ export function useIframeLoad(
         });
       },
       window,
-      { lazy: lazy && retryCount === 0, kind: 'iframe' },
+      {
+        lazy: lazy && retryCount === 0,
+        kind: 'iframe',
+        warmup: () => preconnectIframeSource(src, target.ownerDocument),
+      },
     );
     return () => {
       disposed = true;
       cancel();
       pending.current?.finish(undefined, true);
     };
-  }, [targetRef, lazy, retryCount, timeoutMs]);
+  }, [targetRef, lazy, retryCount, timeoutMs, src]);
 
   const finishCurrent = (error?: Error) => {
     // An old detached iframe must never finish a newer retry's queue operation.

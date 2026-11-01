@@ -78,7 +78,7 @@ function YouTubePlayer({
   const viewportRef = useRef<HTMLDivElement>(null);
   const { started, loaded, failed, generation, onLoad, onError, retry } = useIframeLoad(
     viewportRef,
-    { lazy },
+    { lazy, src },
   );
   useEmbedRetention(viewportRef, started && !failed);
 

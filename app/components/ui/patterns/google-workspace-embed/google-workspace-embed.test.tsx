@@ -28,6 +28,40 @@ const urls = {
     'https://docs.google.com/spreadsheets/d/e/2PACX-WorkshopSheets/pubchart?oid=12345&format=interactive',
 };
 
+test('every service warms only its computed official viewer destination', () => {
+  const calls: { lazy?: boolean; src?: string }[] = [];
+  const { GoogleWorkspaceEmbed: ProbedWorkspaceEmbed } = admittedIframeComponent<
+    typeof import('./google-workspace-embed')
+  >(new URL('./google-workspace-embed.tsx', import.meta.url), 'loading', (options) =>
+    calls.push(options),
+  );
+  for (const url of Object.values(urls)) {
+    const html = renderToStaticMarkup(<ProbedWorkspaceEmbed url={url} lazy={false} />);
+    const latest = calls.at(-1)!;
+    const iframeSrc = html
+      .match(/<iframe[^>]+src="([^"]+)"/)?.[1]
+      .replaceAll('&amp;', '&');
+    assert.equal(latest.src, iframeSrc);
+    assert.equal(latest.lazy, false);
+    assert.ok(
+      [
+        'https://docs.google.com',
+        'https://calendar.google.com',
+        'https://drive.google.com',
+      ].includes(new URL(latest.src!).origin),
+    );
+  }
+  assert.equal(calls.length, Object.keys(urls).length);
+  renderToStaticMarkup(
+    <ProbedWorkspaceEmbed url="https://docs.google.com.evil.test/document/d/unsafe/preview" />,
+  );
+  assert.equal(
+    calls.length,
+    Object.keys(urls).length,
+    'hostile sources must not warm connections',
+  );
+});
+
 test('eager editor viewers reserve space and their source until hydration admission', () => {
   const html = renderToStaticMarkup(
     <GoogleWorkspaceEmbed url={urls.docs} context="editor" lazy={false} />,

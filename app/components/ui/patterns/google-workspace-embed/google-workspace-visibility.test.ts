@@ -39,9 +39,19 @@ function fixture(lazy = true) {
     browser,
     lazy,
   );
-  const nearObserver = observers.find(({ options }) => options.rootMargin !== '0px 0px')!;
+  const nearObserver = observers.find(
+    ({ options }) => options.rootMargin === '1200px 0px',
+  )!;
+  const warmObserver = observers.find(
+    ({ options }) => options.rootMargin === '1800px 0px',
+  )!;
   return {
     stop,
+    warm: () =>
+      warmObserver.callback(
+        [{ target, isIntersecting: true }] as unknown as IntersectionObserverEntry[],
+        {} as IntersectionObserver,
+      ),
     enter: (visible = true) =>
       nearObserver.callback(
         [{ target, isIntersecting: visible }] as unknown as IntersectionObserverEntry[],
@@ -67,10 +77,13 @@ test('the legacy workspace alias uses the shared iframe distance and admits a vi
   const f = fixture();
   assert.equal(
     f.margin,
-    '900px 0px',
-    'iframe preload uses 1.5 times the actual scroll-root height',
+    '1200px 0px',
+    'iframe preload uses twice the actual scroll-root height',
   );
   assert.equal(f.root, f.scrollRoot);
+  f.warm();
+  await flushAdmission();
+  assert.equal(f.starts, 0, 'warm proximity alone never starts a viewer');
   f.enter(false);
   await flushAdmission();
   assert.equal(f.starts, 0);
@@ -83,7 +96,11 @@ test('the legacy workspace alias uses the shared iframe distance and admits a vi
   await flushAdmission();
   assert.equal(f.starts, 1);
   f.stop();
-  assert.equal(f.disconnects, 2, 'the shared near and visible observers are cleaned up');
+  assert.equal(
+    f.disconnects,
+    3,
+    'the shared warm, near and visible observers are cleaned up',
+  );
 });
 
 test('a removed offscreen block cannot start from a late observer callback', async () => {
