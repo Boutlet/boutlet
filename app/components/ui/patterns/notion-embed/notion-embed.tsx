@@ -1,14 +1,14 @@
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { parseNotionUrl } from '~/common/utils/notion-url';
-import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiTranslation } from '~/lib/i18n';
 
-import { observeIframeVisibility } from '../iframe-embed/observe-iframe-visibility';
+import { useEmbedRetention } from '../iframe-embed/use-embed-retention';
+import { useIframeLoad } from '../iframe-embed/use-iframe-load';
 
 export type NotionEmbedProps = {
   url: string;
@@ -67,10 +67,11 @@ function NotionViewer({
   const ui = useUiTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
   const viewportId = useId();
-  const [started, setStarted] = useState(!lazy);
-  useVirtualItemRetention(started);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { started, loaded, failed, generation, onLoad, onError, retry } = useIframeLoad(
+    viewportRef,
+    { lazy },
+  );
+  useEmbedRetention(viewportRef, started && !failed);
   const [expanded, setExpanded] = useState(false);
   const pending = !loaded && !failed;
   const minimumWidth =
@@ -91,12 +92,6 @@ function NotionViewer({
       <ExternalLinkIcon aria-hidden="true" className="size-3" />
     </a>
   );
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || started) return;
-    return observeIframeVisibility(viewport, () => setStarted(true), window, lazy);
-  }, [lazy, started]);
 
   return (
     <figure
@@ -129,6 +124,7 @@ function NotionViewer({
         >
           {started && (
             <iframe
+              key={generation}
               src={resource.embedUrl}
               title={label}
               className={cn(
@@ -136,19 +132,16 @@ function NotionViewer({
                 pending && 'opacity-0',
               )}
               style={{ minWidth: minimumWidth }}
-              loading={lazy ? 'lazy' : 'eager'}
+              loading="eager"
               referrerPolicy="strict-origin-when-cross-origin"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
               allow="fullscreen"
               allowFullScreen
               tabIndex={pending || failed ? -1 : undefined}
               aria-hidden={pending || failed || undefined}
-              onLoad={() => {
-                // Permission/error screens also fire load; Notion remains responsible for access checks.
-                setLoaded(true);
-                setFailed(false);
-              }}
-              onError={() => setFailed(true)}
+              // Permission/error screens also fire load; Notion owns access checks.
+              onLoad={onLoad}
+              onError={onError}
             />
           )}
         </div>
@@ -160,9 +153,18 @@ function NotionViewer({
           />
         )}
         {failed && (
-          <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
-            {ui('notionEmbed.unavailable')}
-          </p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+            <p>{ui('notionEmbed.unavailable')}</p>
+            <Button
+              type="button"
+              appearance="soft"
+              tone="neutral"
+              size="sm"
+              onClick={retry}
+            >
+              {ui('markets.retry')}
+            </Button>
+          </div>
         )}
       </div>
       <figcaption className="flex min-w-0 flex-wrap items-center justify-between gap-2">

@@ -5,7 +5,15 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { UiLocaleProvider } from '~/lib/i18n';
 
+import { admittedIframeComponent } from '../iframe-embed/iframe-render.fixture';
 import { GoogleWorkspaceEmbed } from './google-workspace-embed';
+
+const { GoogleWorkspaceEmbed: AdmittedGoogleWorkspaceEmbed } = admittedIframeComponent<
+  typeof import('./google-workspace-embed')
+>(new URL('./google-workspace-embed.tsx', import.meta.url));
+const { GoogleWorkspaceEmbed: FailedGoogleWorkspaceEmbed } = admittedIframeComponent<
+  typeof import('./google-workspace-embed')
+>(new URL('./google-workspace-embed.tsx', import.meta.url), 'failed');
 
 const urls = {
   docs: 'https://docs.google.com/document/d/e/2PACX-WorkshopDocs/pub',
@@ -19,6 +27,16 @@ const urls = {
   chart:
     'https://docs.google.com/spreadsheets/d/e/2PACX-WorkshopSheets/pubchart?oid=12345&format=interactive',
 };
+
+test('eager editor viewers reserve space and their source until hydration admission', () => {
+  const html = renderToStaticMarkup(
+    <GoogleWorkspaceEmbed url={urls.docs} context="editor" lazy={false} />,
+  );
+  assert.match(html, /data-slot="skeleton"/);
+  assert.match(html, /height:640px/);
+  assert.match(html, /<a /);
+  assert.doesNotMatch(html, /<iframe|<script/);
+});
 
 for (const [language, source, title] of [
   ['ko', 'Google에서 보기', 'Google Docs 문서'],
@@ -45,7 +63,7 @@ for (const [language, source, title] of [
 
 test('document previews reserve 400px and expose a focused expand control outside the iframe', () => {
   const html = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.docs} context="preview" lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed url={urls.docs} context="preview" lazy={false} />,
   );
   assert.match(html, /height:400px/);
   assert.match(html, /data-no-post-open/);
@@ -57,13 +75,13 @@ test('document previews reserve 400px and expose a focused expand control outsid
 test('slides and published charts preserve their ratio instead of clipping viewer controls', () => {
   for (const url of [urls.slides, urls.chart]) {
     const html = renderToStaticMarkup(
-      <GoogleWorkspaceEmbed url={url} aspectRatio="4:3" lazy={false} />,
+      <AdmittedGoogleWorkspaceEmbed url={url} aspectRatio="4:3" lazy={false} />,
     );
     assert.match(html, /aspect-ratio:4 \/ 3/);
     assert.doesNotMatch(html, /height:400px|height:640px|aria-expanded/);
   }
   const slides = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.slides} lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed url={urls.slides} lazy={false} />,
   );
   assert.match(slides, /start=false/);
   assert.match(slides, /loop=false/);
@@ -72,7 +90,9 @@ test('slides and published charts preserve their ratio instead of clipping viewe
 
 test('each service creates only its computed official viewer and retains its meaningful source query', () => {
   for (const [service, url] of Object.entries(urls)) {
-    const html = renderToStaticMarkup(<GoogleWorkspaceEmbed url={url} lazy={false} />);
+    const html = renderToStaticMarkup(
+      <AdmittedGoogleWorkspaceEmbed url={url} lazy={false} />,
+    );
     assert.match(html, /<iframe/);
     assert.match(
       html,
@@ -88,12 +108,12 @@ test('each service creates only its computed official viewer and retains its mea
     assert.doesNotMatch(html, /allow-top-navigation|<script/);
   }
   const sheet = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.sheets} lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed url={urls.sheets} lazy={false} />,
   );
   assert.match(sheet, /gid=42/);
   assert.match(sheet, /range=A1%3AB10/);
   const drive = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.drive} lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed url={urls.drive} lazy={false} />,
   );
   assert.match(drive, /resourcekey=0-workshop/);
   assert.match(drive, /\/preview/);
@@ -102,10 +122,10 @@ test('each service creates only its computed official viewer and retains its mea
 test('forms and wide calendars require explicit interaction in feeds, while editor widgets stay interactive', () => {
   for (const url of [urls.forms, urls.calendar]) {
     const preview = renderToStaticMarkup(
-      <GoogleWorkspaceEmbed url={url} context="preview" lazy={false} />,
+      <AdmittedGoogleWorkspaceEmbed url={url} context="preview" lazy={false} />,
     );
     const editor = renderToStaticMarkup(
-      <GoogleWorkspaceEmbed url={url} context="editor" lazy={false} />,
+      <AdmittedGoogleWorkspaceEmbed url={url} context="editor" lazy={false} />,
     );
     assert.match(preview, /inert=""/);
     assert.doesNotMatch(editor, /inert=""/);
@@ -117,13 +137,33 @@ test('forms and wide calendars require explicit interaction in feeds, while edit
   assert.match(calendar, /@max-\[500px\]\/workspace:flex/);
 });
 
+test('failed preview forms and calendars expose retry without an activation overlay', () => {
+  for (const url of [urls.forms, urls.calendar]) {
+    const html = renderToStaticMarkup(
+      <UiLocaleProvider language="en">
+        <FailedGoogleWorkspaceEmbed url={url} context="preview" />
+      </UiLocaleProvider>,
+    );
+    assert.match(html, /Try again/);
+    assert.doesNotMatch(html, /bg-background\/45|<iframe|data-slot="skeleton"/);
+  }
+});
+
 test('source placement does not put a document inside a link', () => {
   const above = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.docs} sourceLinkPosition="above" lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed
+      url={urls.docs}
+      sourceLinkPosition="above"
+      lazy={false}
+    />,
   );
   assert.ok(above.indexOf('</figcaption>') < above.indexOf('<iframe'));
   const hidden = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={urls.docs} sourceLinkPosition="hidden" lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed
+      url={urls.docs}
+      sourceLinkPosition="hidden"
+      lazy={false}
+    />,
   );
   assert.doesNotMatch(hidden, /<a /);
   assert.match(hidden, /<iframe/);
@@ -136,14 +176,16 @@ test('unsupported shared endpoints, arbitrary iframe hosts and credential URLs c
     'https://user@docs.google.com/document/d/e/pubId/pub',
     'javascript:alert(1)',
   ]) {
-    const html = renderToStaticMarkup(<GoogleWorkspaceEmbed url={url} lazy={false} />);
+    const html = renderToStaticMarkup(
+      <AdmittedGoogleWorkspaceEmbed url={url} lazy={false} />,
+    );
     assert.doesNotMatch(html, /<iframe|<script|<a /);
   }
 });
 
 test('shared Docs uses a read-only preview iframe and keeps an editable original link', () => {
   const html = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed
+    <AdmittedGoogleWorkspaceEmbed
       url="https://docs.google.com/document/d/SharedDocument123/edit?usp=sharing"
       lazy={false}
     />,
@@ -164,7 +206,7 @@ test('the reported shared Sheets source uses a read-only preview iframe with its
   const source =
     'https://docs.google.com/spreadsheets/d/1V-n4qIllnwJxW0Dam5QCY4qFds3W41GCAQ0taDZD_VU';
   const html = renderToStaticMarkup(
-    <GoogleWorkspaceEmbed url={`${source}/edit?usp=sharing`} lazy={false} />,
+    <AdmittedGoogleWorkspaceEmbed url={`${source}/edit?usp=sharing`} lazy={false} />,
   );
   assert.match(html, /data-google-workspace-service="sheets"/);
   assert.ok(html.includes(`src="${source}/preview"`));
@@ -181,7 +223,7 @@ test('the reported shared Slides URL creates a preview player without autoplay a
     ['?slide=id.gd5b15f0a3_5_26#slide=id.gd5b15f0a3_5_26', '?slide=id.gd5b15f0a3_5_26'],
   ]) {
     const html = renderToStaticMarkup(
-      <GoogleWorkspaceEmbed
+      <AdmittedGoogleWorkspaceEmbed
         url={`${source}/edit${authoredSuffix}`}
         aspectRatio="4:3"
         lazy={false}

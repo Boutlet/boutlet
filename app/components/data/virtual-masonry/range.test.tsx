@@ -194,3 +194,135 @@ describe('mounted masonry ranges with TanStack Virtual', () => {
     );
   });
 });
+
+describe('bounded pixel preload horizon', () => {
+  const count = 2_000;
+  const keys = Array.from({ length: count }, (_, index) => `item-${index}`);
+  const indices = new Map(keys.map((key, index) => [key, index]));
+  const range: Range = { startIndex: 200, endIndex: 203, overscan: 4, count };
+  const measurements = keys.map((_, index) => ({
+    start: index * 100,
+    end: index * 100 + 100,
+  }));
+  const settings = {
+    measurements,
+    scrollOffset: 20_000,
+    viewportHeight: 400,
+    viewportMultiplier: 3,
+    maxExtraItems: 24,
+  };
+  const ordinary = () => getMountedMasonryIndexes(range, indices, [], null);
+
+  it('adds only nearby geometry and never exceeds the extra DOM budget', () => {
+    const normal = new Set(ordinary());
+    const mounted = getMountedMasonryIndexes(range, indices, [], null, settings);
+    const extra = mounted.filter((index) => !normal.has(index));
+    assert.ok(extra.length > 4);
+    assert.ok(extra.length <= 24);
+    for (const index of extra) {
+      const item = measurements[index];
+      assert.ok(item.start <= 21_600 && item.end >= 18_800);
+    }
+    assert.ok(mounted.length < count / 10);
+    assert.deepEqual(
+      mounted,
+      [...new Set(mounted)].sort((a, b) => a - b),
+    );
+  });
+
+  it('uses the requested small-screen bound and ignores unavailable/invalid geometry', () => {
+    const dense = measurements.map((_, index) => ({
+      start: index * 5,
+      end: index * 5 + 5,
+    }));
+    const normal = new Set(ordinary());
+    const mounted = getMountedMasonryIndexes(range, indices, [], null, {
+      ...settings,
+      measurements: dense,
+      scrollOffset: 1_000,
+      maxExtraItems: 12,
+    });
+    assert.equal(mounted.filter((index) => !normal.has(index)).length, 12);
+    for (const invalid of [
+      { viewportHeight: 0 },
+      { viewportMultiplier: NaN },
+      { scrollOffset: Infinity },
+      { maxExtraItems: 0 },
+      { measurements: [] },
+    ])
+      assert.deepEqual(
+        getMountedMasonryIndexes(range, indices, [], null, { ...settings, ...invalid }),
+        ordinary(),
+      );
+  });
+
+  it('pauses extra mounting during restoration while keeping ordinary overscan, retention and focus', () => {
+    const kept = ['item-0', 'item-1999'];
+    assert.deepEqual(
+      getMountedMasonryIndexes(range, indices, kept, 'item-1500', {
+        ...settings,
+        restoring: true,
+      }),
+      [...new Set([...ordinary(), 0, 1500, 1999])].sort((a, b) => a - b),
+    );
+    const mounted = getMountedMasonryIndexes(range, indices, kept, 'item-1500', settings);
+    assert.ok(mounted.includes(0) && mounted.includes(1500) && mounted.includes(1999));
+  });
+
+  it('does not assume monotonic mixed-lane starts after card measurement', () => {
+    const mixed = measurements.map((item) => ({ ...item }));
+    mixed[212] = { start: 500_000, end: 500_400 };
+    mixed[214] = { start: 20_500, end: 20_800 };
+    const mounted = getMountedMasonryIndexes(range, indices, [], null, {
+      ...settings,
+      measurements: mixed,
+    });
+    assert.ok(!mounted.includes(212));
+    assert.ok(mounted.includes(214));
+  });
+
+  it('reads a bounded geometry neighborhood rather than every loaded post', () => {
+    let reads = 0;
+    const measured = new Proxy(measurements, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    getMountedMasonryIndexes(range, indices, [], null, {
+      ...settings,
+      measurements: measured,
+      maxExtraItems: 12,
+    });
+    assert.ok(reads <= 12 * 8);
+  });
+
+  it('keeps measured geometry, lane assignment and total height unchanged in real list/masonry virtualizers', () => {
+    for (const lanes of [1, 3]) {
+      const ordinary = createVirtualizer(ids, { lanes, overscan: 4 });
+      const retained = createVirtualizer(ids, { lanes, overscan: 4 });
+      retained.setOptions({
+        ...retained.options,
+        rangeExtractor: (current) =>
+          getMountedMasonryIndexes(
+            current,
+            new Map(ids.map((key, index) => [key, index])),
+            [],
+            null,
+            {
+              measurements: retained.measurementsCache,
+              scrollOffset: 2400,
+              viewportHeight: 600,
+              viewportMultiplier: 3,
+              maxExtraItems: 12,
+            },
+          ),
+      });
+      const baseCount = ordinary.getVirtualItems().length;
+      const warmCount = retained.getVirtualItems().length;
+      assert.ok(warmCount > baseCount && warmCount <= baseCount + 12);
+      assert.deepEqual(retained.measurementsCache, ordinary.measurementsCache);
+      assert.equal(retained.getTotalSize(), ordinary.getTotalSize());
+    }
+  });
+});

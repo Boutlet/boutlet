@@ -7,7 +7,12 @@ import { PostEmbedBlock } from '~/components/domain/post/renderer/components/pos
 import { PostLinkPreviewBlock } from '~/components/domain/post/renderer/components/post-link-preview-block';
 import { UiLocaleProvider } from '~/lib/i18n';
 
+import { admittedIframeComponent } from '../iframe-embed/iframe-render.fixture';
 import { YouTubeEmbed } from './youtube-embed';
+
+const { YouTubeEmbed: AdmittedYouTubeEmbed } = admittedIframeComponent<
+  typeof import('./youtube-embed')
+>(new URL('./youtube-embed.tsx', import.meta.url));
 
 const url = 'https://youtu.be/M7lc1UVf-VE?t=90';
 for (const [language, label, title] of [
@@ -15,29 +20,46 @@ for (const [language, label, title] of [
   ['en', 'Watch on YouTube', 'YouTube video'],
   ['ja', 'YouTubeで見る', 'YouTube動画'],
 ]) {
-  test(`renders an official, lazy player and accessible labels in ${language}`, () => {
+  test(`SSR reserves a YouTube player and source without fetching an iframe in ${language}`, () => {
     const markup = renderToStaticMarkup(
       <UiLocaleProvider language={language}>
         <YouTubeEmbed url={url} />
       </UiLocaleProvider>,
     );
+    assert.match(markup, /data-slot="skeleton"/);
+    assert.match(markup, /aspect-video/);
+    assert.doesNotMatch(markup, /<iframe|<script/);
+    assert.ok(markup.includes(`aria-label="${title}"`));
+    assert.ok(markup.includes(label));
+  });
+  test(`an admitted YouTube player eagerly loads only its official non-autoplay URL in ${language}`, () => {
+    const markup = renderToStaticMarkup(
+      <UiLocaleProvider language={language}>
+        <AdmittedYouTubeEmbed url={url} />
+      </UiLocaleProvider>,
+    );
     assert.match(markup, /src="https:\/\/www.youtube-nocookie.com\/embed\/M7lc1UVf-VE/);
     assert.match(markup, /start=90/);
     assert.match(markup, /autoplay=0/);
-    assert.match(markup, /loading="lazy"/);
+    assert.match(markup, /loading="eager"/);
     assert.match(markup, /referrerPolicy="strict-origin-when-cross-origin"/i);
     assert.ok(markup.includes(`title="${title}"`));
-    assert.ok(markup.includes(label));
     assert.ok(markup.indexOf('</iframe>') < markup.indexOf('<figcaption>'));
   });
 }
+test('eager editor mode also waits for hydration instead of losing an SSR iframe load event', () => {
+  const markup = renderToStaticMarkup(<YouTubeEmbed url={url} lazy={false} />);
+  assert.match(markup, /data-slot="skeleton"/);
+  assert.match(markup, /<a /);
+  assert.doesNotMatch(markup, /<iframe|<script/);
+});
 test('supports source link above, below and hidden without wrapping the player in a link', () => {
   const above = renderToStaticMarkup(
-    <YouTubeEmbed url={url} sourceLinkPosition="above" />,
+    <AdmittedYouTubeEmbed url={url} sourceLinkPosition="above" />,
   );
   assert.ok(above.indexOf('</figcaption>') < above.indexOf('<iframe'));
   const hidden = renderToStaticMarkup(
-    <YouTubeEmbed url={url} sourceLinkPosition="hidden" />,
+    <AdmittedYouTubeEmbed url={url} sourceLinkPosition="hidden" />,
   );
   assert.doesNotMatch(hidden, /<figcaption|<a /);
   assert.match(hidden, /<iframe/);
@@ -78,8 +100,9 @@ test('renders URL-only legacy embeds, ID fallback embeds and existing YouTube pr
     />,
   );
   for (const markup of [legacy, fallback, preview]) {
-    assert.match(markup, /<iframe/);
-    assert.match(markup, /start=90/);
+    assert.match(markup, /data-youtube-embed/);
+    assert.match(markup, /M7lc1UVf-VE/);
+    assert.doesNotMatch(markup, /<iframe/);
   }
-  assert.match(preview, /title="Video title"/);
+  assert.match(preview, /aria-label="Video title"/);
 });

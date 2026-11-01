@@ -15,7 +15,12 @@ import { getPostLinkPreviewSourceUrl } from '~/components/domain/post/renderer/u
 import { getSocialPostPreviewSource } from '~/components/domain/post/renderer/utils/post-social-preview';
 import { UiLocaleProvider } from '~/lib/i18n';
 
+import { admittedIframeComponent } from '../iframe-embed/iframe-render.fixture';
 import { NotionEmbed } from './notion-embed';
+
+const { NotionEmbed: AdmittedNotionEmbed } = admittedIframeComponent<
+  typeof import('./notion-embed')
+>(new URL('./notion-embed.tsx', import.meta.url));
 
 const id = 'd24c1f512cda4e53a82f17e3fbc514bb';
 const viewId = 'bd321098765432109876543210abcdef';
@@ -28,6 +33,15 @@ const block: EmbedBlock = {
   url,
   documentId: id,
 };
+
+test('eager editor viewers keep the same safe SSR placeholder until hydration admission', () => {
+  const html = renderToStaticMarkup(
+    <NotionEmbed url={url} context="editor" lazy={false} />,
+  );
+  assert.match(html, /data-slot="skeleton"/);
+  assert.ok(html.includes(`href="${canonical}"`));
+  assert.doesNotMatch(html, /<iframe|<script/);
+});
 
 for (const [language, source, label] of [
   ['ko', 'Notion에서 보기', 'Notion 페이지'],
@@ -54,7 +68,7 @@ for (const [language, source, label] of [
 
 test('eager viewers only use the computed official embed URL and retain the database view ID', () => {
   const html = renderToStaticMarkup(
-    <NotionEmbed url={url} lazy={false} title="Research notes" />,
+    <AdmittedNotionEmbed url={url} lazy={false} title="Research notes" />,
   );
   assert.ok(html.includes(`src="https://workshop.notion.site/ebd/${id}?v=${viewId}"`));
   assert.match(html, /title="Research notes"/);
@@ -69,7 +83,7 @@ test('eager viewers only use the computed official embed URL and retain the data
 
 test('feed height is reserved at 400px and expansion stays outside the iframe with accessible controls', () => {
   const html = renderToStaticMarkup(
-    <NotionEmbed url={url} context="preview" lazy={false} />,
+    <AdmittedNotionEmbed url={url} context="preview" lazy={false} />,
   );
   assert.match(html, /height:400px/);
   assert.match(html, /data-no-post-open/);
@@ -85,7 +99,9 @@ test('feed height is reserved at 400px and expansion stays outside the iframe wi
 test('a keyboard-focusable horizontal viewport bounds the wider native document in every context', () => {
   for (const context of ['preview', 'detail', 'editor'] as const) {
     const html = renderToStaticMarkup(
-      <NotionEmbed url={url} context={context} lazy={false} />,
+      <UiLocaleProvider language="ko">
+        <AdmittedNotionEmbed url={url} context={context} lazy={false} />
+      </UiLocaleProvider>,
     );
     const scroller = html.match(/<div[^>]*data-notion-scroll-viewport[^>]*>/)?.[0] ?? '';
     assert.match(scroller, /role="region"/);
@@ -122,7 +138,7 @@ test('minimum document width can be wider or automatic without accepting invalid
     [-1, '640px'],
   ] as const) {
     const html = renderToStaticMarkup(
-      <NotionEmbed url={url} lazy={false} minDocumentWidth={minimum} />,
+      <AdmittedNotionEmbed url={url} lazy={false} minDocumentWidth={minimum} />,
     );
     assert.ok(html.includes(`style="min-width:${expected}"`));
     assert.doesNotMatch(html, /NaN|Infinity/);
@@ -133,11 +149,11 @@ test('minimum document width can be wider or automatic without accepting invalid
 
 test('source links can be placed above or hidden without wrapping the viewer in a link', () => {
   const above = renderToStaticMarkup(
-    <NotionEmbed url={url} sourceLinkPosition="above" lazy={false} />,
+    <AdmittedNotionEmbed url={url} sourceLinkPosition="above" lazy={false} />,
   );
   assert.ok(above.indexOf('</figcaption>') < above.indexOf('<iframe'));
   const hidden = renderToStaticMarkup(
-    <NotionEmbed url={url} sourceLinkPosition="hidden" lazy={false} />,
+    <AdmittedNotionEmbed url={url} sourceLinkPosition="hidden" lazy={false} />,
   );
   assert.doesNotMatch(hidden, /<a /);
   assert.match(hidden, /<iframe/);
@@ -152,7 +168,7 @@ test('private aliases, missing IDs, hostile hosts and credentials never create a
     `https://evil@workshop.notion.site/${id}`,
     'javascript:alert(1)',
   ]) {
-    const html = renderToStaticMarkup(<NotionEmbed url={invalid} lazy={false} />);
+    const html = renderToStaticMarkup(<AdmittedNotionEmbed url={invalid} lazy={false} />);
     assert.doesNotMatch(html, /<iframe|<script|<a /);
   }
 });

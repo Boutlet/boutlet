@@ -3,12 +3,13 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from
 import { cn } from 'tailwind-variants';
 
 import { parseXPostUrl, type XPost } from '~/common/utils/x-post-url';
-import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { Theme, useTheme } from '~/hooks/use-theme';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 
+import { observeEmbedLoad } from '../iframe-embed/embed-loading';
+import { useEmbedRetention } from '../iframe-embed/use-embed-retention';
 import {
   observeXPostLayout,
   setXFrameInteractive,
@@ -53,7 +54,7 @@ export function XPostEmbed({
       </p>
     );
   // Preview state/callbacks never change the generation: expanding retains the iframe.
-  const key = `${post.statusId}:${widgetTheme}:${language}:${hideConversation}:${lazy}:${label}`;
+  const key = `${post.statusId}:${widgetTheme}:${language}:${hideConversation}`;
   return (
     <XPostEmbedInstance
       key={key}
@@ -101,10 +102,13 @@ function XPostEmbedInstance({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const layoutObserverRef = useRef<ReturnType<typeof observeXPostLayout> | null>(null);
   const previewCallbackRef = useRef(onPreviewStateChange);
+  const labelRef = useRef(label);
+  const lazyRef = useRef(lazy);
+  const [attempt, setAttempt] = useState(0);
   const [viewerStarted, setViewerStarted] = useState(false);
-  useVirtualItemRetention(viewerStarted);
   const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>('pending');
   const [layout, setLayout] = useState<XPostLayout>({ previewHeight: 400 });
+  useEmbedRetention(viewportRef, viewerStarted && status !== 'failed');
   const pending = status === 'pending';
   const truncated = Boolean(
     preview &&
@@ -112,7 +116,12 @@ function XPostEmbedInstance({
     layout.naturalHeight &&
     layout.naturalHeight > layout.previewHeight + 1,
   );
-  const interactive = !pending && !truncated;
+  const interactive = status === 'ready' && !truncated;
+
+  useLayoutEffect(() => {
+    labelRef.current = label;
+    iframeRef.current?.setAttribute('title', label);
+  }, [label]);
 
   useLayoutEffect(() => {
     previewCallbackRef.current = onPreviewStateChange;
@@ -158,16 +167,18 @@ function XPostEmbedInstance({
     const mount = document.createElement('div');
     mount.className = 'w-full';
     root.replaceChildren(mount);
-    let started = false;
-    let observer: IntersectionObserver | undefined;
-    const start = async () => {
-      if (started || controller.signal.aborted) return;
-      started = true;
+    const failed = () => {
+      if (controller.signal.aborted) return;
+      iframeRef.current = null;
+      mount.replaceChildren();
+      setStatus('failed');
+    };
+    const start = async (signal: AbortSignal) => {
+      if (signal.aborted || controller.signal.aborted) return;
       setViewerStarted(true);
-      observer?.disconnect();
       try {
         const widgets = await loadXWidgets();
-        if (controller.signal.aborted) return;
+        if (signal.aborted || controller.signal.aborted) return;
         const element = await createXPostWidget(
           widgets,
           statusId,
@@ -179,39 +190,35 @@ function XPostEmbedInstance({
             dnt: true,
             align: 'center',
           },
-          controller.signal,
+          signal,
         );
-        if (controller.signal.aborted) return;
+        if (signal.aborted || controller.signal.aborted) return;
         const iframe =
           element.tagName === 'IFRAME'
             ? (element as HTMLIFrameElement)
             : element.querySelector<HTMLIFrameElement>('iframe');
-        if (iframe) iframe.setAttribute('title', label);
+        iframe?.setAttribute('title', labelRef.current);
         iframeRef.current = iframe;
         layoutObserverRef.current?.ready(element);
         setStatus('ready');
       } catch {
-        if (controller.signal.aborted) return;
-        mount.remove();
-        setStatus('failed');
+        if (signal.aborted || controller.signal.aborted) return;
+        failed();
       }
     };
-    if (lazy && typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) void start();
-        },
-        { rootMargin: '800px' },
-      );
-      observer.observe(viewportRef.current ?? root);
-    } else void start();
+    const stop = observeEmbedLoad(viewportRef.current ?? root, start, window, {
+      lazy: lazyRef.current,
+      kind: 'social',
+      warmup: () => loadXWidgets(),
+      onError: failed,
+    });
     return () => {
-      observer?.disconnect();
       controller.abort();
+      stop();
       iframeRef.current = null;
       mount.remove();
     };
-  }, [statusId, widgetTheme, language, hideConversation, lazy, label]);
+  }, [statusId, widgetTheme, language, hideConversation, attempt]);
 
   const sourceLink = (
     <a
@@ -252,7 +259,6 @@ function XPostEmbedInstance({
         aria-busy={pending}
         className={cn(
           'relative overflow-hidden [--x-preview-height:400px] t:[--x-preview-height:480px]',
-          status === 'failed' && 'hidden',
           truncated &&
             'mask-[linear-gradient(to_bottom,black_calc(100%-64px),transparent)]',
         )}
@@ -271,6 +277,28 @@ function XPostEmbedInstance({
             !interactive && 'pointer-events-none',
           )}
         />
+        {status === 'failed' && (
+          <div
+            role="status"
+            data-x-widget-fallback
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-neutral-soft p-4 text-center"
+          >
+            <p className="text-sm text-muted-foreground">{ui('xEmbed.unavailable')}</p>
+            <Button
+              appearance="outline"
+              size="sm"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setViewerStarted(false);
+                setStatus('pending');
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {ui('posts.tryAgain_0c767')}
+            </Button>
+          </div>
+        )}
         {pending && (
           <Skeleton
             motion="pulse"
@@ -288,11 +316,6 @@ function XPostEmbedInstance({
           </Button>
         )}
       </div>
-      {status === 'failed' && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {ui('xEmbed.unavailable')}
-        </p>
-      )}
       {(sourceLinkPosition === 'below' ||
         (sourceLinkPosition === 'hidden' && status === 'failed')) && (
         <figcaption>{sourceLink}</figcaption>

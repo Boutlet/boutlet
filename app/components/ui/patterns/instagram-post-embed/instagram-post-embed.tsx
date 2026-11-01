@@ -6,12 +6,12 @@ import {
   type InstagramPost,
   parseInstagramPostUrl,
 } from '~/common/utils/instagram-post-url';
-import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
-import { Theme, useTheme } from '~/hooks/use-theme';
-import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import { useUiTranslation } from '~/lib/i18n';
 
+import { observeEmbedLoad } from '../iframe-embed/embed-loading';
+import { useEmbedRetention } from '../iframe-embed/use-embed-retention';
 import type {
   SocialEmbedPreview,
   SocialEmbedPreviewState,
@@ -49,10 +49,7 @@ export function InstagramPostEmbed({
   onPreviewStateChange,
 }: InstagramPostEmbedProps) {
   const ui = useUiTranslation();
-  const language = useUiLanguage();
-  const [theme] = useTheme();
   const post = parseInstagramPostUrl(url);
-  const widgetTheme = theme === Theme.dark ? 'dark' : 'light';
   const label = title || ui('instagramEmbed.post');
   if (!post)
     return (
@@ -60,13 +57,11 @@ export function InstagramPostEmbed({
         {ui('instagramEmbed.invalidLink')}
       </p>
     );
-  // New URL/theme/language owns a new generation; expansion only changes the viewport.
+  // Only SDK rendering inputs own a generation; labels and expansion retain the iframe.
   return (
     <InstagramPostEmbedInstance
-      key={`${post.url}:${widgetTheme}:${language}:${lazy}:${label}`}
+      key={post.url}
       post={post}
-      widgetTheme={widgetTheme}
-      language={language}
       label={label}
       sourceLinkPosition={sourceLinkPosition}
       lazy={lazy}
@@ -79,8 +74,6 @@ export function InstagramPostEmbed({
 
 function InstagramPostEmbedInstance({
   post,
-  widgetTheme,
-  language,
   label,
   sourceLinkPosition,
   lazy,
@@ -89,8 +82,6 @@ function InstagramPostEmbedInstance({
   onPreviewStateChange,
 }: {
   post: InstagramPost;
-  widgetTheme: 'light' | 'dark';
-  language: string;
   label: string;
   sourceLinkPosition: InstagramPostEmbedProps['sourceLinkPosition'];
   lazy: boolean;
@@ -104,10 +95,13 @@ function InstagramPostEmbedInstance({
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const observerRef = useRef<ReturnType<typeof observeSocialEmbedLayout> | null>(null);
   const callbackRef = useRef(onPreviewStateChange);
+  const labelRef = useRef(label);
+  const lazyRef = useRef(lazy);
+  const [attempt, setAttempt] = useState(0);
   const [viewerStarted, setViewerStarted] = useState(false);
-  useVirtualItemRetention(viewerStarted);
   const [status, setStatus] = useState<'pending' | 'ready' | 'failed'>('pending');
   const [layout, setLayout] = useState<SocialEmbedLayout>({ previewHeight: 400 });
+  useEmbedRetention(viewportRef, viewerStarted && status !== 'failed');
   const pending = status === 'pending';
   const truncated = Boolean(
     preview &&
@@ -115,7 +109,12 @@ function InstagramPostEmbedInstance({
     layout.naturalHeight &&
     layout.naturalHeight > layout.previewHeight + 1,
   );
-  const interactive = !pending && !truncated;
+  const interactive = status === 'ready' && !truncated;
+
+  useLayoutEffect(() => {
+    labelRef.current = label;
+    frameRef.current?.setAttribute('title', label);
+  }, [label]);
 
   useLayoutEffect(() => {
     callbackRef.current = onPreviewStateChange;
@@ -131,7 +130,12 @@ function InstagramPostEmbedInstance({
     const observer = observeSocialEmbedLayout(
       target,
       viewport,
-      { provider: 'instagram', postId: post.shortcode, language, theme: widgetTheme },
+      {
+        provider: 'instagram',
+        postId: post.shortcode,
+        language: 'und',
+        theme: 'default',
+      },
       setLayout,
       window,
       '--instagram-preview-height',
@@ -141,7 +145,7 @@ function InstagramPostEmbedInstance({
       observer.dispose();
       observerRef.current = null;
     };
-  }, [post.shortcode, language, widgetTheme]);
+  }, [post.shortcode]);
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (frame) return setSocialFrameInteractive(frame, interactive);
@@ -157,49 +161,48 @@ function InstagramPostEmbedInstance({
     const mount = document.createElement('div');
     mount.className = 'w-full';
     root.replaceChildren(mount);
-    let started = false;
-    let visibilityObserver: IntersectionObserver | undefined;
-    const start = async () => {
-      if (started || controller.signal.aborted) return;
-      started = true;
+    const failed = () => {
+      if (controller.signal.aborted) return;
+      frameRef.current = null;
+      mount.replaceChildren();
+      setStatus('failed');
+    };
+    const start = async (signal: AbortSignal) => {
+      if (signal.aborted || controller.signal.aborted) return;
       setViewerStarted(true);
-      visibilityObserver?.disconnect();
       try {
         const widgets = await loadInstagramWidgets();
-        if (controller.signal.aborted) return;
+        if (signal.aborted || controller.signal.aborted) return;
         const frame = await createInstagramPostWidget(
           widgets,
           post.url,
           mount,
-          { title: label },
-          controller.signal,
+          { title: labelRef.current },
+          signal,
         );
-        if (controller.signal.aborted) return;
+        if (signal.aborted || controller.signal.aborted) return;
+        frame.setAttribute('title', labelRef.current);
         frameRef.current = frame;
         observerRef.current?.ready(frame);
         setStatus('ready');
       } catch {
-        if (controller.signal.aborted) return;
-        mount.remove();
-        setStatus('failed');
+        if (signal.aborted || controller.signal.aborted) return;
+        failed();
       }
     };
-    if (lazy && typeof IntersectionObserver !== 'undefined') {
-      visibilityObserver = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) void start();
-        },
-        { rootMargin: '800px' },
-      );
-      visibilityObserver.observe(viewportRef.current ?? root);
-    } else void start();
+    const stop = observeEmbedLoad(viewportRef.current ?? root, start, window, {
+      lazy: lazyRef.current,
+      kind: 'social',
+      warmup: () => loadInstagramWidgets(),
+      onError: failed,
+    });
     return () => {
-      visibilityObserver?.disconnect();
       controller.abort();
+      stop();
       frameRef.current = null;
       mount.remove();
     };
-  }, [post.url, widgetTheme, lazy, label]);
+  }, [post.url, attempt]);
 
   const sourceLink = (
     <a
@@ -240,7 +243,6 @@ function InstagramPostEmbedInstance({
         aria-busy={pending}
         className={cn(
           'relative overflow-hidden [--instagram-preview-height:400px] t:[--instagram-preview-height:480px]',
-          status === 'failed' && 'hidden',
           truncated &&
             'mask-[linear-gradient(to_bottom,black_calc(100%-64px),transparent)]',
         )}
@@ -257,6 +259,30 @@ function InstagramPostEmbedInstance({
             !interactive && 'pointer-events-none',
           )}
         />
+        {status === 'failed' && (
+          <div
+            role="status"
+            data-instagram-widget-fallback
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-xl border border-border-subtle bg-neutral-soft p-4 text-center"
+          >
+            <p className="text-sm text-muted-foreground">
+              {ui('instagramEmbed.unavailable')}
+            </p>
+            <Button
+              appearance="outline"
+              size="sm"
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                setViewerStarted(false);
+                setStatus('pending');
+                setAttempt((value) => value + 1);
+              }}
+            >
+              {ui('posts.tryAgain_0c767')}
+            </Button>
+          </div>
+        )}
         {pending && (
           <Skeleton
             motion="pulse"
@@ -278,11 +304,6 @@ function InstagramPostEmbedInstance({
           </Button>
         )}
       </div>
-      {status === 'failed' && (
-        <p role="status" className="text-xs text-muted-foreground">
-          {ui('instagramEmbed.unavailable')}
-        </p>
-      )}
       {(sourceLinkPosition === 'below' ||
         (sourceLinkPosition === 'hidden' && status === 'failed')) && (
         <figcaption>{sourceLink}</figcaption>

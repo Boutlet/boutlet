@@ -1,4 +1,4 @@
-import { type Range, useVirtualizer } from '@tanstack/react-virtual';
+import { type Range, useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import {
   type CSSProperties,
   memo,
@@ -45,6 +45,8 @@ export type VirtualMasonryProps<T> = {
   gap?: number;
   estimateSize?: number | ((item: T, index: number, columnWidth?: number) => number);
   overscan?: number;
+  /** Optional DOM warm-up horizon, bounded independently of data prefetching. */
+  preloadViewportMultiplier?: number;
   /** Bound rich card mounting before measurement, including warm-cache returns. */
   initialItemCount?: number;
   /** Include data/auth scope and view in this key. Measured heights live in memory. */
@@ -69,6 +71,7 @@ export function VirtualMasonry<T>({
   gap = 16,
   estimateSize = 450,
   overscan = 4,
+  preloadViewportMultiplier,
   initialItemCount = 20,
   cacheKey,
   containerRef,
@@ -204,6 +207,7 @@ export function VirtualMasonry<T>({
           scrollMargin={geometry!.scrollMargin}
           estimateSize={estimateSize}
           overscan={overscan}
+          preloadViewportMultiplier={preloadViewportMultiplier}
           cacheKey={cacheKey ? signature : undefined}
           handleRef={innerRef}
           notify={notify}
@@ -245,7 +249,13 @@ export function VirtualMasonry<T>({
 
 type MeasuredProps<T> = Pick<
   VirtualMasonryProps<T>,
-  'items' | 'getItemKey' | 'renderItem' | 'estimateSize' | 'overscan' | 'cacheKey'
+  | 'items'
+  | 'getItemKey'
+  | 'renderItem'
+  | 'estimateSize'
+  | 'overscan'
+  | 'preloadViewportMultiplier'
+  | 'cacheKey'
 > & {
   scrollElement: HTMLElement;
   layout: ReturnType<typeof getMasonryLayout>;
@@ -264,6 +274,7 @@ function MeasuredMasonry<T>({
   scrollMargin,
   estimateSize,
   overscan,
+  preloadViewportMultiplier,
   cacheKey,
   handleRef,
   notify,
@@ -276,6 +287,7 @@ function MeasuredMasonry<T>({
   );
   const [scrollAnchor] = useState(() => new MasonryScrollAnchor());
   const [focusedKey, setFocusedKey] = useState<string | null>(null);
+  const instanceRef = useRef<Virtualizer<HTMLElement, HTMLDivElement> | null>(null);
   const [retainedItems, setRetainedItems] = useState<ReadonlyMap<string, number>>(
     () => new Map(),
   );
@@ -315,9 +327,33 @@ function MeasuredMasonry<T>({
     [estimateSize, items, layout.columnWidth],
   );
   const rangeExtractor = useCallback(
-    (range: Range) =>
-      getMountedMasonryIndexes(range, indices, retainedItems.keys(), focusedKey),
-    [focusedKey, indices, retainedItems],
+    (range: Range) => {
+      const instance = instanceRef.current;
+      return getMountedMasonryIndexes(
+        range,
+        indices,
+        retainedItems.keys(),
+        focusedKey,
+        instance && preloadViewportMultiplier
+          ? {
+              measurements: instance.measurementsCache,
+              scrollOffset: instance.scrollOffset ?? scrollElement.scrollTop,
+              viewportHeight: instance.scrollRect?.height ?? scrollElement.clientHeight,
+              viewportMultiplier: preloadViewportMultiplier,
+              maxExtraItems: scrollElement.clientWidth < 768 ? 12 : 24,
+              restoring: restorationActive.current,
+            }
+          : undefined,
+      );
+    },
+    [
+      focusedKey,
+      indices,
+      preloadViewportMultiplier,
+      retainedItems,
+      restorationActive,
+      scrollElement,
+    ],
   );
   // This component opts out of compilation and reads the mutable measurements on every render.
   // eslint-disable-next-line react-hooks/incompatible-library
@@ -343,6 +379,7 @@ function MeasuredMasonry<T>({
       scrollMasonryTo(instance.scrollElement, offset, options);
     },
   });
+  instanceRef.current = virtualizer;
   virtualizer.shouldAdjustScrollPositionOnItemSizeChange =
     layout.columns > 1
       ? (item, _delta, instance) =>

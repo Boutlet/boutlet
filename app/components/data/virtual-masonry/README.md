@@ -73,11 +73,20 @@ errors, and infinite-scroll status stay in the caller.
   scan is reused until geometry changes; preloading neither expands overscan nor
   measures extra DOM or changes card placement. The caller owns request limits,
   scroll restoration gating, and loading/error presentation.
+- `preloadViewportMultiplier` separately opts into a pixel-based DOM warm-up
+  horizon for already loaded cards. It preserves the ordinary item overscan and
+  adds at most 24 nearby cards on wider scrollports, or 12 below 768px. Candidate
+  geometry reads are bounded; the mounted range is never used to fetch pages or
+  place cards. History restoration suppresses these extra warm mounts until its
+  saved anchor settles. The shared post feed uses three viewport heights.
 - A stateful child can call `useVirtualItemRetention(active)` to keep its row in
-  the mounted range after loading starts. External widgets use this to preserve
-  their iframe/SDK instance when scrolled offscreen; rows without active widgets
-  still unmount normally. Multiple widgets retain independently and release their
-  claims when removed. Removed posts, route/auth scope changes and geometry
+  the mounted range while needed. That generic API remains unchanged. External
+  embeds use `useEmbedRetention(ref, active)` instead: only actual started viewers
+  register, near/focused/interacting viewers are protected, and the far recent
+  cache is limited to six viewers (three on mobile). SDK warm-up is not activity.
+  Cross-origin playback cannot be inferred generically: iframe focus protects the
+  viewer, while pointer interaction has a short release grace. Multiple widgets
+  release their independent claims when removed. Route/auth changes and geometry
   rebuilds discard the corresponding DOM; this is not a cross-route iframe cache.
 - A focused item's wrapper remains mounted while scrolling. DOM order follows
   input order and items include list semantics and their loaded-list position.

@@ -306,6 +306,7 @@ function PostFeedListContent({
             maxColumns={3}
             gap={itemGap}
             estimateSize={estimatePostSize}
+            preloadViewportMultiplier={3}
             virtualizerRef={virtualizerRef}
             cacheKey={hashKey([postListKey(scope, filters), layout])}
           />

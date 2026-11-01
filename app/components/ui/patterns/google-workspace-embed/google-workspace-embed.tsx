@@ -1,14 +1,14 @@
 import { ChevronDownIcon, ChevronUpIcon, ExternalLinkIcon } from 'lucide-react';
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
-import { useVirtualItemRetention } from '~/components/data/virtual-masonry';
 import { Button } from '~/components/ui/primitives/button';
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiTranslation } from '~/lib/i18n';
 
-import { observeWorkspaceVisibility } from './google-workspace-visibility';
+import { useEmbedRetention } from '../iframe-embed/use-embed-retention';
+import { useIframeLoad } from '../iframe-embed/use-iframe-load';
 
 export type GoogleWorkspaceEmbedProps = {
   url: string;
@@ -66,10 +66,11 @@ function GoogleWorkspaceViewer({
 }) {
   const ui = useUiTranslation();
   const viewportRef = useRef<HTMLDivElement>(null);
-  const [started, setStarted] = useState(!lazy);
-  useVirtualItemRetention(started);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { started, loaded, failed, generation, onLoad, onError, retry } = useIframeLoad(
+    viewportRef,
+    { lazy },
+  );
+  useEmbedRetention(viewportRef, started && !failed);
   const [expanded, setExpanded] = useState(false);
   const [activated, setActivated] = useState(false);
   const isSlides = resource.service === 'slides';
@@ -98,12 +99,6 @@ function GoogleWorkspaceViewer({
       <ExternalLinkIcon aria-hidden="true" className="size-3" />
     </a>
   );
-
-  useEffect(() => {
-    const viewport = viewportRef.current;
-    if (!viewport || started) return;
-    return observeWorkspaceVisibility(viewport, () => setStarted(true), window, lazy);
-  }, [lazy, started]);
 
   return (
     <figure
@@ -143,6 +138,7 @@ function GoogleWorkspaceViewer({
         >
           {started && (
             <iframe
+              key={generation}
               src={resource.embedUrl}
               title={label}
               className={cn(
@@ -150,19 +146,16 @@ function GoogleWorkspaceViewer({
                 pending && 'opacity-0',
                 inactive && 'pointer-events-none',
               )}
-              loading={lazy ? 'lazy' : 'eager'}
+              loading="eager"
               referrerPolicy="strict-origin-when-cross-origin"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
               allow={canFullscreen ? 'fullscreen' : undefined}
               allowFullScreen={canFullscreen}
               tabIndex={loaded && !inactive ? 0 : -1}
               aria-hidden={pending || failed || inactive || undefined}
-              onLoad={() => {
-                // Loading an access-request page also fires this event. It is not a permission check.
-                setLoaded(true);
-                setFailed(false);
-              }}
-              onError={() => setFailed(true)}
+              // An access-request page also fires load; this is not a permission check.
+              onLoad={onLoad}
+              onError={onError}
             />
           )}
         </div>
@@ -177,11 +170,20 @@ function GoogleWorkspaceViewer({
           />
         )}
         {failed && (
-          <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
-            {ui('googleWorkspaceEmbed.unavailable')}
-          </p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-muted-foreground">
+            <p>{ui('googleWorkspaceEmbed.unavailable')}</p>
+            <Button
+              type="button"
+              appearance="soft"
+              tone="neutral"
+              size="sm"
+              onClick={retry}
+            >
+              {ui('markets.retry')}
+            </Button>
+          </div>
         )}
-        {inactive && (
+        {inactive && !failed && (
           <div
             className={cn(
               'absolute inset-0 flex items-center justify-center bg-background/45 p-4',
