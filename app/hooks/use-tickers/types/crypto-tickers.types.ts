@@ -25,6 +25,8 @@ export interface CryptoTicker {
   volume24h: number;
   volumeQuote24h: number;
   time?: number;
+  /** REST snapshot timestamp; live streams use time. */
+  updatedAt?: string;
   raw?: unknown; // 필요하다면 원본 payload 일부
 }
 

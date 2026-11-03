@@ -1,4 +1,5 @@
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+import { CryptoTicker } from '~/components/ui/patterns/crypto-ticker';
 import { useUiTranslation } from '~/lib/i18n';
 
 import { PostCodeBlock } from './components/post-code-block';
@@ -74,6 +75,16 @@ export function PostBlockRenderer({
   });
 
   switch (block.type) {
+    case 'cryptoTicker':
+      return (
+        <CryptoTicker
+          assetSlug={block.assetSlug}
+          symbol={block.symbol}
+          mode={presentation?.variant === 'feed' ? 'feed' : 'detail'}
+          measurement={measurement}
+          className={className}
+        />
+      );
     case 'paragraph':
       return (
         <PostParagraphBlock

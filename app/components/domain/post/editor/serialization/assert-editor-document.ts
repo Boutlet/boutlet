@@ -1,3 +1,4 @@
+import { normalizeCryptoTickerIdentity } from '~/common/utils/crypto-ticker';
 import { parseGoogleWorkspaceUrl } from '~/common/utils/google-workspace-url';
 import { parseInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { parseNotionUrl } from '~/common/utils/notion-url';
@@ -51,6 +52,8 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (block.type === 'cryptoTicker' && !normalizeCryptoTickerIdentity(block.props))
+        throw new Error(uiText('cryptoTicker.selectRequired'));
       if (block.type === 'notionEmbed' && !parseNotionUrl(block.props.url))
         throw new Error(uiText('notionEmbed.invalidLink'));
       if (

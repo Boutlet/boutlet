@@ -253,7 +253,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
               />
             </div>
           </div>
-          {!venues.length && !data.errors.tickers ? (
+          {!venues.length && (query.assetSlug || !data.errors.tickers) ? (
             <p className="px-4 py-20 text-center text-sm text-muted-foreground t:px-0">
               {ui('markets.chartEmpty')}
             </p>

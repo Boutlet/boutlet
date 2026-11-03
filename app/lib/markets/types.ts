@@ -16,6 +16,7 @@ export type MarketListQuery = MarketVenue & {
 };
 export type MarketDetailQuery = MarketVenue &
   MarketRange & {
+    assetSlug?: string;
     tab: 'all' | 'posts' | 'news';
     postsCursor: string | null;
     newsCursor: string | null;

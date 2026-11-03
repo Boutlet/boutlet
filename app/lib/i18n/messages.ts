@@ -1,6 +1,7 @@
 import enactivity from '~/locales/en/activity';
 import enchannels from '~/locales/en/channels';
 import encomments from '~/locales/en/comments';
+import encryptoTicker from '~/locales/en/cryptoTicker';
 import eneditor from '~/locales/en/editor';
 import enexplore from '~/locales/en/explore';
 import engoogleWorkspaceEmbed from '~/locales/en/googleWorkspaceEmbed';
@@ -19,6 +20,7 @@ import enyoutubeEmbed from '~/locales/en/youtubeEmbed';
 import jaactivity from '~/locales/ja/activity';
 import jachannels from '~/locales/ja/channels';
 import jacomments from '~/locales/ja/comments';
+import jacryptoTicker from '~/locales/ja/cryptoTicker';
 import jaeditor from '~/locales/ja/editor';
 import jaexplore from '~/locales/ja/explore';
 import jagoogleWorkspaceEmbed from '~/locales/ja/googleWorkspaceEmbed';
@@ -37,6 +39,7 @@ import jayoutubeEmbed from '~/locales/ja/youtubeEmbed';
 import koactivity from '~/locales/ko/activity';
 import kochannels from '~/locales/ko/channels';
 import kocomments from '~/locales/ko/comments';
+import kocryptoTicker from '~/locales/ko/cryptoTicker';
 import koeditor from '~/locales/ko/editor';
 import koexplore from '~/locales/ko/explore';
 import kogoogleWorkspaceEmbed from '~/locales/ko/googleWorkspaceEmbed';
@@ -55,6 +58,7 @@ import koyoutubeEmbed from '~/locales/ko/youtubeEmbed';
 
 export const uiMessages = {
   en: {
+    cryptoTicker: encryptoTicker.cryptoTicker,
     activity: enactivity.activity,
     leaderboard: enleaderboard.leaderboard,
     markets: enmarkets.markets,
@@ -75,6 +79,7 @@ export const uiMessages = {
     shell: enshell.shell,
   },
   ja: {
+    cryptoTicker: jacryptoTicker.cryptoTicker,
     activity: jaactivity.activity,
     leaderboard: jaleaderboard.leaderboard,
     markets: jamarkets.markets,
@@ -95,6 +100,7 @@ export const uiMessages = {
     shell: jashell.shell,
   },
   ko: {
+    cryptoTicker: kocryptoTicker.cryptoTicker,
     activity: koactivity.activity,
     leaderboard: koleaderboard.leaderboard,
     markets: komarkets.markets,

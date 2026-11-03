@@ -50,6 +50,7 @@ import { useCallback } from 'react';
 import { cn } from 'tailwind-variants';
 
 import { LockIcon } from '~/components/icons/lock-icon';
+import { MarketIcon } from '~/components/icons/market-icon';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
 import { browserUiLanguage, uiText } from '~/lib/i18n';
 
@@ -58,6 +59,10 @@ import {
   usePaywallEditorContext,
 } from '../paywall/paywall-context';
 import { paywallCopy } from '../paywall/paywall-copy';
+import {
+  type CryptoTickerEditorActions,
+  useCryptoTickerEditor,
+} from '../ticker/crypto-ticker-context';
 import { EditorFilePanel } from './editor-file-panel';
 import { EditorFormattingToolbar } from './editor-formatting-toolbar';
 import { EditorLinkToolbar } from './editor-link-toolbar';
@@ -108,6 +113,7 @@ export function getBoutletSlashMenuItems<
 >(
   editor: BlockNoteEditor<B, I, S>,
   paywall?: PaywallEditorActions | null,
+  ticker?: CryptoTickerEditorActions | null,
 ): DefaultReactSuggestionItem[] {
   const defaults: DefaultReactSuggestionItem[] = getDefaultSlashMenuItems(editor)
     .filter((item) => item.key in slashIcons)
@@ -115,12 +121,16 @@ export function getBoutletSlashMenuItems<
       const Icon = slashIcons[item.key as keyof typeof slashIcons];
       return { ...item, icon: <Icon className="size-5" /> };
     });
-  if ('imageCarousel' in editor.schema.blockSpecs)
-    defaults.push({
+  if ('imageCarousel' in editor.schema.blockSpecs) {
+    const mediaGroup = editor.dictionary.slash_menu.image.group;
+    const lastMediaIndex = defaults.map((item) => item.group).lastIndexOf(mediaGroup);
+    // SuggestionMenu renders headers when adjacent group names differ. Insert
+    // beside the existing media items instead of appending a second media group.
+    defaults.splice(lastMediaIndex < 0 ? defaults.length : lastMediaIndex + 1, 0, {
       title: uiText('editor.imageSlider'),
       subtext: uiText('editor.addPhotos'),
       aliases: ['carousel', 'slider', 'gallery'],
-      group: uiText('editor.image_981f8'),
+      group: mediaGroup,
       icon: <ImagesIcon className="size-5" />,
       onItemClick: () => {
         const anchor = editor.getTextCursorPosition().block;
@@ -130,6 +140,16 @@ export function getBoutletSlashMenuItems<
           'after',
         );
       },
+    });
+  }
+  if ('cryptoTicker' in editor.schema.blockSpecs && ticker && !ticker.disabled)
+    defaults.push({
+      title: uiText('cryptoTicker.toolbar'),
+      subtext: uiText('cryptoTicker.pickerDescription'),
+      aliases: ['ticker', 'crypto', 'price', '시세', '티커', '가격', '暗号資産', '相場'],
+      group: uiText('cryptoTicker.toolsGroup'),
+      icon: <MarketIcon className="size-5" />,
+      onItemClick: () => ticker.create(),
     });
   if (
     'paywall' in editor.schema.blockSpecs &&
@@ -164,10 +184,11 @@ export function BoutletEditorView<
   getSlashMenuItems,
 }: BoutletEditorViewProps<B, I, S>) {
   const paywall = usePaywallEditorContext();
+  const ticker = useCryptoTickerEditor();
   const getDefaultItems = useCallback(
     async (query: string) =>
-      filterSuggestionItems(getBoutletSlashMenuItems(editor, paywall), query),
-    [editor, paywall],
+      filterSuggestionItems(getBoutletSlashMenuItems(editor, paywall, ticker), query),
+    [editor, paywall, ticker],
   );
   return (
     <TooltipProvider>

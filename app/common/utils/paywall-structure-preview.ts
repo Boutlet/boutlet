@@ -123,6 +123,8 @@ export function normalizePostPaywallPreview(value: unknown): PostPaywallPreview 
       case 'html':
       case 'embed':
       case 'linkPreview':
+      case 'cryptoTicker':
+        // Protected ticker identities are represented by the same anonymous media shape.
         items.push({ type: 'media', size: 2 });
         break;
       case 'divider':
@@ -224,6 +226,8 @@ export function buildPaywallStructurePreview(value: unknown): PostPaywallPreview
       case 'embed':
       case 'html':
       case 'linkPreview':
+      case 'cryptoTicker':
+        // Ticker identity stays private until the protected body is unlocked.
         items.push({ type: 'media', size: 2 });
         break;
       case 'divider':

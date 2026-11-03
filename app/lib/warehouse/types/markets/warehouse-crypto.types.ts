@@ -6,7 +6,7 @@ export interface CryptoAsset {
   networks: string[];
   categories: string[];
   tags: string[];
-  stats?: Stats;
+  stats?: Stats | null;
   nameI18n?: I18N;
   description: string;
   descriptionI18n?: I18N;
@@ -41,6 +41,8 @@ interface MiniChart24H {
 }
 
 interface Stats {
+  /** Timestamp of the aggregate USD quote, not a venue trade timestamp. */
+  aggregatedAt?: string | null;
   quoteAsset: string;
   price: number;
   exchangeCount: number;

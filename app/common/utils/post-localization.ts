@@ -1,5 +1,7 @@
 import { sha256, toUtf8Bytes } from 'ethers';
 
+import { normalizeCryptoTickerIdentity } from './crypto-ticker';
+
 /** Shared verbatim with Server. UI languages and real post source languages differ. */
 export const POST_TRANSLATION_LOCALES = ['en', 'ja', 'ko'] as const;
 const POST_SOURCE_LOCALES = ['en', 'es', 'fr', 'de', 'ru', 'ko', 'ja', 'zh'];
@@ -355,6 +357,9 @@ function languageNeutralDocument(
           Array.isArray(block.items) &&
           block.items.every((item) => typeof record(item)?.fileId === 'string')
         );
+      case 'cryptoTicker':
+        // Live widget data has no authored prose and is independent of post locale.
+        return normalizeCryptoTickerIdentity(block) !== null;
       case 'divider':
         return true;
       case 'list': {

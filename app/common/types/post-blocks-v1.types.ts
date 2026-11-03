@@ -22,6 +22,7 @@ export type BlockBase = {
     | 'table'
     | 'embed'
     | 'linkPreview'
+    | 'cryptoTicker'
     | 'paywall';
   props?: {
     textAlign?: 'left' | 'center' | 'right' | 'justify';
@@ -225,6 +226,13 @@ export type LinkPreviewBlock = BlockBase & {
   edited?: boolean;
 };
 
+/** A live market widget stores identity, never a quote or third-party markup. */
+export type CryptoTickerBlock = BlockBase & {
+  type: 'cryptoTicker';
+  assetSlug: string;
+  symbol: string;
+};
+
 export type PaywallOption = {
   label?: string;
   network: Network;
@@ -263,7 +271,8 @@ export type NonPaywallPostBlock =
   | HtmlBlock
   | TableBlock
   | LinkPreviewBlock
-  | EmbedBlock;
+  | EmbedBlock
+  | CryptoTickerBlock;
 
 export type PaywallBlock = BlockBase & {
   type: 'paywall';

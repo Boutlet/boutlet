@@ -109,6 +109,7 @@ function isCompanionPreviewBlock(block: PostBlock) {
     block.type === 'imageCarousel' ||
     block.type === 'video' ||
     block.type === 'linkPreview' ||
+    block.type === 'cryptoTicker' ||
     (block.type === 'embed' && block.provider === 'youtube')
   );
 }

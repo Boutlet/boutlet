@@ -11,6 +11,7 @@ import {
 import { uiText } from '~/lib/i18n';
 import { CODE_LANGUAGE_ALIASES } from '~/lib/shiki/code-highlight-config';
 
+import { CryptoTickerSpec } from '../blocks/crypto-ticker';
 import { GoogleWorkspaceEmbedSpec } from '../blocks/google-workspace-embed';
 import { EditorImageSpec } from '../blocks/image';
 import { ImageCarouselSpec } from '../blocks/image-carousel';
@@ -82,6 +83,7 @@ export function createPostEditorSchema(language = 'en') {
       instagramEmbed: InstagramEmbedSpec(),
       googleWorkspaceEmbed: GoogleWorkspaceEmbedSpec(),
       notionEmbed: NotionEmbedSpec(),
+      cryptoTicker: CryptoTickerSpec(),
       paywall: PaywallSpec(),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },

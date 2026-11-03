@@ -107,6 +107,8 @@ export function getPostPublicText(
         // Carousel captions are stored for Markdown compatibility but hidden in
         // the current post UI, so they are not visible public article text.
         case 'imageCarousel':
+        case 'cryptoTicker':
+          // Market quotes and asset labels are dynamic UI, never SEO article text.
           break;
         case 'list': {
           const items = (rows: ListItem[]) =>

@@ -249,31 +249,42 @@ async function pageVenueVolumeDirectory(
   };
 }
 
-export function loadMarketAsset(symbol: string, signal: AbortSignal) {
+export function loadMarketAsset(symbol: string, signal: AbortSignal, assetSlug?: string) {
   return readWarehouse<CryptoAsset>(
     `/v1/markets/crypto/${encodeURIComponent(symbol)}`,
-    {},
+    { assetSlug },
     signal,
-  );
+  ).then((asset) => {
+    if (
+      !asset?.slug ||
+      (assetSlug && asset.slug !== assetSlug) ||
+      asset.symbol.toUpperCase() !== symbol.toUpperCase()
+    ) {
+      throw new MarketWarehouseError(404);
+    }
+    return asset;
+  });
 }
 
 export function loadMarketTickers(
   symbols: string[],
   signal: AbortSignal,
   venue?: MarketVenue,
+  assetSlug?: string,
 ) {
   if (symbols.length === 0) return Promise.resolve([]);
   const venues = venue ? [venue] : MARKET_VENUES;
-  return readWarehouse<WarehouseItemsData<WarehouseTicker>>(
+  return readWarehouse<WarehouseItemsData<WarehouseTicker> & { assetSlug?: string }>(
     '/v1/markets/tickers',
     {
       exchanges: [...new Set(venues.map((item) => item.exchange))],
       type: 'spot',
       bases: symbols,
       quotes: [...new Set(venues.map((item) => item.quote))],
+      ...(assetSlug && { assetSlug, limit: 10 }),
     },
     signal,
-  ).then((result) => result.items);
+  ).then((result) => (assetSlug && result.assetSlug !== assetSlug ? [] : result.items));
 }
 
 export function loadMarketNews({

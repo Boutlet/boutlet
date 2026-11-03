@@ -114,9 +114,11 @@ export function getMarketDetailQuery(
   language = 'en',
 ): MarketDetailQuery {
   const tab = params.get('tab');
+  const assetSlug = params.get('assetSlug')?.trim().toLowerCase();
   return {
     ...getMarketVenue(params, language),
     ...getMarketRange(params),
+    ...(assetSlug && /^[a-z0-9][a-z0-9-]{0,119}$/.test(assetSlug) ? { assetSlug } : {}),
     tab: tab === 'posts' || tab === 'news' ? tab : 'all',
     postsCursor: cursor(params, 'postsCursor'),
     newsCursor: cursor(params, 'newsCursor'),
@@ -133,6 +135,7 @@ export function marketStoriesSearch(query: MarketDetailQuery) {
     params.set('from', String(query.from));
     params.set('to', String(query.to));
   }
+  if (query.assetSlug) params.set('assetSlug', query.assetSlug);
   if (query.postsCursor) params.set('postsCursor', query.postsCursor);
   if (query.newsCursor) params.set('newsCursor', query.newsCursor);
   return params;

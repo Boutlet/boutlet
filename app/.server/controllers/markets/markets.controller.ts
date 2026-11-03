@@ -82,7 +82,8 @@ async function assetData(
 
 function getSymbol(args: LoaderFunctionArgs) {
   const symbol = normalizeMarketSymbol(args.params.symbol);
-  if (!symbol)
+  const slug = new URL(args.request.url).searchParams.get('assetSlug');
+  if (!symbol || (slug !== null && !/^[a-z0-9][a-z0-9-]{0,119}$/.test(slug)))
     throw new Response('Market not found', {
       status: 404,
       headers: PRIVATE_LIST_HEADERS,
@@ -163,7 +164,7 @@ export const marketDetailLoader = withControllerErrorLog(
     const partial = createPartialLoader(args, 'marketDetailLoader');
     let asset;
     try {
-      asset = await loadMarketAsset(symbol, args.request.signal);
+      asset = await loadMarketAsset(symbol, args.request.signal, query.assetSlug);
     } catch (error) {
       args.request.signal.throwIfAborted();
       if (error instanceof MarketWarehouseError && error.status === 404) {
@@ -175,7 +176,9 @@ export const marketDetailLoader = withControllerErrorLog(
       throw error;
     }
     const [tickers, stories, postMarkers, recentNews] = await Promise.all([
-      partial('tickers', () => loadMarketTickers([symbol], args.request.signal)),
+      partial('tickers', () =>
+        loadMarketTickers([symbol], args.request.signal, undefined, query.assetSlug),
+      ),
       storiesData(args, scope, symbol, query),
       partial('markers', () => loadMarketPostMarkers(scope, symbol, args.request.signal)),
       // Keep markers anchored to the overview even when a time range is selected.

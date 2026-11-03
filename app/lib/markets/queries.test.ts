@@ -103,4 +103,16 @@ describe('market URL query boundary', () => {
     assert.equal(getMarketCandleUnit(new URLSearchParams('unit=1w')), '30m');
     assert.equal(getMarketCandleUnit(new URLSearchParams('unit=untrusted')), '30m');
   });
+
+  it('preserves selected asset identity with venue, filters and resource cursors', () => {
+    const query = getMarketDetailQuery(
+      new URLSearchParams('assetSlug=bitcoin&exchange=coinbase&quote=USD&postsCursor=p2'),
+    );
+    assert.equal(query.assetSlug, 'bitcoin');
+    assert.deepEqual(getMarketDetailQuery(marketStoriesSearch(query)), query);
+    assert.equal(
+      getMarketDetailQuery(new URLSearchParams('assetSlug=../bitcoin')).assetSlug,
+      undefined,
+    );
+  });
 });

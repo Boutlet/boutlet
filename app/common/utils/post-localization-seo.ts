@@ -217,6 +217,9 @@ function projection(
           }
           break;
         }
+        case 'cryptoTicker':
+          // Current quotes and localized asset names are not authored article text.
+          break;
         // These widgets supply no first-party public article text in the SEO renderer.
         default:
           break;

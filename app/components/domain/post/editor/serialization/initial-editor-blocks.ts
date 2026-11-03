@@ -7,6 +7,7 @@ import type {
   PostBlock,
   PostDocumentV1,
 } from '~/common/types/post-blocks-v1.types';
+import { normalizeCryptoTickerIdentity } from '~/common/utils/crypto-ticker';
 import { buildInstagramPostUrl } from '~/common/utils/instagram-post-url';
 import { buildThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { buildXPostUrl } from '~/common/utils/x-post-url';
@@ -216,6 +217,11 @@ function convertBlock(
 ): HydratedBlock[] {
   const id = block.id;
   switch (block.type) {
+    case 'cryptoTicker': {
+      const props = normalizeCryptoTickerIdentity(block);
+      if (!props) return unsupportedDetail('cryptoTicker');
+      return [{ id, type: 'cryptoTicker', props }];
+    }
     case 'paragraph':
       return [
         {
