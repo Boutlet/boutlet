@@ -85,10 +85,10 @@ function render({
   client.clear();
   return html;
 }
-test('SSR reserves fixed geometry with a slug-specific market link and no iframe/network', () => {
+test('SSR reserves fixed geometry with a symbol market link and no iframe/network', () => {
   const html = render();
   assert.match(html, /h-\[148px\]/);
-  assert.match(html, /href="\/markets\/BTC\?assetSlug=bitcoin"/);
+  assert.match(html, /href="\/markets\/BTC"/);
   assert.doesNotMatch(html, /data-no-post-open/);
   assert.match(render({ mode: 'editor' }), /data-no-post-open="true"/);
   assert.match(render({ mode: 'detail' }), /data-no-post-open="true"/);

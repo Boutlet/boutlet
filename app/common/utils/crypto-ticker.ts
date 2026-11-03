@@ -21,10 +21,8 @@ export function normalizeCryptoTickerIdentity(
   return { assetSlug, symbol };
 }
 
-/** Keep the unique asset identity when different assets share the same symbol. */
+/** Market detail navigation uses the symbol route; the block keeps its asset identity. */
 export function buildCryptoTickerMarketPath(value: unknown): string | null {
   const identity = normalizeCryptoTickerIdentity(value);
-  return identity
-    ? `/markets/${encodeURIComponent(identity.symbol)}?assetSlug=${encodeURIComponent(identity.assetSlug)}`
-    : null;
+  return identity ? `/markets/${encodeURIComponent(identity.symbol)}` : null;
 }
