@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { cryptoBySymbolApi } from '~/lib/api/data-hub/crypto/crypto.api';
 import { cryptoTickersApi } from '~/lib/api/data-hub/crypto/crypto-tickers.api';
 import { throwIfAborted, withTimeoutSignal } from '~/lib/fetch';
+import { MARKET_VENUES } from '~/lib/markets/queries';
 
 import {
   TICKER_PRICE_TTL,
@@ -12,6 +13,7 @@ import {
   tickerVenueKey,
 } from './ticker-model';
 import { observeTickerProximity } from './ticker-proximity';
+import { observeTickerWidth } from './ticker-width';
 
 export class TickerLoadError extends Error {
   constructor(public status?: number) {
@@ -47,13 +49,24 @@ export function tickerAssetQueryOptions(assetSlug: string, symbol: string) {
   });
 }
 export function tickerVenueQueryOptions(assetSlug: string, symbol: string) {
+  // Query one representative pair per exchange so the API limit cannot cut off
+  // a preferred venue before the reader's currency-specific ordering is applied.
+  const markets = MARKET_VENUES.map(
+    ({ exchange, quote }) => `${exchange}:spot:${symbol}-${quote}`,
+  );
   return queryOptions({
     queryKey: tickerVenueKey(assetSlug, symbol),
     queryFn: async ({ signal }) => {
       const timeout = withTimeoutSignal(10_000, signal);
       try {
         const response = await cryptoTickersApi(
-          { assetSlug, bases: [symbol], type: 'spot', limit: 3 },
+          // Warehouse tickers are symbol-based; assetSlug triggers its identity guard.
+          {
+            bases: [symbol],
+            markets,
+            type: 'spot',
+            limit: 10,
+          },
           timeout.signal,
         );
         throwIfAborted(signal);
@@ -62,10 +75,11 @@ export function tickerVenueQueryOptions(assetSlug: string, symbol: string) {
           .filter(
             (item) =>
               item.base === symbol &&
+              markets.includes(item.market) &&
               Number.isFinite(item.lastPrice) &&
               item.lastPrice > 0,
           )
-          .slice(0, 3);
+          .slice(0, markets.length);
       } finally {
         timeout.cancel();
       }
@@ -90,9 +104,14 @@ export function useTickerData({
   open: boolean;
 }) {
   const [proximity, setProximity] = useState({ near: false, visible: false });
+  const [wide, setWide] = useState(false);
   useEffect(() => {
     if (!active || !element) return;
     return observeTickerProximity(element, setProximity);
+  }, [active, element]);
+  useEffect(() => {
+    if (!active || !element) return;
+    return observeTickerWidth(element, setWide);
   }, [active, element]);
   const asset = useQuery({
     ...tickerAssetQueryOptions(assetSlug, symbol),
@@ -103,9 +122,12 @@ export function useTickerData({
   });
   const venues = useQuery({
     ...tickerVenueQueryOptions(assetSlug, symbol),
-    enabled: active && open && !!asset.data,
-    refetchInterval: active && open ? TICKER_VENUE_TTL : false,
+    // The wide summary and details share one query. Narrow cards remain on-demand.
+    enabled: active && !!asset.data && (open || (wide && proximity.near)),
+    refetchInterval:
+      active && (open || (wide && proximity.visible)) ? TICKER_VENUE_TTL : false,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: active && (open || (wide && proximity.visible)),
   });
   return { asset, venues };
 }

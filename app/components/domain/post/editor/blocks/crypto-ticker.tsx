@@ -22,7 +22,11 @@ function EditorCryptoTicker({
   const ticker = useCryptoTickerEditor();
   const ui = useUiTranslation();
   return (
-    <div contentEditable={false} data-no-post-open className="w-full min-w-0 py-2">
+    <div
+      contentEditable={false}
+      data-no-post-open
+      className="w-full max-w-[800px] min-w-0 py-2"
+    >
       <CryptoTicker assetSlug={assetSlug} symbol={symbol} mode="editor" />
       {editor.isEditable && ticker && (
         <div className="mt-1 flex justify-end">

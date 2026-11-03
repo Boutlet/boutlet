@@ -38,7 +38,7 @@ import {
   marketExchangeName,
 } from '~/lib/markets/presentation';
 
-import { tickerSparkline } from './ticker-model';
+import { selectTickerVenues, tickerSparkline } from './ticker-model';
 import { TickerLoadError, useTickerData } from './use-ticker-data';
 
 const subscribeMobile = (listener: () => void) => {
@@ -84,6 +84,7 @@ export function CryptoTicker({
   });
   const data = asset.data;
   const stats = data?.stats;
+  const displayedVenues = selectTickerVenues(venues.data, currency, exchangeRates);
   // Use the query observation time so rendering stays deterministic, including SSR.
   const now = Math.max(asset.dataUpdatedAt, asset.errorUpdatedAt);
   const graph = tickerSparkline(data?.miniChart24h, now);
@@ -175,9 +176,9 @@ export function CryptoTicker({
           <p className="mb-2 text-xs font-semibold">
             {ui('cryptoTicker.exchangePrices')}
           </p>
-          {venues.data?.length ? (
+          {displayedVenues.length ? (
             <ul className="divide-y divide-border-subtle">
-              {venues.data.map((venue) => (
+              {displayedVenues.map((venue) => (
                 <li
                   key={venue.market}
                   className="flex items-center justify-between gap-3 py-2 text-xs"
@@ -187,11 +188,7 @@ export function CryptoTicker({
                     <span className="ml-1 text-muted-foreground">{venue.pair}</span>
                   </div>
                   <span className="shrink-0 tabular-nums">
-                    {formatConvertedMarketPrice(
-                      converted(venue.lastPrice, venue.quote),
-                      currency,
-                      language,
-                    )}
+                    {formatConvertedMarketPrice(venue.displayPrice, currency, language)}
                   </span>
                 </li>
               ))}
@@ -232,136 +229,184 @@ export function CryptoTicker({
       data-mode={mode}
       contentEditable={false}
       className={cn(
-        'my-3 h-[148px] w-full min-w-0 rounded-2xl border border-border-subtle bg-surface-raised px-3 py-2 text-foreground t:px-4',
+        '@container/crypto-ticker my-3 w-full max-w-[800px] min-w-0 text-foreground',
         className,
       )}
       onClick={(event) => event.stopPropagation()}
       onDoubleClick={(event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <div className="flex h-14 min-w-0 items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          {data ? (
-            <Avatar
-              src={data.logo?.small || data.logo?.tiny}
-              alt=""
-              aria-hidden="true"
-              size="sm"
-              className="size-7 shrink-0"
-              fallback={data.symbol.slice(0, 2)}
-            />
-          ) : (
-            <MarketIcon className="size-7 shrink-0 text-brand-text" />
-          )}
-          {href && !measurement ? (
-            <Link
-              to={href}
-              className="min-w-0 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+      {/* Use the widget's width, not the viewport: a desktop masonry card is still narrow.
+          Both layouts reserve their height before quotes load to keep the feed stable. */}
+      <div
+        data-slot="crypto-ticker-card"
+        className="grid h-[148px] min-w-0 grid-cols-[minmax(0,1fr)_auto] grid-rows-[56px_minmax(0,1fr)_20px] gap-x-2 gap-y-1 rounded-2xl border border-border-subtle bg-surface-raised px-3 py-2 @[520px]/crypto-ticker:h-[176px] @[520px]/crypto-ticker:grid-cols-[minmax(0,0.8fr)_minmax(0,1.6fr)_auto] @[520px]/crypto-ticker:grid-rows-[minmax(0,1fr)_20px] @[520px]/crypto-ticker:gap-x-5 @[520px]/crypto-ticker:gap-y-2 @[520px]/crypto-ticker:p-4"
+      >
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center justify-between gap-2 @[520px]/crypto-ticker:flex-col @[520px]/crypto-ticker:items-start @[520px]/crypto-ticker:justify-center @[520px]/crypto-ticker:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 @[520px]/crypto-ticker:w-full @[520px]/crypto-ticker:flex-none">
+            {data ? (
+              <Avatar
+                src={data.logo?.small || data.logo?.tiny}
+                alt=""
+                aria-hidden="true"
+                size="sm"
+                className="size-7 shrink-0"
+                fallback={data.symbol.slice(0, 2)}
+              />
+            ) : (
+              <MarketIcon className="size-7 shrink-0 text-brand-text" />
+            )}
+            {href && !measurement ? (
+              <Link
+                to={href}
+                className="min-w-0 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <span className="block truncate text-sm font-semibold">
+                  {identity.symbol}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {data ? marketAssetName(data, language) : assetSlug}
+                </span>
+              </Link>
+            ) : (
+              <span className="truncate text-sm font-semibold">{symbol}</span>
+            )}
+          </div>
+          <div className="max-w-[60%] min-w-0 text-right tabular-nums @[520px]/crypto-ticker:w-full @[520px]/crypto-ticker:max-w-full @[520px]/crypto-ticker:text-left">
+            <p
+              className="truncate text-sm font-semibold @[520px]/crypto-ticker:text-lg"
+              title={price}
             >
-              <span className="block truncate text-sm font-semibold">
-                {identity.symbol}
-              </span>
-              <span className="block truncate text-xs text-muted-foreground">
-                {data ? marketAssetName(data, language) : assetSlug}
-              </span>
-            </Link>
+              {price}
+            </p>
+            <p className={cn('text-xs', direction)}>
+              {formatMarketChange(stats?.priceChangePct24h, language)}
+            </p>
+          </div>
+        </div>
+        <div className="col-start-2 row-start-1 self-center @[520px]/crypto-ticker:col-start-3 @[520px]/crypto-ticker:self-start">
+          {!measurement &&
+            (mobile ? (
+              <Drawer open={open} onOpenChange={setOpen} swipeDirection="down">
+                <DrawerTrigger
+                  appearance="ghost"
+                  iconOnly
+                  size="sm"
+                  className={infoClass}
+                  aria-label={ui('cryptoTicker.expand')}
+                >
+                  {info}
+                </DrawerTrigger>
+                <DrawerPanel
+                  className="pb-[env(safe-area-inset-bottom)] data-[swipe-direction=down]:max-h-[90dvh]"
+                  closeButtonProps={{ label: ui('shared.close') }}
+                >
+                  <DrawerContent className="overflow-hidden">
+                    <DrawerHeader>
+                      <DrawerTitle>{ui('cryptoTicker.details')}</DrawerTitle>
+                    </DrawerHeader>
+                    <DrawerBody className="min-h-0 overflow-y-auto overscroll-contain">
+                      {details}
+                    </DrawerBody>
+                  </DrawerContent>
+                </DrawerPanel>
+              </Drawer>
+            ) : (
+              <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger
+                  appearance="ghost"
+                  iconOnly
+                  size="sm"
+                  className={infoClass}
+                  aria-label={ui('cryptoTicker.expand')}
+                  openOnHover
+                  delay={250}
+                  closeDelay={180}
+                >
+                  {info}
+                </PopoverTrigger>
+                <PopoverContent
+                  side="right"
+                  align="start"
+                  positionerProps={{ collisionPadding: 12 }}
+                  className="max-h-(--available-height) w-80 max-w-[calc(100vw-24px)] gap-4 overflow-y-auto p-4"
+                  initialFocus={(interaction) => interaction === 'keyboard'}
+                >
+                  <PopoverTitle className="pr-8">
+                    {ui('cryptoTicker.details')}
+                  </PopoverTitle>
+                  <PopoverCloseButton />
+                  {details}
+                </PopoverContent>
+              </Popover>
+            ))}
+        </div>
+        <div
+          className={cn(
+            'col-span-2 col-start-1 row-start-2 flex min-h-0 min-w-0 flex-col items-center justify-center @[520px]/crypto-ticker:col-span-1 @[520px]/crypto-ticker:col-start-2 @[520px]/crypto-ticker:row-start-1',
+            direction,
+          )}
+        >
+          {graph ? (
+            <svg
+              role="img"
+              aria-label={ui('cryptoTicker.chartLabel', { symbol })}
+              viewBox="0 0 300 36"
+              preserveAspectRatio="none"
+              className="h-9 w-full shrink-0 overflow-visible @[520px]/crypto-ticker:mt-5 @[520px]/crypto-ticker:h-16"
+            >
+              <polyline
+                points={graph}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+                strokeLinejoin="round"
+              />
+            </svg>
           ) : (
-            <span className="truncate text-sm font-semibold">{symbol}</span>
+            <span className="truncate text-xs text-muted-foreground" role="status">
+              {data ? ui('cryptoTicker.chartUnavailable') : status}
+            </span>
+          )}
+          {/* Reserve the summary row while quotes load so the chart never jumps. */}
+          <dl
+            data-slot="crypto-ticker-venues"
+            aria-label={ui('cryptoTicker.exchangePrices')}
+            className="mt-6 hidden h-8 w-full shrink-0 grid-cols-3 gap-x-2 text-[10px] leading-4 text-muted-foreground @[520px]/crypto-ticker:grid @[640px]/crypto-ticker:gap-x-4"
+          >
+            {displayedVenues.map((venue) => {
+              const venuePrice = formatConvertedMarketPrice(
+                venue.displayPrice,
+                currency,
+                language,
+              );
+              return (
+                <div key={venue.market} className="min-w-0">
+                  <dt className="truncate" title={venue.pair}>
+                    {marketExchangeName(venue.exchange, language)}
+                  </dt>
+                  <dd className="m-0 truncate tabular-nums" title={venuePrice}>
+                    {venuePrice}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </div>
+        <div className="col-span-2 col-start-1 row-start-3 flex min-w-0 items-center justify-between gap-2 text-[10px] text-muted-foreground @[520px]/crypto-ticker:col-span-3 @[520px]/crypto-ticker:row-start-2">
+          <span className="truncate" title={ui('cryptoTicker.volume24h')}>
+            {currency} · {ui('cryptoTicker.period24h')} · {turnover}
+          </span>
+          {updated && (
+            <span
+              className="hidden shrink-0 @[360px]/crypto-ticker:inline"
+              title={stats?.aggregatedAt ?? undefined}
+            >
+              {ui('cryptoTicker.updatedAt', { time: updated })}
+            </span>
           )}
         </div>
-        <div className="max-w-[52%] min-w-0 text-right tabular-nums">
-          <p className="truncate text-sm font-semibold">{price}</p>
-          <p className={cn('text-xs', direction)}>
-            {formatMarketChange(stats?.priceChangePct24h, language)}
-          </p>
-        </div>
-        {!measurement &&
-          (mobile ? (
-            <Drawer open={open} onOpenChange={setOpen} swipeDirection="down">
-              <DrawerTrigger
-                appearance="ghost"
-                iconOnly
-                size="sm"
-                className={infoClass}
-                aria-label={ui('cryptoTicker.expand')}
-              >
-                {info}
-              </DrawerTrigger>
-              <DrawerPanel
-                className="pb-[env(safe-area-inset-bottom)] data-[swipe-direction=down]:max-h-[90dvh]"
-                closeButtonProps={{ label: ui('shared.close') }}
-              >
-                <DrawerContent className="overflow-hidden">
-                  <DrawerHeader>
-                    <DrawerTitle>{ui('cryptoTicker.details')}</DrawerTitle>
-                  </DrawerHeader>
-                  <DrawerBody className="min-h-0 overflow-y-auto overscroll-contain">
-                    {details}
-                  </DrawerBody>
-                </DrawerContent>
-              </DrawerPanel>
-            </Drawer>
-          ) : (
-            <Popover open={open} onOpenChange={setOpen}>
-              <PopoverTrigger
-                appearance="ghost"
-                iconOnly
-                size="sm"
-                className={infoClass}
-                aria-label={ui('cryptoTicker.expand')}
-                openOnHover
-                delay={250}
-                closeDelay={180}
-              >
-                {info}
-              </PopoverTrigger>
-              <PopoverContent
-                side="right"
-                align="start"
-                positionerProps={{ collisionPadding: 12 }}
-                className="max-h-(--available-height) w-80 max-w-[calc(100vw-24px)] gap-4 overflow-y-auto p-4"
-                initialFocus={(interaction) => interaction === 'keyboard'}
-              >
-                <PopoverTitle className="pr-8">{ui('cryptoTicker.details')}</PopoverTitle>
-                <PopoverCloseButton />
-                {details}
-              </PopoverContent>
-            </Popover>
-          ))}
-      </div>
-      <div className={cn('flex h-10 items-center justify-center', direction)}>
-        {graph ? (
-          <svg
-            role="img"
-            aria-label={ui('cryptoTicker.chartLabel', { symbol })}
-            viewBox="0 0 300 36"
-            preserveAspectRatio="none"
-            className="h-9 w-full overflow-visible"
-          >
-            <polyline
-              points={graph}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              vectorEffect="non-scaling-stroke"
-              strokeLinejoin="round"
-            />
-          </svg>
-        ) : (
-          <span className="truncate text-xs text-muted-foreground" role="status">
-            {data ? ui('cryptoTicker.chartUnavailable') : status}
-          </span>
-        )}
-      </div>
-      <div className="mt-1 flex h-5 min-w-0 items-center justify-between gap-2 text-[10px] text-muted-foreground">
-        <span className="truncate" title={ui('cryptoTicker.volume24h')}>
-          {currency} · {ui('cryptoTicker.period24h')} · {turnover}
-        </span>
-        {updated && (
-          <span className="shrink-0" title={stats?.aggregatedAt ?? undefined}>
-            {ui('cryptoTicker.updatedAt', { time: updated })}
-          </span>
-        )}
       </div>
     </div>
   );
