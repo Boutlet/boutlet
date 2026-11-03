@@ -163,6 +163,10 @@ test('known verification failures and reverted transfers release the uncertainty
     'Payment verification failed: authorization_expired',
     'Payment settlement failed: insufficient_balance',
     'Payment settlement failed: transaction_reverted',
+    'Payment settlement failed: gas_policy_exceeded',
+    'Payment settlement failed: gas_budget_exhausted',
+    'Payment settlement failed: asset_disabled',
+    'Payment settlement failed: deployment_mismatch',
   ]) {
     const coordinator = createPaywallPaymentCoordinator();
     const key = 'viewer:post:section';
@@ -213,6 +217,61 @@ test('generic forbidden, reused nonces and already-settled errors never permit a
       ),
       PaywallPaymentPendingError,
     );
+    assert.equal(coordinator.needsConfirmation(key), true);
+  }
+});
+
+test('settlement_pending keeps checkout in access-only recovery without a second signature', async () => {
+  for (const { status, message } of [
+    { status: 403, message: 'Payment settlement failed: settlement_pending' },
+    { status: 503, message: 'payment_settlement_pending' },
+  ]) {
+    const coordinator = createPaywallPaymentCoordinator();
+    const key = 'viewer:post:section';
+    let signs = 0;
+    let challenges = 0;
+    let accessChecks = 0;
+    const request = async (signature?: string) => {
+      if (!signature) {
+        challenges++;
+        return required;
+      }
+      return {
+        ok: false as const,
+        status,
+        data: {
+          error: {
+            code: 'settlement_pending',
+            message,
+            txHash: '0xsubmitted',
+          },
+        },
+      };
+    };
+    const options = {
+      sign: async () => {
+        signs++;
+        return 'one-signature';
+      },
+      checkAccess: async () => {
+        accessChecks++;
+        return { ok: false as const, status: 403 };
+      },
+      confirmation: { maxAttempts: 1, maxWaitMs: 0 },
+      onSettlementRequested: () => coordinator.markUnconfirmed(key),
+      onSettlementRejected: () => coordinator.confirmNotSettled(key),
+    };
+    await assert.rejects(payment(request, options), PaywallPaymentPendingError);
+    await assert.rejects(
+      payment(request, {
+        ...options,
+        allowPayment: !coordinator.needsConfirmation(key),
+      }),
+      PaywallPaymentPendingError,
+    );
+    assert.equal(challenges, 1);
+    assert.equal(signs, 1);
+    assert.equal(accessChecks, 2);
     assert.equal(coordinator.needsConfirmation(key), true);
   }
 });

@@ -27,14 +27,31 @@ export const CURATION_VAULT_ABI = parseAbi([
   'function emergencyExit(bytes32 postId)',
 ]);
 
+export const CURATION_VAULT_V3_ABI = parseAbi([
+  'function paused() view returns (bool)',
+  'function withdrawalCooldown() view returns (uint64)',
+  'function pools(bytes32 postId) view returns (address creator, address stakeToken, uint64 registeredAt, uint64 lastSequence, uint64 activeStakerCount, uint256 totalPrincipal, uint256 totalWeight)',
+  'function stakeTokenOf(bytes32 postId) view returns (address)',
+  'function stakeAssetConfigs(address token) view returns (bool enabled, uint256 minStake, uint256 maxStakePerPosition)',
+  'function postStakeBounds(bytes32 postId) view returns (uint256 minStake, uint256 maxStakePerPosition)',
+  'function positions(bytes32 postId, address curator) view returns (uint256 amount, uint256 weight, uint64 sequence, uint64 withdrawalAvailableAt, uint8 state)',
+  'function pendingReward(bytes32 postId, address curator, address rewardToken) view returns (uint256)',
+  'function stake(bytes32 postId, address creator, address stakeToken, uint256 amount, uint256 deadline, bytes32 nonce, bytes signature)',
+  'function stakeWithPermit(bytes32 postId, address creator, address stakeToken, uint256 amount, uint256 deadline, bytes32 nonce, bytes signature, uint256 permitDeadline, uint8 v, bytes32 r, bytes32 s)',
+  'function claim(bytes32 postId, address rewardToken)',
+  'function requestExit(bytes32 postId)',
+  'function finalizeExit(bytes32 postId)',
+  'function emergencyExit(bytes32 postId)',
+]);
+
 export const CURATION_TOKEN_ABI = parseAbi([
   'function balanceOf(address owner) view returns (uint256)',
   'function allowance(address owner, address spender) view returns (uint256)',
   'function nonces(address owner) view returns (uint256)',
+  'function approve(address spender, uint256 amount) returns (bool)',
 ]);
 
 export type CurationPositionState = 'NONE' | 'ACTIVE' | 'WITHDRAWING' | 'UNKNOWN';
-
 export type CurationTransactionAction =
   | 'CLAIM'
   | 'REQUEST_EXIT'
@@ -44,10 +61,11 @@ export type CurationTransactionAction =
 export type CurationContractContext = {
   chainId: typeof giwaSepolia.id;
   vaultAddress: Address;
-  tokenAddress: Address;
+  tokenAddress: Address | null;
   postId: Hex;
   creatorAddress: Address;
   curatorAddress: Address | null;
+  contractVersion: number;
 };
 
 export type CurationOnchainState = {
@@ -55,6 +73,7 @@ export type CurationOnchainState = {
   blockTimestampSeconds: bigint;
   pool: {
     creatorAddress: Address;
+    stakeTokenAddress: Address | null;
     registeredAtSeconds: bigint;
     lastSequence: bigint;
     activeStakerCount: bigint;
@@ -68,13 +87,14 @@ export type CurationOnchainState = {
     maxStakePerPositionAtomic: bigint;
     withdrawalCooldownSeconds: bigint;
     tokenDecimals: number;
+    stakeTokenEnabled: boolean;
     paused: boolean;
   };
   account: {
     address: Address;
     balanceAtomic: bigint;
     allowanceAtomic: bigint;
-    permitNonce: bigint;
+    permitNonce: bigint | null;
   } | null;
   position: {
     state: CurationPositionState;
@@ -84,6 +104,7 @@ export type CurationOnchainState = {
     checkpointedRewardsAtomic: bigint;
     sequence: bigint;
     pendingRewardAtomic: bigint;
+    rewards: { tokenAddress: Address; pendingAtomic: bigint }[];
     withdrawalAvailableAtSeconds: bigint;
   } | null;
 };
@@ -108,37 +129,28 @@ type CurationRpcClient = {
   simulateContract(args: ContractCall): Promise<unknown>;
 };
 
-type PoolResult = readonly [
-  creatorAddress: Address,
-  registeredAtSeconds: bigint,
-  lastSequence: bigint,
-  activeStakerCount: bigint,
-  totalPrincipalAtomic: bigint,
-  totalWeightAtomic: bigint,
-  accRewardPerWeight: bigint,
-  rewardRemainder: bigint,
+type PoolV2Result = readonly [
+  Address,
+  bigint,
+  bigint,
+  bigint,
+  bigint,
+  bigint,
+  bigint,
+  bigint,
 ];
-
-type PositionResult = readonly [
-  amountAtomic: bigint,
-  weightAtomic: bigint,
-  rewardDebtAtomic: bigint,
-  pendingRewardsAtomic: bigint,
-  sequence: bigint,
-  withdrawalAvailableAtSeconds: bigint,
-  state: number,
-];
+type PoolV3Result = readonly [Address, Address, bigint, bigint, bigint, bigint, bigint];
+type PositionV2Result = readonly [bigint, bigint, bigint, bigint, bigint, bigint, number];
+type PositionV3Result = readonly [bigint, bigint, bigint, bigint, number];
+const POSITION_STATES = ['NONE', 'ACTIVE', 'WITHDRAWING'] as const;
 
 function curationRpcClient(client: unknown) {
   return client as CurationRpcClient;
 }
 
-const POSITION_STATES = ['NONE', 'ACTIVE', 'WITHDRAWING'] as const;
-
 function requireHex32(value: string, field: string): Hex {
-  if (!/^0x[0-9a-fA-F]{64}$/.test(value)) {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(value))
     throw new Error(`Invalid bytes32 value for ${field}`);
-  }
   return value as Hex;
 }
 
@@ -151,28 +163,41 @@ function requireAddress(value: string | null, field: string): Address {
   }
 }
 
+function optionalAddress(value: string | null): Address | null {
+  return value && value.toLowerCase() !== zeroAddress
+    ? requireAddress(value, 'tokenAddress')
+    : null;
+}
+
 export function getCurationContractContext(
   details: PostCurationDetails,
+  stakeTokenAddress?: string,
 ): CurationContractContext {
   if (details.network.chainId !== giwaSepolia.id) {
     throw new Error(`Unsupported curation chain: ${details.network.chainId}`);
   }
-
+  const contractVersion = details.pool.contractVersion;
+  const locked = optionalAddress(details.contracts.tokenAddress);
+  const selected = optionalAddress(stakeTokenAddress ?? null);
+  if (locked && selected && locked.toLowerCase() !== selected.toLowerCase()) {
+    throw new Error('This post now uses a different stake token. Refresh and try again.');
+  }
+  const tokenAddress = selected ?? locked;
+  if (contractVersion < 3 && !tokenAddress)
+    throw new Error('Missing curation token address');
   return {
     chainId: giwaSepolia.id,
     vaultAddress: requireAddress(
       details.contracts.vaultAddress,
       'contracts.vaultAddress',
     ),
-    tokenAddress: requireAddress(
-      details.contracts.tokenAddress,
-      'contracts.tokenAddress',
-    ),
+    tokenAddress,
     postId: requireHex32(details.pool.postId32, 'pool.postId32'),
     creatorAddress: requireAddress(details.pool.creatorAddress, 'pool.creatorAddress'),
     curatorAddress: details.account
       ? requireAddress(details.account.address, 'account.address')
       : null,
+    contractVersion,
   };
 }
 
@@ -191,146 +216,192 @@ export function assertCurationPoolCreator(
 export async function readCurationOnchainState(
   client: unknown,
   details: PostCurationDetails,
+  options: { stakeTokenAddress?: Address } = {},
 ): Promise<CurationOnchainState> {
   const rpcClient = curationRpcClient(client);
-  const context = getCurationContractContext(details);
+  const context = getCurationContractContext(details, options.stakeTokenAddress);
+  const isV3 = context.contractVersion >= 3;
+  const abi = isV3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI;
   const block = await rpcClient.getBlock({ blockTag: 'latest' });
-  if (block.number == null) {
+  if (block.number == null)
     throw new Error(uiText('wallet.weCouldnTCheckTheLatestOnChainBlock_efaaa'));
-  }
-
-  const poolStatePromise = rpcClient.multicall({
-    allowFailure: false,
-    blockNumber: block.number,
-    contracts: [
-      {
-        address: context.vaultAddress,
-        abi: CURATION_VAULT_ABI,
-        functionName: 'pools',
-        args: [context.postId],
-      },
-      {
-        address: context.vaultAddress,
-        abi: CURATION_VAULT_ABI,
-        functionName: 'paused',
-      },
-      {
-        address: context.vaultAddress,
-        abi: CURATION_VAULT_ABI,
-        functionName: 'minStake',
-      },
-      {
-        address: context.vaultAddress,
-        abi: CURATION_VAULT_ABI,
-        functionName: 'maxStakePerPosition',
-      },
-      {
-        address: context.vaultAddress,
-        abi: CURATION_VAULT_ABI,
-        functionName: 'withdrawalCooldown',
-      },
-    ],
+  const vaultCall = (functionName: string, args?: readonly unknown[]): ContractCall => ({
+    address: context.vaultAddress,
+    abi,
+    functionName,
+    args,
   });
-
-  const accountStatePromise = context.curatorAddress
-    ? rpcClient.multicall({
-        allowFailure: false,
-        blockNumber: block.number,
-        contracts: [
-          {
-            address: context.vaultAddress,
-            abi: CURATION_VAULT_ABI,
-            functionName: 'positions',
-            args: [context.postId, context.curatorAddress],
-          },
-          {
-            address: context.vaultAddress,
-            abi: CURATION_VAULT_ABI,
-            functionName: 'pendingReward',
-            args: [context.postId, context.curatorAddress],
-          },
-          {
-            address: context.tokenAddress,
-            abi: CURATION_TOKEN_ABI,
-            functionName: 'balanceOf',
-            args: [context.curatorAddress],
-          },
-          {
-            address: context.tokenAddress,
-            abi: CURATION_TOKEN_ABI,
-            functionName: 'allowance',
-            args: [context.curatorAddress, context.vaultAddress],
-          },
-          {
-            address: context.tokenAddress,
-            abi: CURATION_TOKEN_ABI,
-            functionName: 'nonces',
-            args: [context.curatorAddress],
-          },
-        ],
-      })
-    : Promise.resolve(null);
-
-  const [poolResults, rawAccountState] = await Promise.all([
-    poolStatePromise,
-    accountStatePromise,
+  const poolCalls = isV3
+    ? [
+        vaultCall('pools', [context.postId]),
+        vaultCall('paused'),
+        vaultCall('withdrawalCooldown'),
+        vaultCall('stakeTokenOf', [context.postId]),
+        ...(context.tokenAddress
+          ? [vaultCall('stakeAssetConfigs', [context.tokenAddress])]
+          : []),
+        vaultCall('postStakeBounds', [context.postId]),
+      ]
+    : [
+        vaultCall('pools', [context.postId]),
+        vaultCall('paused'),
+        vaultCall('minStake'),
+        vaultCall('maxStakePerPosition'),
+        vaultCall('withdrawalCooldown'),
+      ];
+  const rewardTokens = isV3
+    ? [
+        ...new Set([
+          ...(details.rewardAssets ?? []).map((reward) => reward.address.toLowerCase()),
+          ...(details.position?.rewards ?? []).map((reward) =>
+            reward.tokenAddress.toLowerCase(),
+          ),
+        ]),
+      ].map((address) => requireAddress(address, 'reward token'))
+    : context.tokenAddress
+      ? [context.tokenAddress]
+      : [];
+  const permitSupported = isV3
+    ? details.stakeAssets?.find(
+        (asset) => asset.address.toLowerCase() === context.tokenAddress?.toLowerCase(),
+      )?.permit === true
+    : true;
+  const accountCalls = context.curatorAddress
+    ? [
+        vaultCall('positions', [context.postId, context.curatorAddress]),
+        ...rewardTokens.map((token) =>
+          vaultCall(
+            'pendingReward',
+            isV3
+              ? [context.postId, context.curatorAddress, token]
+              : [context.postId, context.curatorAddress],
+          ),
+        ),
+        ...(context.tokenAddress
+          ? [
+              {
+                address: context.tokenAddress,
+                abi: CURATION_TOKEN_ABI,
+                functionName: 'balanceOf',
+                args: [context.curatorAddress],
+              },
+              {
+                address: context.tokenAddress,
+                abi: CURATION_TOKEN_ABI,
+                functionName: 'allowance',
+                args: [context.curatorAddress, context.vaultAddress],
+              },
+              ...(permitSupported
+                ? [
+                    {
+                      address: context.tokenAddress,
+                      abi: CURATION_TOKEN_ABI,
+                      functionName: 'nonces',
+                      args: [context.curatorAddress],
+                    },
+                  ]
+                : []),
+            ]
+          : []),
+      ]
+    : [];
+  const [poolResults, accountResults] = await Promise.all([
+    rpcClient.multicall({
+      allowFailure: false,
+      blockNumber: block.number,
+      contracts: poolCalls,
+    }),
+    accountCalls.length
+      ? rpcClient.multicall({
+          allowFailure: false,
+          blockNumber: block.number,
+          contracts: accountCalls,
+        })
+      : Promise.resolve(null),
   ]);
-  const [pool, paused, minStake, maxStake, withdrawalCooldown] = poolResults as readonly [
-    PoolResult,
-    boolean,
-    bigint,
-    bigint,
-    bigint,
-  ];
-  const accountState = rawAccountState as
-    | readonly [PositionResult, bigint, bigint, bigint, bigint]
-    | null;
-
-  const position = accountState?.[0] ?? null;
-  const positionState = position
-    ? (POSITION_STATES[Number(position[6])] ?? 'UNKNOWN')
+  const rawPool = poolResults[0];
+  const poolV3 = isV3 ? (rawPool as PoolV3Result) : null;
+  const poolV2 = isV3 ? null : (rawPool as PoolV2Result);
+  const onchainStakeToken = isV3
+    ? optionalAddress(poolResults[3] as Address)
+    : context.tokenAddress;
+  const selectedConfig =
+    isV3 && context.tokenAddress
+      ? (poolResults[4] as readonly [boolean, bigint, bigint])
+      : null;
+  const postBounds = isV3
+    ? (poolResults[context.tokenAddress ? 5 : 4] as readonly [bigint, bigint])
     : null;
-
+  const effectiveBounds = onchainStakeToken ? postBounds : null;
+  const rewardCount = rewardTokens.length;
+  const position = accountResults?.[0] as PositionV2Result | PositionV3Result | undefined;
+  const rewards = rewardTokens.map((tokenAddress, index) => ({
+    tokenAddress,
+    pendingAtomic: (accountResults?.[1 + index] as bigint) ?? 0n,
+  }));
+  const accountOffset = 1 + rewardCount;
+  const positionState = position
+    ? (POSITION_STATES[Number(position[isV3 ? 4 : 6])] ?? 'UNKNOWN')
+    : null;
+  const tokenMeta = details.stakeAssets?.find(
+    (asset) => asset.address.toLowerCase() === context.tokenAddress?.toLowerCase(),
+  );
   return {
     blockNumber: block.number,
     blockTimestampSeconds: block.timestamp,
     pool: {
-      creatorAddress: pool[0],
-      registeredAtSeconds: pool[1],
-      lastSequence: pool[2],
-      activeStakerCount: pool[3],
-      totalPrincipalAtomic: pool[4],
-      totalWeightAtomic: pool[5],
-      accRewardPerWeight: pool[6],
-      rewardRemainder: pool[7],
+      creatorAddress: (poolV3?.[0] ?? poolV2?.[0]) as Address,
+      stakeTokenAddress: onchainStakeToken,
+      registeredAtSeconds: poolV3?.[2] ?? poolV2?.[1] ?? 0n,
+      lastSequence: poolV3?.[3] ?? poolV2?.[2] ?? 0n,
+      activeStakerCount: poolV3?.[4] ?? poolV2?.[3] ?? 0n,
+      totalPrincipalAtomic: poolV3?.[5] ?? poolV2?.[4] ?? 0n,
+      totalWeightAtomic: poolV3?.[6] ?? poolV2?.[5] ?? 0n,
+      accRewardPerWeight: poolV2?.[6] ?? 0n,
+      rewardRemainder: poolV2?.[7] ?? 0n,
     },
     limits: {
-      minStakeAtomic: minStake,
-      maxStakePerPositionAtomic: maxStake,
-      withdrawalCooldownSeconds: withdrawalCooldown,
-      tokenDecimals: details.pool.tokenDecimals,
-      paused,
+      minStakeAtomic: isV3
+        ? effectiveBounds?.[0] || selectedConfig?.[1] || 0n
+        : (poolResults[2] as bigint),
+      maxStakePerPositionAtomic: isV3
+        ? effectiveBounds?.[1] || selectedConfig?.[2] || 0n
+        : (poolResults[3] as bigint),
+      withdrawalCooldownSeconds: isV3
+        ? (poolResults[2] as bigint)
+        : (poolResults[4] as bigint),
+      tokenDecimals: tokenMeta?.decimals ?? details.pool.tokenDecimals,
+      stakeTokenEnabled: selectedConfig?.[0] ?? true,
+      paused: poolResults[1] as boolean,
     },
     account:
-      context.curatorAddress && accountState
+      context.curatorAddress && accountResults
         ? {
             address: context.curatorAddress,
-            balanceAtomic: accountState[2],
-            allowanceAtomic: accountState[3],
-            permitNonce: accountState[4],
+            balanceAtomic: context.tokenAddress
+              ? (accountResults[accountOffset] as bigint)
+              : 0n,
+            allowanceAtomic: context.tokenAddress
+              ? (accountResults[accountOffset + 1] as bigint)
+              : 0n,
+            permitNonce:
+              context.tokenAddress && permitSupported
+                ? (accountResults[accountOffset + 2] as bigint)
+                : null,
           }
         : null,
     position:
       position && positionState
         ? {
+            state: positionState,
             amountAtomic: position[0],
             weightAtomic: position[1],
-            rewardDebtAtomic: position[2],
-            checkpointedRewardsAtomic: position[3],
-            sequence: position[4],
-            withdrawalAvailableAtSeconds: position[5],
-            state: positionState,
-            pendingRewardAtomic: accountState![1],
+            rewardDebtAtomic: isV3 ? 0n : (position as PositionV2Result)[2],
+            checkpointedRewardsAtomic: isV3 ? 0n : (position as PositionV2Result)[3],
+            sequence: position[isV3 ? 2 : 4] as bigint,
+            withdrawalAvailableAtSeconds: position[isV3 ? 3 : 5] as bigint,
+            pendingRewardAtomic: isV3 ? 0n : (rewards[0]?.pendingAtomic ?? 0n),
+            rewards,
           }
         : null,
   };
@@ -340,32 +411,28 @@ export function timestampSecondsToIso(seconds: bigint) {
   return seconds === 0n ? null : new Date(Number(seconds) * 1000).toISOString();
 }
 
-export function encodeCurationActionCall(action: CurationTransactionAction, postId: Hex) {
+export function encodeCurationActionCall(
+  action: CurationTransactionAction,
+  postId: Hex,
+  options: { contractVersion?: number; rewardTokenAddress?: Address } = {},
+) {
+  const isV3 = (options.contractVersion ?? 2) >= 3;
+  const abi = isV3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI;
   switch (action) {
     case 'CLAIM':
+      if (isV3 && !options.rewardTokenAddress)
+        throw new Error('Select a reward token to claim');
       return encodeFunctionData({
-        abi: CURATION_VAULT_ABI,
+        abi,
         functionName: 'claim',
-        args: [postId],
+        args: isV3 ? [postId, options.rewardTokenAddress!] : [postId],
       });
     case 'REQUEST_EXIT':
-      return encodeFunctionData({
-        abi: CURATION_VAULT_ABI,
-        functionName: 'requestExit',
-        args: [postId],
-      });
+      return encodeFunctionData({ abi, functionName: 'requestExit', args: [postId] });
     case 'FINALIZE_EXIT':
-      return encodeFunctionData({
-        abi: CURATION_VAULT_ABI,
-        functionName: 'finalizeExit',
-        args: [postId],
-      });
+      return encodeFunctionData({ abi, functionName: 'finalizeExit', args: [postId] });
     case 'EMERGENCY_EXIT':
-      return encodeFunctionData({
-        abi: CURATION_VAULT_ABI,
-        functionName: 'emergencyExit',
-        args: [postId],
-      });
+      return encodeFunctionData({ abi, functionName: 'emergencyExit', args: [postId] });
   }
 }
 
@@ -376,38 +443,33 @@ export async function simulateCurationAction(
     account: Address;
     postId: Hex;
     vaultAddress: Address;
+    contractVersion?: number;
+    rewardTokenAddress?: Address;
   },
 ) {
-  const rpcClient = curationRpcClient(client);
-  const base = {
-    address: args.vaultAddress,
-    abi: CURATION_VAULT_ABI,
-    account: args.account,
-    args: [args.postId],
-  } as const;
-
-  switch (args.action) {
-    case 'CLAIM':
-      return rpcClient.simulateContract({
-        ...base,
-        functionName: 'claim',
-      });
-    case 'REQUEST_EXIT':
-      return rpcClient.simulateContract({
-        ...base,
-        functionName: 'requestExit',
-      });
-    case 'FINALIZE_EXIT':
-      return rpcClient.simulateContract({
-        ...base,
-        functionName: 'finalizeExit',
-      });
-    case 'EMERGENCY_EXIT':
-      return rpcClient.simulateContract({
-        ...base,
-        functionName: 'emergencyExit',
-      });
+  const isV3 = (args.contractVersion ?? 2) >= 3;
+  const abi = isV3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI;
+  const functionName =
+    args.action === 'CLAIM'
+      ? 'claim'
+      : args.action === 'REQUEST_EXIT'
+        ? 'requestExit'
+        : args.action === 'FINALIZE_EXIT'
+          ? 'finalizeExit'
+          : 'emergencyExit';
+  if (isV3 && args.action === 'CLAIM' && !args.rewardTokenAddress) {
+    throw new Error('Select a reward token to claim');
   }
+  return curationRpcClient(client).simulateContract({
+    address: args.vaultAddress,
+    abi,
+    account: args.account,
+    functionName,
+    args:
+      isV3 && args.action === 'CLAIM'
+        ? [args.postId, args.rewardTokenAddress]
+        : [args.postId],
+  });
 }
 
 export function simulateCurationStake(
@@ -417,12 +479,13 @@ export function simulateCurationStake(
     vaultAddress: Address;
     functionName: 'stake' | 'stakeWithPermit';
     functionArgs: readonly unknown[];
+    contractVersion?: number;
   },
 ) {
   return curationRpcClient(client).simulateContract({
     account: args.account,
     address: args.vaultAddress,
-    abi: CURATION_VAULT_ABI,
+    abi: (args.contractVersion ?? 2) >= 3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI,
     functionName: args.functionName,
     args: args.functionArgs,
   });

@@ -20,6 +20,8 @@ const ko = {
   publishedIntro: '유료 구간 정보와 유료 본문은 계속 수정할 수 있어요.',
   frozen:
     '게시된 글의 가격·결제 자산·판매 기간은 바꿀 수 없으며, 유료 구간을 추가하거나 삭제할 수 없어요.',
+  revisable:
+    '결제 자산과 가격을 바꿀 수 있어요. 기존 구매 내역은 이전 옵션으로 보존되며, 유료 구간과 판매 기간은 유지됩니다.',
   currencies: '결제 자산',
   price: '구간 가격',
   method: '결제 수단',
@@ -106,6 +108,8 @@ const en: PaywallCopy = {
   publishedIntro: 'You can still edit the public introduction and paid content.',
   frozen:
     'After publishing, prices, assets and sale policies are fixed. Paid sections cannot be added or removed.',
+  revisable:
+    'You can revise payment assets and prices. Earlier purchases keep their original option; paid sections and sale periods stay fixed.',
   currencies: 'Payment asset',
   price: 'Section price',
   method: 'Payment method',
@@ -191,6 +195,8 @@ const ja: PaywallCopy = {
   publishedIntro: '有料セクション情報と有料本文は引き続き編集できます。',
   frozen:
     '公開後は価格・決済資産・販売期間を変更できません。有料セクションの追加・削除もできません。',
+  revisable:
+    '決済資産と価格を変更できます。既存の購入には元の設定が保持され、有料セクションと販売期間は固定されます。',
   currencies: '決済資産',
   price: 'セクション価格',
   method: '決済方法',

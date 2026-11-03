@@ -57,6 +57,7 @@ export type PaywallSettingsProps = {
   initialValue: PaywallSettingsValue | null;
   capabilities: PaywallCapabilities | null;
   published: boolean;
+  paymentEditable?: boolean;
   disabled?: boolean;
   loading?: boolean;
   capabilityError?: string | null;
@@ -78,6 +79,7 @@ export function PaywallSettings({
   initialValue,
   capabilities,
   published,
+  paymentEditable = false,
   disabled,
   loading,
   capabilityError,
@@ -143,7 +145,9 @@ export function PaywallSettings({
   // If a historical rail disappears, do not normalize it away or rewrite its
   // serialized fields when the author is only updating the public introduction.
   const preservePayment =
-    published || unsupported || Boolean(initialValue && !capabilities);
+    (published && !paymentEditable) ||
+    unsupported ||
+    Boolean(initialValue && !capabilities);
   const locked = Boolean(disabled || pending);
   const paymentLocked = locked || preservePayment || !capabilities;
   const thumbnail = parsePaywallThumbnail(thumbnailJson);
@@ -311,7 +315,7 @@ export function PaywallSettings({
         <div className="space-y-5" data-slot="paywall-settings">
           {published && (
             <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
-              {copy.frozen}
+              {paymentEditable ? copy.revisable : copy.frozen}
             </p>
           )}
           {unsupported && !published && (

@@ -60,6 +60,7 @@ export function createStakeAuthorization(
   input: {
     accountId: string;
     amountAtomic: string;
+    stakeTokenAddress?: string;
     idempotencyKey: string;
   },
 ) {

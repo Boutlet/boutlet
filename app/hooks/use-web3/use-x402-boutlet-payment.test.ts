@@ -7,7 +7,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { x402Client } from '@x402/core/client';
 import * as x402Http from '@x402/core/http';
 import ts from 'typescript';
-import { custom } from 'viem';
+import { custom, decodeFunctionData, keccak256, parseAbi, toHex } from 'viem';
 import { giwaSepolia } from 'wagmi/chains';
 
 import * as fetchUtils from '~/lib/fetch';
@@ -345,6 +345,45 @@ test('real 402 header proceeds through selection, connection, signing and one si
     1,
   );
   assert.equal(h.calls.toast.at(-1)?.type, 'success');
+});
+
+test('BOUT checkout challenge signs a V2 router nonce bound to the shared checkout ID', async (t) => {
+  const v3Challenge = {
+    ...challenge,
+    accepts: [
+      {
+        ...requirement,
+        extra: {
+          ...requirement.extra,
+          nonceScheme: 'boutlet-settlement-v2',
+          routerVersion: 2,
+          checkoutId: 'checkout-1',
+          name: 'BOUT',
+          version: '1',
+        },
+      },
+    ],
+  };
+  const h = fixture(t, { header: x402Http.encodePaymentRequiredHeader(v3Challenge) });
+  assert.deepEqual(
+    await h.hook.paymentPaywallContent({
+      ...target,
+      option: { ...option, tokenSymbol: 'BOUT', routerVersion: 2 },
+    }),
+    content,
+  );
+  const nonceCall = h.calls.rpc.find((call) => call.method === 'eth_call');
+  assert.ok(nonceCall);
+  const abi = parseAbi([
+    'function settlementNonce(bytes32 postId, bytes32 paywallKey, bytes32 purchaseId, bytes32 checkoutId, address creator, address payer, uint256 value, uint256 validAfter, uint256 validBefore) view returns (bytes32)',
+  ]);
+  const decoded = decodeFunctionData({
+    abi,
+    data: (nonceCall.params as any)[0].data,
+  });
+  assert.equal(decoded.args[3], keccak256(toHex('checkout-1')));
+  assert.equal(h.calls.typedData[0].domain.name, 'BOUT');
+  assert.equal(h.calls.typedData[0].domain.verifyingContract, token);
 });
 
 test('existing access returns immediately without decoding or wallet prompts', async (t) => {

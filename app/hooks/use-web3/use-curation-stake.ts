@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import {
+  type Address,
   encodeFunctionData,
   type Hex,
   parseSignature,
@@ -24,7 +25,9 @@ import type {
 import { uiText, useUiTranslation } from '~/lib/i18n';
 import {
   assertCurationPoolCreator,
+  CURATION_TOKEN_ABI,
   CURATION_VAULT_ABI,
+  CURATION_VAULT_V3_ABI,
   getCurationContractContext,
   readCurationOnchainState,
   simulateCurationStake,
@@ -40,6 +43,7 @@ type CurationStakeAttempt = {
   postId: string;
   accountId: string;
   amountAtomic: string;
+  stakeTokenAddress: string;
   idempotencyKey: string;
   expiresAt: number | null;
 };
@@ -49,6 +53,7 @@ export type CurationStakeStep =
   | 'connecting'
   | 'authorizing'
   | 'signing-permit'
+  | 'approving'
   | 'submitting'
   | 'reporting'
   | 'submitted';
@@ -79,6 +84,7 @@ function isStakeAttempt(value: unknown): value is CurationStakeAttempt {
     typeof attempt.postId === 'string' &&
     typeof attempt.accountId === 'string' &&
     typeof attempt.amountAtomic === 'string' &&
+    typeof attempt.stakeTokenAddress === 'string' &&
     typeof attempt.idempotencyKey === 'string' &&
     (attempt.expiresAt === null || typeof attempt.expiresAt === 'number')
   );
@@ -120,21 +126,32 @@ function assertStakeAuthorization(args: {
   details: PostCurationDetails;
   walletAddress: `0x${string}`;
   blockTimestampSeconds: bigint;
+  stakeTokenAddress: Address;
 }) {
   const { authorization, amountAtomic, details, walletAddress } = args;
-  const context = getCurationContractContext(details);
-  const stakeArgs = authorization.stakeWithPermit.args;
+  const context = getCurationContractContext(details, args.stakeTokenAddress);
+  const isV3 = context.contractVersion >= 3;
   const signedStake = authorization.stakeAuthorization.typedData.message;
+  const stakeArgs = authorization.stakeWithPermit?.args ?? {
+    ...signedStake,
+    signature: authorization.stakeAuthorization.signature,
+    permitDeadline: '0',
+  };
 
   if (
     authorization.network.chainId !== context.chainId ||
     authorization.contracts.vaultAddress.toLowerCase() !==
       context.vaultAddress.toLowerCase() ||
     authorization.contracts.tokenAddress.toLowerCase() !==
-      context.tokenAddress.toLowerCase() ||
+      args.stakeTokenAddress.toLowerCase() ||
+    (isV3 &&
+      (stakeArgs.stakeToken?.toLowerCase() !== args.stakeTokenAddress.toLowerCase() ||
+        signedStake.stakeToken?.toLowerCase() !== args.stakeTokenAddress.toLowerCase() ||
+        authorization.stakeAuthorization.typedData.domain.version !== '3')) ||
     authorization.directStake.to.toLowerCase() !== context.vaultAddress.toLowerCase() ||
-    authorization.stakeWithPermit.to.toLowerCase() !==
-      context.vaultAddress.toLowerCase() ||
+    (authorization.stakeWithPermit &&
+      authorization.stakeWithPermit.to.toLowerCase() !==
+        context.vaultAddress.toLowerCase()) ||
     authorization.stakeAuthorization.typedData.domain.verifyingContract?.toLowerCase() !==
       context.vaultAddress.toLowerCase() ||
     Number(authorization.stakeAuthorization.typedData.domain.chainId) !==
@@ -204,10 +221,12 @@ export function useCurationStake() {
       postId,
       details,
       amountAtomic: amountAtomicInput,
+      stakeTokenAddress: selectedStakeTokenAddress,
     }: {
       postId: string;
       details: PostCurationDetails;
       amountAtomic: string;
+      stakeTokenAddress?: Address;
     }): Promise<Hex> => {
       if (isPending) {
         throw new Error(ui('wallet.aCurationStakeTransactionIsAlreadyInProgress_1e5a0'));
@@ -226,18 +245,43 @@ export function useCurationStake() {
       }
 
       const amountAtomic = BigInt(amountAtomicInput);
+      const context = getCurationContractContext(details, selectedStakeTokenAddress);
+      const stakeTokenAddress = context.tokenAddress;
+      if (!stakeTokenAddress) throw new Error('Select BOUT or tUSDC before staking.');
+      if (
+        context.contractVersion >= 3 &&
+        !details.stakeAssets?.some(
+          (asset) => asset.address.toLowerCase() === stakeTokenAddress.toLowerCase(),
+        )
+      ) {
+        throw new Error('Selected stake token is unavailable. Refresh and try again.');
+      }
       setIsPending(true);
       try {
         const wallet = await ensureWallet(details);
         const walletAddress = wallet.address;
         setStep('authorizing');
 
-        const onchain = await readCurationOnchainState(publicClient, details);
-        const context = getCurationContractContext(details);
+        const onchain = await readCurationOnchainState(publicClient, details, {
+          stakeTokenAddress,
+        });
         assertCurationPoolCreator(onchain, context.creatorAddress);
+        if (
+          onchain.pool.stakeTokenAddress &&
+          onchain.pool.stakeTokenAddress.toLowerCase() !== stakeTokenAddress.toLowerCase()
+        ) {
+          throw new Error(
+            'Another curator locked this post to a different stake token. Refresh and try again.',
+          );
+        }
 
         if (!onchain.account || !onchain.position) {
           throw new Error(ui('wallet.weCouldnTCheckYourWalletSOnChainCuration_349f7'));
+        }
+        if (!onchain.limits.stakeTokenEnabled) {
+          throw new Error(
+            'Selected stake token is no longer enabled. Refresh and try again.',
+          );
         }
         if (onchain.limits.paused) {
           throw new Error(ui('wallet.curationStakingIsTemporarilyPaused_5fbfb'));
@@ -263,12 +307,15 @@ export function useCurationStake() {
           stakeAttempt.postId !== postId ||
           stakeAttempt.accountId !== details.account.id ||
           stakeAttempt.amountAtomic !== amountAtomicInput ||
+          stakeAttempt.stakeTokenAddress.toLowerCase() !==
+            stakeTokenAddress.toLowerCase() ||
           (stakeAttempt.expiresAt !== null && stakeAttempt.expiresAt <= now)
         ) {
           stakeAttempt = {
             postId,
             accountId: details.account.id,
             amountAtomic: amountAtomicInput,
+            stakeTokenAddress,
             idempotencyKey: globalThis.crypto.randomUUID(),
             expiresAt: null,
           };
@@ -279,6 +326,7 @@ export function useCurationStake() {
         const authorizationResponse = await createStakeAuthorization(postId, {
           accountId: details.account.id,
           amountAtomic: amountAtomicInput,
+          ...(context.contractVersion >= 3 ? { stakeTokenAddress } : {}),
           idempotencyKey: stakeAttempt.idempotencyKey,
         });
         if (authorizationResponse.ok === false) {
@@ -306,12 +354,18 @@ export function useCurationStake() {
           details,
           walletAddress,
           blockTimestampSeconds: onchain.blockTimestampSeconds,
+          stakeTokenAddress,
         });
 
-        const stakeArgs = authorization.stakeWithPermit.args;
+        const stakeArgs = authorization.stakeWithPermit?.args ?? {
+          ...authorization.stakeAuthorization.typedData.message,
+          signature: authorization.stakeAuthorization.signature,
+          permitDeadline: '0',
+        };
         const commonStakeArgs = [
           stakeArgs.postId,
           stakeArgs.creator,
+          ...(context.contractVersion >= 3 ? [stakeTokenAddress] : []),
           amountAtomic,
           BigInt(stakeArgs.deadline),
           stakeArgs.nonce,
@@ -326,23 +380,28 @@ export function useCurationStake() {
               vaultAddress: context.vaultAddress,
               functionName: 'stake',
               functionArgs: commonStakeArgs,
+              contractVersion: context.contractVersion,
             });
           } catch {
             throw new Error(ui('wallet.theStakeTransactionSimulationFailed_67e59'));
           }
           data = encodeFunctionData({
-            abi: CURATION_VAULT_ABI,
+            abi:
+              context.contractVersion >= 3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI,
             functionName: 'stake',
-            args: commonStakeArgs,
+            args: commonStakeArgs as never,
           });
-        } else {
+        } else if (authorization.token.permitSupported !== false) {
           const permitTemplate = authorization.permit.template;
+          if (!permitTemplate || !authorization.stakeWithPermit) {
+            throw new Error('Permit is unavailable for this stake token.');
+          }
           if (
             permitTemplate.message.owner.toLowerCase() !== walletAddress.toLowerCase() ||
             permitTemplate.message.spender.toLowerCase() !==
               context.vaultAddress.toLowerCase() ||
             permitTemplate.domain.verifyingContract?.toLowerCase() !==
-              context.tokenAddress.toLowerCase() ||
+              stakeTokenAddress.toLowerCase() ||
             Number(permitTemplate.domain.chainId) !== context.chainId ||
             BigInt(permitTemplate.message.value) !== amountAtomic ||
             BigInt(permitTemplate.message.deadline) !== BigInt(stakeArgs.permitDeadline)
@@ -352,6 +411,9 @@ export function useCurationStake() {
             );
           }
 
+          if (onchain.account.permitNonce === null) {
+            throw new Error('This token does not provide a permit nonce.');
+          }
           setStep('signing-permit');
           const permitSignature = await requestOperationWallet(
             wagmiConfig,
@@ -391,6 +453,7 @@ export function useCurationStake() {
               vaultAddress: context.vaultAddress,
               functionName: 'stakeWithPermit',
               functionArgs: permitStakeArgs,
+              contractVersion: context.contractVersion,
             });
           } catch {
             throw new Error(
@@ -398,12 +461,60 @@ export function useCurationStake() {
             );
           }
           data = encodeFunctionData({
-            abi: CURATION_VAULT_ABI,
+            abi:
+              context.contractVersion >= 3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI,
             functionName: 'stakeWithPermit',
-            args: permitStakeArgs,
+            args: permitStakeArgs as never,
+          });
+        } else {
+          setStep('approving');
+          const approveData = encodeFunctionData({
+            abi: CURATION_TOKEN_ABI,
+            functionName: 'approve',
+            args: [context.vaultAddress, amountAtomic],
+          });
+          const approvalHash = await requestOperationWallet(
+            wagmiConfig,
+            wallet,
+            beginWalletRequest,
+            () =>
+              sendTransactionAsync({
+                account: walletAddress,
+                connector: wallet.connector,
+                chainId: context.chainId,
+                to: stakeTokenAddress,
+                data: approveData,
+              }),
+            context.chainId,
+          );
+          const approvalReceipt = await publicClient.waitForTransactionReceipt({
+            hash: approvalHash,
+          });
+          if (approvalReceipt.status !== 'success')
+            throw new Error('Token approval failed.');
+          data = encodeFunctionData({
+            abi:
+              context.contractVersion >= 3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI,
+            functionName: 'stake',
+            args: commonStakeArgs as never,
           });
         }
 
+        if (context.contractVersion >= 3) {
+          // Another curator may lock the post to the other stake asset while this wallet signs.
+          const latest = await readCurationOnchainState(publicClient, details, {
+            stakeTokenAddress,
+          });
+          if (
+            latest.pool.stakeTokenAddress &&
+            latest.pool.stakeTokenAddress.toLowerCase() !==
+              stakeTokenAddress.toLowerCase()
+          ) {
+            throw new Error(
+              'Another curator locked this post to a different stake token. Refresh and try again.',
+            );
+          }
+        }
         setStep('submitting');
         const txHash = await requestOperationWallet(
           wagmiConfig,

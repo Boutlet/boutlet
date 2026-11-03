@@ -75,6 +75,7 @@ export type DraftBundlePaywallOption = {
   router?: string | null;
   beneficiary?: string | null;
   settlementMethod: string | null;
+  routerVersion?: number;
   isActive: boolean;
   isDefault: boolean;
 };
@@ -148,6 +149,7 @@ export type LockedPaywallOption = {
   router?: string | null;
   beneficiary?: string | null;
   settlementMethod: string | null;
+  routerVersion?: number;
   isActive: boolean;
   isDefault: boolean;
 };

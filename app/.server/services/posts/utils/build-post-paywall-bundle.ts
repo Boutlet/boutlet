@@ -6,6 +6,7 @@ import type {
   LockedPaywallOption,
 } from '~/lib/api/posts/types/post.types';
 
+import { atomicAmountToString } from './atomic-amount-to-string';
 import { collectFileIdsFromStructure } from './collect-file-ids';
 import { isPaywallContentAccessible } from './paywall-free-unlock';
 
@@ -53,11 +54,12 @@ type PostWithPaywalls = {
       tokenAddress: string | null;
       tokenDecimals: number;
       priceDisplay: string;
-      priceAtomic: bigint;
+      priceAtomic: bigint | { toFixed(decimalPlaces: number): string };
       payTo: string;
       router?: string | null;
       beneficiary?: string | null;
       settlementMethod: string | null;
+      routerVersion?: number;
       isActive: boolean;
       isDefault: boolean;
     }>;
@@ -76,7 +78,7 @@ type PostWithPaywalls = {
         tokenAddress: string | null;
         tokenDecimals: number;
         priceDisplay: string;
-        priceAtomic: bigint;
+        priceAtomic: bigint | { toFixed(decimalPlaces: number): string };
         payTo: string;
         txHash: string | null;
         createdAt: Date;
@@ -160,25 +162,28 @@ function toDraftBundlePaywall(
       : null,
     createdAt: paywall.createdAt.toISOString(),
     updatedAt: paywall.updatedAt.toISOString(),
-    options: paywall.options.map((option) => ({
-      id: option.id,
-      paywallId: option.paywallId,
-      label: option.label,
-      network: option.network,
-      caip: option.caip,
-      chainId: option.chainId,
-      tokenSymbol: option.tokenSymbol,
-      tokenAddress: option.tokenAddress,
-      tokenDecimals: option.tokenDecimals,
-      priceDisplay: option.priceDisplay,
-      priceAtomic: option.priceAtomic.toString(),
-      payTo: option.payTo,
-      router: option.router ?? null,
-      beneficiary: option.beneficiary ?? null,
-      settlementMethod: option.settlementMethod,
-      isActive: option.isActive,
-      isDefault: option.isDefault,
-    })),
+    options: paywall.options
+      .filter((option) => option.isActive)
+      .map((option) => ({
+        id: option.id,
+        paywallId: option.paywallId,
+        label: option.label,
+        network: option.network,
+        caip: option.caip,
+        chainId: option.chainId,
+        tokenSymbol: option.tokenSymbol,
+        tokenAddress: option.tokenAddress,
+        tokenDecimals: option.tokenDecimals,
+        priceDisplay: option.priceDisplay,
+        priceAtomic: atomicAmountToString(option.priceAtomic),
+        payTo: option.payTo,
+        router: option.router ?? null,
+        beneficiary: option.beneficiary ?? null,
+        settlementMethod: option.settlementMethod,
+        routerVersion: option.routerVersion,
+        isActive: option.isActive,
+        isDefault: option.isDefault,
+      })),
     accesses:
       paywall.accesses?.map((access) => ({
         userId: access.userId,
@@ -196,7 +201,7 @@ function toDraftBundlePaywall(
               tokenAddress: access.purchase.tokenAddress,
               tokenDecimals: access.purchase.tokenDecimals,
               priceDisplay: access.purchase.priceDisplay,
-              priceAtomic: access.purchase.priceAtomic.toString(),
+              priceAtomic: atomicAmountToString(access.purchase.priceAtomic),
               payTo: access.purchase.payTo,
               txHash: access.purchase.txHash,
               createdAt: access.purchase.createdAt.toISOString(),
@@ -220,11 +225,12 @@ function toLockedPaywallOption(
     tokenAddress: option.tokenAddress,
     tokenDecimals: option.tokenDecimals,
     priceDisplay: option.priceDisplay,
-    priceAtomic: option.priceAtomic.toString(),
+    priceAtomic: atomicAmountToString(option.priceAtomic),
     payTo: option.payTo,
     router: option.router ?? null,
     beneficiary: option.beneficiary ?? null,
     settlementMethod: option.settlementMethod,
+    routerVersion: option.routerVersion,
     isActive: option.isActive,
     isDefault: option.isDefault,
   };
@@ -254,7 +260,9 @@ function toLockedPaywall(
     lastPurchasedAt: paywall.lastPurchasedAt
       ? paywall.lastPurchasedAt.toISOString()
       : null,
-    options: paywall.options.map(toLockedPaywallOption),
+    options: paywall.options
+      .filter((option) => option.isActive)
+      .map(toLockedPaywallOption),
   };
 }
 

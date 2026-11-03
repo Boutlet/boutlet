@@ -17,8 +17,8 @@ model PostPaywallOption {
   tokenDecimals Int
 
   // 가격
-  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
-  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
+  priceDisplay String  @db.VarChar(50) // 표시용 가격 (예: 1.5)
+  priceAtomic  Decimal @db.Decimal(78, 0) // 실제 결제 단위 금액 (예: 1500000)
 
   // x402 / 결제 라우팅용 정산 주소
   // payTo: x402 가 실제로 보내는 주소 (= RevenueRouter 또는 판매자 주소)
@@ -30,6 +30,8 @@ model PostPaywallOption {
   beneficiary String? @db.VarChar(120)
 
   // x402 / 결제 라우팅용 추가 식별자
+  routerVersion    Int     @default(1) // 1=legacy Router, 2=token-specific V3 Router
+  revision         Int     @default(1) // published V3 edits append a new option while purchase snapshots retain the old revision
   settlementMethod String? @default("x402") @db.VarChar(50)
 
   // 서명/프로토콜 스냅샷. Boutlet 클라이언트는 x402 v2 envelope 안에서
@@ -48,7 +50,7 @@ model PostPaywallOption {
 
   // 옵션별 통계 캐시
   purchaseCount   Int       @default(0)
-  grossAtomic     BigInt?
+  grossAtomic     Decimal?  @db.Decimal(78, 0)
   lastPurchasedAt DateTime? @db.Timestamptz
 
   createdAt DateTime @default(now()) @db.Timestamptz
@@ -59,7 +61,7 @@ model PostPaywallOption {
   // 릴레이션
   purchases PostPaywallPurchase[]
 
-  @@unique([paywallId, network, tokenSymbol, payTo])
+  @@unique([paywallId, network, tokenSymbol, payTo, revision], map: "post_paywall_option_revision_key")
   @@index([paywallId, isActive])
   @@index([network, tokenSymbol, isActive])
   @@map("post_paywall_options")

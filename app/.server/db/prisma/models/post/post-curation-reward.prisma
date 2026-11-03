@@ -1,0 +1,35 @@
+/// Token-specific revenue projection. Never combine atomic units from different assets.
+model PostCurationPoolReward {
+  id               String           @id @default(cuid()) @db.VarChar(32)
+  poolId           String           @db.VarChar(32)
+  pool             PostCurationPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  tokenAddress     String           @db.VarChar(120)
+  tokenSymbol      String           @db.VarChar(20)
+  tokenDecimals    Int
+  accruedAtomic    Decimal          @default(0) @db.Decimal(78, 0)
+  claimedAtomic    Decimal          @default(0) @db.Decimal(78, 0)
+  lastIndexedBlock BigInt?
+  createdAt        DateTime         @default(now()) @db.Timestamptz
+  updatedAt        DateTime         @updatedAt @db.Timestamptz
+
+  @@unique([poolId, tokenAddress])
+  @@map("post_curation_pool_rewards")
+}
+
+/// Curator claim balances remain queryable after principal exit.
+model PostCurationPositionReward {
+  id               String               @id @default(cuid()) @db.VarChar(32)
+  positionId       String               @db.VarChar(32)
+  position         PostCurationPosition @relation(fields: [positionId], references: [id], onDelete: Cascade)
+  tokenAddress     String               @db.VarChar(120)
+  tokenSymbol      String               @db.VarChar(20)
+  tokenDecimals    Int
+  pendingAtomic    Decimal              @default(0) @db.Decimal(78, 0)
+  claimedAtomic    Decimal              @default(0) @db.Decimal(78, 0)
+  lastIndexedBlock BigInt?
+  createdAt        DateTime             @default(now()) @db.Timestamptz
+  updatedAt        DateTime             @updatedAt @db.Timestamptz
+
+  @@unique([positionId, tokenAddress])
+  @@map("post_curation_position_rewards")
+}

@@ -67,6 +67,7 @@ import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
+import { PostCurationPanel } from './components/post-curation-panel';
 import { PostParticipations } from './components/post-participations';
 import { PostSidePanel } from './components/post-side-panel';
 
@@ -351,6 +352,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
             />
           </div>
         </PostReactionMenuProvider>
+        {post.curationPool && <PostCurationPanel postId={postId} />}
         <PostParticipations
           post={post}
           scope={scope}

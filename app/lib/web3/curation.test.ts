@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { decodeFunctionData, zeroAddress } from 'viem';
+
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
 
-import { readCurationOnchainState } from './curation';
+import {
+  CURATION_VAULT_V3_ABI,
+  encodeCurationActionCall,
+  readCurationOnchainState,
+} from './curation';
 
 const vaultAddress = '0xc75ab962f420b4a4d5c2bc9d52d5b568fb6043c1';
 const tokenAddress = '0xcb186a74921d821210d60edee0423bd11e90c3ec';
+const boutAddress = '0x72b318486e36a8df827881f930ae6efb77404fba';
 const creatorAddress = '0xf72b318486e36a8df827881f930ae6efb77404fb';
 const curatorAddress = '0x44eb56e4e00e2b42630d1ca37279d01525e6ec83';
 const postId = `0x${'12'.repeat(32)}` as const;
@@ -110,5 +117,83 @@ describe('readCurationOnchainState', () => {
     assert.equal(state.account?.permitNonce, 7n);
     assert.equal(state.position?.state, 'ACTIVE');
     assert.equal(state.position?.pendingRewardAtomic, 25_000n);
+  });
+});
+
+describe('V3 curation', () => {
+  it('reads token-specific rewards after exit without an active position', async () => {
+    const original = details();
+    const v3: PostCurationDetails = {
+      ...original,
+      pool: { ...original.pool, contractVersion: 3, tokenAddress: null },
+      contracts: { ...original.contracts, tokenAddress: null },
+      stakeAssets: [
+        {
+          symbol: 'BOUT',
+          address: boutAddress,
+          decimals: 18,
+          permit: true,
+          eip712Name: 'BOUT',
+          eip712Version: '1',
+          minStakeAtomic: '1000000000000000000',
+          maxStakeAtomic: '100000000000000000000',
+        },
+      ],
+      rewardAssets: [
+        { symbol: 'tUSDC', address: tokenAddress, decimals: 6 },
+        { symbol: 'BOUT', address: boutAddress, decimals: 18 },
+      ],
+    };
+    const observed: bigint[] = [];
+    const client = {
+      async getBlock() {
+        return { number: 456n, timestamp: 1_800_000_000n };
+      },
+      async multicall(args: {
+        blockNumber: bigint;
+        contracts: readonly { functionName: string }[];
+      }) {
+        observed.push(args.blockNumber);
+        if (args.contracts[0]?.functionName === 'pools')
+          return [
+            [creatorAddress, zeroAddress, 0n, 0n, 0n, 0n, 0n],
+            false,
+            3600n,
+            zeroAddress,
+            [true, 1_000_000_000_000_000_000n, 100_000_000_000_000_000_000n],
+            [0n, 0n],
+          ];
+        return [[0n, 0n, 0n, 0n, 0], 8n, 25n, 2_000_000_000_000_000_000n, 0n, 4n];
+      },
+    };
+    const state = await readCurationOnchainState(client, v3, {
+      stakeTokenAddress: boutAddress,
+    });
+    assert.deepEqual(observed, [456n, 456n]);
+    assert.equal(state.pool.stakeTokenAddress, null);
+    assert.equal(state.limits.minStakeAtomic, 1_000_000_000_000_000_000n);
+    assert.equal(state.position?.state, 'NONE');
+    assert.deepEqual(
+      state.position?.rewards.map((reward) => reward.pendingAtomic),
+      [8n, 25n],
+    );
+  });
+
+  it('encodes a token-scoped claim while preserving a principal-only exit', () => {
+    const claim = decodeFunctionData({
+      abi: CURATION_VAULT_V3_ABI,
+      data: encodeCurationActionCall('CLAIM', postId, {
+        contractVersion: 3,
+        rewardTokenAddress: boutAddress,
+      }),
+    });
+    assert.equal(claim.functionName, 'claim');
+    assert.deepEqual([claim.args[0], claim.args[1].toLowerCase()], [postId, boutAddress]);
+    const exit = decodeFunctionData({
+      abi: CURATION_VAULT_V3_ABI,
+      data: encodeCurationActionCall('FINALIZE_EXIT', postId, { contractVersion: 3 }),
+    });
+    assert.equal(exit.functionName, 'finalizeExit');
+    assert.deepEqual(exit.args, [postId]);
   });
 });

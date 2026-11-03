@@ -65,6 +65,10 @@ const definitelyUnsettledReasons = new Set([
   'invalid_settlement_nonce',
   'insufficient_balance',
   'transaction_reverted',
+  'gas_policy_exceeded',
+  'gas_budget_exhausted',
+  'asset_disabled',
+  'deployment_mismatch',
 ]);
 
 function rejectedPaymentReason(response: ContentResult) {

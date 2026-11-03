@@ -37,6 +37,14 @@ test('loads an authenticated server-owned currency list without a hardcoded toke
 });
 
 test('rejects ambiguous rails and invalid decimals; an empty list disables creation', () => {
+  assert.equal(
+    parsePaywallCapabilities({ currencies: [currency], maxOptions: 8 }).maxOptions,
+    8,
+  );
+  assert.throws(
+    () => parsePaywallCapabilities({ currencies: [currency], maxOptions: 9 }),
+    TypeError,
+  );
   assert.deepEqual(
     parsePaywallCapabilities({ currencies: [], maxOptions: 3 }).currencies,
     [],

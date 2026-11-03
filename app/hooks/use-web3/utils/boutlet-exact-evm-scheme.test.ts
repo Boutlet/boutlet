@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import type { PaymentRequirements } from '@x402/core/types';
-import { custom, decodeFunctionData, type Hex, parseAbi } from 'viem';
+import { custom, decodeFunctionData, type Hex, keccak256, parseAbi, toHex } from 'viem';
 import { giwaSepolia } from 'viem/chains';
 
 import { BoutletExactEvmScheme } from './boutlet-exact-evm-scheme';
@@ -12,10 +12,13 @@ const router = `0x${'2'.repeat(40)}` as const;
 const token = `0x${'3'.repeat(40)}` as const;
 const nonce = `0x${'4'.repeat(64)}` as Hex;
 const signature = `0x${'5'.repeat(130)}` as Hex;
-const abi = parseAbi([
+const v1Abi = parseAbi([
   'function settlementNonce(bytes32 postId, bytes32 paywallKey, bytes32 purchaseId, address creator, address payer, uint256 value, uint256 validAfter, uint256 validBefore) view returns (bytes32)',
 ]);
-function fixture(expiresAt?: unknown) {
+const v2Abi = parseAbi([
+  'function settlementNonce(bytes32 postId, bytes32 paywallKey, bytes32 purchaseId, bytes32 checkoutId, address creator, address payer, uint256 value, uint256 validAfter, uint256 validBefore) view returns (bytes32)',
+]);
+function fixture(expiresAt?: unknown, routerVersion: 1 | 2 = 1) {
   const calls = { nonce: [] as (readonly unknown[])[], signed: [] as any[] };
   const transport = custom(
     {
@@ -28,7 +31,10 @@ function fixture(expiresAt?: unknown) {
             transactions: [],
           };
         if (method === 'eth_call') {
-          const decoded = decodeFunctionData({ abi, data: params[0].data });
+          const decoded = decodeFunctionData({
+            abi: routerVersion === 2 ? v2Abi : v1Abi,
+            data: params[0].data,
+          });
           calls.nonce = [...calls.nonce, decoded.args ?? []];
           return nonce;
         }
@@ -54,7 +60,9 @@ function fixture(expiresAt?: unknown) {
     maxTimeoutSeconds: 300,
     extra: {
       authorizationType: 'ReceiveWithAuthorization',
-      nonceScheme: 'boutlet-settlement-v1',
+      nonceScheme:
+        routerVersion === 2 ? 'boutlet-settlement-v2' : 'boutlet-settlement-v1',
+      ...(routerVersion === 2 ? { routerVersion, checkoutId: 'checkout' } : {}),
       postId: 'post',
       paywallKey: 'paid',
       purchaseId: 'purchase',
@@ -98,4 +106,15 @@ test('malformed, zero and expired caps fail before nonce construction or wallet 
     assert.equal(f.calls.nonce.length, 0, String(cap));
     assert.equal(f.calls.signed.length, 0, String(cap));
   }
+});
+
+test('V3 checkout signs the token-specific router nonce bound to checkoutId', async () => {
+  const f = fixture('1030', 2);
+  const payload = await f.pay();
+  assert.equal(f.calls.nonce.length, 1);
+  assert.equal(f.calls.nonce[0].length, 9);
+  assert.equal(f.calls.nonce[0][3], keccak256(toHex('checkout')));
+  assert.equal(f.calls.nonce[0][8], 1030n);
+  assert.equal((payload.payload as any).authorization.to, router);
+  assert.equal(f.calls.signed[0].domain.verifyingContract, token);
 });

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { type Hex, UserRejectedRequestError } from 'viem';
+import { type Address, type Hex, UserRejectedRequestError } from 'viem';
 import { usePublicClient, useSendTransaction, useSwitchChain } from 'wagmi';
 import { giwaSepolia } from 'wagmi/chains';
 
@@ -61,14 +61,30 @@ function resolveAction(
   operation: CurationPositionOperation,
   position: NonNullable<Awaited<ReturnType<typeof readCurationOnchainState>>['position']>,
   blockTimestampSeconds: bigint,
+  contractVersion: number,
+  rewardTokenAddress?: Address,
 ): CurationTransactionAction {
   if (operation === 'claim') {
-    if (position.state !== 'ACTIVE' && position.state !== 'WITHDRAWING') {
+    const reward = position.rewards.find(
+      (item) => item.tokenAddress.toLowerCase() === rewardTokenAddress?.toLowerCase(),
+    );
+    if (contractVersion >= 3 && !rewardTokenAddress) {
+      throw new Error('Select a reward token to claim.');
+    }
+    if (
+      contractVersion < 3 &&
+      position.state !== 'ACTIVE' &&
+      position.state !== 'WITHDRAWING'
+    ) {
       throw new Error(
         uiText('wallet.thereAreNoOnChainCurationPositionsToClaimFrom_d0a7d'),
       );
     }
-    if (position.pendingRewardAtomic === 0n) {
+    if (
+      (contractVersion >= 3
+        ? (reward?.pendingAtomic ?? 0n)
+        : position.pendingRewardAtomic) === 0n
+    ) {
       throw new Error(uiText('wallet.youDonTHaveAnyCurationRewardsToClaimYet_60cc1'));
     }
     return 'CLAIM';
@@ -149,10 +165,12 @@ export function useCurationAction() {
       postId,
       details,
       operation: requestedOperation,
+      rewardTokenAddress,
     }: {
       postId: string;
       details: PostCurationDetails;
       operation: CurationPositionOperation;
+      rewardTokenAddress?: Address;
     }): Promise<CurationActionSubmission> => {
       if (isPending) {
         throw new Error(ui('wallet.aCurationTransactionIsAlreadyInProgress_a7f42'));
@@ -188,6 +206,8 @@ export function useCurationAction() {
           requestedOperation,
           onchain.position,
           onchain.blockTimestampSeconds,
+          context.contractVersion,
+          rewardTokenAddress,
         );
         try {
           await simulateCurationAction(publicClient, {
@@ -195,12 +215,20 @@ export function useCurationAction() {
             account: walletAddress,
             postId: context.postId,
             vaultAddress: context.vaultAddress,
+            contractVersion: context.contractVersion,
+            rewardTokenAddress,
           });
         } catch {
           throw new Error(ui('wallet.theCurationTransactionSimulationFailed_9a809'));
         }
 
-        const data = encodeCurationActionCall(action, context.postId);
+        const data = encodeCurationActionCall(action, context.postId, {
+          contractVersion: context.contractVersion,
+          rewardTokenAddress,
+        });
+        const selectedReward = onchain.position.rewards.find(
+          (item) => item.tokenAddress.toLowerCase() === rewardTokenAddress?.toLowerCase(),
+        );
         const withdrawalAvailableAt = timestampSecondsToIso(
           onchain.position.withdrawalAvailableAtSeconds,
         );
@@ -217,7 +245,12 @@ export function useCurationAction() {
             from: walletAddress,
             to: context.vaultAddress,
             functionName: actionFunctionName(action),
-            args: { postId: context.postId },
+            args: {
+              postId: context.postId,
+              ...(context.contractVersion >= 3 && action === 'CLAIM' && rewardTokenAddress
+                ? { rewardTokenAddress }
+                : {}),
+            },
             data,
           },
           simulation: {
@@ -225,13 +258,22 @@ export function useCurationAction() {
             blockNumber: onchain.blockNumber.toString(),
             positionState: onchain.position.state,
             principalAtomic: onchain.position.amountAtomic.toString(),
-            pendingRewardAtomic: onchain.position.pendingRewardAtomic.toString(),
+            pendingRewardAtomic: (context.contractVersion >= 3
+              ? (selectedReward?.pendingAtomic ?? 0n)
+              : onchain.position.pendingRewardAtomic
+            ).toString(),
             withdrawalAvailableAt,
           },
           claim:
             action === 'CLAIM'
               ? {
-                  rewardAtomic: onchain.position.pendingRewardAtomic.toString(),
+                  rewardAtomic: (context.contractVersion >= 3
+                    ? (selectedReward?.pendingAtomic ?? 0n)
+                    : onchain.position.pendingRewardAtomic
+                  ).toString(),
+                  ...(context.contractVersion >= 3 && rewardTokenAddress
+                    ? { rewardTokenAddress }
+                    : {}),
                 }
               : null,
           unstake:
@@ -239,7 +281,10 @@ export function useCurationAction() {
               ? {
                   phase: action as 'REQUEST_EXIT' | 'FINALIZE_EXIT',
                   principalAtomic: onchain.position.amountAtomic.toString(),
-                  pendingRewardAtomic: onchain.position.pendingRewardAtomic.toString(),
+                  pendingRewardAtomic: (context.contractVersion >= 3
+                    ? (selectedReward?.pendingAtomic ?? 0n)
+                    : onchain.position.pendingRewardAtomic
+                  ).toString(),
                   withdrawalAvailableAt,
                 }
               : null,

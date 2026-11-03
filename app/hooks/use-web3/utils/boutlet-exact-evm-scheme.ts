@@ -11,7 +11,8 @@ import type { X402EvmSigner } from './build-x402-signer';
 const BOUTLET_X402_VERSION = 2;
 const BOUTLET_SCHEME = 'boutlet-exact';
 const BOUTLET_AUTHORIZATION_TYPE = 'ReceiveWithAuthorization';
-const BOUTLET_NONCE_SCHEME = 'boutlet-settlement-v1';
+const BOUTLET_NONCE_SCHEME_V1 = 'boutlet-settlement-v1';
+const BOUTLET_NONCE_SCHEME_V2 = 'boutlet-settlement-v2';
 const CHAIN_TIMESTAMP_SKEW_SECONDS = 10n;
 
 const RECEIVE_WITH_AUTHORIZATION_TYPES = {
@@ -25,8 +26,11 @@ const RECEIVE_WITH_AUTHORIZATION_TYPES = {
   ],
 } as const;
 
-const REVENUE_ROUTER_ABI = parseAbi([
+const REVENUE_ROUTER_V1_ABI = parseAbi([
   'function settlementNonce(bytes32 postId, bytes32 paywallKey, bytes32 purchaseId, address creator, address payer, uint256 value, uint256 validAfter, uint256 validBefore) view returns (bytes32)',
+]);
+const REVENUE_ROUTER_V2_ABI = parseAbi([
+  'function settlementNonce(bytes32 postId, bytes32 paywallKey, bytes32 purchaseId, bytes32 checkoutId, address creator, address payer, uint256 value, uint256 validAfter, uint256 validBefore) view returns (bytes32)',
 ]);
 
 function getRequiredExtra(requirements: PaymentRequirements, key: string): string {
@@ -87,16 +91,25 @@ export class BoutletExactEvmScheme implements SchemeNetworkClient {
 
     const authorizationType = getRequiredExtra(requirements, 'authorizationType');
     const nonceScheme = getRequiredExtra(requirements, 'nonceScheme');
+    const routerVersion = requirements.extra?.routerVersion ?? 1;
+    if (routerVersion !== 1 && routerVersion !== 2) {
+      throw new Error(`Unsupported Boutlet router version: ${routerVersion}`);
+    }
     if (authorizationType !== BOUTLET_AUTHORIZATION_TYPE) {
       throw new Error(`Unsupported Boutlet authorization type: ${authorizationType}`);
     }
-    if (nonceScheme !== BOUTLET_NONCE_SCHEME) {
+    if (
+      nonceScheme !==
+      (routerVersion === 2 ? BOUTLET_NONCE_SCHEME_V2 : BOUTLET_NONCE_SCHEME_V1)
+    ) {
       throw new Error(`Unsupported Boutlet nonce scheme: ${nonceScheme}`);
     }
 
     const postId = getRequiredExtra(requirements, 'postId');
     const paywallKey = getRequiredExtra(requirements, 'paywallKey');
     const purchaseId = getRequiredExtra(requirements, 'purchaseId');
+    const checkoutId =
+      routerVersion === 2 ? getRequiredExtra(requirements, 'checkoutId') : null;
     const creator = getAddress(getRequiredExtra(requirements, 'creator')) as Address;
     const tokenName = getRequiredExtra(requirements, 'name');
     const tokenVersion = getRequiredExtra(requirements, 'version');
@@ -142,12 +155,13 @@ export class BoutletExactEvmScheme implements SchemeNetworkClient {
     // 결속시킨다. 임의 nonce를 사용하는 공식 exact scheme과의 핵심 차이점이다.
     const nonce = (await publicClient.readContract({
       address: router,
-      abi: REVENUE_ROUTER_ABI,
+      abi: routerVersion === 2 ? REVENUE_ROUTER_V2_ABI : REVENUE_ROUTER_V1_ABI,
       functionName: 'settlementNonce',
       args: [
         toId32(postId),
         toId32(paywallKey),
         toId32(purchaseId),
+        ...(checkoutId ? [toId32(checkoutId)] : []),
         creator,
         payer,
         value,

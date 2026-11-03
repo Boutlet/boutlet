@@ -308,6 +308,8 @@ export const useX402BoutletPayment = ({
                       requirement.asset?.toLowerCase() ===
                         option.tokenAddress?.toLowerCase() &&
                       requirement.amount === option.priceAtomic &&
+                      (requirement.extra?.routerVersion ?? 1) ===
+                        (option.routerVersion ?? 1) &&
                       requirement.payTo?.toLowerCase() === option.payTo?.toLowerCase(),
                   );
                 if (!matched) throw new Error(ui('wallet.paymentOptionUnavailable'));

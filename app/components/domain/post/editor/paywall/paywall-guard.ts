@@ -40,6 +40,7 @@ export function paywallBlocksFromProseMirror(doc: Node): PaywallBlockLike[] {
 type PaywallGuardOptions = {
   published: boolean;
   enabled: boolean;
+  paymentEditable?: boolean;
   onBlocked?: (code: PaywallDocumentErrorCode) => void;
 };
 
@@ -91,6 +92,7 @@ export const PostEditorPaywallGuardExtension = createExtension(
             {
               published: options.published,
               enabled: options.enabled,
+              paymentEditable: options.paymentEditable,
               unwrappedKeys: transaction.getMeta(PAYWALL_EXPLICIT_UNWRAP_META),
               history: isHistoryTransaction(transaction),
             },

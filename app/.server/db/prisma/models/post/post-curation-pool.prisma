@@ -17,14 +17,15 @@ model PostCurationPool {
   post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   // ── 체인 문맥 — 이 풀이 존재하는 체인/컨트랙트 (재배포·멀티체인 대비) ──
-  network       String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
-  caip          String  @db.VarChar(128) // 예: "eip155:91342" (GIWA Sepolia)
-  chainId       Int // EVM 체인 ID
-  vaultAddress  String  @db.VarChar(120) // 등록된 CurationVault 주소 스냅샷.
+  network          String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
+  caip             String  @db.VarChar(128) // 예: "eip155:91342" (GIWA Sepolia)
+  chainId          Int // EVM 체인 ID
+  vaultAddress     String  @db.VarChar(120) // 등록된 CurationVault 주소 스냅샷.
   // vault 재배포 시 기존 풀은 새 vault 에 존재하지 않으므로(유령 상태),
   // env 의 현재 vault 와 불일치하면 STALE 처리 + 재등록 대상으로 식별한다.
-  routerAddress String? @db.VarChar(120)
-  tokenAddress  String? @db.VarChar(120)
+  routerAddress    String? @db.VarChar(120)
+  tokenAddress     String? @db.VarChar(120) // V3: first finalized stake locks this token; null before lock
+  stakeTokenSymbol String? @db.VarChar(20)
 
   // 신규 생성 풀은 V2. 마이그레이션 이전 파일럿 풀은 SQL에서 V1로 보존한다.
   contractVersion    Int    @default(2)
@@ -43,11 +44,11 @@ model PostCurationPool {
   failReason       String?   @db.VarChar(200)
 
   // ── 스테이킹 통계 캐시 — 이벤트 인덱서가 갱신 (진실은 온체인) ─────────
-  totalPrincipalAtomic BigInt    @default(0) // ACTIVE + WITHDRAWING 원금 합 (finalize 시 감소)
-  totalWeightAtomic    BigInt    @default(0) // 순서 가중치가 적용된 활성 weight 합
+  totalPrincipalAtomic Decimal   @default(0) @db.Decimal(78, 0) // ACTIVE + WITHDRAWING 원금 합 (finalize 시 감소)
+  totalWeightAtomic    Decimal   @default(0) @db.Decimal(78, 0) // 순서 가중치가 적용된 활성 weight 합
   activeStakerCount    Int       @default(0) // 활성 스테이커 수 (quadratic 산식의 지배 변수)
-  curatorAccruedAtomic BigInt    @default(0) // RevenueNotified의 gross lifetime 합계
-  curatorClaimedAtomic BigInt    @default(0) // Claimed/Exited/EmergencyExited reward 합계
+  curatorAccruedAtomic Decimal   @default(0) @db.Decimal(78, 0) // RevenueNotified의 gross lifetime 합계
+  curatorClaimedAtomic Decimal   @default(0) @db.Decimal(78, 0) // Claimed/Exited/EmergencyExited reward 합계
   lastSequence         Int       @default(0) // 마지막으로 관측한 큐레이터 진입 순번
   lastStakedAt         DateTime? @db.Timestamptz
 
@@ -68,6 +69,7 @@ model PostCurationPool {
   positions           PostCurationPosition[]
   stakeAuthorizations PostCurationStakeAuthorization[]
   transactions        PostCurationTransaction[]
+  rewardAssets        PostCurationPoolReward[]
 
   @@index([status, updatedAt]) // 인덱서 대사/실패 추적용
   @@index([caip, vaultAddress, status]) // 체인/vault 단위 대사·마이그레이션 조회

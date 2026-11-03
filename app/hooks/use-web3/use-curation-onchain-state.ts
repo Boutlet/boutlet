@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Address } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { giwaSepolia } from 'wagmi/chains';
 
@@ -9,6 +10,7 @@ import { type CurationOnchainState, readCurationOnchainState } from '~/lib/web3/
 export function useCurationOnchainState(args: {
   details: PostCurationDetails | null;
   enabled: boolean;
+  stakeTokenAddress?: Address;
 }) {
   const ui = useUiTranslation();
   const publicClient = usePublicClient({ chainId: giwaSepolia.id });
@@ -25,7 +27,9 @@ export function useCurationOnchainState(args: {
     setError(null);
     setState(null);
     try {
-      const nextState = await readCurationOnchainState(publicClient, args.details);
+      const nextState = await readCurationOnchainState(publicClient, args.details, {
+        stakeTokenAddress: args.stakeTokenAddress,
+      });
       if (requestId === requestIdRef.current) {
         setState(nextState);
       }
@@ -45,7 +49,7 @@ export function useCurationOnchainState(args: {
         setIsLoading(false);
       }
     }
-  }, [args.details, args.enabled, publicClient, ui]);
+  }, [args.details, args.enabled, args.stakeTokenAddress, publicClient, ui]);
 
   useEffect(() => {
     if (!args.enabled || !args.details) {

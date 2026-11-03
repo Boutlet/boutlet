@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { Prisma } from '@prisma/client';
+
 import {
   buildLockedPaywallsByKey,
   buildPaywallsByKey,
@@ -110,6 +112,47 @@ test('legacy accessible rows without localization maps remain supported', () => 
   const bundle = buildPaywallsByKey({ id: 'post', paywalls: [row] });
   assert.equal(bundle.legacy.i18nByBlockId, null);
   assert.deepEqual(bundle.legacy.structure, row.structure);
+});
+
+test('1000 BOUT atomic Decimal stays a full integer and inactive revisions stay hidden', () => {
+  const active = {
+    id: 'bout-v2',
+    paywallId: 'paywall-paid',
+    label: 'BOUT',
+    network: 'giwa-sepolia',
+    caip: 'eip155:91342',
+    chainId: 91342,
+    tokenSymbol: 'BOUT',
+    tokenAddress: `0x${'1'.repeat(40)}`,
+    tokenDecimals: 18,
+    priceDisplay: '1000',
+    priceAtomic: new Prisma.Decimal('1000000000000000000000'),
+    payTo: `0x${'2'.repeat(40)}`,
+    router: `0x${'2'.repeat(40)}`,
+    beneficiary: `0x${'3'.repeat(40)}`,
+    routerVersion: 2,
+    settlementMethod: 'x402',
+    isActive: true,
+    isDefault: true,
+  };
+  const old = { ...active, id: 'bout-v1', priceDisplay: '900', isActive: false };
+  const row = paywall('paid', {
+    freeUnlockEnabled: false,
+    freeUnlockAt: null,
+    options: [old, active],
+  });
+  const post = { id: 'post', paywalls: [row] };
+  const expected = '1000000000000000000000';
+  assert.deepEqual(
+    buildPaywallsByKey(post).paid.options.map((option) => option.id),
+    ['bout-v2'],
+  );
+  assert.equal(buildPaywallsByKey(post).paid.options[0].priceAtomic, expected);
+  assert.equal(
+    buildLockedPaywallsByKey({ originalPost: post, accessiblePost: null }).paid.options[0]
+      .priceAtomic,
+    expected,
+  );
 });
 
 test('legacy preview caches are whitelisted before locked and accessible bundle serialization', () => {

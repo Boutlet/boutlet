@@ -22,12 +22,14 @@ model PostCurationPosition {
   authorizationId String?                         @unique(map: "post_curation_positions_authorizationId_key") @db.VarChar(32)
   authorization   PostCurationStakeAuthorization? @relation(fields: [authorizationId], references: [id], onDelete: SetNull, map: "post_curation_positions_authorization_fkey")
 
+  rewards PostCurationPositionReward[]
+
   curatorAddress       String                     @db.VarChar(120) // lower-case
-  amountAtomic         BigInt
-  entryWeightAtomic    BigInt
-  weightAtomic         BigInt
-  pendingRewardsAtomic BigInt                     @default(0)
-  claimedAtomic        BigInt                     @default(0)
+  amountAtomic         Decimal                    @db.Decimal(78, 0)
+  entryWeightAtomic    Decimal                    @db.Decimal(78, 0)
+  weightAtomic         Decimal                    @db.Decimal(78, 0)
+  pendingRewardsAtomic Decimal                    @default(0) @db.Decimal(78, 0)
+  claimedAtomic        Decimal                    @default(0) @db.Decimal(78, 0)
   sequence             Int
   status               PostCurationPositionStatus
 

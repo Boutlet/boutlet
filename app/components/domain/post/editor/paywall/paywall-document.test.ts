@@ -14,6 +14,7 @@ import {
   createPaywallOption,
   getPaywallInsertionTarget,
   getPaywallTransitionError,
+  hasRevisablePaywallOptions,
   insertPaywallGroup,
   parsePaywallOptions,
   PAYWALL_EXPLICIT_UNWRAP_META,
@@ -64,6 +65,23 @@ test('decimal prices validate exactly without rounding and use each token precis
 test('option parsing retains metadata and rejects malformed, duplicate, and missing default inputs', () => {
   const original = { ...option, futureSetting: { preserve: true } };
   assert.deepEqual(parsePaywallOptions(JSON.stringify([original])), [original]);
+  const eight = Array.from({ length: 8 }, (_, index) => ({
+    ...original,
+    id: `option-${index}`,
+    token: `TOKEN${index}`,
+    isDefault: index === 0 ? 'true' : 'false',
+  }));
+  assert.equal(parsePaywallOptions(JSON.stringify(eight)).length, 8);
+  assert.throws(
+    () =>
+      parsePaywallOptions(
+        JSON.stringify([
+          ...eight,
+          { ...eight[0], id: 'ninth', token: 'TOKEN8', isDefault: 'false' },
+        ]),
+      ),
+    /invalid-options/,
+  );
   for (const options of [
     [],
     [{ ...option, price: '0' }],
@@ -118,6 +136,15 @@ test('published key/payment topology is fixed but metadata and body remain edita
   const policy = { published: true, enabled: true };
   assert.equal(getPaywallTransitionError(before, metadata, policy), null);
   assert.equal(getPaywallTransitionError(before, body, policy), null);
+  assert.equal(
+    getPaywallTransitionError(before, changedPrice, { ...policy, paymentEditable: true }),
+    null,
+  );
+  for (const after of [[], [paid(), paid('new')]])
+    assert.equal(
+      getPaywallTransitionError(before, after, { ...policy, paymentEditable: true }),
+      'published-payment',
+    );
   for (const after of [[], [paid(), paid('new')], changedPrice])
     assert.equal(getPaywallTransitionError(before, after, policy), 'published-payment');
   assert.equal(
@@ -127,6 +154,28 @@ test('published key/payment topology is fixed but metadata and body remain edita
   assert.equal(
     getPaywallTransitionError([], before, { published: false, enabled: false }),
     'paywall-unavailable',
+  );
+});
+
+test('only an active V3 option enables published payment revisions', () => {
+  assert.equal(hasRevisablePaywallOptions(null), false);
+  assert.equal(
+    hasRevisablePaywallOptions({
+      paid: { options: [{ isActive: true, routerVersion: 1 }] },
+    }),
+    false,
+  );
+  assert.equal(
+    hasRevisablePaywallOptions({
+      paid: { options: [{ isActive: false, routerVersion: 2 }] },
+    }),
+    false,
+  );
+  assert.equal(
+    hasRevisablePaywallOptions({
+      paid: { options: [{ isActive: true, routerVersion: 2 }] },
+    }),
+    true,
   );
 });
 

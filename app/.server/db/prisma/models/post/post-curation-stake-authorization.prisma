@@ -21,17 +21,18 @@ model PostCurationStakeAuthorization {
   userAccountId String?      @db.VarChar(32)
   userAccount   UserAccount? @relation(fields: [userAccountId], references: [id], onDelete: SetNull, map: "post_curation_auth_account_fkey")
 
-  chainId        Int
-  vaultAddress   String   @db.VarChar(120)
-  curatorAddress String   @db.VarChar(120)
-  creatorAddress String   @db.VarChar(120)
-  postId32       String   @db.VarChar(66)
-  amountAtomic   BigInt
-  nonce          String   @db.VarChar(66)
-  deadline       DateTime @db.Timestamptz
-  signature      String   @db.VarChar(132)
-  eip712Version  String   @default("2") @db.VarChar(16)
-  idempotencyKey String   @db.VarChar(100)
+  chainId           Int
+  vaultAddress      String   @db.VarChar(120)
+  curatorAddress    String   @db.VarChar(120)
+  creatorAddress    String   @db.VarChar(120)
+  postId32          String   @db.VarChar(66)
+  stakeTokenAddress String?  @db.VarChar(120) // V3 signed token; null for V2
+  amountAtomic      Decimal  @db.Decimal(78, 0)
+  nonce             String   @db.VarChar(66)
+  deadline          DateTime @db.Timestamptz
+  signature         String   @db.VarChar(132)
+  eip712Version     String   @default("2") @db.VarChar(16)
+  idempotencyKey    String   @db.VarChar(100)
 
   status        PostCurationStakeAuthorizationStatus @default(ISSUED)
   txHash        String?                              @db.VarChar(120)

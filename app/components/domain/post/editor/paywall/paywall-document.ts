@@ -62,7 +62,7 @@ export function parsePaywallOptions(raw: string): PaywallPaymentOption[] {
   } catch {
     throw new PaywallDocumentError('invalid-options');
   }
-  if (!Array.isArray(parsed) || !parsed.length || parsed.length > 3)
+  if (!Array.isArray(parsed) || !parsed.length || parsed.length > 8)
     throw new PaywallDocumentError('invalid-options');
   const ids = new Set<string>();
   const rails = new Set<string>();
@@ -128,6 +128,17 @@ export type PaywallDocumentSnapshot = {
   scopeByBlockId: Map<string, string | null>;
 };
 
+export function hasRevisablePaywallOptions(
+  paywallsByKey:
+    | Record<string, { options: Array<{ isActive: boolean; routerVersion?: number }> }>
+    | null
+    | undefined,
+) {
+  return Object.values(paywallsByKey ?? {}).some((paywall) =>
+    paywall.options.some((option) => option.isActive && option.routerVersion === 2),
+  );
+}
+
 export function collectPaywallDocument(
   blocks: readonly PaywallBlockLike[],
 ): PaywallDocumentSnapshot {
@@ -189,6 +200,7 @@ export function getPaywallTransitionError(
   options: {
     published: boolean;
     enabled: boolean;
+    paymentEditable?: boolean;
     unwrappedKeys?: readonly string[];
     history?: boolean;
   },
@@ -197,11 +209,14 @@ export function getPaywallTransitionError(
     const previous = collectPaywallDocument(before);
     const next = collectPaywallDocument(after);
     if (options.published || !options.enabled) {
+      const paymentEditable =
+        options.published && options.enabled && options.paymentEditable;
       if (
         previous.paywalls.size !== next.paywalls.size ||
         [...previous.paywalls].some(
           ([key, value]) =>
-            next.paywalls.get(key)?.optionsJson !== value.optionsJson ||
+            (!paymentEditable &&
+              next.paywalls.get(key)?.optionsJson !== value.optionsJson) ||
             next.paywalls.get(key)?.salePolicy !== value.salePolicy,
         )
       )

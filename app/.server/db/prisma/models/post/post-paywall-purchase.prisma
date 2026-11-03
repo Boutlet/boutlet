@@ -25,6 +25,8 @@ model PostPaywallPurchase {
   postId32     String? @db.VarChar(66)
   paywallKey32 String? @db.VarChar(66)
   purchaseId32 String? @unique @db.VarChar(66)
+  checkoutId   String? @db.VarChar(32) // V3 same ID across payment options
+  checkoutId32 String? @db.VarChar(66)
 
   // curation pool 스냅샷 — GIWA 레일 settle 시점에 연결된 풀 (Base 는 null)
   curationPoolId String?           @db.VarChar(32)
@@ -39,8 +41,8 @@ model PostPaywallPurchase {
   tokenDecimals Int
 
   // 가격 (옵션 스냅샷)
-  priceDisplay String @db.VarChar(50) // 표시용 가격 (예: 1.5)
-  priceAtomic  BigInt // 실제 결제 단위 금액 (예: 1500000)
+  priceDisplay String  @db.VarChar(50) // 표시용 가격 (예: 1.5)
+  priceAtomic  Decimal @db.Decimal(78, 0) // 실제 결제 단위 금액 (예: 1500000)
 
   // x402 수신 / 라우터 정산 주소
   // payTo: x402 가 실제로 보내는 주소 (= RevenueRouter 또는 판매자 주소)
@@ -50,6 +52,7 @@ model PostPaywallPurchase {
   payTo            String  @db.VarChar(120)
   router           String? @db.VarChar(120)
   beneficiary      String? @db.VarChar(120)
+  routerVersion    Int     @default(1)
   settlementMethod String? @default("x402") @db.VarChar(50)
 
   // 402 challenge 발급 시 옵션에서 복사되는 프로토콜/서명 스냅샷
@@ -71,9 +74,9 @@ model PostPaywallPurchase {
   failReason         String?   @db.VarChar(100) // FAILED 시 facilitator errorReason
 
   // Settled 이벤트 인덱서가 채우는 실제 90/7/3 또는 97/0/3 분배 결과.
-  creatorAmountAtomic  BigInt?
-  curatorAmountAtomic  BigInt?
-  treasuryAmountAtomic BigInt?
+  creatorAmountAtomic  Decimal? @db.Decimal(78, 0)
+  curatorAmountAtomic  Decimal? @db.Decimal(78, 0)
+  treasuryAmountAtomic Decimal? @db.Decimal(78, 0)
   curationActive       Boolean?
 
   // 결제 상태
@@ -98,5 +101,6 @@ model PostPaywallPurchase {
   @@index([payerAddress])
   @@index([postId, status])
   @@index([curationPoolId, status])
+  @@index([checkoutId32, status])
   @@map("post_paywall_purchases")
 }

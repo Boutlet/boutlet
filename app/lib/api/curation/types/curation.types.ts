@@ -7,6 +7,31 @@ import type { Address, Hex, TypedDataDomain } from 'viem';
 
 export type CurationPositionOrder = 'desc' | 'asc';
 
+export type CurationStakeAsset = {
+  symbol: string;
+  address: Address;
+  decimals: number;
+  permit: boolean;
+  eip712Name: string | null;
+  eip712Version: string | null;
+  minStakeAtomic: string;
+  maxStakeAtomic: string;
+};
+
+export type CurationRewardAsset = {
+  symbol: string;
+  address: Address;
+  decimals: number;
+};
+
+export type CurationRewardBalance = {
+  tokenAddress: Address;
+  tokenSymbol: string;
+  tokenDecimals: number;
+  pendingAtomic: string;
+  claimedAtomic: string;
+};
+
 export type CurationPoolProjection = {
   id: string;
   postId: string;
@@ -69,6 +94,10 @@ export type PostCurationDetails = {
   disabledReason: string | null;
   source: 'INDEXED_DB';
   requiresClientOnchainReads: boolean;
+  stakeEnabled?: boolean;
+  recoveryOnly?: boolean;
+  stakeAssets?: CurationStakeAsset[];
+  rewardAssets?: CurationRewardAsset[];
   post: {
     id: string;
     status: string;
@@ -99,6 +128,7 @@ export type PostCurationDetails = {
     curatorAddress: Address | null;
     chain: null;
     indexed: CurationIndexedPosition | null;
+    rewards?: CurationRewardBalance[];
   } | null;
   latestAuthorization: {
     id: string;
@@ -182,7 +212,7 @@ export type StakeAuthorizationResult = {
   };
   contracts: {
     vaultAddress: Address;
-    routerAddress: Address;
+    routerAddress: Address | null;
     tokenAddress: Address;
   };
   stakeAuthorization: {
@@ -198,6 +228,7 @@ export type StakeAuthorizationResult = {
         postId: Hex;
         creator: Address;
         curator: Address;
+        stakeToken?: Address;
         amount: string;
         deadline: string;
         nonce: Hex;
@@ -207,12 +238,13 @@ export type StakeAuthorizationResult = {
   };
   token: {
     decimals: number;
-    eip712Name: string;
-    eip712Version: string;
+    eip712Name: string | null;
+    eip712Version: string | null;
     balanceAtomic: null;
     allowanceAtomic: null;
     allowanceSufficient: null;
     permitNonce: null;
+    permitSupported?: boolean;
   };
   directStake: {
     availability: 'CLIENT_DETERMINED';
@@ -220,12 +252,21 @@ export type StakeAuthorizationResult = {
     to: Address;
     functionName: 'stake';
     data: Hex;
+    args?: {
+      postId: Hex;
+      creator: Address;
+      stakeToken?: Address;
+      amount: string;
+      deadline: string;
+      nonce: Hex;
+      signature: Hex;
+    };
   };
   permit: {
-    requirement: 'CLIENT_DETERMINED';
+    requirement: 'CLIENT_DETERMINED' | 'UNSUPPORTED';
     required: null;
     typedData: null;
-    template: CurationPermitTemplate;
+    template: CurationPermitTemplate | null;
     note: string;
   };
   stakeWithPermit: {
@@ -234,6 +275,7 @@ export type StakeAuthorizationResult = {
     args: {
       postId: Hex;
       creator: Address;
+      stakeToken?: Address;
       amount: string;
       deadline: string;
       nonce: Hex;
@@ -241,7 +283,7 @@ export type StakeAuthorizationResult = {
       permitDeadline: string;
     };
     note: string;
-  };
+  } | null;
   requiresClientOnchainReads: string[];
 };
 
@@ -296,6 +338,7 @@ export type CurationStakeAuthorization = {
   creatorAddress: Address;
   postId32: Hex;
   amountAtomic: string;
+  stakeTokenAddress?: Address | null;
   nonce: Hex;
   deadline: string;
   signature: Hex;
@@ -358,6 +401,7 @@ export type CurationActionPrepareResult = {
     functionName: 'claim' | 'requestExit' | 'finalizeExit' | 'emergencyExit';
     args: {
       postId: Hex;
+      rewardTokenAddress?: Address;
     };
     data: Hex;
   };
@@ -371,6 +415,7 @@ export type CurationActionPrepareResult = {
   };
   claim: {
     rewardAtomic: string;
+    rewardTokenAddress?: Address;
   } | null;
   unstake: {
     phase: 'REQUEST_EXIT' | 'FINALIZE_EXIT';

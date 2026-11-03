@@ -28,7 +28,7 @@ export function parsePaywallCapabilities(value: unknown): PaywallCapabilities {
     !Array.isArray(value.currencies) ||
     !Number.isInteger(value.maxOptions) ||
     Number(value.maxOptions) < 1 ||
-    Number(value.maxOptions) > 3
+    Number(value.maxOptions) > 8
   )
     throw new TypeError(uiText('editor.weCouldnTReadThePostResponse_ca2f2'));
   const ids = new Set<string>();
