@@ -217,23 +217,25 @@ export function CryptoTicker({
   );
   const info = <InfoIcon className="size-4" />;
   const infoClass = 'size-11 shrink-0 text-muted-foreground t:size-8';
+  const delegatePostOpen = mode === 'feed' && !measurement;
   return (
-    // This group only stops the parent feed-card action; its links and buttons handle interaction.
+    // Feed surfaces use the parent card's navigation; its interactive-target guard
+    // preserves the market link and details controls, including portaled content.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       ref={setElement}
       role="group"
       aria-label={ui('cryptoTicker.details')}
       data-slot="crypto-ticker"
-      data-no-post-open="true"
+      data-no-post-open={delegatePostOpen ? undefined : 'true'}
       data-mode={mode}
       contentEditable={false}
       className={cn(
         '@container/crypto-ticker my-3 w-full max-w-[800px] min-w-0 text-foreground',
         className,
       )}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
+      onClick={delegatePostOpen ? undefined : (event) => event.stopPropagation()}
+      onDoubleClick={delegatePostOpen ? undefined : (event) => event.stopPropagation()}
       onKeyDown={(event) => event.stopPropagation()}
     >
       {/* Use the widget's width, not the viewport: a desktop masonry card is still narrow.

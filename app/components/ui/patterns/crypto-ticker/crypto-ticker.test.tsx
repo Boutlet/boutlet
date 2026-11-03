@@ -89,7 +89,9 @@ test('SSR reserves fixed geometry with a slug-specific market link and no iframe
   const html = render();
   assert.match(html, /h-\[148px\]/);
   assert.match(html, /href="\/markets\/BTC\?assetSlug=bitcoin"/);
-  assert.match(html, /data-no-post-open="true"/);
+  assert.doesNotMatch(html, /data-no-post-open/);
+  assert.match(render({ mode: 'editor' }), /data-no-post-open="true"/);
+  assert.match(render({ mode: 'detail' }), /data-no-post-open="true"/);
   assert.doesNotMatch(html, /<iframe|<script|<polyline/);
 });
 test('cached quotes render localized names, chart and turnover in the selected currency', () => {
