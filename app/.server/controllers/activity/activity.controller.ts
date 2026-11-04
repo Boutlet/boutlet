@@ -5,6 +5,7 @@ import {
   ActivitySeasonNotFoundError,
   loadActivityData,
 } from '~/.server/services/activity/activity.service';
+import { ActivityTargetNotFoundError } from '~/.server/services/activity/activity-focus';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
 import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
@@ -40,6 +41,11 @@ export const activityLoader = withControllerErrorLog(
       return data(result, { headers: ACTIVITY_HEADERS });
     } catch (error) {
       args.request.signal.throwIfAborted();
+      if (error instanceof ActivityTargetNotFoundError)
+        throw new Response('Activity target not found', {
+          status: 404,
+          headers: ACTIVITY_HEADERS,
+        });
       if (error instanceof ActivitySeasonNotFoundError)
         throw new Response('Season not found', {
           status: 404,

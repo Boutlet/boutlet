@@ -1,0 +1,15 @@
+{
+  "system": "Boutlet",
+  "provisional": "잠정 결과",
+  "final": "최종 결과",
+  "provisionalReward": "잠정 보상",
+  "confirmedReward": "확정 보상",
+  "appealDeadline": "이의신청 마감",
+  "verdicts": {
+    "ACCEPTED": "인정됨",
+    "REJECTED": "인정되지 않음",
+    "DUPLICATE": "중복",
+    "INSUFFICIENT_EVIDENCE": "근거 부족",
+    "INELIGIBLE": "대상 조건 미충족"
+  }
+}

@@ -645,8 +645,10 @@ function EntryCard({
   entry,
   language,
   onAppealSubmitted,
+  focused = false,
 }: {
   entry: ActivityEntry;
+  focused?: boolean;
   language: string;
   onAppealSubmitted?: () => void;
 }) {
@@ -669,7 +671,12 @@ function EntryCard({
   );
   const postLink = entry.kind === 'draft' ? entry.resumeHref : entry.href;
   return (
-    <article className="@container my-4 min-w-0 overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised">
+    <article
+      id={`activity-entry-${entry.id}`}
+      tabIndex={focused ? -1 : undefined}
+      data-activity-focused={focused || undefined}
+      className={`@container my-4 min-w-0 scroll-mt-24 overflow-hidden rounded-2xl border border-border-subtle bg-surface-raised outline-none ${focused ? 'ring-2 ring-brand/40' : ''}`}
+    >
       <div className="space-y-4 p-4 @min-[520px]:p-5">
         <div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -802,11 +809,24 @@ function EntryCard({
   );
 }
 
-function RewardCard({ reward, language }: { reward: ActivityReward; language: string }) {
+function RewardCard({
+  reward,
+  language,
+  focused = false,
+}: {
+  reward: ActivityReward;
+  language: string;
+  focused?: boolean;
+}) {
   const ui = useUiTranslation();
   const dates = useClientDateTime(language);
   return (
-    <article className="space-y-3 border-b border-border-subtle py-5">
+    <article
+      id={`activity-reward-${reward.id}`}
+      tabIndex={focused ? -1 : undefined}
+      data-activity-focused={focused || undefined}
+      className={`scroll-mt-24 space-y-3 border-b border-border-subtle py-5 outline-none ${focused ? 'rounded-xl ring-2 ring-brand/40' : ''}`}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <TargetBadge target={reward.target} />
         <p className="text-base font-semibold">
@@ -994,6 +1014,7 @@ export function ActivityContent({
                 <EntryCard
                   key={entry.id}
                   entry={entry}
+                  focused={data.focus?.entryId === entry.id}
                   language={data.scope.language}
                   onAppealSubmitted={onAppealSubmitted}
                 />
@@ -1011,6 +1032,7 @@ export function ActivityContent({
                 <RewardCard
                   key={reward.id}
                   reward={reward}
+                  focused={data.focus?.rewardId === reward.id}
                   language={data.scope.language}
                 />
               ))

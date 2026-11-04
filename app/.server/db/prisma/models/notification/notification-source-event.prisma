@@ -1,6 +1,11 @@
 enum NotificationSourceEventKind {
   POST_PUBLISHED
   COMMENT_CREATED
+  BOUT_PUBLISHED
+  BOUNTY_OPENED
+  BOUNTY_SUBMISSIONS_CLOSED
+  SUBMISSION_RESULT_PUBLISHED
+  REWARD_FINALIZED
 }
 
 /// Durable publication handoff; only Server turns these events into notifications and push.
@@ -8,14 +13,30 @@ enum NotificationSourceEventKind {
 model NotificationSourceEvent {
   id               String                      @id @db.VarChar(80)
   kind             NotificationSourceEventKind
-  postId           String                      @db.VarChar(32)
+  postId           String?                     @db.VarChar(32)
   commentId        String?                     @db.VarChar(32)
-  actorUserId      String                      @db.VarChar(32)
+  actorUserId      String?                     @db.VarChar(32)
+  boutId           String?                     @db.VarChar(32)
+  bountyId         String?                     @db.VarChar(32)
+  submissionId     String?                     @db.VarChar(32)
+  decisionId       String?                     @db.VarChar(32)
+  rewardId         String?                     @db.VarChar(32)
+  /// Domain visibility time, independent of queue retry backoff.
+  availableAt      DateTime                    @default(now()) @db.Timestamptz
   createdAt        DateTime                    @default(now()) @db.Timestamptz
   processedAt      DateTime?                   @db.Timestamptz
   nextDispatchAt   DateTime                    @default(now()) @db.Timestamptz
   dispatchAttempts Int                         @default(0)
 
   @@index([processedAt, nextDispatchAt, createdAt], map: "notification_source_events_pending_idx")
+  @@index([processedAt, availableAt, nextDispatchAt], map: "notification_source_events_due_idx")
   @@map("notification_source_events")
+}
+
+/// A durable deployment cutover prevents historical notifications on each restart.
+model NotificationLifecycleEpoch {
+  id        String   @id @db.VarChar(32)
+  startedAt DateTime @default(now()) @db.Timestamptz
+
+  @@map("notification_lifecycle_epochs")
 }

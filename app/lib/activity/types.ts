@@ -14,6 +14,9 @@ export type ActivityQuery = {
   tab: 'participation' | 'rewards';
   status: 'all' | ActivityStatus;
   page: number;
+  /** Notification target; resolved against the authenticated viewer on the server. */
+  submissionId?: string;
+  rewardId?: string;
 };
 export type ActivityTarget = {
   kind: 'BOUT' | 'MISSION';
@@ -100,6 +103,7 @@ export type ActivityEntry = {
   rewards: ActivityReward[];
 };
 export type ActivityPageData = {
+  focus?: { entryId?: string; submissionId?: string; rewardId?: string } | null;
   nextTransitionAt?: string | null;
   scope: HomePostsScope;
   query: ActivityQuery;

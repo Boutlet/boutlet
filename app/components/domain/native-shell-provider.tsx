@@ -194,6 +194,28 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
           push.viewerId === user.id &&
           push.preferences?.some((preference) => preference.mobilePushEnabled) === true,
         categories: {
+          ...Object.fromEntries(
+            (['recruitments', 'rewards'] as const).flatMap((category) =>
+              !!user &&
+              sessionMatches &&
+              push.viewerId === user.id &&
+              PUSH_CATEGORY_KINDS[category].every((kind) =>
+                push.preferences?.some((preference) => preference.kind === kind),
+              )
+                ? [
+                    [
+                      category,
+                      push.preferences?.some(
+                        (preference) =>
+                          PUSH_CATEGORY_KINDS[category].some(
+                            (kind) => kind === preference.kind,
+                          ) && preference.mobilePushEnabled,
+                      ) === true,
+                    ],
+                  ]
+                : [],
+            ),
+          ),
           comments:
             !!user &&
             sessionMatches &&
@@ -404,7 +426,9 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
           } else if (
             value.id === 'push-comments' ||
             value.id === 'push-mentions' ||
-            value.id === 'push-channels'
+            value.id === 'push-channels' ||
+            value.id === 'push-recruitments' ||
+            value.id === 'push-rewards'
           ) {
             if (
               typeof value.value !== 'boolean' ||
@@ -416,6 +440,8 @@ export function NativeShellProvider({ children }: { children: ReactNode }) {
               'push-comments': 'comments',
               'push-mentions': 'mentions',
               'push-channels': 'channels',
+              'push-recruitments': 'recruitments',
+              'push-rewards': 'rewards',
             } as const;
             await controller.setCategoryEnabled(category[value.id], value.value);
           } else if (value.id === 'push-request-permission') {

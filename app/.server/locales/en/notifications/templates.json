@@ -9,5 +9,10 @@
   "groupedPostMentioned": "You were mentioned {{count}} times in a post. Latest from {{actor}}.",
   "groupedPostCommented": "Your post received {{count}} comments. Latest from {{actor}}.",
   "groupedCommentMentioned": "You were mentioned {{count}} times in comments. Latest from {{actor}}.",
-  "groupedCommentReplied": "Your comment received {{count}} replies. Latest from {{actor}}."
+  "groupedCommentReplied": "Your comment received {{count}} replies. Latest from {{actor}}.",
+  "boutPublished": "Your post was selected as a Bout.",
+  "bountyOpened": "Reward submissions are now open.",
+  "bountySubmissionsClosed": "Reward submissions have closed.",
+  "submissionResultPublished": "Your review result is available.",
+  "rewardFinalized": "Your reward has been finalized."
 }

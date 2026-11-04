@@ -11,11 +11,12 @@ const now = new Date('2026-10-15T00:00:00Z');
 before(async () => {
   db = new PGlite();
   await db.exec(`
+  SET TIME ZONE 'UTC';
   CREATE TABLE bout_actors(id text PRIMARY KEY, "userId" text);
   CREATE TABLE posts(id text PRIMARY KEY, "authorId" text, status text, "deletedAt" timestamptz, "updatedAt" timestamptz DEFAULT '2026-10-14');
   CREATE TABLE signals(id text PRIMARY KEY, "postId" text, "authorActorId" text, status text DEFAULT 'ACTIVE', "createdAt" timestamptz DEFAULT '2026-10-01');
-  CREATE TABLE bounty_submissions(id text PRIMARY KEY, "seasonId" text, "latestVersion" int DEFAULT 1, status text DEFAULT 'SUBMITTED', "bountyId" text DEFAULT 'b0',"withdrawnAt" timestamptz);
-  CREATE TABLE bounty_submission_versions(id text PRIMARY KEY,"submissionId" text,"signalId" text,"authorActorId" text,version int,"submittedAt" timestamptz DEFAULT '2026-10-02',"signalRevisionId" text DEFAULT 'revision');
+  CREATE TABLE bounty_submissions(id text PRIMARY KEY, "seasonId" text, "latestVersion" int DEFAULT 1, status text DEFAULT 'SUBMITTED', "bountyId" text DEFAULT 'b0',"withdrawnAt" timestamptz,"participantId" text);
+  CREATE TABLE bounty_submission_versions(id text PRIMARY KEY,"submissionId" text,"signalId" text,"authorActorId" text,version int,"submittedAt" timestamptz DEFAULT '2026-10-02',"signalRevisionId" text DEFAULT 'revision',"beneficiaryActorId" text,"participantId" text);
   CREATE TABLE evaluation_decisions(id text PRIMARY KEY,"submissionVersionId" text,stage text,"publishedAt" timestamptz,"redactedAt" timestamptz,"submissionId" text,version int DEFAULT 1,verdict text DEFAULT 'ACCEPTED',"appealDeadlineAt" timestamptz DEFAULT '2026-10-18',"evaluatedSignalRevisionId" text DEFAULT 'revision');
   CREATE TABLE compose_draft_slots(id text PRIMARY KEY,"userId" text,kind text,"activePostId" text,"rewardContext" jsonb);
   CREATE TABLE bounties(id text PRIMARY KEY,"seasonId" text,"submissionsCloseAt" timestamptz DEFAULT '2026-10-13',"reviewsCloseAt" timestamptz DEFAULT '2026-10-14');
@@ -29,29 +30,40 @@ before(async () => {
 after(() => db.close());
 beforeEach(async () => {
   await db.exec(`TRUNCATE bout_actors,posts,signals,bounty_submissions,bounty_submission_versions,evaluation_decisions,compose_draft_slots,bounties,season_participants,bounty_allocations,rewards,reward_adjustments,reward_claims;
-  INSERT INTO bout_actors VALUES ('a','alice'),('b','bob');
+  INSERT INTO bout_actors VALUES ('a','alice'),('b','bob'),('agent',NULL);
   INSERT INTO bounties VALUES ('b0','s0'),('b1','s1');`);
 });
 async function query<T>(sql: Prisma.Sql) {
   return (await db.query<T>(sql.text, sql.values)).rows;
 }
-async function participation(id: string, owner = 'a', season: string | null = 's0') {
+async function participation(
+  id: string,
+  owner = 'a',
+  season: string | null = 's0',
+  beneficiary = owner,
+) {
   await db.query(`INSERT INTO posts(id,"authorId",status) VALUES ($1,$2,'PUBLISHED')`, [
     id,
-    owner === 'a' ? 'alice' : 'bob',
+    owner === 'a' ? 'alice' : owner === 'b' ? 'bob' : null,
   ]);
   await db.query(`INSERT INTO signals(id,"postId","authorActorId") VALUES ($1,$1,$2)`, [
     id,
     owner,
   ]);
   if (season) {
+    const participant = `${id}-participant`;
+    await db.query(`INSERT INTO season_participants VALUES ($1,$2,$3)`, [
+      participant,
+      season,
+      beneficiary,
+    ]);
     await db.query(
-      `INSERT INTO bounty_submissions(id,"seasonId","bountyId") VALUES ($1,$2,$3)`,
-      [id, season, season === 's1' ? 'b1' : 'b0'],
+      `INSERT INTO bounty_submissions(id,"seasonId","bountyId","participantId") VALUES ($1,$2,$3,$4)`,
+      [id, season, season === 's1' ? 'b1' : 'b0', participant],
     );
     await db.query(
-      `INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version) VALUES ($1,$1,$1,$2,1)`,
-      [id, owner],
+      `INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version,"beneficiaryActorId","participantId") VALUES ($1,$1,$1,$2,1,$3,$4)`,
+      [id, owner, beneficiary, participant],
     );
   }
 }
@@ -79,6 +91,73 @@ test('season selection uses own recorded submissions, All includes free particip
     ['free', 'one', 'two'],
   );
 });
+
+test('delegated participation belongs to the immutable responsible beneficiary, not the AGENT author or another human', async () => {
+  await participation('delegated', 'agent', 's0', 'a');
+  await participation('foreign-delegated', 'agent', 's0', 'b');
+  await participation('foreign-human', 'b');
+  assert.deepEqual(
+    (await rows()).map((row) => row.id),
+    ['delegated'],
+  );
+  assert.deepEqual(
+    (await rows(['s0'], true)).map((row) => row.id),
+    ['delegated'],
+  );
+  const bob = await query<{ id: string }>(
+    Prisma.sql`${activityRowsSql('bob', ['s0'], false, now)} SELECT id FROM activity_rows ORDER BY id`,
+  );
+  assert.deepEqual(
+    bob.map((row) => row.id),
+    ['foreign-delegated', 'foreign-human'],
+  );
+});
+
+test('historical responsibility survives AGENT reassignment without exposing future submissions for its new beneficiary', async () => {
+  await participation('delegated', 'agent', 's0', 'a');
+  await db.exec(`
+    INSERT INTO evaluation_decisions(id,"submissionVersionId","submissionId",stage,"publishedAt")
+      VALUES ('historical-final','delegated','delegated','FINAL','2026-10-03');
+    UPDATE bout_actors SET "userId"='bob' WHERE id='agent';
+    UPDATE posts SET "authorId"='bob',"updatedAt"='2026-10-14' WHERE id='delegated';
+    INSERT INTO season_participants VALUES ('future-participant','s1','b');
+    INSERT INTO bounty_submissions(id,"seasonId",status,"bountyId","participantId")
+      VALUES ('future','s1','PROVISIONAL','b1','future-participant');
+    INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version,"submittedAt","signalRevisionId","beneficiaryActorId","participantId")
+      VALUES ('future-version','future','delegated','agent',1,'2026-10-14','private-future-revision','b','future-participant');
+    INSERT INTO evaluation_decisions(id,"submissionVersionId","submissionId",stage,"publishedAt","evaluatedSignalRevisionId")
+      VALUES ('future-private-result','future-version','future','PROVISIONAL',NULL,'private-future-revision');
+  `);
+  const history = await rows(['s0', 's1'], true);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].id, 'delegated');
+  assert.equal(history[0].status, 'completed');
+  assert.equal(new Date(history[0].updatedAt).toISOString(), '2026-10-02T00:00:00.000Z');
+  assert.deepEqual(await rows(['s1']), []);
+  const versions = await query<{ id: string }>(
+    Prisma.sql`${activityRowsSql('alice', ['s0', 's1'], true, now)} SELECT id FROM relevant_versions ORDER BY id`,
+  );
+  assert.deepEqual(versions, [{ id: 'delegated' }]);
+  const bobVersions = await query<{ id: string }>(
+    Prisma.sql`${activityRowsSql('bob', ['s0', 's1'], true, now)} SELECT id FROM relevant_versions ORDER BY id`,
+  );
+  assert.deepEqual(bobVersions, [{ id: 'future-version' }]);
+});
+
+test('recorded participation requires the same season, participant and responsible beneficiary even for a current self-author', async () => {
+  for (const id of ['valid', 'wrong-season', 'wrong-participant', 'wrong-beneficiary'])
+    await participation(id);
+  await db.exec(`
+    UPDATE season_participants SET "seasonId"='s1' WHERE id='wrong-season-participant';
+    UPDATE bounty_submission_versions SET "participantId"='valid-participant' WHERE id='wrong-participant';
+    UPDATE bounty_submission_versions SET "beneficiaryActorId"='b' WHERE id='wrong-beneficiary';
+  `);
+  assert.deepEqual(
+    (await rows()).map((row) => row.id),
+    ['valid'],
+  );
+});
+
 test('drafts require own active draft slot and frozen bounty season, not current Bout membership', async () => {
   await db.exec(`INSERT INTO posts(id,"authorId",status) VALUES ('d0','alice','DRAFT'),('d1','alice','DRAFT'),('free','alice','DRAFT'),('published','alice','PUBLISHED'),('foreign','bob','DRAFT');
     INSERT INTO compose_draft_slots VALUES ('d0','alice','SIGNAL','d0','{"bountyId":"b0"}'),('d1','alice','SIGNAL','d1','{"bountyId":"b1"}'),('free','alice','SIGNAL','free',NULL),('published','alice','SIGNAL','published',NULL),('foreign','alice','SIGNAL','foreign',NULL),('other-kind','alice','MISSION_PROPOSAL','free',NULL);`);
@@ -127,14 +206,14 @@ test('newest unpublished, future, redacted or manual decision never revives an e
   await db.exec(`UPDATE evaluation_decisions SET verdict='REJECTED' WHERE id='latest';`);
   assert.equal((await rows())[0].status, 'completed');
   await db.exec(
-    `UPDATE bounty_submissions SET "latestVersion"=2,status='REVIEWING'; INSERT INTO bounty_submission_versions VALUES ('v2','one','one','a',2,'2026-10-04');`,
+    `UPDATE bounty_submissions SET "latestVersion"=2,status='REVIEWING'; INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version,"submittedAt","beneficiaryActorId","participantId") VALUES ('v2','one','one','a',2,'2026-10-04','a','one-participant');`,
   );
   assert.equal((await rows())[0].status, 'reviewing');
 });
 test('most recent round governs status; old final and worker edits do not complete or reorder new submissions', async () => {
   await participation('one');
   await db.exec(
-    `INSERT INTO evaluation_decisions(id,"submissionVersionId",stage,"publishedAt","submissionId") VALUES ('done','one','FINAL','2026-10-03','one'); INSERT INTO bounty_submissions VALUES ('next','s1',1,'SUBMITTED','b1'); INSERT INTO bounty_submission_versions VALUES ('next','next','one','a',1,'2026-10-08Z'); UPDATE posts SET "updatedAt"='2026-10-14' WHERE id='one';`,
+    `INSERT INTO evaluation_decisions(id,"submissionVersionId",stage,"publishedAt","submissionId") VALUES ('done','one','FINAL','2026-10-03','one'); INSERT INTO season_participants VALUES ('next-participant','s1','a'); INSERT INTO bounty_submissions(id,"seasonId","bountyId","participantId") VALUES ('next','s1','b1','next-participant'); INSERT INTO bounty_submission_versions(id,"submissionId","signalId","authorActorId",version,"submittedAt","beneficiaryActorId","participantId") VALUES ('next','next','one','a',1,'2026-10-08Z','a','next-participant'); UPDATE posts SET "updatedAt"='2026-10-14' WHERE id='one';`,
   );
   const row = (await rows(['s0', 's1'], true))[0];
   assert.equal(row.status, 'submitted');

@@ -46,7 +46,9 @@ export function activityRowsSql(
           AND b."submissionsCloseAt" <= ${now} AND b."reviewsCloseAt" <= ${now}) AS results
       FROM bounty_submission_versions sv JOIN bounty_submissions s ON s.id = sv."submissionId"
       JOIN bounties b ON b.id = s."bountyId" AND b."seasonId" = s."seasonId"
-      JOIN bout_actors owner ON owner.id = sv."authorActorId" AND owner."userId" = ${viewerId}
+      JOIN season_participants participant ON participant.id = s."participantId" AND participant."seasonId" = s."seasonId"
+        AND sv."participantId" = participant.id AND participant."responsibleActorId" = sv."beneficiaryActorId"
+      JOIN bout_actors owner ON owner.id = sv."beneficiaryActorId" AND owner."userId" = ${viewerId}
       -- Pick the latest decision before checking publication. A newer private,
       -- redacted or manual-review decision must not revive an older result.
       LEFT JOIN LATERAL (
@@ -67,7 +69,7 @@ export function activityRowsSql(
       FROM signals s JOIN bout_actors actor ON actor.id = s."authorActorId"
       LEFT JOIN posts p ON p.id = s."postId"
       LEFT JOIN latest_versions v ON v."signalId" = s.id
-      WHERE actor."userId" = ${viewerId} AND (${all} OR EXISTS (SELECT 1 FROM relevant_versions historical WHERE historical."signalId" = s.id))
+      WHERE (actor."userId" = ${viewerId} AND ${all}) OR EXISTS (SELECT 1 FROM relevant_versions historical WHERE historical."signalId" = s.id)
       UNION ALL
       SELECT d.id, 'draft', p."updatedAt", 'draft'
       FROM compose_draft_slots d JOIN posts p ON p.id = d."activePostId"

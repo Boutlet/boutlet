@@ -446,3 +446,28 @@ test('an in-flight old-language response cannot restore the previous language se
     cache.clear();
   }
 });
+
+test('notification focus bypasses fresh cached data so a formerly provisional result resolves its current stage', async () => {
+  const cache = client();
+  try {
+    const old = fixture({ submissionId: 'submission', status: 'results' });
+    seedActivityCache({
+      client: cache,
+      data: old,
+      query: { ...defaultQuery, submissionId: 'submission' },
+    });
+    let requests = 0;
+    const next = await loadCachedActivity({
+      client: cache,
+      request: request('submissionId=submission'),
+      serverLoader: async () => {
+        requests++;
+        return fixture({ submissionId: 'submission', status: 'completed' });
+      },
+    });
+    assert.equal(requests, 1);
+    assert.equal(next.query.status, 'completed');
+  } finally {
+    cache.clear();
+  }
+});

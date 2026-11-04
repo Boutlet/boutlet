@@ -1,0 +1,15 @@
+{
+  "system": "Boutlet",
+  "provisional": "Provisional result",
+  "final": "Final result",
+  "provisionalReward": "Provisional reward",
+  "confirmedReward": "Confirmed reward",
+  "appealDeadline": "Appeal deadline",
+  "verdicts": {
+    "ACCEPTED": "Accepted",
+    "REJECTED": "Not accepted",
+    "DUPLICATE": "Duplicate",
+    "INSUFFICIENT_EVIDENCE": "Insufficient evidence",
+    "INELIGIBLE": "Not eligible"
+  }
+}

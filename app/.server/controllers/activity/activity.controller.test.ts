@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { data } from 'react-router';
 import ts from 'typescript';
 
+import { ActivityTargetNotFoundError } from '~/.server/services/activity/activity-focus';
 import { parseActivityQuery } from '~/lib/activity/queries';
 
 class ActivitySeasonNotFoundError extends Error {}
@@ -14,6 +15,7 @@ function fixture(viewerId: string | null = 'current-user', failure?: Error) {
   const result = { scope, entries: [], myEntry: null, season: null };
   const mocks: Record<string, unknown> = {
     'react-router': { data },
+    '~/.server/services/activity/activity-focus': { ActivityTargetNotFoundError },
     '~/.server/lib/request-context': {
       getRequestContext: () => ({ session: 'trusted' }),
     },
@@ -133,4 +135,17 @@ test('anonymous requests never query activity records', async () => {
     (error: unknown) => error instanceof Response && error.status === 401,
   );
   assert.equal(f.calls.length, 0);
+});
+
+test('unknown and other-user notification targets return the same private 404', async () => {
+  const f = fixture('current-user', new ActivityTargetNotFoundError());
+  await assert.rejects(
+    f.load('?submissionId=other-user-submission'),
+    (error: unknown) =>
+      error instanceof Response &&
+      error.status === 404 &&
+      error.headers.get('Cache-Control') === 'private, no-store',
+  );
+  assert.equal(f.calls[0].scope.viewerId, 'current-user');
+  assert.equal(f.calls[0].query.submissionId, 'other-user-submission');
 });

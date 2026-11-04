@@ -674,6 +674,8 @@ test('native category actions require the current settings surface and return sa
       comments: true,
       mentions: true,
       channels: true,
+      recruitments: true,
+      rewards: true,
     });
     const scope = { routeKey: first.routeKey, sessionKey: first.sessionKey };
     app.event(protocol.NATIVE_SHELL_ACTION, {
@@ -694,6 +696,8 @@ test('native category actions require the current settings surface and return sa
       ['push-comments', 'comments'],
       ['push-mentions', 'mentions'],
       ['push-channels', 'channels'],
+      ['push-recruitments', 'recruitments'],
+      ['push-rewards', 'rewards'],
     ] as const) {
       app.event(protocol.NATIVE_SHELL_ACTION, {
         ...scope,
@@ -712,6 +716,8 @@ test('native category actions require the current settings surface and return sa
       { category: 'comments', enabled: false },
       { category: 'mentions', enabled: false },
       { category: 'channels', enabled: false },
+      { category: 'recruitments', enabled: false },
+      { category: 'rewards', enabled: false },
     ]);
     assert.equal(app.snapshot().push.enabled, false);
     app.event(protocol.NATIVE_SHELL_ACTION, {
@@ -734,7 +740,7 @@ test('native category actions require the current settings surface and return sa
       value: false,
     });
     await app.flush();
-    assert.equal(app.categoryWrites.length, 3);
+    assert.equal(app.categoryWrites.length, 5);
     app.event(protocol.NATIVE_SHELL_CLOSED, { ...scope, surface: 'push-settings' });
     app.event(protocol.NATIVE_SHELL_ACTION, {
       ...scope,
@@ -743,7 +749,7 @@ test('native category actions require the current settings surface and return sa
       value: true,
     });
     await app.flush();
-    assert.equal(app.categoryWrites.length, 3);
+    assert.equal(app.categoryWrites.length, 5);
   } finally {
     app.dispose();
   }

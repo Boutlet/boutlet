@@ -9,11 +9,18 @@ export const PUSH_NOTIFICATION_KINDS = [
   'CHANNEL_CREATED',
   'CHANNEL_JOIN_REQUESTED',
   'CHANNEL_REQUEST_APPROVED',
+  'BOUT_PUBLISHED',
+  'BOUNTY_OPENED',
+  'BOUNTY_SUBMISSIONS_CLOSED',
+  'SUBMISSION_RESULT_PUBLISHED',
+  'REWARD_FINALIZED',
 ] as const;
 export const PUSH_CATEGORY_KINDS = {
   comments: ['POST_COMMENTED', 'COMMENT_REPLIED'],
   mentions: ['POST_MENTION', 'COMMENT_MENTION'],
   channels: ['CHANNEL_CREATED', 'CHANNEL_JOIN_REQUESTED', 'CHANNEL_REQUEST_APPROVED'],
+  recruitments: ['BOUT_PUBLISHED', 'BOUNTY_OPENED', 'BOUNTY_SUBMISSIONS_CLOSED'],
+  rewards: ['SUBMISSION_RESULT_PUBLISHED', 'REWARD_FINALIZED'],
 } as const satisfies Record<string, readonly (typeof PUSH_NOTIFICATION_KINDS)[number][]>;
 export type PushCategory = keyof typeof PUSH_CATEGORY_KINDS;
 export type PushPreference = {
@@ -52,21 +59,41 @@ async function request(path: string, signal: AbortSignal, method = 'GET', body?:
   return result.data as Record<string, unknown>;
 }
 
+/** Accept the legacy seven-kind server during rolling upgrades. Do not invent
+ * preferences for unsupported kinds: native omits those category switches. Future
+ * server kinds may be ignored only after their envelope is validated. */
 function preferences(data: Record<string, unknown>): PushPreference[] {
   if (
     !Array.isArray(data.items) ||
-    data.items.length !== PUSH_NOTIFICATION_KINDS.length ||
+    data.items.length > 100 ||
     data.items.some(
       (item) =>
         !item ||
-        !PUSH_NOTIFICATION_KINDS.includes(item.kind) ||
+        typeof item.kind !== 'string' ||
+        !/^[A-Z][A-Z0-9_]{0,79}$/.test(item.kind) ||
         typeof item.inAppEnabled !== 'boolean' ||
         typeof item.mobilePushEnabled !== 'boolean',
     ) ||
-    new Set(data.items.map((item) => item.kind)).size !== PUSH_NOTIFICATION_KINDS.length
+    new Set(data.items.map((item) => item.kind)).size !== data.items.length
   )
     throw new Error('PUSH_INVALID_RESPONSE');
-  return data.items;
+  const items = data.items.filter((item) =>
+    PUSH_NOTIFICATION_KINDS.includes(item.kind),
+  ) as PushPreference[];
+  if (
+    !PUSH_NOTIFICATION_KINDS.slice(0, 7).every((kind) =>
+      items.some((item) => item.kind === kind),
+    )
+  )
+    throw new Error('PUSH_INVALID_RESPONSE');
+  // An individual category must be complete before it can be edited atomically.
+  for (const kinds of Object.values(PUSH_CATEGORY_KINDS)) {
+    const present = kinds.filter((kind) =>
+      items.some((item) => item.kind === kind),
+    ).length;
+    if (present > 0 && present !== kinds.length) throw new Error('PUSH_INVALID_RESPONSE');
+  }
+  return items;
 }
 
 export const pushApi = {

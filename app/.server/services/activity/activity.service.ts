@@ -19,6 +19,11 @@ import { signalComposePath } from '~/lib/posts/compose/signal-compose';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 
 import {
+  ActivityTargetNotFoundError,
+  findActivityFocus,
+  locateActivityFocus,
+} from './activity-focus';
+import {
   activityReviewedRewardsSql,
   activityRowsSql,
   effectiveActivityRewardsSql,
@@ -165,6 +170,41 @@ function postText(
   };
 }
 
+/** Delegated submissions show the viewer's immutable revision, not the AGENT's
+ * current mutable post, which may belong to another responsible account now. */
+function submittedPostText(
+  post: Prisma.PostGetPayload<{ select: typeof postSelect }> | null,
+  revision:
+    | {
+        title: string | null;
+        contentText?: string | null;
+        i18n?: unknown;
+        redactedAt: Date | null;
+      }
+    | undefined,
+  viewerId: string,
+  language: string,
+) {
+  if (post?.authorId === viewerId) return postText(post, viewerId, language);
+  if (
+    !post ||
+    post.deletedAt ||
+    post.status === 'DELETED' ||
+    !revision ||
+    revision.redactedAt
+  )
+    return { title: null, excerpt: null, href: null };
+  return {
+    title: localized(revision, 'title', revision.title, language),
+    excerpt:
+      localized(revision, 'contentText', revision.contentText ?? null, language)?.slice(
+        0,
+        500,
+      ) ?? null,
+    href: post.status === 'PUBLISHED' ? `/posts/${encodeURIComponent(post.id)}` : null,
+  };
+}
+
 export async function loadActivityData({
   scope,
   query,
@@ -199,6 +239,12 @@ export async function loadActivityData({
         startsAt: row.startsAt.toISOString(),
         submissionsEndAt: row.submissionsEndAt.toISOString(),
       }));
+      const focus = await findActivityFocus(tx, viewerId, query);
+      if (focus) {
+        const targetSeason = seasons.find((row) => row.id === focus.seasonId);
+        if (!targetSeason) throw new ActivityTargetNotFoundError();
+        query = { ...query, season: targetSeason.slug };
+      }
       const all = query.season === 'all';
       const season = all
         ? null
@@ -220,6 +266,11 @@ export async function loadActivityData({
       const bySeason = new Map(seasons.map((row) => [row.id, row]));
       const activitySql = activityRowsSql(viewerId, seasonIds, includeAll, now);
       const rewardSql = effectiveActivityRewardsSql(viewerId, seasonIds);
+      if (focus)
+        query = {
+          ...query,
+          ...(await locateActivityFocus(tx, focus, activitySql, rewardSql)),
+        };
       const statusCounts = await tx.$queryRaw<
         Array<{ status: ActivityStatus; count: bigint }>
       >(
@@ -279,9 +330,108 @@ export async function loadActivityData({
       const draftIds = activityIds
         .filter((row) => row.kind === 'draft')
         .map((row) => row.id);
+      // Composite submission/version participant FKs pin the beneficiary actor to
+      // the same historical responsible actor. Never consult current AGENT ownership.
+      const ownedSubmissionWhere = {
+        beneficiaryActor: { userId: viewerId },
+        participant: { responsibleActor: { userId: viewerId } },
+        submission: {
+          seasonId: { in: seasonIds },
+          participant: { responsibleActor: { userId: viewerId } },
+        },
+      } satisfies Prisma.BountySubmissionVersionWhereInput;
+      const submissionSelect = {
+        id: true,
+        version: true,
+        submittedAt: true,
+        signalRevisionId: true,
+        signalRevision: {
+          select: {
+            version: true,
+            redactedAt: true,
+            title: true,
+            contentText: true,
+            i18n: true,
+          },
+        },
+        submission: {
+          select: {
+            id: true,
+            latestVersion: true,
+            seasonId: true,
+            status: true,
+            withdrawnAt: true,
+            _count: {
+              select: {
+                appeals: { where: { status: { in: ['OPEN', 'REVIEWING'] } } },
+              },
+            },
+            participant: {
+              select: {
+                responsibleActor: {
+                  select: {
+                    kind: true,
+                    isActive: true,
+                    deactivatedAt: true,
+                    userId: true,
+                    user: {
+                      select: { kind: true, isActive: true, deletedAt: true },
+                    },
+                  },
+                },
+              },
+            },
+            bounty: {
+              select: {
+                ...textSelect,
+                status: true,
+                finalizedAt: true,
+                submissionsCloseAt: true,
+                reviewsCloseAt: true,
+                settlement: { select: { id: true } },
+              },
+            },
+            // Read the latest decision before visibility checks. Filtering
+            // to public decisions here would resurrect superseded results.
+            decisions: {
+              orderBy: { version: 'desc' },
+              take: 1,
+              select: decisionSelect,
+            },
+            appeals: {
+              where: { requesterActor: { userId: viewerId } },
+              orderBy: { createdAt: 'desc' },
+              take: 50,
+              select: {
+                id: true,
+                originalDecisionId: true,
+                reason: true,
+                status: true,
+                createdAt: true,
+                resolvedAt: true,
+                resolutionReason: true,
+                redactedAt: true,
+                i18n: true,
+              },
+            },
+            allocation: {
+              select: {
+                awardUnits: true,
+                settlement: { select: { status: true } },
+              },
+            },
+          },
+        },
+      } as const satisfies Prisma.BountySubmissionVersionSelect;
       const signals = signalIds.length
         ? await tx.signal.findMany({
-            where: { id: { in: signalIds }, authorActor: { userId: viewerId } },
+            where: {
+              id: { in: signalIds },
+              OR: [
+                { authorActor: { userId: viewerId } },
+                { submissions: { some: ownedSubmissionWhere } },
+              ],
+            },
             select: {
               ...targetSelect,
               status: true,
@@ -293,92 +443,52 @@ export async function loadActivityData({
               },
               _count: {
                 select: {
-                  submissions: { where: { submission: { seasonId: { in: seasonIds } } } },
+                  submissions: { where: ownedSubmissionWhere },
                 },
               },
               submissions: {
                 take: 50,
-                where: { submission: { seasonId: { in: seasonIds } } },
+                where: ownedSubmissionWhere,
                 orderBy: [{ submittedAt: 'desc' }, { id: 'asc' }],
-                select: {
-                  id: true,
-                  version: true,
-                  submittedAt: true,
-                  signalRevisionId: true,
-                  signalRevision: { select: { version: true, redactedAt: true } },
-                  submission: {
-                    select: {
-                      id: true,
-                      latestVersion: true,
-                      seasonId: true,
-                      status: true,
-                      withdrawnAt: true,
-                      _count: {
-                        select: {
-                          appeals: { where: { status: { in: ['OPEN', 'REVIEWING'] } } },
-                        },
-                      },
-                      participant: {
-                        select: {
-                          responsibleActor: {
-                            select: {
-                              kind: true,
-                              isActive: true,
-                              deactivatedAt: true,
-                              userId: true,
-                              user: {
-                                select: { kind: true, isActive: true, deletedAt: true },
-                              },
-                            },
-                          },
-                        },
-                      },
-                      bounty: {
-                        select: {
-                          ...textSelect,
-                          status: true,
-                          finalizedAt: true,
-                          submissionsCloseAt: true,
-                          reviewsCloseAt: true,
-                          settlement: { select: { id: true } },
-                        },
-                      },
-                      // Read the latest decision before visibility checks. Filtering
-                      // to public decisions here would resurrect superseded results.
-                      decisions: {
-                        orderBy: { version: 'desc' },
-                        take: 1,
-                        select: decisionSelect,
-                      },
-                      appeals: {
-                        where: { requesterActor: { userId: viewerId } },
-                        orderBy: { createdAt: 'desc' },
-                        take: 50,
-                        select: {
-                          id: true,
-                          originalDecisionId: true,
-                          reason: true,
-                          status: true,
-                          createdAt: true,
-                          resolvedAt: true,
-                          resolutionReason: true,
-                          redactedAt: true,
-                          i18n: true,
-                        },
-                      },
-                      allocation: {
-                        select: {
-                          awardUnits: true,
-                          settlement: { select: { status: true } },
-                        },
-                      },
-                    },
-                  },
-                },
+                select: submissionSelect,
               },
             },
           })
         : [];
+      if (focus?.submissionId && focus.entryId) {
+        const focusedSignal = signals.find((row) => row.id === focus.entryId);
+        if (
+          focusedSignal &&
+          !focusedSignal.submissions.some(
+            (version) =>
+              version.submission.id === focus.submissionId &&
+              version.version === version.submission.latestVersion,
+          )
+        ) {
+          // Keep ordinary history bounded, but always include the notification's
+          // current submission even when newer versions fill the first 50 rows.
+          const focusedSubmission = await tx.bountySubmissionVersion.findFirst({
+            where: {
+              submissionId: focus.submissionId,
+              signalId: focus.entryId,
+              ...ownedSubmissionWhere,
+            },
+            orderBy: { version: 'desc' },
+            select: submissionSelect,
+          });
+          if (
+            !focusedSubmission ||
+            focusedSubmission.version !== focusedSubmission.submission.latestVersion
+          )
+            throw new ActivityTargetNotFoundError();
+          focusedSignal.submissions.push(focusedSubmission);
+          focusedSignal.submissions.sort(
+            (a, b) =>
+              b.submittedAt.getTime() - a.submittedAt.getTime() ||
+              a.id.localeCompare(b.id),
+          );
+        }
+      }
       const visibleDecisionIds = signals.flatMap((row) =>
         row.submissions.flatMap((version) => {
           const latest = version.submission.decisions[0];
@@ -550,7 +660,12 @@ export async function loadActivityData({
           targetData.title !== null &&
           version.signal.status === 'ACTIVE' &&
           !version.signalRevision.redactedAt
-            ? postText(version.signal.post, viewerId, scope.language)
+            ? submittedPostText(
+                version.signal.post,
+                version.signalRevision,
+                viewerId,
+                scope.language,
+              )
             : { title: null, excerpt: null, href: null };
         return {
           id: row.id,
@@ -594,11 +709,15 @@ export async function loadActivityData({
         const entity =
           row.kind === 'signal' ? signalMap.get(row.id) : draftMap.get(row.id);
         if (!entity) return [];
-        const originalSource = postText(
-          'post' in entity ? entity.post : entity.activePost,
-          viewerId,
-          scope.language,
-        );
+        const originalSource =
+          'submissions' in entity
+            ? submittedPostText(
+                entity.post,
+                entity.submissions[0]?.signalRevision,
+                viewerId,
+                scope.language,
+              )
+            : postText(entity.activePost, viewerId, scope.language);
         const targetData = target(entity);
         const source =
           row.kind === 'draft' ||
@@ -654,7 +773,11 @@ export async function loadActivityData({
             target: targetData,
             resumeHref: canResume ? signalComposePath(entity) : null,
             revisionVersion:
-              'revisions' in entity ? (entity.revisions[0]?.version ?? null) : null,
+              'revisions' in entity
+                ? ((entity.post?.authorId === viewerId
+                    ? entity.revisions[0]?.version
+                    : entity.submissions[0]?.signalRevision.version) ?? null)
+                : null,
             submissions:
               'submissions' in entity
                 ? entity.submissions.map((version) => {
@@ -805,6 +928,15 @@ export async function loadActivityData({
       signal.throwIfAborted();
       return {
         scope,
+        ...(focus
+          ? {
+              focus: {
+                entryId: focus.entryId,
+                submissionId: focus.submissionId,
+                rewardId: focus.rewardId,
+              },
+            }
+          : {}),
         nextTransitionAt: transitionRows[0]?.nextTransitionAt?.toISOString() ?? null,
         query: { ...query, season: includeAll ? 'all' : (season?.slug ?? null), page },
         seasons,

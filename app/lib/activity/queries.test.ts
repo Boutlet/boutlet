@@ -41,3 +41,20 @@ test('review results is a routable participation filter', () => {
     'results',
   );
 });
+
+test('activity notification focus is bounded, exclusive and independent of a viewer parameter', () => {
+  assert.equal(
+    parseActivityQuery(new URLSearchParams('submissionId=s_1&userId=other'))
+      ?.submissionId,
+    's_1',
+  );
+  assert.equal(parseActivityQuery(new URLSearchParams('rewardId=r_1'))?.rewardId, 'r_1');
+  for (const params of [
+    'submissionId=',
+    'submissionId=../../x',
+    'rewardId=a&rewardId=b',
+    'submissionId=a&rewardId=b',
+    `rewardId=${'x'.repeat(129)}`,
+  ])
+    assert.equal(parseActivityQuery(new URLSearchParams(params)), null, params);
+});

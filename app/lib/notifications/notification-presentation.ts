@@ -3,6 +3,7 @@ import { normalizePostLocale } from '~/common/utils/post-localization';
 import { stripSitePathLanguage } from '~/lib/i18n/site-path';
 import { uiLanguage } from '~/lib/i18n/translate';
 
+import { domainNotificationPresentation } from './notification-domain';
 import type { NotificationDictionary } from './notifications.types';
 import {
   notificationActivityAt,
@@ -117,19 +118,21 @@ export function notificationPresentation(
           ? t.page.deletedComment
           : text(comment.content)
       : notification.preview || notification.content || '';
+  const domain = domainNotificationPresentation(notification, t, language);
   return {
-    sentence,
+    domain,
+    sentence: domain?.sentence ?? sentence,
     bundleCount,
     newCount,
     grouped: !!groupedTemplate,
     activityAt: notificationActivityAt(notification),
     actorName,
     channelName,
-    name,
+    name: domain?.name ?? name,
     avatar,
     blurhash: text(original.blurhash),
-    href,
-    preview,
+    href: domain ? domain.href : href,
+    preview: domain?.preview ?? preview,
     request:
       notification.templateKey === 'channel.join.requested' &&
       text(channel.id) &&

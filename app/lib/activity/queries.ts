@@ -12,7 +12,19 @@ export const ACTIVITY_STATUSES = [
 ] as const;
 
 export function parseActivityQuery(params: URLSearchParams): ActivityQuery | null {
-  if (['season', 'tab', 'status', 'page'].some((key) => params.getAll(key).length > 1))
+  if (
+    ['season', 'tab', 'status', 'page', 'submissionId', 'rewardId'].some(
+      (key) => params.getAll(key).length > 1,
+    )
+  )
+    return null;
+  const submissionId = params.get('submissionId');
+  const rewardId = params.get('rewardId');
+  if (
+    (submissionId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(submissionId)) ||
+    (rewardId !== null && !/^[A-Za-z0-9_-]{1,128}$/.test(rewardId)) ||
+    (submissionId && rewardId)
+  )
     return null;
   const season = params.get('season') || null;
   const tab = params.get('tab') || 'participation';
@@ -24,5 +36,12 @@ export function parseActivityQuery(params: URLSearchParams): ActivityQuery | nul
   if (!ACTIVITY_STATUSES.includes(status as (typeof ACTIVITY_STATUSES)[number]))
     return null;
   if (!/^[1-9]\d{0,6}$/.test(page) || Number(page) > 1_000_000) return null;
-  return { season, tab, status: status as ActivityQuery['status'], page: Number(page) };
+  return {
+    season,
+    tab,
+    status: status as ActivityQuery['status'],
+    page: Number(page),
+    ...(submissionId ? { submissionId } : {}),
+    ...(rewardId ? { rewardId } : {}),
+  };
 }

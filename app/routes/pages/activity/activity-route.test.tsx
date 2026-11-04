@@ -32,6 +32,8 @@ function fixture({
   errorStatus,
   dataGeneration,
   nextTransitionAt,
+  focus,
+  query,
 }: {
   viewer?: string | null;
   language?: string;
@@ -40,6 +42,8 @@ function fixture({
   errorStatus?: number;
   dataGeneration?: number;
   nextTransitionAt?: string;
+  focus?: ActivityPageData['focus'];
+  query?: ActivityQuery;
 } = {}) {
   const effects: Array<() => void | (() => void)> = [];
   let revalidations = 0;
@@ -66,6 +70,9 @@ function fixture({
       seedActivityCache: () => seeds++,
     },
     '~/lib/activity/queries': { parseActivityQuery },
+    '~/lib/activity/activity-notification-refresh': {
+      ACTIVITY_NOTIFICATION_REFRESH: 'boutlet:activity-notification-refresh',
+    },
     '~/lib/activity/activity-transition': {
       activityTransitionAt,
       scheduleActivityTransition,
@@ -131,6 +138,8 @@ function fixture({
     loaderData: {
       scope: { viewerId: 'viewer', language: 'en' },
       nextTransitionAt,
+      focus,
+      query,
       ...(dataGeneration === undefined ? {} : { generation: dataGeneration }),
     } as ActivityPageData,
     params: {},
@@ -325,4 +334,75 @@ test('tab navigation may use cache, while explicit refresh and mutations force a
   assert.equal(result.reloads(), 1);
   result.shouldRevalidate({ ...args, formMethod: 'POST' });
   assert.equal(result.reloads(), 2);
+});
+
+test('notification focus navigation retains the resolved view then releases focus on filter changes', () => {
+  const options = {
+    search: '?submissionId=submission-1',
+    focus: { submissionId: 'submission-1', entryId: 'signal-1' },
+    query: {
+      season: 'season-old',
+      tab: 'participation' as const,
+      status: 'completed' as const,
+      page: 2,
+    },
+  };
+  const result = fixture(options);
+  result.change({ page: 3 });
+  assert.equal(result.next()?.get('submissionId'), null);
+  assert.equal(result.next()?.get('season'), 'season-old');
+  assert.equal(result.next()?.get('status'), 'completed');
+  assert.equal(result.next()?.get('page'), '3');
+  const pending = fixture({
+    ...options,
+    pendingSearch: '?season=season-new&tab=participation&status=completed',
+  });
+  pending.change({ status: 'reviewing' });
+  assert.equal(pending.next()?.get('season'), 'season-new');
+  assert.equal(pending.next()?.get('status'), 'reviewing');
+});
+
+test('activity notification refresh is session scoped and coalesces repeated events without a skeleton', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const listeners = new Map<string, (event?: Event) => void>();
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const events = {
+    addEventListener: (name: string, fn: (event?: Event) => void) =>
+      listeners.set(name, fn),
+    removeEventListener: (name: string) => listeners.delete(name),
+  };
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: events });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { ...events, visibilityState: 'visible' },
+  });
+  try {
+    const result = fixture();
+    const cleanups = result.effects.map((effect) => effect());
+    const notify = (viewerId: string, generation: number) =>
+      listeners.get('boutlet:activity-notification-refresh')?.(
+        new CustomEvent('refresh', { detail: { viewerId, generation } }),
+      );
+    notify('other', 1);
+    notify('viewer', 0);
+    t.mock.timers.tick(0);
+    assert.equal(result.revalidations(), 0);
+    notify('viewer', 1);
+    notify('viewer', 1);
+    t.mock.timers.tick(0);
+    assert.equal(result.revalidations(), 1);
+    assert.doesNotMatch(result.html, /LOADING/);
+    cleanups.forEach((cleanup) => {
+      if (typeof cleanup === 'function') cleanup();
+    });
+  } finally {
+    for (const [name, descriptor] of [
+      ['window', previousWindow],
+      ['document', previousDocument],
+    ] as const) {
+      if (descriptor) Object.defineProperty(globalThis, name, descriptor);
+      else Reflect.deleteProperty(globalThis, name);
+    }
+  }
 });

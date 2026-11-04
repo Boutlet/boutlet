@@ -9,5 +9,10 @@
   "groupedPostMentioned": "投稿で{{count}}回メンションされました。最新：{{actor}}さん",
   "groupedPostCommented": "あなたの投稿に{{count}}件のコメントがありました。最新：{{actor}}さん",
   "groupedCommentMentioned": "コメントで{{count}}回メンションされました。最新：{{actor}}さん",
-  "groupedCommentReplied": "あなたのコメントに{{count}}件の返信がありました。最新：{{actor}}さん"
+  "groupedCommentReplied": "あなたのコメントに{{count}}件の返信がありました。最新：{{actor}}さん",
+  "boutPublished": "あなたの投稿がBoutに選ばれました。",
+  "bountyOpened": "報酬対象の参加募集が始まりました。",
+  "bountySubmissionsClosed": "報酬対象の提出が締め切られました。",
+  "submissionResultPublished": "参加投稿の審査結果が公開されました。",
+  "rewardFinalized": "参加報酬が確定しました。"
 }

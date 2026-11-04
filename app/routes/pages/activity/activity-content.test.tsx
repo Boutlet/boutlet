@@ -705,3 +705,21 @@ test('a directly selected rewards tab is rendered on the server and remains visi
     assert.doesNotMatch(html, /data-slot="skeleton"|Make your first contribution/);
   }
 });
+
+test('notification targets are keyboard focusable without opening review details', () => {
+  const submissionHtml = content(
+    page({ focus: { entryId: entry.id, submissionId: 'submission-group' } }),
+  );
+  assert.match(submissionHtml, /id="activity-entry-signal-1"/);
+  assert.match(submissionHtml, /tabindex="-1"/);
+  assert.match(submissionHtml, /data-activity-focused="true"/);
+  assert.doesNotMatch(submissionHtml, /Please add comparable evidence/);
+  const rewardHtml = content(
+    page({
+      query: { season: season.id, tab: 'rewards', status: 'all', page: 1 },
+      focus: { rewardId: reward.id },
+    }),
+  );
+  assert.match(rewardHtml, /id="activity-reward-reward-1"/);
+  assert.match(rewardHtml, /data-activity-focused="true"/);
+});

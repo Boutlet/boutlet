@@ -28,6 +28,8 @@ export const SHELL_ACTIONS = [
   'push-comments',
   'push-mentions',
   'push-channels',
+  'push-recruitments',
+  'push-rewards',
   'push-retry',
   'push-request-permission',
   'push-system-settings',
@@ -70,7 +72,13 @@ export type ShellSnapshot = {
     error: boolean;
     enabled: boolean;
     permissionRequestAvailable?: boolean;
-    categories?: { comments: boolean; mentions: boolean; channels: boolean };
+    categories?: {
+      comments: boolean;
+      mentions: boolean;
+      channels: boolean;
+      recruitments?: boolean;
+      rewards?: boolean;
+    };
     permissionStatus:
       | 'UNKNOWN'
       | 'NOT_DETERMINED'
@@ -128,9 +136,14 @@ export function parseShellAction(value: unknown): ShellAction | null {
   )
     return null;
   if (
-    ['push-enable', 'push-comments', 'push-mentions', 'push-channels'].includes(
-      action.id as string,
-    ) &&
+    [
+      'push-enable',
+      'push-comments',
+      'push-mentions',
+      'push-channels',
+      'push-recruitments',
+      'push-rewards',
+    ].includes(action.id as string) &&
     typeof action.value !== 'boolean'
   )
     return null;

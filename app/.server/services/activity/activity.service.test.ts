@@ -12,6 +12,11 @@ import { signalComposePath } from '~/lib/posts/compose/signal-compose';
 
 import { reviewedRewardProjectionSql } from '../rewards/reviewed-reward-projection';
 import {
+  ActivityTargetNotFoundError,
+  findActivityFocus,
+  locateActivityFocus,
+} from './activity-focus';
+import {
   activityReviewedRewardsSql,
   activityRowsSql,
   effectiveActivityRewardsSql,
@@ -78,6 +83,8 @@ function fixture({
   projectionRows,
   noActivityRows = false,
   seasons = [season],
+  focusedHistoryOutsideLimit = false,
+  delegated = false,
 }: {
   hidden?: boolean;
   privateDecision?: boolean;
@@ -99,6 +106,8 @@ function fixture({
   }>;
   noActivityRows?: boolean;
   seasons?: Array<typeof season>;
+  focusedHistoryOutsideLimit?: boolean;
+  delegated?: boolean;
 } = {}) {
   const calls: Array<{ model: string; args: any }> = [];
   const latestDecision = {
@@ -118,7 +127,13 @@ function fixture({
         version: 2,
         submittedAt: now,
         signalRevisionId: 'revision2',
-        signalRevision: { version: 2, redactedAt: null },
+        signalRevision: {
+          version: 2,
+          redactedAt: null,
+          title: 'Historical delegated title',
+          contentText: 'Historical delegated content',
+          i18n: null,
+        },
         submission: {
           id: 'submission',
           status: provisional ? 'PROVISIONAL' : 'ACCEPTED',
@@ -197,6 +212,25 @@ function fixture({
       },
     },
   };
+  if (delegated) {
+    signal.post = {
+      ...signal.post,
+      authorId: 'other-current-agent-account',
+      title: 'FUTURE PRIVATE TITLE',
+      previewText: 'FUTURE PRIVATE BODY',
+    };
+    signal.revisions = [{ version: 999 }];
+  }
+  const focusedSubmission = signal.submissions[0];
+  if (focusedHistoryOutsideLimit) {
+    signal.submissions = Array.from({ length: 50 }, (_, index) => ({
+      ...focusedSubmission,
+      id: `other-${index}`,
+      version: 1,
+      submission: { ...focusedSubmission.submission, id: `other-submission-${index}` },
+    }));
+    signal._count.submissions = 75;
+  }
   const record = (model: string, result: any) => (args: any) => {
     calls.push({ model, args });
     return Promise.resolve(result);
@@ -204,6 +238,9 @@ function fixture({
   const tx = {
     season: { findMany: record('season', empty ? [] : seasons) },
     signal: { findMany: record('signal', [signal]) },
+    bountySubmissionVersion: {
+      findFirst: record('focusedSubmission', focusedSubmission),
+    },
     composeDraftSlot: { findMany: record('draft', []) },
     reward: { findMany: record('reward', [reward]) },
     bout: {
@@ -238,6 +275,10 @@ function fixture({
     mission: { findMany: record('mission', []) },
     $queryRaw: async (sql: Prisma.Sql) => {
       calls.push({ model: 'sql', args: sql });
+      if (sql.text.includes('SELECT s."seasonId", sv."signalId" AS "entryId"'))
+        return [{ seasonId: 's0', entryId: 'signal' }];
+      if (sql.text.includes('ranked_targets'))
+        return [{ status: provisional ? 'results' : 'completed', position: 1n }];
       if (sql.text.includes('GROUP BY status'))
         return empty
           ? []
@@ -290,6 +331,11 @@ function fixture({
   };
   const mocks: Record<string, unknown> = {
     '@prisma/client': { Prisma },
+    './activity-focus': {
+      ActivityTargetNotFoundError,
+      findActivityFocus,
+      locateActivityFocus,
+    },
     '~/.server/db/prisma/prisma': {
       prisma: {
         $transaction: async (fn: (client: typeof tx) => unknown, options: unknown) => {
@@ -361,7 +407,10 @@ test('DTO contains published final decision and rewarded revision, lossless adju
   assert.equal(result.entries[0].rewardState, 'confirmed');
   assert(!JSON.stringify(result).includes('internal allocation reason'));
   const selection = f.calls.find((c) => c.model === 'signal')!;
-  assert.deepEqual(selection.args.where.authorActor, { userId: 'alice' });
+  assert.deepEqual(selection.args.where.OR[0], { authorActor: { userId: 'alice' } });
+  assert.deepEqual(selection.args.where.OR[1].submissions.some.beneficiaryActor, {
+    userId: 'alice',
+  });
   assert.equal(selection.args.select.submissions.take, 50);
   assert.equal(
     selection.args.select.submissions.select.submission.select.decisions.where,
@@ -653,4 +702,63 @@ test('summary and page details use one global leaderboard projection before owne
     isolationLevel: 'RepeatableRead',
     timeout: 15000,
   });
+});
+
+test('focused submission outside the recent 50 history rows is included with its current result and appeal action', async () => {
+  const f = fixture({
+    focusedHistoryOutsideLimit: true,
+    provisional: true,
+    noReward: true,
+  });
+  const result = await f.load({ submissionId: 'submission' });
+  const target = result.entries[0].submissions.find(
+    (row: { submissionId: string; isLatest: boolean }) =>
+      row.submissionId === 'submission' && row.isLatest,
+  );
+  assert.equal(result.query.status, 'results');
+  assert.equal(target.decision.id, 'decision');
+  assert.equal(target.canAppeal, true);
+  assert.equal(target.projectedReward.amountUnits, '900719925474099312345');
+  assert.equal(result.entries[0].submissions.length, 51);
+  assert.equal(result.entries[0].hasMoreSubmissions, true);
+  const read = f.calls.find((call) => call.model === 'focusedSubmission')!;
+  assert.deepEqual(read.args.where, {
+    submissionId: 'submission',
+    signalId: 'signal',
+    beneficiaryActor: { userId: 'alice' },
+    participant: { responsibleActor: { userId: 'alice' } },
+    submission: {
+      seasonId: { in: ['s0'] },
+      participant: { responsibleActor: { userId: 'alice' } },
+    },
+  });
+  assert.deepEqual(read.args.orderBy, { version: 'desc' });
+  const existing = fixture({ provisional: true, noReward: true });
+  await existing.load({ submissionId: 'submission' });
+  assert.equal(
+    existing.calls.filter((call) => call.model === 'focusedSubmission').length,
+    0,
+  );
+});
+
+test('delegated activity uses the historical beneficiary snapshot and never the new owner’s mutable post or revision', async () => {
+  const f = fixture({ delegated: true, provisional: true, noReward: true });
+  const result = await f.load({ submissionId: 'submission' });
+  const entry = result.entries[0];
+  assert.equal(entry.title, 'Historical delegated title');
+  assert.equal(entry.excerpt, 'Historical delegated content');
+  assert.equal(entry.revisionVersion, 2);
+  assert.equal(entry.submissions[0].canAppeal, true);
+  assert.doesNotMatch(JSON.stringify(result), /FUTURE PRIVATE|999/);
+  const select = f.calls.find((call) => call.model === 'signal')!.args.select;
+  const owner = {
+    beneficiaryActor: { userId: 'alice' },
+    participant: { responsibleActor: { userId: 'alice' } },
+    submission: {
+      seasonId: { in: ['s0'] },
+      participant: { responsibleActor: { userId: 'alice' } },
+    },
+  };
+  assert.deepEqual(select.submissions.where, owner);
+  assert.deepEqual(select._count.select.submissions.where, owner);
 });

@@ -7,9 +7,14 @@ import ts from 'typescript';
 
 import { StreamTopic } from '../../common/stream-topics';
 import type { SafeNotification } from '../../common/types/data.types';
+import { ACTIVITY_NOTIFICATION_KINDS } from './notification-domain';
 import { parseNotificationStream } from './notification-stream';
 import { notificationsKey, notificationUnreadCountKey } from './notifications.types';
-import { applyNotificationUpserts } from './notifications-cache';
+import {
+  applyNotificationUpserts,
+  notificationItems,
+  notificationVersion,
+} from './notifications-cache';
 
 const notification = (version = 2) =>
   ({
@@ -27,6 +32,7 @@ function streamHarness() {
   const cache = new Map<string, unknown>();
   const invalidations: unknown[] = [];
   const counts: number[] = [];
+  const activityRefreshes: string[] = [];
   let receive: (message: { data: unknown }) => void;
   let pending: Promise<unknown> | undefined;
   let subscribedUrl = '';
@@ -81,6 +87,13 @@ function streamHarness() {
     exports,
     require: (id: string) => {
       switch (id) {
+        case '~/lib/activity/activity-notification-refresh':
+          return {
+            refreshActivityFromNotification: (_: unknown, viewer: string) =>
+              activityRefreshes.push(viewer),
+          };
+        case '~/lib/notifications/notification-domain':
+          return { ACTIVITY_NOTIFICATION_KINDS };
         case 'react':
           return {
             useCallback: (callback: unknown) => callback,
@@ -102,7 +115,7 @@ function streamHarness() {
         case '~/lib/notifications/notification-stream':
           return { parseNotificationStream };
         case '~/lib/notifications/notifications-cache':
-          return { applyNotificationUpserts };
+          return { applyNotificationUpserts, notificationVersion, notificationItems };
         case '~/lib/notifications/notifications.types':
           return { notificationsKey, notificationUnreadCountKey };
         case '~/lib/notifications/notifications.api':
@@ -122,6 +135,7 @@ function streamHarness() {
     unreadCount?: number,
     snapshotAsOf = '2026-10-07T03:02:00.000Z',
     version = 2,
+    kind = 'POST_COMMENTED',
   ) =>
     receive({
       data: {
@@ -129,7 +143,7 @@ function streamHarness() {
         data: {
           kind: 'notification',
           bucket: { recipientId: 'viewer' },
-          ops: [{ op: 'upsert', notification: notification(version) }],
+          ops: [{ op: 'upsert', notification: { ...notification(version), kind } }],
           unreadCount,
           snapshotAsOf,
         },
@@ -140,6 +154,7 @@ function streamHarness() {
     send,
     session,
     counts,
+    activityRefreshes,
     invalidations,
     subscribedUrl,
     setPending: (value: Promise<unknown>) => {
@@ -218,4 +233,16 @@ it('late notifications from the previous viewer cannot mutate the new viewer ses
     undefined,
   );
   assert.equal(harness.invalidations.length, 0);
+});
+
+it('new result and reward versions refresh activity once without replay or cross-account invalidation', () => {
+  const harness = streamHarness();
+  harness.send(1, '2026-11-03T03:00:00Z', 2, 'SUBMISSION_RESULT_PUBLISHED');
+  harness.send(1, '2026-11-03T03:00:00Z', 2, 'SUBMISSION_RESULT_PUBLISHED');
+  assert.deepEqual(harness.activityRefreshes, ['viewer']);
+  harness.send(1, '2026-11-03T03:01:00Z', 3, 'REWARD_FINALIZED');
+  assert.deepEqual(harness.activityRefreshes, ['viewer', 'viewer']);
+  harness.session.session.viewerId = 'other';
+  harness.send(1, '2026-11-03T03:02:00Z', 4, 'REWARD_FINALIZED');
+  assert.equal(harness.activityRefreshes.length, 2);
 });

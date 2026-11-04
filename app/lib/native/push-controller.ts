@@ -210,6 +210,9 @@ export class NativePushController {
       this.value.busy ||
       this.suspended ||
       !this.value.preferences ||
+      !PUSH_CATEGORY_KINDS[category].every((kind) =>
+        this.value.preferences?.some((preference) => preference.kind === kind),
+      ) ||
       !this.enabled()
     )
       throw new Error('PUSH_CATEGORY_UNAVAILABLE');

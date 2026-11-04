@@ -74,6 +74,8 @@ export async function loadCachedActivity({
   if (
     !force &&
     query &&
+    !query.submissionId &&
+    !query.rewardId &&
     session?.viewerId &&
     (!routeLanguage || routeLanguage === session.language)
   ) {

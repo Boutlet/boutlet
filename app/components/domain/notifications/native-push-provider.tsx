@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router';
 
 import { useNativeNotificationBadge } from '~/hooks/use-native-notification-badge';
 import { useNotificationStream } from '~/hooks/use-notifications/use-notification-stream';
+import { refreshActivityFromNotification } from '~/lib/activity/activity-notification-refresh';
 import { uiLanguage } from '~/lib/i18n';
 import { getListSession, LIST_SESSION_RESET_EVENT } from '~/lib/lists/list-session';
 import {
@@ -74,6 +75,7 @@ export function NativePushProvider({
             generation !== getListSession(queryClient).generation
           )
             return;
+          refreshActivityFromNotification(queryClient, viewerId);
           await refreshNotificationUnreadCount(queryClient, viewerId, signal);
         },
       }),

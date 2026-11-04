@@ -1,0 +1,15 @@
+{
+  "system": "Boutlet",
+  "provisional": "暫定結果",
+  "final": "最終結果",
+  "provisionalReward": "暫定報酬",
+  "confirmedReward": "確定報酬",
+  "appealDeadline": "異議申立期限",
+  "verdicts": {
+    "ACCEPTED": "承認",
+    "REJECTED": "非承認",
+    "DUPLICATE": "重複",
+    "INSUFFICIENT_EVIDENCE": "根拠不足",
+    "INELIGIBLE": "対象条件を満たしていません"
+  }
+}

@@ -19,6 +19,7 @@ import {
   loadCachedActivity,
   seedActivityCache,
 } from '~/lib/activity/activity-cache';
+import { ACTIVITY_NOTIFICATION_REFRESH } from '~/lib/activity/activity-notification-refresh';
 import {
   activityTransitionAt,
   scheduleActivityTransition,
@@ -126,6 +127,7 @@ export default function ActivityPage({ loaderData: data }: Route.ComponentProps)
     });
   }, [data, matches, refreshActivity, revalidator.state]);
 
+  const pendingNotificationRefresh = useRef(false);
   useEffect(() => {
     if (!matches || typeof window === 'undefined') return;
     let queued: ReturnType<typeof setTimeout> | null = null;
@@ -139,20 +141,60 @@ export default function ActivityPage({ loaderData: data }: Route.ComponentProps)
       // A browser tab may dispatch visibilitychange and focus together.
       queued = setTimeout(() => {
         queued = null;
+        pendingNotificationRefresh.current = false;
         refreshActivity();
       }, 0);
     };
+    const onNotification = (event: Event) => {
+      if (
+        event instanceof CustomEvent &&
+        event.detail?.viewerId === viewerId &&
+        event.detail?.generation === generation
+      ) {
+        pendingNotificationRefresh.current = true;
+        refresh();
+      }
+    };
+    window.addEventListener(ACTIVITY_NOTIFICATION_REFRESH, onNotification);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
+    if (pendingNotificationRefresh.current) refresh();
     return () => {
       if (queued !== null) clearTimeout(queued);
+      window.removeEventListener(ACTIVITY_NOTIFICATION_REFRESH, onNotification);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [matches, refreshActivity, revalidator.state]);
+  }, [matches, refreshActivity, revalidator.state, viewerId, generation]);
+
+  const focusedTarget = useRef('');
+  useEffect(() => {
+    if (!matches || !data.focus || typeof document === 'undefined') return;
+    const id = data.focus.rewardId
+      ? `activity-reward-${data.focus.rewardId}`
+      : data.focus.entryId
+        ? `activity-entry-${data.focus.entryId}`
+        : '';
+    const key = `${viewerId}:${id}:${params.toString()}`;
+    if (!id || focusedTarget.current === key) return;
+    const element = document.getElementById(id);
+    if (!element) return;
+    focusedTarget.current = key;
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    element.focus({ preventScroll: true });
+  }, [data, matches, params, viewerId]);
 
   const onQueryChange = (changes: Partial<ActivityQuery>) => {
     const next = new URLSearchParams(navigation.location?.search ?? params);
+    next.delete('submissionId');
+    next.delete('rewardId');
+    // Focus links may have no explicit tab/season; retain the server-resolved view.
+    if (data.focus && !navigation.location) {
+      if (data.query.season) next.set('season', data.query.season);
+      next.set('tab', data.query.tab);
+      next.set('status', data.query.status);
+      next.set('page', String(data.query.page));
+    }
     for (const [key, value] of Object.entries(changes)) {
       if (value === null || (key === 'page' && value === 1)) next.delete(key);
       else next.set(key, String(value));

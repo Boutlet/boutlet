@@ -1,3 +1,5 @@
+import { parseActivityQuery } from '~/lib/activity/queries';
+
 export const PUSH_PROTOCOL = 1;
 export const PUSH_NATIVE_EVENT = 'boutlet:push:native';
 export const PUSH_READY_EVENT = 'boutlet:push:ready';
@@ -146,9 +148,20 @@ export function pushNotificationPath(value: unknown): string {
     if (
       !value.startsWith('/') ||
       url.origin !== 'https://push.boutlet.invalid' ||
-      !/^\/(?:notifications\/?|posts\/[^/]+(?:\/[^/]+)?\/?|channels\/[^/]+\/?)$/.test(
+      !/^\/(?:activity\/?|notifications\/?|posts\/[^/]+(?:\/[^/]+)?\/?|channels\/[^/]+\/?)$/.test(
         url.pathname,
       )
+    )
+      return '/notifications';
+    if (
+      /^\/activity\/?$/.test(url.pathname) &&
+      (!parseActivityQuery(url.searchParams) ||
+        [...url.searchParams.keys()].some(
+          (key) =>
+            !['season', 'tab', 'status', 'page', 'submissionId', 'rewardId'].includes(
+              key,
+            ),
+        ))
     )
       return '/notifications';
     return `${url.pathname}${url.search}${url.hash}`;
