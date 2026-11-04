@@ -1,16 +1,20 @@
 /// Token-specific revenue projection. Never combine atomic units from different assets.
 model PostCurationPoolReward {
-  id               String           @id @default(cuid()) @db.VarChar(32)
-  poolId           String           @db.VarChar(32)
-  pool             PostCurationPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
-  tokenAddress     String           @db.VarChar(120)
-  tokenSymbol      String           @db.VarChar(20)
-  tokenDecimals    Int
-  accruedAtomic    Decimal          @default(0) @db.Decimal(78, 0)
-  claimedAtomic    Decimal          @default(0) @db.Decimal(78, 0)
-  lastIndexedBlock BigInt?
-  createdAt        DateTime         @default(now()) @db.Timestamptz
-  updatedAt        DateTime         @updatedAt @db.Timestamptz
+  id                     String           @id @default(cuid()) @db.VarChar(32)
+  poolId                 String           @db.VarChar(32)
+  pool                   PostCurationPool @relation(fields: [poolId], references: [id], onDelete: Cascade)
+  tokenAddress           String           @db.VarChar(120)
+  tokenSymbol            String           @db.VarChar(20)
+  tokenDecimals          Int
+  accruedAtomic          Decimal          @default(0) @db.Decimal(78, 0)
+  queuedReserveAtomic    Decimal          @default(0) @db.Decimal(78, 0)
+  streamRemainingAtomic  Decimal          @default(0) @db.Decimal(78, 0)
+  remainingActiveSeconds Int              @default(0)
+  totalAllocatedAtomic   Decimal          @default(0) @db.Decimal(78, 0)
+  claimedAtomic          Decimal          @default(0) @db.Decimal(78, 0)
+  lastIndexedBlock       BigInt?
+  createdAt              DateTime         @default(now()) @db.Timestamptz
+  updatedAt              DateTime         @updatedAt @db.Timestamptz
 
   @@unique([poolId, tokenAddress])
   @@map("post_curation_pool_rewards")

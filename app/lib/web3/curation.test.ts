@@ -4,10 +4,14 @@ import { describe, it } from 'node:test';
 import { decodeFunctionData, zeroAddress } from 'viem';
 
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
+import { CURATION_REVENUE_POLICY } from '~/lib/curation-revenue-policy';
 
 import {
   CURATION_VAULT_V3_ABI,
+  curationReserveStatus,
+  curationWeightShare,
   encodeCurationActionCall,
+  publicCurationRewardRows,
   readCurationOnchainState,
 } from './curation';
 
@@ -125,6 +129,7 @@ describe('V3 curation', () => {
     const original = details();
     const v3: PostCurationDetails = {
       ...original,
+      revenuePolicy: CURATION_REVENUE_POLICY,
       pool: { ...original.pool, contractVersion: 3, tokenAddress: null },
       contracts: { ...original.contracts, tokenAddress: null },
       stakeAssets: [
@@ -162,6 +167,10 @@ describe('V3 curation', () => {
             zeroAddress,
             [true, 1_000_000_000_000_000_000n, 100_000_000_000_000_000_000n],
             [0n, 0n],
+            2n,
+            604800n,
+            [0n, 0n, 0n, 1_000_000n, 0n, 0n],
+            [500_000_000_000_000_000n, 0n, 0n, 500_000_000_000_000_000n, 0n, 0n],
           ];
         return [[0n, 0n, 0n, 0n, 0], 8n, 25n, 2_000_000_000_000_000_000n, 0n, 4n];
       },
@@ -171,11 +180,124 @@ describe('V3 curation', () => {
     });
     assert.deepEqual(observed, [456n, 456n]);
     assert.equal(state.pool.stakeTokenAddress, null);
+    assert.equal(state.pool.creatorAddress.toLowerCase(), creatorAddress);
+    assert.equal(state.rewardPools[1].queuedReserveAtomic, 500_000_000_000_000_000n);
     assert.equal(state.limits.minStakeAtomic, 1_000_000_000_000_000_000n);
     assert.equal(state.position?.state, 'NONE');
     assert.deepEqual(
       state.position?.rewards.map((reward) => reward.pendingAtomic),
       [8n, 25n],
+    );
+  });
+
+  it('shows a paid-but-unlocked reserve publicly, and rejects an old policy', async () => {
+    const v3 = details();
+    v3.pool.contractVersion = 3;
+    v3.pool.tokenAddress = null;
+    v3.contracts.tokenAddress = null;
+    v3.account = null;
+    v3.revenuePolicy = CURATION_REVENUE_POLICY;
+    v3.rewardAssets = [{ symbol: 'BOUT', address: boutAddress, decimals: 18 }];
+    const client = {
+      async getBlock() {
+        return { number: 789n, timestamp: 1_800_000_000n };
+      },
+      async multicall(args: { contracts: readonly { functionName: string }[] }) {
+        assert.deepEqual(
+          args.contracts.map((call) => call.functionName),
+          [
+            'pools',
+            'paused',
+            'withdrawalCooldown',
+            'stakeTokenOf',
+            'postStakeBounds',
+            'REVENUE_POLICY',
+            'RESERVE_RELEASE_DURATION',
+            'previewRewardPool',
+          ],
+        );
+        return [
+          [creatorAddress, zeroAddress, 0n, 0n, 0n, 0n, 0n],
+          false,
+          3600n,
+          zeroAddress,
+          [0n, 0n],
+          2n,
+          604800n,
+          [700_000_000_000_000_000n, 0n, 0n, 700_000_000_000_000_000n, 0n, 0n],
+        ];
+      },
+    };
+    const state = await readCurationOnchainState(client, v3);
+    assert.equal(state.account, null);
+    assert.equal(state.pool.stakeTokenAddress, null);
+    assert.equal(state.rewardPools[0].queuedReserveAtomic, 700_000_000_000_000_000n);
+    assert.equal(curationReserveStatus(state.rewardPools[0], 0n), 'WAITING_FOR_STAKE');
+    assert.equal(curationWeightShare(7n, 10n), '70.00%');
+    assert.equal(curationWeightShare(0n, 10n), null);
+    assert.equal(
+      curationReserveStatus(
+        { ...state.rewardPools[0], queuedReserveAtomic: 0n, streamRemainingAtomic: 7n },
+        0n,
+      ),
+      'PAUSED',
+    );
+    assert.equal(
+      curationReserveStatus(
+        { ...state.rewardPools[0], queuedReserveAtomic: 0n, streamRemainingAtomic: 7n },
+        1n,
+      ),
+      'ACTIVE',
+    );
+    const live = publicCurationRewardRows(v3, state);
+    assert.equal(live[0].source, 'LIVE_CHAIN');
+    assert.equal(live[0].queuedReserveAtomic, 700_000_000_000_000_000n);
+    v3.rewardPools = [
+      {
+        tokenAddress: boutAddress,
+        tokenSymbol: 'BOUT',
+        tokenDecimals: 18,
+        queuedReserveAtomic: '7',
+        streamRemainingAtomic: '3',
+        remainingActiveSeconds: 604800,
+        totalFundedAtomic: '10',
+        totalAllocatedAtomic: '0',
+        totalClaimedAtomic: '0',
+        source: 'INDEXED_DB',
+      },
+    ];
+    const snapshot = publicCurationRewardRows(v3, null);
+    assert.equal(snapshot[0].source, 'INDEXED_DB');
+    assert.equal(snapshot[0].queuedReserveAtomic, 7n);
+    assert.equal(snapshot[0].status, 'PAUSED');
+    assert.equal(publicCurationRewardRows(v3, state)[0].source, 'LIVE_CHAIN');
+    v3.rewardPools[0].queuedReserveAtomic = '1e18';
+    assert.deepEqual(publicCurationRewardRows(v3, null), []);
+    v3.revenuePolicy = null;
+    assert.equal(
+      (await readCurationOnchainState(client, v3)).pool.stakeTokenAddress,
+      null,
+    );
+    v3.revenuePolicy = {
+      ...CURATION_REVENUE_POLICY,
+      platformBps: 0,
+    } as unknown as PostCurationDetails['revenuePolicy'];
+    await assert.rejects(
+      readCurationOnchainState(client, v3),
+      /Unsupported curation revenue policy/,
+    );
+    v3.revenuePolicy = null;
+    const oldClient = {
+      ...client,
+      async multicall(args: { contracts: readonly { functionName: string }[] }) {
+        const results = await client.multicall(args);
+        results[5] = 1n;
+        return results;
+      },
+    };
+    await assert.rejects(
+      readCurationOnchainState(oldClient, v3),
+      /Unsupported on-chain curation revenue policy/,
     );
   });
 

@@ -313,6 +313,12 @@ export function PaywallSettings({
         )
       ) : (
         <div className="space-y-5" data-slot="paywall-settings">
+          {capabilities?.revenuePolicy && (
+            <div className="rounded-lg border border-border-subtle bg-surface-raised p-3 text-xs leading-relaxed">
+              <p>{copy.revenuePolicy}</p>
+              <p className="mt-1 text-muted-foreground">{copy.reservePolicy}</p>
+            </div>
+          )}
           {published && (
             <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
               {paymentEditable ? copy.revisable : copy.frozen}

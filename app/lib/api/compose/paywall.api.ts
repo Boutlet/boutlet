@@ -1,3 +1,7 @@
+import {
+  type CurationRevenuePolicy,
+  isCurrentCurationRevenuePolicy,
+} from '~/lib/curation-revenue-policy';
 import { safeFetch } from '~/lib/fetch';
 import { uiText } from '~/lib/i18n';
 
@@ -16,6 +20,7 @@ export type PaywallCurrency = {
 export type PaywallCapabilities = {
   currencies: PaywallCurrency[];
   maxOptions: number;
+  revenuePolicy?: CurationRevenuePolicy | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -30,6 +35,8 @@ export function parsePaywallCapabilities(value: unknown): PaywallCapabilities {
     Number(value.maxOptions) < 1 ||
     Number(value.maxOptions) > 8
   )
+    throw new TypeError(uiText('editor.weCouldnTReadThePostResponse_ca2f2'));
+  if (value.revenuePolicy != null && !isCurrentCurationRevenuePolicy(value.revenuePolicy))
     throw new TypeError(uiText('editor.weCouldnTReadThePostResponse_ca2f2'));
   const ids = new Set<string>();
   const rails = new Set<string>();
@@ -60,7 +67,13 @@ export function parsePaywallCapabilities(value: unknown): PaywallCapabilities {
       testnet: currency.testnet,
     };
   });
-  return { currencies, maxOptions: Number(value.maxOptions) };
+  return {
+    currencies,
+    maxOptions: Number(value.maxOptions),
+    revenuePolicy: isCurrentCurationRevenuePolicy(value.revenuePolicy)
+      ? value.revenuePolicy
+      : null,
+  };
 }
 
 /** Never guess supported tokens if Server is unavailable or older than this editor. */

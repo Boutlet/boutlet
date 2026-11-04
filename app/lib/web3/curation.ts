@@ -9,6 +9,10 @@ import {
 import { giwaSepolia } from 'wagmi/chains';
 
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
+import {
+  CURATION_REVENUE_POLICY,
+  isCurrentCurationRevenuePolicy,
+} from '~/lib/curation-revenue-policy';
 import { uiText } from '~/lib/i18n';
 
 export const CURATION_VAULT_ABI = parseAbi([
@@ -28,6 +32,8 @@ export const CURATION_VAULT_ABI = parseAbi([
 ]);
 
 export const CURATION_VAULT_V3_ABI = parseAbi([
+  'function REVENUE_POLICY() view returns (uint256)',
+  'function RESERVE_RELEASE_DURATION() view returns (uint256)',
   'function paused() view returns (bool)',
   'function withdrawalCooldown() view returns (uint64)',
   'function pools(bytes32 postId) view returns (address creator, address stakeToken, uint64 registeredAt, uint64 lastSequence, uint64 activeStakerCount, uint256 totalPrincipal, uint256 totalWeight)',
@@ -36,6 +42,7 @@ export const CURATION_VAULT_V3_ABI = parseAbi([
   'function postStakeBounds(bytes32 postId) view returns (uint256 minStake, uint256 maxStakePerPosition)',
   'function positions(bytes32 postId, address curator) view returns (uint256 amount, uint256 weight, uint64 sequence, uint64 withdrawalAvailableAt, uint8 state)',
   'function pendingReward(bytes32 postId, address curator, address rewardToken) view returns (uint256)',
+  'function previewRewardPool(bytes32 postId, address rewardToken) view returns (uint256 queuedReserve, uint256 streamRemaining, uint256 remainingActiveSeconds, uint256 totalFunded, uint256 totalAllocated, uint256 totalClaimed)',
   'function stake(bytes32 postId, address creator, address stakeToken, uint256 amount, uint256 deadline, bytes32 nonce, bytes signature)',
   'function stakeWithPermit(bytes32 postId, address creator, address stakeToken, uint256 amount, uint256 deadline, bytes32 nonce, bytes signature, uint256 permitDeadline, uint8 v, bytes32 r, bytes32 s)',
   'function claim(bytes32 postId, address rewardToken)',
@@ -82,6 +89,15 @@ export type CurationOnchainState = {
     accRewardPerWeight: bigint;
     rewardRemainder: bigint;
   };
+  rewardPools: {
+    tokenAddress: Address;
+    queuedReserveAtomic: bigint;
+    streamRemainingAtomic: bigint;
+    remainingActiveSeconds: bigint;
+    totalFundedAtomic: bigint;
+    totalAllocatedAtomic: bigint;
+    totalClaimedAtomic: bigint;
+  }[];
   limits: {
     minStakeAtomic: bigint;
     maxStakePerPositionAtomic: bigint;
@@ -108,6 +124,80 @@ export type CurationOnchainState = {
     withdrawalAvailableAtSeconds: bigint;
   } | null;
 };
+
+export function curationReserveStatus(
+  pool: CurationOnchainState['rewardPools'][number],
+  activeStakerCount: bigint,
+): 'ACTIVE' | 'PAUSED' | 'WAITING_FOR_STAKE' | 'QUEUED' | 'EMPTY' {
+  if (pool.streamRemainingAtomic > 0n)
+    return activeStakerCount > 0n ? 'ACTIVE' : 'PAUSED';
+  if (pool.queuedReserveAtomic > 0n)
+    return activeStakerCount > 0n ? 'QUEUED' : 'WAITING_FOR_STAKE';
+  return 'EMPTY';
+}
+
+export function curationWeightShare(weight: bigint, totalWeight: bigint): string | null {
+  if (weight <= 0n || totalWeight <= 0n) return null;
+  const hundredths = (weight * 10_000n) / totalWeight;
+  return `${hundredths / 100n}.${String(hundredths % 100n).padStart(2, '0')}%`;
+}
+
+function unsignedAtomic(value: string | number): bigint | null {
+  if (typeof value === 'number')
+    return Number.isSafeInteger(value) && value >= 0 ? BigInt(value) : null;
+  return /^\d+$/.test(value) ? BigInt(value) : null;
+}
+
+/** Public values stay per payment asset; personal pending balances are separate. */
+export function publicCurationRewardRows(
+  details: PostCurationDetails,
+  onchain: CurationOnchainState | null,
+) {
+  const serverPools = details.rewardPools ?? [];
+  const fallbackPools = serverPools.flatMap((pool) => {
+    const amounts = [
+      pool.queuedReserveAtomic,
+      pool.streamRemainingAtomic,
+      pool.remainingActiveSeconds,
+      pool.totalFundedAtomic,
+      pool.totalAllocatedAtomic,
+      pool.totalClaimedAtomic,
+    ].map(unsignedAtomic);
+    if (amounts.some((amount) => amount === null)) return [];
+    return [
+      {
+        tokenAddress: pool.tokenAddress,
+        queuedReserveAtomic: amounts[0]!,
+        streamRemainingAtomic: amounts[1]!,
+        remainingActiveSeconds: amounts[2]!,
+        totalFundedAtomic: amounts[3]!,
+        totalAllocatedAtomic: amounts[4]!,
+        totalClaimedAtomic: amounts[5]!,
+        source: pool.source,
+      },
+    ];
+  });
+  const pools = onchain
+    ? onchain.rewardPools.map((pool) => ({ ...pool, source: 'LIVE_CHAIN' as const }))
+    : fallbackPools;
+  return pools.map((pool) => {
+    const asset = details.rewardAssets?.find(
+      (item) => item.address.toLowerCase() === pool.tokenAddress.toLowerCase(),
+    );
+    const serverPool = serverPools.find(
+      (item) => item.tokenAddress.toLowerCase() === pool.tokenAddress.toLowerCase(),
+    );
+    return {
+      ...pool,
+      symbol: asset?.symbol ?? serverPool?.tokenSymbol ?? 'Token',
+      decimals: asset?.decimals ?? serverPool?.tokenDecimals ?? 18,
+      status: curationReserveStatus(
+        pool,
+        onchain?.pool.activeStakerCount ?? BigInt(details.pool.activeStakerCount ?? 0),
+      ),
+    };
+  });
+}
 
 type ContractCall = {
   account?: Address;
@@ -221,6 +311,13 @@ export async function readCurationOnchainState(
   const rpcClient = curationRpcClient(client);
   const context = getCurationContractContext(details, options.stakeTokenAddress);
   const isV3 = context.contractVersion >= 3;
+  if (
+    isV3 &&
+    details.revenuePolicy != null &&
+    !isCurrentCurationRevenuePolicy(details.revenuePolicy)
+  ) {
+    throw new Error('Unsupported curation revenue policy');
+  }
   const abi = isV3 ? CURATION_VAULT_V3_ABI : CURATION_VAULT_ABI;
   const block = await rpcClient.getBlock({ blockTag: 'latest' });
   if (block.number == null)
@@ -231,6 +328,21 @@ export async function readCurationOnchainState(
     functionName,
     args,
   });
+  const rewardTokens = isV3
+    ? [
+        ...new Set([
+          ...(details.rewardAssets ?? []).map((reward) => reward.address.toLowerCase()),
+          ...(details.rewardPools ?? []).map((reward) =>
+            reward.tokenAddress.toLowerCase(),
+          ),
+          ...(details.position?.rewards ?? []).map((reward) =>
+            reward.tokenAddress.toLowerCase(),
+          ),
+        ]),
+      ].map((address) => requireAddress(address, 'reward token'))
+    : context.tokenAddress
+      ? [context.tokenAddress]
+      : [];
   const poolCalls = isV3
     ? [
         vaultCall('pools', [context.postId]),
@@ -241,6 +353,11 @@ export async function readCurationOnchainState(
           ? [vaultCall('stakeAssetConfigs', [context.tokenAddress])]
           : []),
         vaultCall('postStakeBounds', [context.postId]),
+        vaultCall('REVENUE_POLICY'),
+        vaultCall('RESERVE_RELEASE_DURATION'),
+        ...rewardTokens.map((token) =>
+          vaultCall('previewRewardPool', [context.postId, token]),
+        ),
       ]
     : [
         vaultCall('pools', [context.postId]),
@@ -249,18 +366,6 @@ export async function readCurationOnchainState(
         vaultCall('maxStakePerPosition'),
         vaultCall('withdrawalCooldown'),
       ];
-  const rewardTokens = isV3
-    ? [
-        ...new Set([
-          ...(details.rewardAssets ?? []).map((reward) => reward.address.toLowerCase()),
-          ...(details.position?.rewards ?? []).map((reward) =>
-            reward.tokenAddress.toLowerCase(),
-          ),
-        ]),
-      ].map((address) => requireAddress(address, 'reward token'))
-    : context.tokenAddress
-      ? [context.tokenAddress]
-      : [];
   const permitSupported = isV3
     ? details.stakeAssets?.find(
         (asset) => asset.address.toLowerCase() === context.tokenAddress?.toLowerCase(),
@@ -322,6 +427,22 @@ export async function readCurationOnchainState(
   const rawPool = poolResults[0];
   const poolV3 = isV3 ? (rawPool as PoolV3Result) : null;
   const poolV2 = isV3 ? null : (rawPool as PoolV2Result);
+  const policyOffset = context.tokenAddress ? 6 : 5;
+  if (
+    isV3 &&
+    (poolResults[policyOffset] !== BigInt(CURATION_REVENUE_POLICY.version) ||
+      poolResults[policyOffset + 1] !==
+        BigInt(CURATION_REVENUE_POLICY.reserveReleaseDurationSeconds))
+  ) {
+    throw new Error('Unsupported on-chain curation revenue policy');
+  }
+  const onchainCreator = (poolV3?.[0] ?? poolV2?.[0]) as Address;
+  if (
+    onchainCreator !== zeroAddress &&
+    onchainCreator.toLowerCase() !== context.creatorAddress.toLowerCase()
+  ) {
+    throw new Error(uiText('wallet.theCurationPoolSOnChainCreatorDoesnTMatch_a85fe'));
+  }
   const onchainStakeToken = isV3
     ? optionalAddress(poolResults[3] as Address)
     : context.tokenAddress;
@@ -334,6 +455,27 @@ export async function readCurationOnchainState(
     : null;
   const effectiveBounds = onchainStakeToken ? postBounds : null;
   const rewardCount = rewardTokens.length;
+  const rewardPools = isV3
+    ? rewardTokens.map((tokenAddress, index) => {
+        const preview = poolResults[policyOffset + 2 + index] as readonly [
+          bigint,
+          bigint,
+          bigint,
+          bigint,
+          bigint,
+          bigint,
+        ];
+        return {
+          tokenAddress,
+          queuedReserveAtomic: preview[0],
+          streamRemainingAtomic: preview[1],
+          remainingActiveSeconds: preview[2],
+          totalFundedAtomic: preview[3],
+          totalAllocatedAtomic: preview[4],
+          totalClaimedAtomic: preview[5],
+        };
+      })
+    : [];
   const position = accountResults?.[0] as PositionV2Result | PositionV3Result | undefined;
   const rewards = rewardTokens.map((tokenAddress, index) => ({
     tokenAddress,
@@ -360,6 +502,7 @@ export async function readCurationOnchainState(
       accRewardPerWeight: poolV2?.[6] ?? 0n,
       rewardRemainder: poolV2?.[7] ?? 0n,
     },
+    rewardPools,
     limits: {
       minStakeAtomic: isV3
         ? effectiveBounds?.[0] || selectedConfig?.[1] || 0n
@@ -371,7 +514,7 @@ export async function readCurationOnchainState(
         ? (poolResults[2] as bigint)
         : (poolResults[4] as bigint),
       tokenDecimals: tokenMeta?.decimals ?? details.pool.tokenDecimals,
-      stakeTokenEnabled: selectedConfig?.[0] ?? true,
+      stakeTokenEnabled: selectedConfig?.[0] ?? !isV3,
       paused: poolResults[1] as boolean,
     },
     account:

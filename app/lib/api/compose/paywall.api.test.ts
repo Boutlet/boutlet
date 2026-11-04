@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { CURATION_REVENUE_POLICY } from '~/lib/curation-revenue-policy';
+
 import { ComposeRequestError } from './compose.api';
 import { getPaywallCapabilities, parsePaywallCapabilities } from './paywall.api';
 
@@ -37,6 +39,23 @@ test('loads an authenticated server-owned currency list without a hardcoded toke
 });
 
 test('rejects ambiguous rails and invalid decimals; an empty list disables creation', () => {
+  assert.deepEqual(
+    parsePaywallCapabilities({
+      currencies: [currency],
+      maxOptions: 8,
+      revenuePolicy: CURATION_REVENUE_POLICY,
+    }).revenuePolicy,
+    CURATION_REVENUE_POLICY,
+  );
+  assert.throws(
+    () =>
+      parsePaywallCapabilities({
+        currencies: [currency],
+        maxOptions: 8,
+        revenuePolicy: { ...CURATION_REVENUE_POLICY, curatorBps: 0 },
+      }),
+    TypeError,
+  );
   assert.equal(
     parsePaywallCapabilities({ currencies: [currency], maxOptions: 8 }).maxOptions,
     8,

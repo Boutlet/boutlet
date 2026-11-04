@@ -5,6 +5,8 @@ import type {
 } from '@prisma/client';
 import type { Address, Hex, TypedDataDomain } from 'viem';
 
+import type { CurationRevenuePolicy } from '~/lib/curation-revenue-policy';
+
 export type CurationPositionOrder = 'desc' | 'asc';
 
 export type CurationStakeAsset = {
@@ -30,6 +32,19 @@ export type CurationRewardBalance = {
   tokenDecimals: number;
   pendingAtomic: string;
   claimedAtomic: string;
+};
+
+export type CurationRewardPool = {
+  tokenAddress: Address;
+  tokenSymbol: string;
+  tokenDecimals: number;
+  queuedReserveAtomic: string;
+  streamRemainingAtomic: string;
+  remainingActiveSeconds: number;
+  totalFundedAtomic: string;
+  totalAllocatedAtomic: string;
+  totalClaimedAtomic: string;
+  source: 'CHAIN_PREVIEW' | 'INDEXED_DB';
 };
 
 export type CurationPoolProjection = {
@@ -98,6 +113,8 @@ export type PostCurationDetails = {
   recoveryOnly?: boolean;
   stakeAssets?: CurationStakeAsset[];
   rewardAssets?: CurationRewardAsset[];
+  revenuePolicy?: CurationRevenuePolicy | null;
+  rewardPools?: CurationRewardPool[];
   post: {
     id: string;
     status: string;

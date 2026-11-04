@@ -25,7 +25,6 @@ export function useCurationOnchainState(args: {
     const requestId = ++requestIdRef.current;
     setIsLoading(true);
     setError(null);
-    setState(null);
     try {
       const nextState = await readCurationOnchainState(publicClient, args.details, {
         stakeTokenAddress: args.stakeTokenAddress,
@@ -59,8 +58,19 @@ export function useCurationOnchainState(args: {
       setIsLoading(false);
       return;
     }
+    setState(null);
     void refetch();
   }, [args.details, args.enabled, refetch]);
+
+  // Vault previews accrue with active-stake time and pause when no curator is active.
+  // Poll only while the post is visible; a wallet or transaction is not required.
+  useEffect(() => {
+    if (!args.enabled || (args.details?.pool.contractVersion ?? 0) < 3) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refetch();
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [args.details?.pool.contractVersion, args.enabled, refetch]);
 
   return {
     state,

@@ -15,7 +15,7 @@ export const DISCOVERY_TOPIC_DEFINITIONS = {
       'digital-assets',
       'crypto-market',
       'onchain-analysis',
-      'crypto-trading',
+      'crypto-signal',
     ],
     tags: [
       '비트코인',
@@ -32,7 +32,7 @@ export const DISCOVERY_TOPIC_DEFINITIONS = {
       'BTC',
       'ETH',
     ],
-    channelSlugs: ['crypto-trading', 'chung-giwa'],
+    channelSlugs: ['crypto-signal', 'onchain-madang'],
   },
   finance: {
     categories: [
