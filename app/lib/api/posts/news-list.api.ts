@@ -1,18 +1,13 @@
 import type { HandledError, ItemsData } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
-import { formatQuery } from '~/lib/utils';
 import type { News } from '~/lib/warehouse/types/news/news.types';
+import {
+  formatPostsNewsQuery,
+  type NewsListQueryArgs,
+} from '~/lib/warehouse/warehouse-news-query';
 
-interface NewsListArgs {
-  symbols?: string[];
-  urgency?: number;
-  orderBy?: 'desc' | 'asc';
-  limit?: number;
-  cursor?: string | null;
-}
-
-export async function newsList(args: NewsListArgs) {
-  const query = formatQuery(args);
+export async function newsList(args: NewsListQueryArgs) {
+  const query = formatPostsNewsQuery(args);
   const response = await safeFetch<ItemsData<News>, HandledError>(
     `/api/posts/news?${query}`,
     {

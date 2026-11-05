@@ -132,14 +132,10 @@ export function MarketNewsItem({
   const title =
     (japanese ? item.titleJa : korean ? item.titleKo : item.titleEn) || item.title;
   const summary =
-    (japanese
-      ? item.ref?.summaryJa
-      : korean
-        ? item.ref?.summaryKo
-        : item.ref?.summaryEn) ||
-    item.ref?.summary ||
+    (japanese ? item.summaryJa : korean ? item.summaryKo : item.summaryEn) ||
+    item.summary ||
     item.preview;
-  const href = safeExternalMarketUrl(item.externalPost?.link);
+  const href = safeExternalMarketUrl(item.sourceLink);
   const publishedAt = Date.parse(item.publishedAt);
   const heading = (
     <h3 className="min-w-0 text-base leading-snug font-semibold">
@@ -158,9 +154,16 @@ export function MarketNewsItem({
       )}
     </h3>
   );
-  const thumbnail = item.thumbnail?.smallUrl ? (
+  const thumbnailUrl =
+    safeExternalMarketUrl(
+      typeof item.thumbnail?.smallUrl === 'string' ? item.thumbnail.smallUrl : null,
+    ) ||
+    safeExternalMarketUrl(
+      typeof item.thumbnail?.originalUrl === 'string' ? item.thumbnail.originalUrl : null,
+    );
+  const thumbnail = thumbnailUrl ? (
     <LazyImage
-      src={item.thumbnail.smallUrl}
+      src={thumbnailUrl}
       alt=""
       className={cn('shrink-0 rounded-lg', layout === 'list' ? 'h-20 w-24' : 'h-16 w-20')}
       imageClassName="object-cover"
@@ -185,7 +188,11 @@ export function MarketNewsItem({
     <article className="space-y-3 bg-surface p-5 shadow-xs t:rounded-2xl t:border t:border-border-subtle t:bg-surface-raised t:shadow-none dark:shadow-none">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
-          {korean ? item.provider?.nameKo || item.provider?.name : item.provider?.name}
+          {(japanese
+            ? item.provider?.nameJa
+            : korean
+              ? item.provider?.nameKo
+              : item.provider?.name) || item.provider?.name}
         </span>
         {Number.isFinite(publishedAt) && (
           <time

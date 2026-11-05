@@ -43,6 +43,7 @@ export function marketNewsKey(
   return [
     'markets',
     'news',
+    'warehouse-postgres-v1',
     scope,
     symbol,
     { from: range?.from ?? null, to: range?.to ?? null },

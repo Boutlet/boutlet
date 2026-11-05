@@ -1,65 +1,59 @@
-export interface News {
+/** Warehouse /v1/socials/news PostgreSQL article DTO (list and detail). */
+export interface NewsArticle {
   id: string;
-  type: string;
-  lang: string;
-  categories: string[];
-  tags: any[];
-  visibility: boolean;
-  isTranslated: boolean;
-  status: string;
-  updatedAt: string;
+  lang: 'en' | 'ko' | 'ja';
+  authorName?: string | null;
   title: string;
-  titleEn?: string;
-  titleJa: string;
-  preview: string;
-  content: string;
-  markdown: any[];
-  ref: Ref;
-  provider: Provider;
-  externalPost: ExternalPost;
-  publishedAt: string;
-  titleKo?: string;
-  thumbnail?: Thumbnail;
-}
-
-interface ExternalPost {
-  source: string;
-  link: string;
-  baseUrl: string;
-}
-
-interface Provider {
-  slug: string;
-  name: string;
-  type: string;
-  categories: string[];
-  tags: string[];
-  supportedLanguages: any[];
-  createdAt: string;
-  updatedAt: string;
-  nameKo: string;
-  nameJa: string;
-  baseUrl: string;
-  logoSvg: string;
-  logoDarkSvg: string;
-}
-
-interface Ref {
-  markets: string[];
+  titleEn?: string | null;
+  titleKo?: string | null;
+  titleJa?: string | null;
+  preview?: string | null;
+  content?: string | null;
+  /** Only the detail endpoint selects structure. */
+  structure?: Record<string, unknown> | null;
+  thumbnail?: Record<string, unknown> | null;
+  sourceItemId?: string | null;
+  sourceBaseUrl?: string | null;
+  sourceLink?: string | null;
   exchanges: string[];
   symbols: string[];
-  urgency: number;
+  markets: string[];
+  urgency?: number | null;
   keywords: string[];
-  articleType: string;
-  lengthType: string;
-  summary: string;
-  summaryEn?: string;
-  summaryJa: string;
-  crypto: Crypto[];
-  summaryKo?: string;
+  categories: string[];
+  articleType?: 'factual' | 'opinion' | 'editorial' | 'advertorial' | null;
+  lengthType?: 'short' | 'long' | null;
+  summary?: string | null;
+  summaryEn?: string | null;
+  summaryKo?: string | null;
+  summaryJa?: string | null;
+  visibility: boolean;
+  isTranslated: boolean;
+  status: 'draft' | 'published' | 'archived';
+  publishedAt: string;
+  createdAt: string;
+  updatedAt: string;
+  provider: NewsProvider;
+  crypto: NewsCrypto[];
 }
 
-interface Crypto {
+/** Existing consumers use the same flat article contract. */
+export type News = NewsArticle;
+
+export interface NewsProvider {
+  id: string;
+  slug: string;
+  name: string;
+  nameKo?: string | null;
+  nameJa?: string | null;
+  baseUrl?: string | null;
+  categories: string[];
+  tags: string[];
+  logoSvg?: string | null;
+  logoDarkSvg?: string | null;
+}
+
+export interface NewsCrypto {
   slug: string;
   symbol: string;
   name: string;
@@ -67,73 +61,47 @@ interface Crypto {
   networks: string[];
   categories: string[];
   tags: string[];
-  stats: Stats;
-  nameI18n: NameI18N;
-  logo: Logo;
-  logoSvg: string;
+  nameI18n?: Record<string, unknown> | null;
+  logo?: Record<string, unknown> | null;
+  logoSvg?: string | null;
+  stats: NewsCryptoStats | null;
 }
 
-interface Logo {
-  tiny: string;
-  large: string;
-  small: string;
-  medium: string;
-  contentType: string;
-}
-
-interface NameI18N {
-  ja: string;
-  ko: string;
-}
-
-interface Stats {
-  quoteAsset?: string;
-  price?: number;
-  exchangeCount?: number;
-  validExchangeCount?: number;
-  outlierExchangeCount?: number;
-  price24hAgo?: number;
-  openPriceUtc?: number;
-  high24h?: number;
-  low24h?: number;
-  priceChange24h?: number;
-  priceChangePct24h?: number;
-  priceChangeDayUtc?: number;
-  priceChangePctDayUtc?: number;
-  priceChangePct7d?: number;
-  priceChangePct30d?: number;
-  volume24h?: number;
-  volumeQuote24h?: number;
-  volume30d?: number;
-  volumeQuote30d?: number;
-  circulatingSupply?: number;
-  totalSupply?: number;
-  maxSupply?: number;
-  marketCap?: number;
-  fdv?: number;
-  volume24hToMarketCap?: number;
-  priceSpreadPct?: number;
-  priceStdDev?: number;
-  confidenceScore?: number;
-  extra?: Extra;
-}
-
-interface Extra {
-  display: Display;
-}
-
-interface Display {
+export interface NewsCryptoStats {
   quoteAsset: string;
-  selectedPriceDecimals: number;
-  selectedTickSize: number;
-}
-
-interface Thumbnail {
-  isPublic: boolean;
-  contentType: string;
-  hash: string;
-  originalKey: string;
-  originalUrl: string;
-  smallKey: string;
-  smallUrl: string;
+  price: number;
+  exchangeCount: number;
+  validExchangeCount: number;
+  outlierExchangeCount: number;
+  aggregatedAt?: string | null;
+  price24hAgo?: number | null;
+  openPriceUtc?: number | null;
+  high24h?: number | null;
+  low24h?: number | null;
+  priceChange24h?: number | null;
+  priceChangePct24h?: number | null;
+  priceChangeDayUtc?: number | null;
+  priceChangePctDayUtc?: number | null;
+  priceChangePct7d?: number | null;
+  priceChangePct30d?: number | null;
+  volume24h?: number | null;
+  volumeQuote24h?: number | null;
+  volume30d?: number | null;
+  volumeQuote30d?: number | null;
+  circulatingSupply?: number | null;
+  totalSupply?: number | null;
+  maxSupply?: number | null;
+  marketCap?: number | null;
+  fdv?: number | null;
+  volume24hToMarketCap?: number | null;
+  priceSpreadPct?: number | null;
+  priceStdDev?: number | null;
+  confidenceScore?: number | null;
+  extra?: {
+    display?: {
+      quoteAsset?: string;
+      selectedPriceDecimals?: number;
+      selectedTickSize?: number;
+    };
+  } | null;
 }
