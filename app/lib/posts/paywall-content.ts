@@ -5,17 +5,15 @@ import type { ProtectedPaywallContentResponse } from '~/hooks/use-web3/types/pro
 import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
 import { getListSession } from '~/lib/lists/list-session';
 import type { InfiniteListData } from '~/lib/lists/types';
+import type { MarketMixedStory } from '~/lib/markets/mixed-feed.types';
 import { webSessionGet } from '~/lib/web-session-fetch';
 
 import { isRecord } from './home-posts.dto';
-import type {
-  HomePostsPage,
-  HomePostsResources,
-  HomePostsScope,
-} from './home-posts.types';
+import type { HomePostsResources, HomePostsScope } from './home-posts.types';
+import { postCacheFilters } from './home-posts-cache';
 import { toPostDetailPage } from './post-detail';
 
-type PostData = InfiniteListData<SafePost, HomePostsResources>;
+type PostData = InfiniteListData<SafePost | MarketMixedStory, HomePostsResources>;
 type PaywallTarget = { postId: string; key: string };
 
 export class PaywallContentUnavailableError extends Error {
@@ -25,9 +23,13 @@ export class PaywallContentUnavailableError extends Error {
   }
 }
 
-function hasTarget(page: HomePostsPage, postId: string) {
+function hasTarget(page: PostData['pages'][number], postId: string) {
   return (
-    page.items.some((post) => post.id === postId) ||
+    page.items.some((post) =>
+      'kind' in post
+        ? post.kind === 'post' && post.post.id === postId
+        : post.id === postId,
+    ) ||
     Object.hasOwn(page.resources.paywallsByPostId, postId) ||
     Object.hasOwn(page.resources.lockedPaywallsByPostId, postId)
   );
@@ -78,7 +80,7 @@ function createPaywallContentActionsInternal(
 ) {
   const { viewerId } = scope;
   const generation = getListSession(client).generation;
-  const queryKey = ['lists', 'posts', { viewerId }] as const;
+  const filters = postCacheFilters({ viewerId });
   const isCurrent = () => {
     const current = getListSession(client);
     return (
@@ -110,13 +112,13 @@ function createPaywallContentActionsInternal(
     // An in-flight request made before the purchase can still contain a locked
     // version. Cancel it before publishing the server-confirmed access bundle.
     await client.cancelQueries({
-      queryKey,
-      predicate: (query) => matches(query.state.data),
+      ...filters,
+      predicate: (query) => filters.predicate!(query) && matches(query.state.data),
     });
     if (!isCurrent()) return false;
 
     let updated = false;
-    client.setQueriesData<PostData>({ queryKey }, (existing) => {
+    client.setQueriesData<PostData>(filters, (existing) => {
       if (!isPostData(existing) || !isCurrent()) return existing;
       let changed = false;
       const pages = existing.pages.map((page) => {

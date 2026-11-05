@@ -1,10 +1,7 @@
-import type { QueryClient, QueryFilters } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 
-import type { SafePost } from '~/common/types/data.types';
-import { createListCacheActions } from '~/lib/lists/list-cache-actions';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
-import type { InfiniteListData } from '~/lib/lists/types';
-import type { HomePostsResources } from '~/lib/posts/home-posts.types';
+import { createPostCacheActions, postCacheFilters } from '~/lib/posts/home-posts-cache';
 
 function isCurrent(client: QueryClient, viewerId: string | null, generation: number) {
   const { session } = getListSession(client);
@@ -23,12 +20,10 @@ export async function removePostFromCaches(
   generation = getListSession(client).generation,
 ): Promise<void> {
   if (!isCurrent(client, viewerId, generation)) return;
-  const filters: QueryFilters = { queryKey: ['lists', 'posts', { viewerId }] };
+  const filters = postCacheFilters({ viewerId });
   await client.cancelQueries(filters);
   if (!isCurrent(client, viewerId, generation)) return;
-  await createListCacheActions<SafePost, HomePostsResources>(client, filters).remove(
-    postId,
-  );
+  await createPostCacheActions(client, { viewerId }).remove(postId);
 }
 
 /** Author blocking hides feed rows while an open detail or preview stays readable. */
@@ -39,32 +34,19 @@ export async function removeBlockedAuthorFromFeeds(
   generation = getListSession(client).generation,
 ): Promise<void> {
   if (!isCurrent(client, viewerId, generation)) return;
-  const filters: QueryFilters = {
-    queryKey: ['lists', 'posts', { viewerId }],
-    predicate: (query) => {
-      const options = query.queryKey[3];
-      if (!options || typeof options !== 'object' || Array.isArray(options)) return false;
-      return (
-        !('postId' in options) &&
-        !('preview' in options) &&
-        !('excludeBlockedUsers' in options && options.excludeBlockedUsers === false)
-      );
-    },
-  };
+  const filters = postCacheFilters({ viewerId }, { feedsOnly: true });
   // Cancellation can revert a fetch to its previous data. Collect IDs afterwards.
   await client.cancelQueries(filters);
   if (!isCurrent(client, viewerId, generation)) return;
   const ids = new Set<string>();
-  for (const [, data] of client.getQueriesData<
-    InfiniteListData<SafePost, HomePostsResources>
-  >(filters)) {
+  const actions = createPostCacheActions(client, { viewerId }, { feedsOnly: true });
+  for (const [, data] of actions.getData()) {
     for (const page of data?.pages ?? []) {
       for (const post of page.items) {
         if (post.authorId === authorId) ids.add(post.id);
       }
     }
   }
-  const actions = createListCacheActions<SafePost, HomePostsResources>(client, filters);
   // The shared coordinator keeps these removals through concurrent mutation rollbacks.
   await Promise.all([...ids].map((id) => actions.remove(id)));
 }
@@ -77,13 +59,14 @@ export async function invalidateEditedPost(
   generation: number,
 ): Promise<void> {
   if (!isCurrent(client, viewerId, generation)) return;
-  const filters: QueryFilters = { queryKey: ['lists', 'posts', { viewerId }] };
+  const filters = postCacheFilters({ viewerId });
   await client.cancelQueries(filters);
   if (!isCurrent(client, viewerId, generation)) return;
   // Detail's clientLoader can use cached data without checking stale time.
   client.removeQueries({
     ...filters,
     predicate: (query) => {
+      if (query.queryKey[1] !== 'posts' || !filters.predicate?.(query)) return false;
       const options = query.queryKey[3];
       return (
         !!options &&

@@ -4,6 +4,8 @@ import type { WarehouseTicker } from '~/lib/warehouse/types/markets/warehouse-ti
 import type { News } from '~/lib/warehouse/types/news/news.types';
 import type { WarehouseItemsData } from '~/lib/warehouse/types/warehouse.types';
 
+import type { MarketMixedPage } from './mixed-feed.types';
+
 export type MarketOrder = 'market-cap' | 'volume' | 'gainers' | 'losers';
 export type MarketVenue = { exchange: string; quote: string };
 export type MarketRange = { from: number | null; to: number | null };
@@ -20,6 +22,7 @@ export type MarketDetailQuery = MarketVenue &
     tab: 'all' | 'posts' | 'news';
     postsCursor: string | null;
     newsCursor: string | null;
+    mixedCursor?: string | null;
   };
 export type MarketStorySummary = {
   id: string;
@@ -40,7 +43,8 @@ export type MarketStoriesData = {
   query: MarketDetailQuery;
   posts: HomePostsPage | null;
   news: WarehouseItemsData<News> | null;
-  errors: { posts: boolean; news: boolean };
+  mixed?: MarketMixedPage | null;
+  errors: { posts: boolean; news: boolean; mixed?: boolean };
 };
 export type MarketsAssetsData = {
   scope: HomePostsScope;

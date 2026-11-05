@@ -1,10 +1,16 @@
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useInfiniteQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import type { SafePost } from '~/common/types/data.types';
 import { createInfiniteListOptions, uniqueListItems } from '~/lib/lists/infinite-list';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
+import { LIST_CACHE_TIME } from '~/lib/lists/types';
 import { requestMarketResource } from '~/lib/markets/market-request';
+import { marketMixedKey, type MarketMixedPage } from '~/lib/markets/mixed-feed.types';
 import type { MarketRange, MarketStoriesData } from '~/lib/markets/types';
 import { ListScopeChangedError } from '~/lib/posts/home-posts.api';
 import type { HomePostsPage, HomePostsScope } from '~/lib/posts/home-posts.types';
@@ -14,6 +20,116 @@ type MarketStoriesQueryProps = {
   symbol: string;
   range?: MarketRange;
 };
+
+/** A continuation belongs to the frozen server snapshot, including its source order. */
+export function marketAllStoriesOptions(
+  client: QueryClient,
+  { scope, symbol, range }: MarketStoriesQueryProps,
+) {
+  const queryKey = marketMixedKey(scope, symbol, range);
+  return {
+    queryKey,
+    initialPageParam: null as string | null,
+    queryFn: async ({
+      pageParam,
+      signal,
+    }: {
+      pageParam: string | null;
+      signal: AbortSignal;
+    }) => {
+      const generation = getListSession(client).generation;
+      const params = new URLSearchParams({ tab: 'all' });
+      if (range?.from !== null && range?.from !== undefined && range.to !== null) {
+        params.set('from', String(range.from));
+        params.set('to', String(range.to));
+      }
+      // Active invalidations rehydrate the frozen head; only a cold query or an
+      // explicit restart may request a new snapshot.
+      const cursor =
+        pageParam ??
+        client.getQueryData<{ pages: MarketMixedPage[] }>(queryKey)?.pages[0]?.pageCursor;
+      if (cursor) params.set('mixedCursor', cursor);
+      const data = await requestMarketResource<
+        Pick<MarketStoriesData, 'scope' | 'mixed' | 'errors'>
+      >(
+        `/resources/markets/${encodeURIComponent(symbol)}/stories`,
+        params,
+        signal,
+        scope,
+      );
+      if (!isListGenerationCurrent(client, generation)) throw new ListScopeChangedError();
+      if (data.errors.mixed || !data.mixed) throw new Error('Market stories unavailable');
+      return data.mixed;
+    },
+    getNextPageParam: (
+      last: MarketMixedPage,
+      _pages: MarketMixedPage[],
+      _lastParam: string | null,
+      pageParams: (string | null)[],
+    ) =>
+      last.nextCursor && !pageParams.includes(last.nextCursor)
+        ? last.nextCursor
+        : undefined,
+    gcTime: LIST_CACHE_TIME,
+    staleTime: 60_000,
+    retry: false,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  } as const;
+}
+
+export function useMarketAllStories({
+  initial,
+  initialCursor,
+  ...props
+}: MarketStoriesQueryProps & {
+  initial: MarketMixedPage | null;
+  initialCursor?: string | null;
+}) {
+  const client = useQueryClient();
+  const options = marketAllStoriesOptions(client, props);
+  // Initial data only fills an absent query. Back navigation keeps all cached pages.
+  // An SSR continuation is never a new list head.
+  const head = initialCursor ? null : initial;
+  const query = useInfiniteQuery({
+    ...options,
+    initialData: head ? { pages: [head], pageParams: [null] } : undefined,
+    initialDataUpdatedAt: head?.fetchedAt,
+  });
+  const items = useMemo(
+    () => (query.data ? uniqueListItems(query.data) : []),
+    [query.data],
+  );
+  const resources = useMemo(() => {
+    const merged: HomePostsPage['resources'] = {
+      filesById: {},
+      linkPreviewsById: {},
+      codeHtmlsByPostId: {},
+      paywallsByPostId: {},
+      lockedPaywallsByPostId: {},
+    };
+    for (const page of query.data?.pages ?? [])
+      for (const key of Object.keys(merged) as (keyof typeof merged)[])
+        Object.assign(merged[key], page.resources[key]);
+    return merged;
+  }, [query.data]);
+  return {
+    query,
+    queryKey: options.queryKey,
+    items,
+    resources,
+    restart: async () => {
+      const filters = { queryKey: options.queryKey, exact: true };
+      const generation = getListSession(client).generation;
+      await client.cancelQueries(filters);
+      if (!isListGenerationCurrent(client, generation)) return;
+      // resetQueries would restore the SSR head and replay its pageCursor.
+      client.setQueryData(options.queryKey, { pages: [], pageParams: [] });
+      return query.refetch();
+    },
+  };
+}
 
 /** Keep preloading isolated by the exact viewer, asset, and date-filter cache scope. */
 export function marketPostsKey(

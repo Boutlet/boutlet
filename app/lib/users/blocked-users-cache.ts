@@ -1,6 +1,7 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 
 import { getListSession } from '~/lib/lists/list-session';
+import { postCacheFilters } from '~/lib/posts/home-posts-cache';
 
 import { blockedUsersKey, type BlockedUsersPage } from './blocked-users.api';
 
@@ -30,19 +31,7 @@ export async function updateBlockedUsersCache(
           })),
         },
     );
-    const feeds = {
-      queryKey: ['lists', 'posts', { viewerId }],
-      predicate: (query: { queryKey: readonly unknown[] }) => {
-        const options = query.queryKey[3];
-        return (
-          !!options &&
-          typeof options === 'object' &&
-          !('postId' in options) &&
-          !('preview' in options) &&
-          !('excludeBlockedUsers' in options && options.excludeBlockedUsers === false)
-        );
-      },
-    };
+    const feeds = postCacheFilters({ viewerId }, { feedsOnly: true });
     await client.cancelQueries(feeds);
     if (!current()) return;
     // Discard inactive feeds so back navigation cannot reuse rows removed by blocking.

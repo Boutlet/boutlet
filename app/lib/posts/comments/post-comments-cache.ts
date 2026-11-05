@@ -1,9 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { SafePost } from '~/common/types/data.types';
-import { createListCacheActions } from '~/lib/lists/list-cache-actions';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
-import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
+import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import { createPostCacheActions } from '~/lib/posts/home-posts-cache';
 
 import {
   changeCommentReaction,
@@ -47,9 +46,7 @@ export function getPostCommentsStore(
         (!session.session || session.session.viewerId === scope.viewerId)
       );
     };
-    const actions = createListCacheActions<SafePost, HomePostsResources>(client, {
-      queryKey: ['lists', 'posts', { viewerId: scope.viewerId }],
-    });
+    const actions = createPostCacheActions(client, { viewerId: scope.viewerId });
     store = new PostCommentsStore(
       {
         postId,

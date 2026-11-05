@@ -1,9 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { SafePost } from '~/common/types/data.types';
-import { createListCacheActions } from '~/lib/lists/list-cache-actions';
 import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
-import type { HomePostsResources, HomePostsScope } from '~/lib/posts/home-posts.types';
+import type { HomePostsScope } from '~/lib/posts/home-posts.types';
+import { createPostCacheActions } from '~/lib/posts/home-posts-cache';
 
 import { requestPostReactions } from './post-reactions.api';
 import { PostReactionsStore } from './post-reactions-store';
@@ -22,9 +21,7 @@ export function getPostReactionsStore(client: QueryClient, scope: HomePostsScope
   let store = scoped.get(key);
   if (!store) {
     // Reactions belong to the viewer, regardless of the list's theme/language.
-    const actions = createListCacheActions<SafePost, HomePostsResources>(client, {
-      queryKey: ['lists', 'posts', { viewerId: scope.viewerId }],
-    });
+    const actions = createPostCacheActions(client, { viewerId: scope.viewerId });
     store = new PostReactionsStore({
       viewerId: scope.viewerId,
       isCurrent: () => {

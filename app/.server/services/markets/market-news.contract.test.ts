@@ -41,6 +41,11 @@ function fixture() {
       withControllerErrorLog: (_info: unknown, handler: unknown) => handler,
       reportControllerError: () => {},
     },
+    '~/.server/services/markets/mixed-feed.service': {
+      loadMarketMixedPage: async () => {
+        throw new Error('mixed unavailable');
+      },
+    },
     '~/.server/services/markets/posts.service': {
       loadMarketPosts: async () => ({ items: [{ id: 'post-1' }], nextCursor: null }),
       loadMarketPostMarkers: async () => [],
@@ -119,7 +124,7 @@ it('initial SSR and the active news proxy preserve flat articles and pagination 
     typeof data<any>
   >;
   assert.deepEqual(initial.data.news, f.payload);
-  assert.equal(initial.data.posts.items[0].id, 'post-1');
+  assert.equal(initial.data.posts, null);
   assert.equal(initial.data.errors.news, false);
   assert.deepEqual(initial.data.markers, [
     { id: f.article.id, kind: 'news', publishedAt: f.article.publishedAt },
@@ -149,7 +154,7 @@ it('Warehouse failure remains a news-only partial error and aborted requests nev
     Response.json({ message: 'offline' }, { status: 503 }),
   );
   const response = (await f.controller.marketStoriesLoader({
-    request: new Request('https://boutlet.test/resources/markets/BTC/stories?tab=all'),
+    request: new Request('https://boutlet.test/resources/markets/BTC/stories?tab=news'),
     params: { symbol: 'BTC' },
     context: {},
   } as unknown as Parameters<typeof f.controller.marketStoriesLoader>[0])) as ReturnType<
@@ -158,7 +163,7 @@ it('Warehouse failure remains a news-only partial error and aborted requests nev
   assert.equal(response.data.news, null);
   assert.equal(response.data.errors.news, true);
   assert.equal(response.data.errors.posts, false);
-  assert.equal(response.data.posts.items[0].id, 'post-1');
+  assert.equal(response.data.posts, null);
   const aborted = new AbortController();
   aborted.abort();
   t.mock.method(globalThis, 'fetch', async () =>

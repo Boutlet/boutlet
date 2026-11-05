@@ -7,10 +7,15 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
-import * as storyOrder from './market-story-order';
+import { ListPrefetchGate } from '~/lib/lists/list-prefetch';
 
 const requirePackage = createRequire(import.meta.url);
 class ScopeError extends Error {}
+class ResourceError extends Error {
+  constructor(public readonly status: number) {
+    super('market error');
+  }
+}
 
 function fixture() {
   const sentinels: Record<string, any>[] = [];
@@ -48,6 +53,24 @@ function fixture() {
   });
   const posts = query('post');
   const news = query('news');
+  const mixed = {
+    ...query('mixed'),
+    data: {
+      pages: [
+        {
+          items: [
+            { id: 'news:news-1', kind: 'news', news: article },
+            { id: 'post:post-1', kind: 'post', post },
+          ],
+          nextCursor: 'mixed-next',
+          snapshotId: 'snapshot-1',
+          fetchedAt: 123,
+        },
+      ],
+    },
+    isFetchNextPageError: false,
+  };
+  let restarts = 0;
   const resources = {};
   const provider = ({ children }: { children: ReactNode }) => children;
   const client = {};
@@ -106,6 +129,8 @@ function fixture() {
     '~/lib/date': { getTimeAgo: () => '' },
     '~/lib/markets/presentation': { safeExternalMarketUrl: () => null },
     '~/lib/posts/home-posts.api': { ListScopeChangedError: ScopeError },
+    '~/lib/markets/market-request': { MarketResourceError: ResourceError },
+    '~/lib/markets/mixed-feed.types': { MARKET_MIXED_VERSION: 1 },
     '~/lib/posts/home-posts-cache': { refreshCachedPostFiles: async () => {} },
     '~/lib/posts/post-bout-presentation': { getPostFeedPresentation: () => 'post' },
     '~/lib/posts/views/use-post-views': { usePostViews: () => ({}) },
@@ -117,9 +142,22 @@ function fixture() {
       useRootScrollStore: (select: (store: unknown) => unknown) =>
         select({ rootEl: null }),
     },
-    './market-controls': { MarketError: () => <span role="alert">error</span> },
-    './market-story-order': storyOrder,
+    './market-controls': {
+      MarketError: (props: Record<string, any>) => {
+        buttons.push(props);
+        return <span role="alert">error</span>;
+      },
+    },
     './use-market-stories': {
+      useMarketAllStories: (props: Record<string, any>) => ({
+        query: mixed,
+        queryKey: ['lists', 'market-mixed', props.scope, props.symbol, props.range],
+        items: mixed.data.pages.flatMap((page) => page.items),
+        resources,
+        restart: () => {
+          restarts++;
+        },
+      }),
       useMarketPosts: (props: Record<string, any>) => ({
         query: posts,
         queryKey: ['posts', props.scope, props.symbol, props.range],
@@ -185,7 +223,17 @@ function fixture() {
     for (const effect of effects) effect();
     return html;
   };
-  return { sentinels, masonry, buttons, nextCalls, posts, news, render };
+  return {
+    sentinels,
+    masonry,
+    buttons,
+    nextCalls,
+    posts,
+    news,
+    mixed,
+    render,
+    restarts: () => restarts,
+  };
 }
 
 for (const kind of ['posts', 'news', 'all'] as const) {
@@ -196,7 +244,7 @@ for (const kind of ['posts', 'news', 'all'] as const) {
       const sentinel = test.sentinels.at(-1)!;
       assert.equal(sentinel.enabled, true);
       assert.equal(sentinel.viewportMultiplier, layout === 'masonry' ? 2 : 1.5);
-      assert.equal(sentinel.loadedPageCount, kind === 'all' ? 2 : 1);
+      assert.equal(sentinel.loadedPageCount, 1);
       assert.equal(sentinel.itemCount, kind === 'all' ? 2 : 1);
       assert.equal(sentinel.boundaryRef, test.masonry[0].virtualizerRef);
       assert.match(sentinel.scopeKey, /BTC/);
@@ -209,27 +257,27 @@ for (const kind of ['posts', 'news', 'all'] as const) {
   it(`stops automatic market ${kind} loads on errors or active requests, retaining its manual action`, () => {
     for (const state of [{ isError: true }, { isFetching: true }]) {
       const test = fixture();
-      Object.assign(kind === 'news' ? test.news : test.posts, state);
+      Object.assign(
+        kind === 'all' ? test.mixed : kind === 'news' ? test.news : test.posts,
+        state,
+      );
       const html = test.render(kind);
       assert.equal(test.sentinels[0].enabled, false);
       assert.match(html, /markets.loadMore/);
-      assert.equal(test.buttons[0].disabled, !!state.isFetching);
+      assert.equal(test.buttons.at(-1)?.disabled, !!state.isFetching);
     }
   });
 }
 
-it('requests both mixed market sources with cancellation disabled and reports a partial fetch failure', async () => {
+it('requests one mixed page with cancellation disabled and reports its fetch failure', async () => {
   const test = fixture();
-  test.news.fetchNextPage = async (options) => {
-    test.nextCalls.push({ kind: 'news', ...options });
+  test.mixed.fetchNextPage = async (options) => {
+    test.nextCalls.push({ kind: 'mixed', ...options });
     return { isError: true };
   };
   test.render('all');
   const result = await test.sentinels[0].loadMore();
-  assert.deepEqual(test.nextCalls, [
-    { kind: 'post', cancelRefetch: false },
-    { kind: 'news', cancelRefetch: false },
-  ]);
+  assert.deepEqual(test.nextCalls, [{ kind: 'mixed', cancelRefetch: false }]);
   assert.deepEqual(result, { isError: true });
 });
 
@@ -241,38 +289,89 @@ it('keeps asset and date-filter preloading scopes independent', () => {
   assert.equal(new Set(test.sentinels.map((entry) => entry.scopeKey)).size, 3);
 });
 
-it('reveals a mixed next batch only after both sources settle, without retaining deleted cards', () => {
+it('renders server page order directly and appends the next mixed page atomically', () => {
   const test = fixture();
   test.render('all');
-  const initialItems = test.masonry[0].items;
-  test.posts.data.pages.push({
-    ...test.posts.data.pages[0],
-    items: [{ id: 'post-2', publishedAt: '2026-10-20T11:30:00Z' }],
-  });
-  test.news.isFetching = true;
-  test.news.isFetchingNextPage = true;
+  assert.deepEqual(
+    test.masonry[0].items.map((story: { id: string }) => story.id),
+    ['news:news-1', 'post:post-1'],
+  );
+  test.mixed.isFetching = true;
+  test.mixed.isFetchingNextPage = true;
   test.render('all');
-  assert.deepEqual(test.masonry.at(-1)?.items, initialItems);
   assert.equal(test.sentinels.at(-1)?.enabled, false);
-  test.news.data.pages.push({
-    ...test.news.data.pages[0],
-    items: [{ id: 'news-2', publishedAt: '2026-10-20T10:30:00Z' }],
+  assert.equal(test.masonry.at(-1)?.items.length, 2);
+  test.mixed.data.pages.push({
+    ...test.mixed.data.pages[0],
+    items: [
+      {
+        id: 'post:post-2',
+        kind: 'post',
+        post: { id: 'post-2', publishedAt: '2026-10-20T11:30:00Z' },
+      },
+    ],
   });
-  test.news.isFetching = false;
-  test.news.isFetchingNextPage = false;
+  test.mixed.isFetching = false;
+  test.mixed.isFetchingNextPage = false;
   test.render('all');
   assert.deepEqual(
     test.masonry.at(-1)?.items.map((story: { id: string }) => story.id),
-    ['post:post-1', 'news:news-1', 'post:post-2', 'news:news-2'],
+    ['news:news-1', 'post:post-1', 'post:post-2'],
   );
-  test.news.isFetching = true;
-  test.news.isFetchingNextPage = true;
-  test.posts.data.pages[0].items = [];
+  assert.equal(test.sentinels.at(-1)?.loadedPageCount, 2);
+});
+
+it('keeps expired snapshot cards visible and waits for an explicit head reload', () => {
+  const test = fixture();
+  test.mixed.error = new ResourceError(409) as never;
+  test.mixed.isError = true;
+  const html = test.render('all');
+  assert.equal(test.masonry[0].items.length, 2);
+  assert.equal(test.sentinels[0].enabled, false);
+  assert.doesNotMatch(html, /markets.loadMore|loading/);
+  assert.equal(test.restarts(), 0);
+  test.buttons[0].retry();
+  assert.equal(test.restarts(), 1);
+});
+
+it('stops automatic empty mixed-page continuation while preserving the manual action', async () => {
+  const test = fixture();
+  const gate = new ListPrefetchGate();
   test.render('all');
-  assert.equal(
-    test.masonry
-      .at(-1)
-      ?.items.some((story: { id: string }) => story.id === 'post:post-1'),
-    false,
-  );
+  gate.update(test.sentinels[0]);
+  const ticket = gate.request()!;
+  assert.ok(ticket);
+  test.mixed.data.pages.push({
+    ...test.mixed.data.pages[0],
+    items: [],
+    nextCursor: 'another',
+  });
+  test.render('all');
+  gate.update(test.sentinels.at(-1)!);
+  gate.settle(ticket, false);
+  assert.equal(gate.request(), null);
+  await test.sentinels.at(-1)!.loadMore();
+  assert.deepEqual(test.nextCalls, [{ kind: 'mixed', cancelRefetch: false }]);
+});
+
+it('does not treat post-resource cache updates as mixed pagination progress', () => {
+  const test = fixture();
+  test.render('all');
+  const progress = test.sentinels[0].progressKey;
+  test.mixed.dataUpdatedAt++;
+  test.render('all');
+  assert.equal(test.sentinels.at(-1)?.progressKey, progress);
+});
+
+it('restores geometry for the same mixed snapshot and resets it for an explicit new head', () => {
+  const test = fixture();
+  test.render('all', 'masonry');
+  const original = test.masonry.at(-1)!.cacheKey;
+  test.render('all', 'list');
+  test.render('all', 'masonry');
+  assert.equal(test.masonry.at(-1)!.cacheKey, original);
+  test.mixed.data.pages[0].snapshotId = 'snapshot-2';
+  test.render('all', 'masonry');
+  assert.notEqual(test.masonry.at(-1)!.cacheKey, original);
+  assert.match(test.masonry.at(-1)!.cacheKey, /snapshot-2/);
 });

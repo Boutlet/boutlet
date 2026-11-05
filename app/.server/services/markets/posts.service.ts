@@ -53,7 +53,7 @@ export function loadMarketPosts({
   });
 }
 
-async function accessibleMarketPostWhere(
+export async function accessibleMarketPostWhere(
   scope: HomePostsScope,
   symbols: string[],
   signal: AbortSignal,

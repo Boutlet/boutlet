@@ -13,7 +13,7 @@ export type ListOperation<Item extends Entity> =
   | { type: 'insert'; item: Item; position?: 'start' | 'end' }
   | { type: 'update'; id: string; update: ItemUpdate<Item> }
   | { type: 'remove'; id: string }
-  | { type: 'replace'; id: string; item: Item };
+  | { type: 'replace'; id: string; item: Item; existingOnly?: boolean };
 
 type CacheData = InfiniteListData<Entity, unknown>;
 type Layer = {
@@ -62,6 +62,12 @@ function applyOperation(
     aliases,
   );
   const replacementId = operation.type === 'replace' ? operation.item.id : id;
+  if (
+    operation.type === 'replace' &&
+    operation.existingOnly &&
+    !data.pages.some((page) => page.items.some((item) => item.id === id))
+  )
+    return data;
   let found = false;
   const seen = new Set<string>();
   const pages = data.pages.map((page) => ({
@@ -90,7 +96,11 @@ function applyOperation(
       return [next];
     }),
   }));
-  if (!found && (operation.type === 'insert' || operation.type === 'replace')) {
+  if (
+    !found &&
+    (operation.type === 'insert' ||
+      (operation.type === 'replace' && !operation.existingOnly))
+  ) {
     const item = { ...operation.item, id: replacementId };
     if (operation.type === 'insert' && operation.position === 'end') {
       pages[pages.length - 1].items.push(item);
@@ -263,6 +273,7 @@ const coordinators = new WeakMap<QueryClient, ReturnType<typeof createCoordinato
  * Mutate only existing list caches selected by TanStack Query's standard filters.
  * Updaters must be pure: optimistic layers are replayed when another request settles.
  * Insert upserts an existing ID in place. Replace reconciles temporary IDs.
+ * A replace marked existingOnly never adds a row to a frozen snapshot.
  */
 export function createListCacheActions<Item extends Entity, Resources = unknown>(
   client: QueryClient,

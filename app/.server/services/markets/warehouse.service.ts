@@ -317,3 +317,20 @@ export function loadMarketNews({
     signal,
   );
 }
+
+/** Revalidate a public list entry after its one-minute visibility freshness expires. */
+export async function loadMarketNewsById(
+  id: string,
+  signal: AbortSignal,
+): Promise<News | null> {
+  try {
+    return await readWarehouse<News>(
+      `/v1/socials/news/${encodeURIComponent(id)}`,
+      {},
+      signal,
+    );
+  } catch (error) {
+    if (error instanceof MarketWarehouseError && error.status === 404) return null;
+    throw error;
+  }
+}

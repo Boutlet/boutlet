@@ -146,6 +146,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
       const next = new URLSearchParams(navigation.location?.search ?? params);
       next.delete('postsCursor');
       next.delete('newsCursor');
+      next.delete('mixedCursor');
       for (const [key, value] of Object.entries(changes)) {
         if (value) next.set(key, value);
         else next.delete(key);
@@ -325,8 +326,8 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
                 scope={scope}
                 range={range}
                 layout={layout}
-                posts={data.posts}
-                news={data.news}
+                initial={data.mixed ?? null}
+                initialCursor={query.mixedCursor}
                 reload={reload}
               />
             )}

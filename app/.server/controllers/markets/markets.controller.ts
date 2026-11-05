@@ -5,6 +5,7 @@ import {
   reportControllerError,
   withControllerErrorLog,
 } from '~/.server/services/logs/error-log.service';
+import { loadMarketMixedPage } from '~/.server/services/markets/mixed-feed.service';
 import {
   loadMarketPostMarkers,
   loadMarketPosts,
@@ -96,12 +97,47 @@ async function storiesData(
   scope: HomePostsScope,
   symbol: string,
   query: MarketDetailQuery,
-  onlyActiveTab = false,
 ): Promise<MarketStoriesData> {
+  args.request.signal.throwIfAborted();
   const partial = createPartialLoader(args, 'marketStoriesLoader');
   const theme = getRequestContext(args.context).getTheme() ?? 'dark';
-  const loadPosts = !onlyActiveTab || query.tab !== 'news';
-  const loadNews = !onlyActiveTab || query.tab !== 'posts';
+  if (query.tab === 'all') {
+    let mixed;
+    try {
+      mixed = await loadMarketMixedPage({
+        scope,
+        symbol,
+        range: query,
+        cursor: query.mixedCursor,
+        signal: args.request.signal,
+        theme,
+      });
+      args.request.signal.throwIfAborted();
+    } catch (error) {
+      args.request.signal.throwIfAborted();
+      if (error && typeof error === 'object' && 'status' in error && error.status === 409)
+        throw Response.json(
+          { message: 'MARKET_MIXED_CURSOR_EXPIRED' },
+          { status: 409, headers: PRIVATE_LIST_HEADERS },
+        );
+      void reportControllerError(error, {
+        ...args,
+        kind: 'loader',
+        operation: 'marketStoriesLoader.mixed',
+      });
+      mixed = null;
+    }
+    return {
+      scope,
+      query,
+      mixed,
+      posts: null,
+      news: null,
+      errors: { posts: false, news: false, mixed: mixed === null },
+    };
+  }
+  const loadPosts = query.tab === 'posts';
+  const loadNews = query.tab === 'news';
   const [posts, news] = await Promise.all([
     loadPosts
       ? partial('posts', () =>
@@ -132,6 +168,7 @@ async function storiesData(
     query,
     posts,
     news,
+    mixed: null,
     errors: { posts: loadPosts && posts === null, news: loadNews && news === null },
   };
 }
@@ -222,7 +259,7 @@ export const marketStoriesLoader = withControllerErrorLog(
       new URL(args.request.url).searchParams,
       scope.language,
     );
-    return data(await storiesData(args, scope, getSymbol(args), query, true), {
+    return data(await storiesData(args, scope, getSymbol(args), query), {
       headers: PRIVATE_LIST_HEADERS,
     });
   },

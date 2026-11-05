@@ -33,6 +33,8 @@ function fixture() {
       react: { useMemo: (get: () => unknown) => get() },
       '~/lib/lists/infinite-list': {},
       '~/lib/lists/list-session': {},
+      '~/lib/lists/types': {},
+      '~/lib/markets/mixed-feed.types': {},
       '~/lib/markets/market-request': {
         requestMarketResource: async (...args: unknown[]) => {
           requests.push(args);

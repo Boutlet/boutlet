@@ -122,6 +122,7 @@ export function getMarketDetailQuery(
     tab: tab === 'posts' || tab === 'news' ? tab : 'all',
     postsCursor: cursor(params, 'postsCursor'),
     newsCursor: cursor(params, 'newsCursor'),
+    mixedCursor: cursor(params, 'mixedCursor'),
   };
 }
 
@@ -138,5 +139,6 @@ export function marketStoriesSearch(query: MarketDetailQuery) {
   if (query.assetSlug) params.set('assetSlug', query.assetSlug);
   if (query.postsCursor) params.set('postsCursor', query.postsCursor);
   if (query.newsCursor) params.set('newsCursor', query.newsCursor);
+  if (query.mixedCursor) params.set('mixedCursor', query.mixedCursor);
   return params;
 }
