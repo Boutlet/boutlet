@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { OrderBy } from '~/common/constants';
 import { MarketIcon } from '~/components/icons/market-icon';
 import {
   Autocomplete,
@@ -65,8 +66,14 @@ export function CryptoTickerPicker({
     // One request after typing settles; abort both in-flight responses and timers
     // on edits, IME composition, closing the picker, or a retry.
     const timer = setTimeout(async () => {
+      const keyword = query.trim();
       const response = await cryptoListApi(
-        { keyword: query.trim(), limit: 10, compact: true },
+        {
+          keyword,
+          orderBy: keyword ? undefined : OrderBy.MARKET_CAP,
+          limit: 10,
+          compact: true,
+        },
         controller.signal,
       );
       if (controller.signal.aborted) return;
