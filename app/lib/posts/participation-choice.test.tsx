@@ -20,7 +20,9 @@ import {
 
 import { participationChoice } from '../../../tests/fixtures/participation-choice';
 import {
+  choiceContextIdentity,
   choiceDraft,
+  consumeChoicePreference,
   initialChoiceSelection,
   isChoiceContext,
   localizedChoiceText,
@@ -64,11 +66,11 @@ test('public choices validate exact owner, version, membership, count and resolu
   );
 });
 
-test('new matching-version preferences seed choices; resumed drafts and stale links cannot override them', () => {
+test('matching-version preferences fill empty drafts while saved choices and stale links remain protected', () => {
   const choice = participationChoice();
   const search = '?choiceVersionId=choice-v1&choiceOptionId=option-b';
   assert.equal(initialChoiceSelection(choice, false, search), 'option-b');
-  assert.equal(initialChoiceSelection(choice, true, search), null);
+  assert.equal(initialChoiceSelection(choice, true, search), 'option-b');
   assert.equal(
     initialChoiceSelection({ ...choice, selectedOptionId: 'option-a' }, true, search),
     'option-a',
@@ -82,12 +84,65 @@ test('new matching-version preferences seed choices; resumed drafts and stale li
     null,
   );
   assert.equal(initialChoiceSelection(choice, false, ''), null);
+  assert.equal(initialChoiceSelection(choice, true, ''), null);
   assert.deepEqual(choiceDraft(choice, 'option-b'), {
     versionId: choice.versionId,
     configHash: choice.configHash,
     ownerKey: choice.ownerKey,
     selectedOptionId: 'option-b',
   });
+});
+
+test('choice identity survives loader cloning but changes with version, config hash, owner or removal', () => {
+  const choice = participationChoice();
+  assert.equal(
+    choiceContextIdentity(choice),
+    choiceContextIdentity(structuredClone(choice)),
+  );
+  assert.notEqual(
+    choiceContextIdentity(choice),
+    choiceContextIdentity({ ...choice, versionId: 'new-version' }),
+  );
+  assert.notEqual(
+    choiceContextIdentity(choice),
+    choiceContextIdentity({ ...choice, configHash: 'b'.repeat(64) }),
+  );
+  assert.notEqual(
+    choiceContextIdentity(choice),
+    choiceContextIdentity({ ...choice, ownerKey: 'MISSION:mission' }),
+  );
+  assert.equal(choiceContextIdentity(null), '');
+});
+
+test('explicit overrides consume only their old hint and preserve navigation state across clear or discard', () => {
+  const choice = participationChoice();
+  const search = '?choiceVersionId=choice-v1&choiceOptionId=option-b';
+  const state = { returnTo: '/posts/topic', scrollPosition: 200 };
+  const consumed = consumeChoicePreference(choice, search, state);
+  assert.equal(initialChoiceSelection(choice, true, search, state), 'option-b');
+  assert.equal(initialChoiceSelection(choice, true, search, consumed), null);
+  assert.equal((consumed as typeof state).returnTo, state.returnTo);
+  assert.equal((consumed as typeof state).scrollPosition, 200);
+  assert.equal(consumeChoicePreference(choice, search, consumed), consumed);
+  assert.equal(consumeChoicePreference(null, search, state), state);
+  assert.equal(
+    initialChoiceSelection(
+      { ...choice, selectedOptionId: 'option-a' },
+      true,
+      search,
+      consumed,
+    ),
+    'option-a',
+  );
+  assert.equal(
+    initialChoiceSelection(
+      choice,
+      true,
+      search.replace('option-b', 'option-a'),
+      consumed,
+    ),
+    'option-a',
+  );
 });
 
 test('single selection uses BUI radios without preselecting and localizes only labels', () => {

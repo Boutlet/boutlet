@@ -17,6 +17,94 @@ const bundle = {
   attachments: [],
 };
 
+for (const missionId of [null, 'mission'])
+  it(`a full loader context cannot overwrite the current ${missionId ? 'Mission' : 'Bout'} selection or enter mutation payloads`, async (t) => {
+    const choice = participationChoice({
+      selectedOptionId: 'option-a',
+      ...(missionId
+        ? { scope: 'MISSION', targetId: missionId, ownerKey: `MISSION:${missionId}` }
+        : {}),
+    });
+    const context = {
+      boutId: 'bout',
+      missionId,
+      choice,
+      quote: { id: 'source' },
+      reward: { status: 'NONE', bounty: null },
+      bundle: { ...bundle, draft: null },
+      initialChannel: null,
+      slot: { postId: 'draft', revision: 2 },
+    };
+    const requests: Array<{ path: string; body: Record<string, unknown> }> = [];
+    t.mock.method(globalThis, 'fetch', async (url, init) => {
+      const body = JSON.parse(String(init?.body));
+      requests.push({ path: String(url), body });
+      if (String(url).endsWith('/publish'))
+        return Response.json({
+          post: { id: 'draft' },
+          signalId: 'signal',
+          filesById: {},
+        });
+      return Response.json({
+        ...saved(3),
+        choice: { ...choice, selectedOptionId: 'option-b' },
+      });
+    });
+    const adapter = createSignalComposePersistence(context, 2);
+    await adapter.save({
+      postId: 'draft',
+      editorDocument: [],
+      choice: choiceDraft(choice, 'option-b'),
+    });
+    const body = requests[0].body;
+    assert.deepEqual(body.choice, choiceDraft(choice, 'option-b'));
+    assert.deepEqual(body.editorDocument, []);
+    assert.deepEqual(
+      Object.keys(body).sort(),
+      [
+        'boutId',
+        'missionId',
+        'postId',
+        'editorDocument',
+        'choice',
+        'channelId',
+        'expectedRevision',
+      ].sort(),
+    );
+    await adapter.publish('draft', null);
+    assert.deepEqual(
+      Object.keys(requests[1].body).sort(),
+      [
+        'boutId',
+        'missionId',
+        'postId',
+        'channelId',
+        'expectedRevision',
+        'idempotencyKey',
+      ].sort(),
+    );
+    assert.equal(requests[1].body.expectedRevision, 3);
+  });
+
+it('a full no-choice loader context does not add a choice or server-only metadata to autosaves', async (t) => {
+  const context = {
+    boutId: 'bout',
+    missionId: null,
+    choice: null,
+    slot: { postId: null, revision: 0 },
+    bundle: { ...bundle, draft: null },
+    reward: { status: 'NONE', bounty: null },
+  };
+  let body: Record<string, unknown> = {};
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    body = JSON.parse(String(init?.body));
+    return Response.json(saved(1));
+  });
+  await createSignalComposePersistence(context, 0).save({ editorDocument: [] });
+  for (const key of ['choice', 'slot', 'bundle', 'reward'])
+    assert.equal(Object.hasOwn(body, key), false);
+});
+
 it('choice-only changes share ordered autosave snapshots and an old completion cannot overwrite the latest choice', async (t) => {
   const bodies: any[] = [];
   const choice = participationChoice();

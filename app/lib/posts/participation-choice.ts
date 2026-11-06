@@ -127,18 +127,60 @@ export function localizedChoiceText(
     : fallback;
 }
 
-/** A link preference only seeds a genuinely new draft; resumed selections are authoritative. */
+/** A saved selection wins; a valid link can fill an existing draft that has no selection. */
 export function initialChoiceSelection(
   context: ChoiceContext | null | undefined,
-  draftExists: boolean,
+  _draftExists: boolean,
   search: string,
+  locationState?: unknown,
 ): string | null {
   if (!context) return null;
-  if (draftExists || context.selectedOptionId) return context.selectedOptionId;
+  if (context.options.some((option) => option.id === context.selectedOptionId))
+    return context.selectedOptionId;
+  const hint = choicePreferenceKey(context, search);
+  if (
+    !hint ||
+    (object(locationState) && locationState[choicePreferenceStateKey] === hint)
+  )
+    return null;
+  const query = new URLSearchParams(search);
+  const optionId = query.get('choiceOptionId');
+  return optionId;
+}
+
+/** Loader objects are recreated on navigation; only immutable choice identity resets selection. */
+export function choiceContextIdentity(context: ChoiceContext | null | undefined): string {
+  return context ? `${context.ownerKey}:${context.versionId}:${context.configHash}` : '';
+}
+
+const choicePreferenceStateKey = 'signalChoicePreferenceConsumed';
+const choicePreferenceKey = (
+  context: ChoiceContext | null | undefined,
+  search: string,
+) => {
+  if (!context) return null;
   const query = new URLSearchParams(search);
   const optionId = query.get('choiceOptionId');
   return query.get('choiceVersionId') === context.versionId &&
     context.options.some((option) => option.id === optionId)
-    ? optionId
+    ? `${choiceContextIdentity(context)}:${optionId}`
     : null;
+};
+
+/** An explicit override/clear/discard consumes the old hint without changing the editor URL. */
+export function consumeChoicePreference(
+  context: ChoiceContext | null | undefined,
+  search: string,
+  locationState: unknown,
+): unknown {
+  const hint = choicePreferenceKey(context, search);
+  if (
+    !hint ||
+    (object(locationState) && locationState[choicePreferenceStateKey] === hint)
+  )
+    return locationState;
+  return {
+    ...(object(locationState) ? locationState : {}),
+    [choicePreferenceStateKey]: hint,
+  };
 }

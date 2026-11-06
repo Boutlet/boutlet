@@ -38,7 +38,12 @@ import {
   composeChannelSearch,
   isComposeChannelNavigation,
 } from '~/lib/posts/compose/compose-channel-location';
-import { choiceDraft, initialChoiceSelection } from '~/lib/posts/participation-choice';
+import {
+  choiceContextIdentity,
+  choiceDraft,
+  consumeChoicePreference,
+  initialChoiceSelection,
+} from '~/lib/posts/participation-choice';
 import { getQueryClient } from '~/lib/query-client';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -124,7 +129,7 @@ export default function SignalComposePage({ loaderData }: Route.ComponentProps) 
     </section>
   );
 }
-function SignalSession({
+export function SignalSession({
   viewer,
   initialContext,
   selection,
@@ -144,21 +149,43 @@ function SignalSession({
       initialContext.choice,
       Boolean(initialContext.slot.postId || initialContext.bundle.draft),
       location.search,
+      location.state,
     ),
   );
-  const [choiceSeed, setChoiceSeed] = useState(initialContext.choice);
-  if (choiceSeed !== initialContext.choice) {
-    setChoiceSeed(initialContext.choice);
-    if (choiceSeed?.versionId !== initialContext.choice?.versionId) {
+  const nextChoiceIdentity = choiceContextIdentity(initialContext.choice);
+  const [choiceSeedIdentity, setChoiceSeedIdentity] = useState(nextChoiceIdentity);
+  if (choiceSeedIdentity !== nextChoiceIdentity) {
+    setChoiceSeedIdentity(nextChoiceIdentity);
+    // Explicit context recovery may already have advanced this mounted editor.
+    // A later loader response for that same identity must keep newer local edits.
+    if (choiceContextIdentity(choice) !== nextChoiceIdentity) {
       setChoice(initialContext.choice ?? null);
-      setSelectedOptionId(null);
+      setSelectedOptionId(
+        initialChoiceSelection(
+          initialContext.choice,
+          Boolean(initialContext.slot.postId || initialContext.bundle.draft),
+          location.search,
+          location.state,
+        ),
+      );
     }
   }
   const draftMetadata = useMemo(
     () => (choice ? { choice: choiceDraft(choice, selectedOptionId) } : undefined),
     [choice, selectedOptionId],
   );
-  const [session, setSession] = useState({ bundle: initialContext.bundle, sequence: 0 });
+  const [session, setSession] = useState(() => ({
+    bundle: initialContext.bundle,
+    sequence: 0,
+    initialDraftMetadata: initialContext.choice
+      ? {
+          choice: choiceDraft(
+            initialContext.choice,
+            initialContext.choice.selectedOptionId,
+          ),
+        }
+      : undefined,
+  }));
   const [reward, setReward] = useState(initialContext.reward);
   const [rewardSeed, setRewardSeed] = useState(initialContext.reward);
   // Revalidation can hide a changed round; ordered persistence responses select its replacement.
@@ -180,6 +207,14 @@ function SignalSession({
   );
   const navigation = useNavigation();
   const navigate = useNavigate();
+  const consumeChoiceHint = useCallback(() => {
+    const state = consumeChoicePreference(choice, location.search, location.state);
+    if (state === location.state) return;
+    void navigate(
+      { pathname: location.pathname, search: location.search, hash: location.hash },
+      { replace: true, preventScrollReset: true, state },
+    );
+  }, [choice, location, navigate]);
   const changeChannel = useCallback(
     (channel: ChannelPreview | null) => {
       // Explicit empty value means profile; absence means restore the context destination.
@@ -208,6 +243,7 @@ function SignalSession({
       }}
       persistence={persistence}
       draftMetadata={draftMetadata}
+      initialDraftMetadata={session.initialDraftMetadata}
       onLockedChange={choice ? setChoiceLocked : undefined}
       publishDisabled={Boolean(choice?.selectionRequired && !selectedOptionId)}
       publicChannelsOnly
@@ -219,7 +255,10 @@ function SignalSession({
               <ParticipationChoiceSelector
                 choice={choice}
                 value={selectedOptionId}
-                onChange={setSelectedOptionId}
+                onChange={(optionId) => {
+                  setSelectedOptionId(optionId);
+                  consumeChoiceHint();
+                }}
                 composing
                 disabled={choiceLocked}
               />
@@ -237,6 +276,7 @@ function SignalSession({
       confirmPublish={false}
       recoveryLabel={ui('editor.signalRefreshContext')}
       onDiscarded={() => {
+        consumeChoiceHint();
         setSelectedOptionId(null);
         setSession((previous) => ({
           bundle: {
@@ -248,6 +288,9 @@ function SignalSession({
             attachments: [],
           },
           sequence: previous.sequence + 1,
+          initialDraftMetadata: choice
+            ? { choice: choiceDraft(choice, null) }
+            : undefined,
         }));
       }}
     />

@@ -385,11 +385,18 @@ function slotRevision(result: Record<string, unknown>, previous: number): number
 }
 /** One adapter per mounted context. Ordered editor saves advance the server revision. */
 export function createSignalComposePersistence(
-  target: SignalComposeTarget,
+  context: SignalComposeTarget,
   initialRevision: number,
   onRewardChange?: (reward: SignalComposeReward) => void,
   onChoiceChange?: (choice: ChoiceContext | null) => void,
 ): ComposeDraftDependencies {
+  // Callers can pass the full loader context. Only these two fields identify
+  // the target: spreading that DTO would overwrite the current choice with the
+  // previously loaded selection and leak bundle/reward data into every request.
+  const target: SignalComposeTarget = {
+    boutId: context.boutId,
+    missionId: context.missionId,
+  };
   let revision = initialRevision;
   const keys = new Map<string, string>();
   function rewardResult(result: Record<string, unknown>) {
