@@ -6488,6 +6488,7 @@ __metadata:
     "@mantine/hooks": "npm:^9.5.2"
     "@mantine/utils": "npm:^6.0.22"
     "@mempool/mempool.js": "npm:^3.0.0"
+    "@noble/hashes": "npm:1.8.0"
     "@prisma/adapter-pg": "npm:^7.9.1"
     "@prisma/client": "npm:^7.9.1"
     "@react-router/dev": "npm:^8.3.0"
