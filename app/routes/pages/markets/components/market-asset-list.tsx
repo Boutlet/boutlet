@@ -274,9 +274,10 @@ function MarketAssetItem({
   const activitySource = ticker
     ? marketExchangeName(ticker.exchange, language)
     : ui('markets.aggregateMarket');
-  // Venue ticker change can use the UTC daily close. The asset stats provide
-  // the rolling 24-hour change; do not label the daily-close change as 24 hours.
-  const change = asset.stats?.priceChangePct24h;
+  const change = ticker ? ticker.lastPriceChangePercent : asset.stats?.priceChangePct24h;
+  const changeTitle = ui(
+    ticker ? 'markets.exchangeChange' : 'markets.aggregateChange24h',
+  );
   const relatedStories = stories.slice(0, 2).map((story) => {
     const preview = getPostArticlePreview(
       { ...story, i18n: story.i18n as SafePost['i18n'] },
@@ -337,7 +338,7 @@ function MarketAssetItem({
           {formatMarketPrice(price, nativeQuote, language)}
         </p>
         <p
-          title={ui('markets.aggregateChange24h')}
+          title={changeTitle}
           className={cn(
             'flex items-center gap-1 text-xs leading-4',
             grid ? 'justify-end' : 'justify-start',

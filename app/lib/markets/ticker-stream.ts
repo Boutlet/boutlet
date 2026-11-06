@@ -1,7 +1,10 @@
 import type { Exchange, ExchangeType } from '~/common/constants';
 import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 
-export type MarketLiveTicker = CryptoTicker & { time: number };
+export type MarketLiveTicker = Omit<CryptoTicker, 'lastPriceChangePercent'> & {
+  lastPriceChangePercent: number | null;
+  time: number;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -41,7 +44,11 @@ export function normalizeMarketTicker(
     openPrice,
     lastPrice: value.lastPrice,
     lastPriceChange,
-    lastPriceChangePercent: number('lastPriceChangePercent'),
+    lastPriceChangePercent:
+      typeof value.lastPriceChangePercent === 'number' &&
+      Number.isFinite(value.lastPriceChangePercent)
+        ? value.lastPriceChangePercent
+        : null,
     volume24h,
     volumeQuote24h: number('volumeQuote24h', volume24h * openPrice),
     time: Number.isFinite(timestamp) ? timestamp : receivedAt,

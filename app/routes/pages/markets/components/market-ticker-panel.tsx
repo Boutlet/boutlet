@@ -94,7 +94,9 @@ const MarketVenueTicker = memo(function MarketVenueTicker({
   const ticker = useMarketTicker(initialTicker.market, initialTicker);
   const nativeQuote = ticker?.quote ?? initialTicker.quote;
   const price = ticker?.lastPrice ?? initialTicker.lastPrice;
-  const change = ticker?.lastPriceChangePercent ?? initialTicker.lastPriceChangePercent;
+  const change = ticker
+    ? ticker.lastPriceChangePercent
+    : initialTicker.lastPriceChangePercent;
   const converted = convertCurrencyAmount(price, nativeQuote, currency, exchangeRates);
   const priceRef = useMarketPriceAnimation({
     market: ticker?.market ?? initialTicker.market,

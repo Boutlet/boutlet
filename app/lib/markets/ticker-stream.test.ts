@@ -142,3 +142,54 @@ test('a page opened in a background tab does not open an SSE connection until vi
   assert.equal(sources.length, 1);
   stop();
 });
+
+test('normalizes unavailable percentage changes as null while preserving real zero', () => {
+  for (const value of [null, undefined, NaN, Infinity, -Infinity, '0.21']) {
+    assert.equal(
+      normalizeMarketTicker({ ...snapshot, lastPriceChangePercent: value })
+        ?.lastPriceChangePercent,
+      null,
+    );
+  }
+  for (const value of [0, 0.21, -5.02]) {
+    assert.equal(
+      normalizeMarketTicker({ ...snapshot, lastPriceChangePercent: value })
+        ?.lastPriceChangePercent,
+      value,
+    );
+  }
+});
+
+test('percentage-only updates retain market isolation and clear an unavailable live change', () => {
+  const first = normalizeMarketTicker(snapshot)!;
+  const other = {
+    ...first,
+    market: 'bithumb:spot:BTC-KRW',
+    exchange: 'bithumb' as typeof first.exchange,
+    lastPriceChangePercent: -5.02,
+  };
+  const current = mergeMarketTickers({}, [first, other]);
+  const update = { ...first, lastPriceChangePercent: 0.21, time: first.time + 1_000 };
+  const changed = mergeMarketTickers(current, [update]);
+  assert.notEqual(changed, current);
+  assert.equal(changed[first.market].lastPrice, first.lastPrice);
+  assert.equal(changed[first.market].lastPriceChangePercent, 0.21);
+  assert.equal(changed[other.market], current[other.market]);
+  const unavailable = {
+    ...update,
+    lastPriceChangePercent: null,
+    time: update.time + 1_000,
+  };
+  const cleared = mergeMarketTickers(changed, [unavailable]);
+  assert.equal(cleared[first.market].lastPriceChangePercent, null);
+  assert.equal(
+    mergeMarketTickers(cleared, [update]),
+    cleared,
+    'an older percentage does not return after a missing value',
+  );
+  assert.equal(
+    mergeMarketTickers(cleared, [{ ...unavailable, time: unavailable.time + 1_000 }]),
+    cleared,
+    'unchanged null percentages retain row identity',
+  );
+});
