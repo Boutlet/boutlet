@@ -1,10 +1,16 @@
+import type {
+  ChoiceContext,
+  ChoiceDraftContext,
+} from '~/common/choices/participation-choice';
 import { safeFetch } from '~/lib/fetch';
 import { uiText } from '~/lib/i18n';
+import { isChoiceContext } from '~/lib/posts/participation-choice';
 
 import { ComposeRequestError } from './compose.api';
 import { signalComposeError } from './signal-compose.api';
 
 export interface SignalResubmitContext {
+  choice?: ChoiceContext | null;
   postId: string;
   signalId: string | null;
   submissionId: string | null;
@@ -111,6 +117,7 @@ export async function getSignalResubmitContext(
     !(result.submissionsCloseAt === null || date(result.submissionsCloseAt)) ||
     !date(result.sourcePostUpdatedAt) ||
     typeof result.canResubmit !== 'boolean' ||
+    (result.choice != null && !isChoiceContext(result.choice)) ||
     (result.canResubmit &&
       (!result.submissionId || !result.latestVersion || !result.signalId))
   )
@@ -122,12 +129,12 @@ export async function getSignalResubmitContext(
 export function createSignalResubmitAction(postId: string, expectedVersion: number) {
   const keys = new Map<string, string>();
   return async (
-    saved: { postId: string; updatedAt: string },
+    saved: { postId: string; updatedAt: string; choice?: ChoiceDraftContext | null },
     signal?: AbortSignal,
   ): Promise<SignalResubmitResult> => {
     if (saved.postId !== postId || !date(saved.updatedAt))
       throw new TypeError(uiText('editor.signalResubmitFailed'));
-    const fingerprint = `${expectedVersion}:${saved.updatedAt}`;
+    const fingerprint = `${expectedVersion}:${saved.updatedAt}:${JSON.stringify(saved.choice ?? null)}`;
     let idempotencyKey = keys.get(fingerprint);
     if (!idempotencyKey) {
       idempotencyKey = crypto.randomUUID();
@@ -135,7 +142,13 @@ export function createSignalResubmitAction(postId: string, expectedVersion: numb
     }
     const result = await request(
       'resubmit',
-      { postId, expectedVersion, expectedPostUpdatedAt: saved.updatedAt, idempotencyKey },
+      {
+        postId,
+        expectedVersion,
+        expectedPostUpdatedAt: saved.updatedAt,
+        idempotencyKey,
+        ...(saved.choice !== undefined ? { choice: saved.choice } : {}),
+      },
       signal,
     );
     if (

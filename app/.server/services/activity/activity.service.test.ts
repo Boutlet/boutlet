@@ -5,11 +5,17 @@ import { test } from 'node:test';
 import { Prisma } from '@prisma/client';
 import ts from 'typescript';
 
+import type { ChoiceContext } from '~/common/choices/participation-choice';
+import {
+  parseChoiceRewardPolicy,
+  publicChoiceContext,
+} from '~/common/choices/participation-choice';
 import { projectPostPreviewI18n } from '~/common/utils/post-preview-i18n';
 import { ACTIVITY_PAGE_SIZE } from '~/lib/activity/queries';
 import type { ActivityQuery } from '~/lib/activity/types';
 import { signalComposePath } from '~/lib/posts/compose/signal-compose';
 
+import { participationChoice } from '../../../../tests/fixtures/participation-choice';
 import { reviewedRewardProjectionSql } from '../rewards/reviewed-reward-projection';
 import {
   ActivityTargetNotFoundError,
@@ -85,6 +91,7 @@ function fixture({
   seasons = [season],
   focusedHistoryOutsideLimit = false,
   delegated = false,
+  choice,
 }: {
   hidden?: boolean;
   privateDecision?: boolean;
@@ -108,6 +115,7 @@ function fixture({
   seasons?: Array<typeof season>;
   focusedHistoryOutsideLimit?: boolean;
   delegated?: boolean;
+  choice?: ChoiceContext;
 } = {}) {
   const calls: Array<{ model: string; args: any }> = [];
   const latestDecision = {
@@ -117,9 +125,39 @@ function fixture({
     appealDeadlineAt: new Date(expired ? '2026-10-14Z' : '2026-10-18Z'),
     ...(privateDecision ? { publishedAt: null } : {}),
   };
+  const frozenChoice = choice
+    ? {
+        id: choice.versionId,
+        configHash: choice.configHash,
+        ownerKey: choice.ownerKey,
+        scope: choice.scope,
+        targetId: choice.targetId,
+        prompt: choice.prompt,
+        selectionRequired: choice.selectionRequired,
+        resolutionMode: choice.resolutionMode,
+        resolutionDeadlineAt: choice.resolutionDeadlineAt,
+        resolutionCriteria: choice.resolutionCriteria,
+        options: choice.options,
+        i18n: choice.i18n,
+        publishedAt: now,
+        resolutions: choice.resolution
+          ? [
+              {
+                ...choice.resolution,
+                version: 1,
+                resolvedChoiceOptionId: choice.resolution.optionId,
+                resolvedChoiceKeySnapshot: choice.resolution.optionKey,
+              },
+            ]
+          : [],
+      }
+    : undefined;
+  const choiceFields = choice
+    ? { choiceVersion: frozenChoice, selectedChoiceOptionId: choice.selectedOptionId }
+    : {};
   const signal = {
     ...ownSignal,
-    revisions: [{ version: 2 }],
+    revisions: [{ version: 2, ...choiceFields }],
     _count: { submissions: 51 },
     submissions: [
       {
@@ -127,7 +165,9 @@ function fixture({
         version: 2,
         submittedAt: now,
         signalRevisionId: 'revision2',
+        policyVersion: { choiceRewardPolicy: choice?.rewardPolicy },
         signalRevision: {
+          ...choiceFields,
           version: 2,
           redactedAt: null,
           title: 'Historical delegated title',
@@ -219,7 +259,7 @@ function fixture({
       title: 'FUTURE PRIVATE TITLE',
       previewText: 'FUTURE PRIVATE BODY',
     };
-    signal.revisions = [{ version: 999 }];
+    signal.revisions = [{ version: 999, ...choiceFields, choiceVersion: undefined }];
   }
   const focusedSubmission = signal.submissions[0];
   if (focusedHistoryOutsideLimit) {
@@ -349,6 +389,10 @@ function fixture({
         visibleBoutWhere: { redactedAt: null },
         visibleMissionWhere: { redactedAt: null },
       }),
+    },
+    '~/common/choices/participation-choice': {
+      parseChoiceRewardPolicy,
+      publicChoiceContext,
     },
     '~/common/utils/post-preview-i18n': { projectPostPreviewI18n },
     '~/lib/activity/queries': { ACTIVITY_PAGE_SIZE },
@@ -761,4 +805,31 @@ test('delegated activity uses the historical beneficiary snapshot and never the 
   };
   assert.deepEqual(select.submissions.where, owner);
   assert.deepEqual(select._count.select.submissions.where, owner);
+});
+
+test('choice participation projects immutable revision labels and public outcomes into activity without changing no-choice responses', async () => {
+  const choice = participationChoice({
+    selectedOptionId: 'option-b',
+    resolution: {
+      id: 'result',
+      status: 'PROVISIONAL',
+      outcome: 'RESOLVED',
+      optionId: 'option-a',
+      optionKey: 'SEARCH',
+      rationale: 'Published choice outcome',
+      publishedAt: now.toISOString(),
+    },
+  });
+  const result = await fixture({ choice, provisional: true }).load();
+  assert.equal(result.entries[0].choice.selectedOptionId, 'option-b');
+  assert.equal(result.entries[0].submissions[0].choice.resolution.optionKey, 'SEARCH');
+  assert.equal(result.entries[0].submissions[0].choice.rewardPolicy.mode, 'NEUTRAL');
+  const noChoice = await fixture().load();
+  assert.equal(Object.hasOwn(noChoice.entries[0], 'choice'), false);
+  assert.equal(Object.hasOwn(noChoice.entries[0].submissions[0], 'choice'), false);
+  const hidden = await fixture({ choice, hidden: true }).load();
+  assert.equal(Object.hasOwn(hidden.entries[0], 'choice'), false);
+  assert.equal(Object.hasOwn(hidden.entries[0].submissions[0], 'choice'), false);
+  const delegated = await fixture({ choice, delegated: true }).load();
+  assert.equal(delegated.entries[0].choice.selectedOptionId, 'option-b');
 });

@@ -1,3 +1,4 @@
+import type { ChoiceContext } from '~/common/choices/participation-choice';
 import type { LeaderboardSeason } from '~/lib/leaderboard/types';
 import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 
@@ -49,6 +50,7 @@ export type ActivityAppeal = {
   resolution: string | null;
 };
 export type ActivitySubmission = {
+  choice?: ChoiceContext | null;
   id: string;
   submissionId: string;
   reviewsCloseAt: string;
@@ -87,6 +89,7 @@ export type ActivityReward = ActivityRewardTotal & {
   adjustments: Array<{ id: string; deltaUnits: string; appliedAt: string }>;
 };
 export type ActivityEntry = {
+  choice?: ChoiceContext | null;
   id: string;
   kind: 'signal' | 'draft';
   title: string | null;

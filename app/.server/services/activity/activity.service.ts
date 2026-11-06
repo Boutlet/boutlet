@@ -2,6 +2,10 @@ import { Prisma } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { buildConnectedPostPolicy } from '~/.server/services/posts/utils/build-connected-post-where';
+import {
+  parseChoiceRewardPolicy,
+  publicChoiceContext,
+} from '~/common/choices/participation-choice';
 import { projectPostPreviewI18n } from '~/common/utils/post-preview-i18n';
 import { ACTIVITY_PAGE_SIZE } from '~/lib/activity/queries';
 import type {
@@ -340,13 +344,31 @@ export async function loadActivityData({
           participant: { responsibleActor: { userId: viewerId } },
         },
       } satisfies Prisma.BountySubmissionVersionWhereInput;
+      // Exact revision choices, batched with the page; a newly active version must
+      // never relabel a historical contribution. Include invalidated latest results
+      // so the sanitizer cannot resurrect a superseded conclusion.
+      const revisionChoiceSelect = {
+        selectedChoiceOptionId: true,
+        choiceVersion: {
+          include: {
+            options: true,
+            resolutions: {
+              where: { publishedAt: { lte: now } },
+              orderBy: { version: 'desc' as const },
+              take: 1,
+            },
+          },
+        },
+      } as const satisfies Prisma.SignalRevisionSelect;
       const submissionSelect = {
         id: true,
         version: true,
         submittedAt: true,
         signalRevisionId: true,
+        policyVersion: { select: { choiceRewardPolicy: true } },
         signalRevision: {
           select: {
+            ...revisionChoiceSelect,
             version: true,
             redactedAt: true,
             title: true,
@@ -439,7 +461,7 @@ export async function loadActivityData({
               revisions: {
                 orderBy: { version: 'desc' },
                 take: 1,
-                select: { version: true },
+                select: { version: true, ...revisionChoiceSelect },
               },
               _count: {
                 select: {
@@ -758,8 +780,6 @@ export async function loadActivityData({
           row.kind === 'draft' &&
           targetData.href !== null &&
           Boolean(byBout.get(entity.boutId)?.rootPostId) &&
-          (!entity.missionId ||
-            !byMission.get(entity.missionId)?.activeChoiceVersionId) &&
           byBout.get(entity.boutId)?.status === 'OPEN' &&
           (!entity.missionId || byMission.get(entity.missionId)?.status === 'OPEN');
         return [
@@ -772,6 +792,24 @@ export async function loadActivityData({
             updatedAt: row.updatedAt.toISOString(),
             target: targetData,
             resumeHref: canResume ? signalComposePath(entity) : null,
+            ...(() => {
+              if (!('revisions' in entity) || !targetData.href || !source.href) return {};
+              const revision =
+                entity.submissions[0]?.signalRevision ??
+                (entity.post?.authorId === viewerId ? entity.revisions[0] : null);
+              if (
+                !revision?.choiceVersion ||
+                ('redactedAt' in revision && revision.redactedAt)
+              )
+                return {};
+              const choice = publicChoiceContext(
+                revision.choiceVersion,
+                revision.selectedChoiceOptionId ?? null,
+                null,
+                now,
+              );
+              return choice ? { choice } : {};
+            })(),
             revisionVersion:
               'revisions' in entity
                 ? ((entity.post?.authorId === viewerId
@@ -883,6 +921,21 @@ export async function loadActivityData({
                       version: version.version,
                       revisionVersion: version.signalRevision.version,
                       submittedAt: version.submittedAt.toISOString(),
+                      ...(targetData.href &&
+                      source.href &&
+                      version.signalRevision.choiceVersion &&
+                      !version.signalRevision.redactedAt
+                        ? {
+                            choice: publicChoiceContext(
+                              version.signalRevision.choiceVersion,
+                              version.signalRevision.selectedChoiceOptionId ?? null,
+                              parseChoiceRewardPolicy(
+                                version.policyVersion?.choiceRewardPolicy,
+                              ),
+                              now,
+                            ),
+                          }
+                        : {}),
                       isLatest,
                       decision: result,
                       projectedReward:

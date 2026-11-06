@@ -1,3 +1,4 @@
+import type { ChoiceContext } from '~/common/choices/participation-choice';
 import type { ChannelPreview } from '~/common/types/data.types';
 import type { PostBoutQuote } from '~/common/types/post-bout-context.types';
 import type {
@@ -14,12 +15,14 @@ import type {
   SignalComposeSeasonInfo,
   SignalComposeTarget,
 } from '~/lib/posts/compose/signal-compose';
+import { choiceDraft, isChoiceContext } from '~/lib/posts/participation-choice';
 
 import { ComposeRequestError } from './compose.api';
 
 export type SignalDraftSlot = { id?: string; revision: number; postId: string | null };
 export type SignalComposeContext = SignalComposeTarget & {
   quote: PostBoutQuote;
+  choice?: ChoiceContext | null;
   reward: SignalComposeReward;
   initialChannel: ChannelPreview | null;
   bundle: DraftBundleResult;
@@ -207,6 +210,10 @@ export function isSignalComposeContext(value: unknown): value is SignalComposeCo
     !record(value) ||
     typeof value.boutId !== 'string' ||
     !(value.missionId === null || typeof value.missionId === 'string') ||
+    (value.choice != null &&
+      (!isChoiceContext(value.choice) ||
+        value.choice.targetId !== (value.missionId || value.boutId) ||
+        value.choice.scope !== (value.missionId ? 'MISSION' : 'BOUT'))) ||
     !record(value.slot) ||
     !Number.isSafeInteger(value.slot.revision) ||
     (value.slot.revision as number) < 0 ||
@@ -297,6 +304,16 @@ export function signalComposeError(code: unknown): string {
     case 'signal-compose-recruitment-changed':
     case 'signal-reward-context-changed':
       return uiText('editor.signalRecruitmentChanged');
+    case 'signal-choice-required':
+      return uiText('posts.choiceRequired');
+    case 'signal-choice-invalid':
+    case 'signal-choice-invalid-option':
+    case 'signal-choice-version-mismatch':
+      return uiText('posts.choiceInvalid');
+    case 'signal-choice-context-changed':
+      return uiText('posts.choiceChanged');
+    case 'signal-choice-locked':
+      return uiText('posts.choiceLocked');
     case 'signal-compose-empty-content':
       return uiText('editor.signalEmptyContent');
     case 'signal-compose-media-not-ready':
@@ -325,14 +342,15 @@ async function request(
   path: string,
   body: unknown,
   signal?: AbortSignal,
+  method: 'POST' | 'GET' = 'POST',
 ): Promise<Record<string, unknown>> {
   signal?.throwIfAborted();
   const response = await safeFetch<unknown>(`/api/signals/compose/${path}`, {
-    method: 'POST',
+    method,
     credentials: 'include',
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    ...(method === 'POST' ? { body: JSON.stringify(body) } : {}),
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(60_000)])
       : AbortSignal.timeout(60_000),
@@ -370,6 +388,7 @@ export function createSignalComposePersistence(
   target: SignalComposeTarget,
   initialRevision: number,
   onRewardChange?: (reward: SignalComposeReward) => void,
+  onChoiceChange?: (choice: ChoiceContext | null) => void,
 ): ComposeDraftDependencies {
   let revision = initialRevision;
   const keys = new Map<string, string>();
@@ -377,6 +396,19 @@ export function createSignalComposePersistence(
     if (!isSignalComposeReward(result.reward, target))
       throw new TypeError(uiText('editor.signalActionFailed'));
     return result.reward;
+  }
+  function choiceResult(
+    result: Record<string, unknown>,
+  ): ChoiceContext | null | undefined {
+    if (!Object.hasOwn(result, 'choice')) return undefined;
+    if (result.choice === null) return null;
+    if (
+      !isChoiceContext(result.choice) ||
+      result.choice.targetId !== (target.missionId || target.boutId) ||
+      result.choice.scope !== (target.missionId ? 'MISSION' : 'BOUT')
+    )
+      throw new TypeError(uiText('editor.signalActionFailed'));
+    return result.choice;
   }
   return {
     async save(input, signal) {
@@ -406,6 +438,7 @@ export function createSignalComposePersistence(
       )
         throw new TypeError(uiText('editor.signalActionFailed'));
       const reward = rewardResult(result);
+      choiceResult(result);
       revision = slotRevision(result, revision);
       onRewardChange?.(reward);
       return result as unknown as UpsertPostContentResult;
@@ -440,10 +473,37 @@ export function createSignalComposePersistence(
     canRecover(error) {
       return (
         error instanceof SignalComposeRequestError &&
-        error.code === 'signal-reward-context-changed'
+        [
+          'signal-reward-context-changed',
+          'signal-choice-context-changed',
+          'signal-choice-version-mismatch',
+        ].includes(String(error.code))
+      );
+    },
+    recoverBeforeSave(error) {
+      return (
+        error instanceof SignalComposeRequestError &&
+        ['signal-choice-context-changed', 'signal-choice-version-mismatch'].includes(
+          String(error.code),
+        )
       );
     },
     async recover(postId, signal) {
+      if (!postId) {
+        const query = new URLSearchParams({ boutId: target.boutId });
+        if (target.missionId) query.set('missionId', target.missionId);
+        const result = await request(`context?${query}`, undefined, signal, 'GET');
+        if (!isSignalComposeContext(result) || result.slot.postId)
+          throw new TypeError(uiText('editor.signalActionFailed'));
+        revision = result.slot.revision;
+        onRewardChange?.(result.reward);
+        onChoiceChange?.(result.choice ?? null);
+        return {
+          choice: result.choice
+            ? choiceDraft(result.choice, result.choice.selectedOptionId)
+            : null,
+        };
+      }
       const result = await request(
         'refresh-context',
         { ...target, postId, expectedRevision: revision },
@@ -452,8 +512,13 @@ export function createSignalComposePersistence(
       if (!record(result.slot) || result.slot.postId !== postId)
         throw new TypeError(uiText('editor.signalActionFailed'));
       const reward = rewardResult(result);
+      const choice = choiceResult(result);
       revision = slotRevision(result, revision);
       onRewardChange?.(reward);
+      if (choice !== undefined) {
+        onChoiceChange?.(choice);
+        return { choice: choice ? choiceDraft(choice, choice.selectedOptionId) : null };
+      }
     },
     async remove(postId, signal) {
       const result = await request(

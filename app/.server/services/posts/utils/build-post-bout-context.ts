@@ -1,5 +1,9 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
+import {
+  parseChoiceRewardPolicy,
+  publicChoiceContext,
+} from '~/common/choices/participation-choice';
 import type {
   BoutAuthorPresentation,
   BoutContextPost,
@@ -34,6 +38,57 @@ const PUBLIC_SEASON_STATUSES = ['ACTIVE', 'REVIEWING', 'FINALIZED', 'ARCHIVED'] 
 const PUBLIC_ROUND_STATUSES = ['OPEN', 'REVIEWING', 'FINALIZING', 'FINALIZED'] as const;
 const MAX_REFERENCES = 3;
 const MAX_REFERENCE_CANDIDATES = 12;
+
+/** Only published display fields; observations and administrator identity never reach a feed. */
+function publicChoiceVersionSelect(now: Date) {
+  return {
+    id: true,
+    boutId: true,
+    missionId: true,
+    scope: true,
+    targetId: true,
+    ownerKey: true,
+    configHash: true,
+    prompt: true,
+    selectionRequired: true,
+    resolutionMode: true,
+    resolutionDeadlineAt: true,
+    resolutionCriteria: true,
+    publishedAt: true,
+    i18n: true,
+    lang: true,
+    options: {
+      orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true,
+        key: true,
+        label: true,
+        description: true,
+        displayOrder: true,
+        i18n: true,
+        lang: true,
+      },
+    },
+    resolutions: {
+      where: { publishedAt: { not: null, lte: now } },
+      orderBy: { version: 'desc' },
+      take: 1,
+      select: {
+        id: true,
+        version: true,
+        status: true,
+        outcome: true,
+        resolvedChoiceOptionId: true,
+        resolvedChoiceKeySnapshot: true,
+        rationale: true,
+        publishedAt: true,
+        invalidatedAt: true,
+        i18n: true,
+        lang: true,
+      },
+    },
+  } as const satisfies Prisma.MissionChoiceVersionSelect;
+}
 
 export const publicQuoteFileSelect = {
   kind: true,
@@ -498,8 +553,14 @@ export async function buildPostBoutContexts(
   if (!sourcePosts.length) return contexts;
   const { accessiblePostWhere, visibleBoutWhere, visibleMissionWhere } =
     buildConnectedPostPolicy({ userId, accessibleChannelIds, now });
+  const choiceSelect = publicChoiceVersionSelect(now);
+  const displayMissionSelect = {
+    ...missionSelect,
+    activeChoiceVersion: { select: choiceSelect },
+  } as const;
   const displayBoutSelect = {
     ...boutSelect,
+    activeChoiceVersion: { select: choiceSelect },
     seasons: {
       ...boutSelect.seasons,
       where: {
@@ -532,7 +593,7 @@ export async function buildPostBoutContexts(
           postId: { in: postIds },
           bout: visibleBoutWhere,
         },
-        select: { ...missionSelect, bout: { select: displayBoutSelect } },
+        select: { ...displayMissionSelect, bout: { select: displayBoutSelect } },
       }),
       reader.signal.findMany({
         where: {
@@ -547,12 +608,14 @@ export async function buildPostBoutContexts(
           postId: true,
           missionId: true,
           bout: { select: displayBoutSelect },
-          mission: { select: missionSelect },
+          mission: { select: displayMissionSelect },
           revisions: {
             where: { redactedAt: null },
             orderBy: [{ version: 'desc' }],
             take: 1,
             select: {
+              choiceVersion: { select: choiceSelect },
+              selectedChoiceOptionId: true,
               sourcePostUpdatedAt: true,
               contributionDelta: true,
               _count: {
@@ -682,6 +745,13 @@ export async function buildPostBoutContexts(
             submissionsCloseAt: true,
             budgetUnits: true,
             maxAwardUnits: true,
+            activePolicyVersion: {
+              select: {
+                choiceVersionId: true,
+                choiceRewardPolicy: true,
+                choiceVersion: { select: choiceSelect },
+              },
+            },
             seasonBout: { select: { status: true, season: { select: seasonSelect } } },
           },
         });
@@ -865,8 +935,25 @@ export async function buildPostBoutContexts(
         revision.sourcePostUpdatedAt.getTime() === new Date(post.updatedAt).getTime()
           ? revision
           : null;
+      const projectedChoice = publicChoiceContext(
+        role === 'SIGNAL'
+          ? revision?.choiceVersion
+          : (round?.activePolicyVersion?.choiceVersion ??
+              (mission ? mission.activeChoiceVersion : bout.activeChoiceVersion)),
+        role === 'SIGNAL' ? (revision?.selectedChoiceOptionId ?? null) : null,
+        // A Signal's displayed choice is historical. Today's representative round
+        // must not attach a different policy/weight table to that frozen selection.
+        role === 'SIGNAL'
+          ? null
+          : parseChoiceRewardPolicy(round?.activePolicyVersion?.choiceRewardPolicy),
+        now,
+      );
+      const expectedChoiceOwner = mission ? `MISSION:${mission.id}` : `BOUT:${bout.id}`;
+      const choice =
+        projectedChoice?.ownerKey === expectedChoiceOwner ? projectedChoice : null;
       contexts.set(post.id, {
         role,
+        ...(choice ? { choice } : {}),
         authorPresentation: cardOrigin
           ? publicationAuthorPresentation(cardOrigin)
           : 'PROFILE',

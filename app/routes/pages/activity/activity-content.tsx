@@ -1,6 +1,10 @@
 import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 
+import {
+  ParticipationChoiceBadge,
+  ParticipationChoiceResult,
+} from '~/components/domain/post/participation-choice';
 import { ActivityIcon, BoutIcon, MissionIcon } from '~/components/icons';
 import {
   Accordion,
@@ -439,6 +443,12 @@ export function ActivityEntryDetails({
                     {dates.format(submission.submittedAt)}
                   </time>
                 </div>
+                {submission.choice && (
+                  <ParticipationChoiceBadge
+                    choice={submission.choice}
+                    language={language}
+                  />
+                )}
                 <p className="text-xs wrap-anywhere">
                   {submission.seasonTitle}
                   {submission.bountyTitle ? ` · ${submission.bountyTitle}` : ''}
@@ -595,6 +605,9 @@ export function ActivityReviewResult({
           </div>
         </div>
       )}
+      {submission.choice && (
+        <ParticipationChoiceResult choice={submission.choice} language={language} />
+      )}
       {!final && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="min-w-0 space-y-1">
@@ -681,6 +694,7 @@ function EntryCard({
         <div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <TargetBadge target={entry.target} />
+            <ParticipationChoiceBadge choice={entry.choice} language={language} />
             <span
               className={`text-xs ${rewarded || entry.status === 'results' ? 'text-brand-text' : 'text-muted-foreground'}`}
             >

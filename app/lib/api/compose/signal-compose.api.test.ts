@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { it } from 'node:test';
 
 import { ComposeDraftController } from '~/lib/posts/compose/compose-draft-controller';
+import { choiceDraft } from '~/lib/posts/participation-choice';
 
+import { participationChoice } from '../../../../tests/fixtures/participation-choice';
 import {
   createSignalComposePersistence,
   isSignalComposeReward,
+  SignalComposeRequestError,
 } from './signal-compose.api';
 const bundle = {
   filesById: {},
@@ -13,6 +16,162 @@ const bundle = {
   paywallsByKey: {},
   attachments: [],
 };
+
+it('choice-only changes share ordered autosave snapshots and an old completion cannot overwrite the latest choice', async (t) => {
+  const bodies: any[] = [];
+  const choice = participationChoice();
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    const body = JSON.parse(String(init?.body));
+    bodies.push(body);
+    if (bodies.length === 1) await waiting;
+    return Response.json({
+      ...saved(body.expectedRevision + 1),
+      choice: { ...choice, selectedOptionId: body.choice.selectedOptionId },
+    });
+  });
+  const observed: unknown[] = [];
+  const adapter = createSignalComposePersistence(
+    { boutId: 'bout', missionId: null },
+    1,
+    undefined,
+    (value) => observed.push(value),
+  );
+  const initial = {
+    editorDocument: [{ type: 'paragraph', content: 'same text' }],
+    choice: choiceDraft(choice, null),
+  };
+  const controller = new ComposeDraftController({
+    initialPostId: 'draft',
+    initialValue: initial,
+    dependencies: adapter,
+  });
+  t.after(controller.deactivate);
+  controller.update({ ...initial, choice: choiceDraft(choice, 'option-a') });
+  const saving = controller.flush();
+  controller.update({ ...initial, choice: choiceDraft(choice, 'option-b') });
+  release();
+  await saving;
+  assert.deepEqual(
+    bodies.map((body) => [body.expectedRevision, body.choice.selectedOptionId]),
+    [
+      [1, 'option-a'],
+      [2, 'option-b'],
+    ],
+  );
+  assert.equal(controller.getSnapshot().dirty, false);
+  // Save responses update only persistence revision/reward; they cannot rewind
+  // a more recent local choice. Explicit context recovery owns replacement.
+  assert.deepEqual(observed, []);
+});
+
+it('choice drift recovers metadata before retrying an unsavable snapshot, retaining the authored text', async (t) => {
+  const choice = participationChoice();
+  const replacement = {
+    ...choice,
+    versionId: 'choice-v2',
+    configHash: 'b'.repeat(64),
+    selectedOptionId: null,
+  };
+  const events: string[] = [];
+  const bodies: any[] = [];
+  let refreshed = false;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (String(url).endsWith('/refresh-context')) {
+      events.push('refresh');
+      refreshed = true;
+      return Response.json({ ...saved(3), choice: replacement });
+    }
+    bodies.push(body);
+    events.push('save');
+    if (!refreshed)
+      return Response.json(
+        { error: { message: 'signal-choice-context-changed' } },
+        { status: 409 },
+      );
+    return Response.json({ ...saved(body.expectedRevision + 1), choice: replacement });
+  });
+  const controller = new ComposeDraftController({
+    initialPostId: 'draft',
+    initialValue: { editorDocument: [] },
+    dependencies: createSignalComposePersistence({ boutId: 'bout', missionId: null }, 2),
+  });
+  t.after(controller.deactivate);
+  controller.update({
+    editorDocument: [{ type: 'paragraph', content: 'Never discard my text' }],
+    choice: choiceDraft(choice, 'option-a'),
+  });
+  await assert.rejects(controller.flush(), SignalComposeRequestError);
+  assert.equal(controller.canRecover(), true);
+  await controller.recover();
+  assert.deepEqual(events, ['save', 'refresh', 'save']);
+  assert.equal(bodies[1].choice.versionId, 'choice-v2');
+  assert.equal(bodies[1].choice.selectedOptionId, null);
+  assert.equal(bodies[1].editorDocument[0].content, 'Never discard my text');
+  assert.equal(controller.getSnapshot().dirty, false);
+});
+
+it('a brand-new unsaved choice draft can recover changed options without losing text or adopting another draft', async (t) => {
+  const choice = participationChoice();
+  const replacement = { ...choice, versionId: 'choice-v2', configHash: 'b'.repeat(64) };
+  const events: string[] = [];
+  let refreshed = false;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url).includes('/context?')) {
+      events.push('context');
+      refreshed = true;
+      return Response.json({
+        boutId: 'bout',
+        missionId: null,
+        choice: replacement,
+        reward: { status: 'NONE', bounty: null },
+        initialChannel: null,
+        slot: { revision: 0, postId: null },
+        bundle: { ...bundle, draft: null },
+        quote: {
+          kind: 'BOUT',
+          id: 'source',
+          title: null,
+          previewText: null,
+          lang: 'EN',
+          publishedAt: null,
+          publicationOrigin: 'PLATFORM_PREPARED',
+          authorPresentation: 'NONE',
+          author: null,
+          thumbnail: null,
+        },
+      });
+    }
+    const body = JSON.parse(String(init?.body));
+    events.push('save');
+    if (!refreshed)
+      return Response.json(
+        { error: { message: 'signal-choice-context-changed' } },
+        { status: 409 },
+      );
+    assert.equal(body.editorDocument[0].content, 'Unsaved local writing');
+    assert.equal(body.choice.versionId, 'choice-v2');
+    return Response.json({ ...saved(1), choice: replacement });
+  });
+  const controller = new ComposeDraftController({
+    initialValue: { editorDocument: [] },
+    dependencies: createSignalComposePersistence({ boutId: 'bout', missionId: null }, 0),
+  });
+  t.after(controller.deactivate);
+  controller.update({
+    editorDocument: [{ type: 'paragraph', content: 'Unsaved local writing' }],
+    choice: choiceDraft(choice, 'option-a'),
+  });
+  await assert.rejects(controller.flush());
+  await controller.recover();
+  assert.deepEqual(events, ['save', 'context', 'save']);
+  assert.equal(controller.getSnapshot().postId, 'draft');
+  assert.equal(controller.getSnapshot().dirty, false);
+});
 function saved(revision: number, postId = 'draft') {
   return {
     ...bundle,

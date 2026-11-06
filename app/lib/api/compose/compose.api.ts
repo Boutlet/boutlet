@@ -1,3 +1,4 @@
+import type { ChoiceDraftContext } from '~/common/choices/participation-choice';
 import type { ChannelData } from '~/common/types/data.types';
 import type {
   PostEditDataResult,
@@ -12,6 +13,8 @@ import { deletePost } from '~/lib/posts/actions/post-actions.api';
 /** A complete editor snapshot. Omit channelId only for a personal post. */
 export type ComposeDraftInput = Omit<SavePostDraftInput, 'postId' | 'markdown'> & {
   editorDocument: Array<Record<string, unknown>>;
+  /** Signal-only metadata participates in the same ordered autosave snapshot. */
+  choice?: ChoiceDraftContext | null;
 };
 export type ComposeChannelsPage = { items: ChannelData[]; cursor: string | null };
 

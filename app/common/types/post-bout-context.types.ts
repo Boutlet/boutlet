@@ -1,3 +1,4 @@
+import type { ChoiceContext } from '~/common/choices/participation-choice';
 import type { SignalComposeRewardInfo } from '~/lib/posts/compose/signal-compose';
 
 /** Publication provenance, independent of the operator's identity or current user role. */
@@ -67,6 +68,8 @@ export type PostQuote = {
 export type PostBoutQuote = PostQuote;
 
 export type PostBoutContext = {
+  /** Published target choices, or the exact frozen choice on a Signal. */
+  choice?: ChoiceContext | null;
   role: 'BOUT' | 'MISSION' | 'SIGNAL';
   /** Presentation only: underlying Post authorship and internal audit ownership remain intact. */
   authorPresentation?: BoutAuthorPresentation;

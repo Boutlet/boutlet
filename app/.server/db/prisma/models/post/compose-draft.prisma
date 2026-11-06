@@ -17,6 +17,7 @@ model ComposeDraftSlot {
   mission       Mission?         @relation(fields: [missionId, boutId], references: [id, boutId], onDelete: Restrict)
   activePostId  String?          @unique @db.VarChar(32)
   activePost    Post?            @relation(fields: [activePostId], references: [id], onDelete: SetNull)
+  choiceContext Json?            @db.JsonB // Validated choice version/hash and draft selection, independent of reward intake.
   rewardContext Json?            @db.JsonB // Frozen recruitment context; no reward panel is required.
   revision      Int              @default(0)
   createdAt     DateTime         @default(now()) @db.Timestamptz

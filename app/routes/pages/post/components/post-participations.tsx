@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import type { SafePost } from '~/common/types/data.types';
 import { StreamedInfiniteListBoundary } from '~/components/data/streamed-infinite-list-boundary';
+import { ParticipationChoiceBadge } from '~/components/domain/post/participation-choice';
 import { PostItemAuthorAvatar } from '~/components/domain/post/post-item/components/post-item-header';
 import { getPostArticlePreview } from '~/components/domain/post/post-item/utils/post-article-preview';
 import { CommentIcon, ReactionIcon, SignalIcon } from '~/components/icons';
@@ -264,6 +265,7 @@ function ParticipationCard({
           )}
         </div>
       </div>
+      <ParticipationChoiceBadge choice={post.boutContext?.choice} language={language} />
       <div className="space-y-1">
         <p className="line-clamp-2 text-sm leading-6 font-medium wrap-anywhere">
           {preview.title || preview.description || ui('posts.readTheStory_1843e')}

@@ -4,6 +4,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -19,8 +20,10 @@ import {
 } from 'react-router';
 
 import { signalComposeLoader } from '~/.server/controllers/compose/signal-compose.controller';
+import type { ChoiceContext } from '~/common/choices/participation-choice';
 import type { ChannelPreview, UserSessionData } from '~/common/types/data.types';
 import { SignalComposeReference } from '~/components/domain/post/editor/signal-compose-reference';
+import { ParticipationChoiceSelector } from '~/components/domain/post/participation-choice';
 import { SignalIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
@@ -35,6 +38,7 @@ import {
   composeChannelSearch,
   isComposeChannelNavigation,
 } from '~/lib/posts/compose/compose-channel-location';
+import { choiceDraft, initialChoiceSelection } from '~/lib/posts/participation-choice';
 import { getQueryClient } from '~/lib/query-client';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -130,6 +134,30 @@ function SignalSession({
   selection: ChannelPreview | null;
 }) {
   const ui = useUiTranslation();
+  const location = useLocation();
+  const [choiceLocked, setChoiceLocked] = useState(false);
+  const [choice, setChoice] = useState<ChoiceContext | null>(
+    initialContext.choice ?? null,
+  );
+  const [selectedOptionId, setSelectedOptionId] = useState(() =>
+    initialChoiceSelection(
+      initialContext.choice,
+      Boolean(initialContext.slot.postId || initialContext.bundle.draft),
+      location.search,
+    ),
+  );
+  const [choiceSeed, setChoiceSeed] = useState(initialContext.choice);
+  if (choiceSeed !== initialContext.choice) {
+    setChoiceSeed(initialContext.choice);
+    if (choiceSeed?.versionId !== initialContext.choice?.versionId) {
+      setChoice(initialContext.choice ?? null);
+      setSelectedOptionId(null);
+    }
+  }
+  const draftMetadata = useMemo(
+    () => (choice ? { choice: choiceDraft(choice, selectedOptionId) } : undefined),
+    [choice, selectedOptionId],
+  );
   const [session, setSession] = useState({ bundle: initialContext.bundle, sequence: 0 });
   const [reward, setReward] = useState(initialContext.reward);
   const [rewardSeed, setRewardSeed] = useState(initialContext.reward);
@@ -144,9 +172,12 @@ function SignalSession({
       initialContext,
       initialContext.slot.revision,
       setReward,
+      (next) => {
+        setChoice(next);
+        setSelectedOptionId(next?.selectedOptionId ?? null);
+      },
     ),
   );
-  const location = useLocation();
   const navigation = useNavigation();
   const navigate = useNavigate();
   const changeChannel = useCallback(
@@ -176,13 +207,37 @@ function SignalSession({
         pending: channelPending,
       }}
       persistence={persistence}
+      draftMetadata={draftMetadata}
+      onLockedChange={choice ? setChoiceLocked : undefined}
+      publishDisabled={Boolean(choice?.selectionRequired && !selectedOptionId)}
       publicChannelsOnly
-      reference={<SignalComposeReference quote={initialContext.quote} reward={reward} />}
+      reference={
+        <>
+          <SignalComposeReference quote={initialContext.quote} reward={reward} />
+          {choice && (
+            <div className="mt-5 space-y-3" data-slot="signal-compose-choice">
+              <ParticipationChoiceSelector
+                choice={choice}
+                value={selectedOptionId}
+                onChange={setSelectedOptionId}
+                composing
+                disabled={choiceLocked}
+              />
+              {choice.selectionRequired && !selectedOptionId && (
+                <p className="text-xs text-muted-foreground">
+                  {ui('posts.choiceRequired')}
+                </p>
+              )}
+            </div>
+          )}
+        </>
+      }
       publishLabel={ui('editor.publishContribution')}
       publishSuccessLabel={ui('editor.contributionPublished')}
       confirmPublish={false}
       recoveryLabel={ui('editor.signalRefreshContext')}
-      onDiscarded={() =>
+      onDiscarded={() => {
+        setSelectedOptionId(null);
         setSession((previous) => ({
           bundle: {
             ...previous.bundle,
@@ -193,8 +248,8 @@ function SignalSession({
             attachments: [],
           },
           sequence: previous.sequence + 1,
-        }))
-      }
+        }));
+      }}
     />
   );
 }

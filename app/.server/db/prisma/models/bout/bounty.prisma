@@ -156,15 +156,17 @@ model BountyPolicyVersion {
   // 모집 OPEN 전에 고정. Mission의 최신 활성 집합이 바뀌어도 이 모집/기존 제출은 바뀌지 않는다.
   missionIdSnapshot          String?               @db.VarChar(32)
   missionContextBounty       Bounty?               @relation("BountyPolicyMissionContext", fields: [bountyId, missionIdSnapshot], references: [id, missionId], onDelete: Restrict, onUpdate: Restrict)
+  choiceOwnerKeySnapshot     String?               @db.VarChar(48)
+  choiceRewardPolicy         Json?                 @db.JsonB
   choiceVersionId            String?               @db.VarChar(32)
   choiceSpecHashSnapshot     String?               @db.VarChar(64)
-  choiceVersion              MissionChoiceVersion? @relation("PolicyChoiceVersion", fields: [choiceVersionId, missionIdSnapshot, choiceSpecHashSnapshot], references: [id, missionId, configHash], onDelete: Restrict, onUpdate: Restrict)
+  choiceVersion              MissionChoiceVersion? @relation("PolicyChoiceVersion", fields: [choiceVersionId, choiceOwnerKeySnapshot, choiceSpecHashSnapshot], references: [id, ownerKey, configHash], onDelete: Restrict, onUpdate: Restrict)
   // NONE=근거 품질만, CONTEXT=관측 비교 표시만, RUBRIC=공개 배점에만 반영. 정답 단독 지급 아님.
   outcomeUse                 MissionOutcomeUse     @default(NONE)
   // 등록 전망의 공식 실적/정확성 평가에는 사건 전체 commitment를 필수로 한다. NONE 품질 모집은 별개다.
   requireEventCommitment     Boolean               @default(false)
   selectionRequiredSnapshot  Boolean               @default(false)
-  selectionRequirement       MissionChoiceVersion? @relation("PolicySelectionRequirement", fields: [choiceVersionId, missionIdSnapshot, choiceSpecHashSnapshot, selectionRequiredSnapshot], references: [id, missionId, configHash, selectionRequired], onDelete: Restrict, onUpdate: Restrict, map: "policy_selection_requirement_fkey")
+  selectionRequirement       MissionChoiceVersion? @relation("PolicySelectionRequirement", fields: [choiceVersionId, choiceOwnerKeySnapshot, choiceSpecHashSnapshot, selectionRequiredSnapshot], references: [id, ownerKey, configHash, selectionRequired], onDelete: Restrict, onUpdate: Restrict, map: "policy_selection_requirement_fkey")
   predictionEventId          String?               @db.VarChar(32)
   eventSpecHashSnapshot      String?               @db.VarChar(64)
   predictionEvent            PredictionEvent?      @relation("PolicyPredictionEvent", fields: [predictionEventId, eventSpecHashSnapshot], references: [id, specHash], onDelete: Restrict, onUpdate: Restrict)

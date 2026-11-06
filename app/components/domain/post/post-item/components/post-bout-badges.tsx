@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 
+import { ParticipationChoiceBadge } from '~/components/domain/post/participation-choice';
 import { BoutIcon, MissionIcon, SignalIcon } from '~/components/icons';
 import { useRewardSubmissionClosed } from '~/hooks/use-reward-submission-state';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   getPostBoutBountyAmount,
   type PostBoutContext,
@@ -25,6 +26,7 @@ export function PostBoutBadges({
   presentation?: 'badge' | 'text';
 }) {
   const ui = useUiTranslation();
+  const language = useUiLanguage();
   const rewardSource = postRewardSubmissionSource(context);
   const rewardSubmissionsClosed = useRewardSubmissionClosed(rewardSource, snapshotAt);
   if (!context) return null;
@@ -87,6 +89,9 @@ export function PostBoutBadges({
           >
             {ui('posts.boutBountyAmount', { amount: bountyAmount })}
           </span>
+        )}
+        {context.role === 'SIGNAL' && (
+          <ParticipationChoiceBadge choice={context.choice} language={language} />
         )}
         {roleAccessory}
       </div>

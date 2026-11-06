@@ -2,9 +2,16 @@ import type { SafePost } from '~/common/types/data.types';
 
 export type SignalComposeTarget = { boutId: string; missionId: string | null };
 
-export function signalComposePath(target: SignalComposeTarget): string {
+export function signalComposePath(
+  target: SignalComposeTarget,
+  preference?: { versionId: string; selectedOptionId: string | null },
+): string {
   const query = new URLSearchParams({ boutId: target.boutId });
   if (target.missionId) query.set('missionId', target.missionId);
+  if (preference?.selectedOptionId) {
+    query.set('choiceVersionId', preference.versionId);
+    query.set('choiceOptionId', preference.selectedOptionId);
+  }
   return `/compose/signal?${query}`;
 }
 

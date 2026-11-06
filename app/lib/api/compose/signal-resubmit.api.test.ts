@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { ComposeDraftController } from '~/lib/posts/compose/compose-draft-controller';
+import { choiceDraft } from '~/lib/posts/participation-choice';
 
+import { participationChoice } from '../../../../tests/fixtures/participation-choice';
 import {
   createSignalResubmitAction,
   getSignalResubmitContext,
@@ -72,6 +74,30 @@ test('validates new versus unchanged submission versions and rejects foreign res
     Response.json({ ...response(), postId: 'foreign' }),
   );
   await assert.rejects(submit({ postId: 'post', updatedAt: at }), TypeError);
+});
+
+test('choice-only resubmission keeps the same retry key but another choice is a distinct explicit command', async (t) => {
+  const requests: any[] = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    requests.push(JSON.parse(String(init?.body)));
+    return Response.json(response());
+  });
+  const choice = participationChoice();
+  const submit = createSignalResubmitAction('post', 1);
+  const saved = {
+    postId: 'post',
+    updatedAt: at,
+    choice: choiceDraft(choice, 'option-a'),
+  };
+  await submit(saved);
+  await submit(saved);
+  await submit({ ...saved, choice: choiceDraft(choice, 'option-b') });
+  assert.equal(requests[0].idempotencyKey, requests[1].idempotencyKey);
+  assert.notEqual(requests[1].idempotencyKey, requests[2].idempotencyKey);
+  assert.deepEqual(
+    requests.map((request) => request.choice.selectedOptionId),
+    ['option-a', 'option-a', 'option-b'],
+  );
 });
 
 test('ordinary edit save does not resubmit; explicit action uses the newly saved timestamp', async (t) => {

@@ -1,7 +1,11 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 
 import type { PostBoutContext } from '~/common/types/post-bout-context.types';
+import {
+  ParticipationChoiceResult,
+  ParticipationChoiceSelector,
+} from '~/components/domain/post/participation-choice';
 import { RewardSubmissionClosedNotice } from '~/components/domain/post/reward-submission-closed-notice';
 import { SignalIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
@@ -34,6 +38,16 @@ export function PostParticipationGuide({
   const language = useUiLanguage();
   const dates = useClientDateTime(language);
   const titleId = useId();
+  const [selection, setSelection] = useState<{
+    versionId: string;
+    optionId: string | null;
+  } | null>(null);
+  const choice = context.choice;
+  const selectedOptionId =
+    selection?.versionId === choice?.versionId
+      ? (selection?.optionId ?? null)
+      : (choice?.selectedOptionId ?? null);
+  const choiceRequired = Boolean(choice?.selectionRequired && !selectedOptionId);
   const reward = getPostParticipationGuideReward(context);
   const closed = useRewardSubmissionClosed(
     postRewardSubmissionSource(context),
@@ -45,14 +59,28 @@ export function PostParticipationGuide({
   const participationAction = (
     <Button
       nativeButton={false}
-      render={<Link to={signalComposePath(target)} />}
+      render={
+        <Link
+          to={signalComposePath(
+            target,
+            choice ? { versionId: choice.versionId, selectedOptionId } : undefined,
+          )}
+        />
+      }
+      disabled={choiceRequired}
       appearance="solid"
       tone="brand"
       size="lg"
       className="w-full t:w-auto"
     >
       <SignalIcon aria-hidden="true" />
-      {ui('editor.writeContribution')}
+      {ui(
+        choice
+          ? selectedOptionId
+            ? 'posts.choiceWriteAction'
+            : 'posts.choiceSelectAction'
+          : 'editor.writeContribution',
+      )}
     </Button>
   );
   const steps = [
@@ -105,6 +133,23 @@ export function PostParticipationGuide({
             {ui('posts.participationGuideDescription')}
           </p>
         </div>
+        {choice && (
+          <div className="space-y-3">
+            <ParticipationChoiceSelector
+              choice={choice}
+              value={selectedOptionId}
+              onChange={(optionId) =>
+                setSelection({ versionId: choice.versionId, optionId })
+              }
+            />
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {ui('posts.choiceNotSubmitted')}
+            </p>
+            {choice.resolution && (
+              <ParticipationChoiceResult choice={choice} language={language} />
+            )}
+          </div>
+        )}
         {state === 'closed' ? (
           <RewardSubmissionClosedNotice />
         ) : state === 'open' && reward.bounty ? (

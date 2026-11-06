@@ -12,6 +12,7 @@ import ts from 'typescript';
 
 import type { SafePost } from '~/common/types/data.types';
 import * as boundary from '~/components/data/streamed-infinite-list-boundary';
+import * as choiceUi from '~/components/domain/post/participation-choice';
 import * as postHeader from '~/components/domain/post/post-item/components/post-item-header';
 import * as preview from '~/components/domain/post/post-item/utils/post-article-preview';
 import * as icons from '~/components/icons';
@@ -95,6 +96,7 @@ function fixture({
     },
     'react-router': router,
     '~/components/data/streamed-infinite-list-boundary': boundary,
+    '~/components/domain/post/participation-choice': choiceUi,
     '~/components/domain/post/post-item/components/post-item-header': postHeader,
     '~/components/domain/post/post-item/utils/post-article-preview': preview,
     '~/components/icons': icons,
