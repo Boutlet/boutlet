@@ -1,0 +1,8 @@
+/// Durable fair scan frontier; financial outcomes remain in decisions, settlements and ledgers.
+model RewardAutomationScanState {
+  id        String   @id @db.VarChar(80)
+  cursorId  String?  @db.VarChar(32)
+  updatedAt DateTime @updatedAt @db.Timestamptz
+
+  @@map("reward_automation_scan_states")
+}
