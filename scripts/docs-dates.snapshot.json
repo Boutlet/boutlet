@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "documents": {
+    "en/bouts-and-missions": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "2c211d06d3c4bcfa91b41a79a04a9d2deb4d72613d3cf392bda74d33d8dc9d32",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "en/editor": {
+      "updatedAt": "2026-10-17T05:24:32.000Z",
+      "contentHash": "b54cf72ba5d58eca2107213e2bc65fbe99eb0204f2311fd0709a3a3439aabb86",
+      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+    },
+    "en/extensions": {
+      "updatedAt": "2026-10-17T04:53:25.000Z",
+      "contentHash": "9f864e5f224171bcbb64b19be03d8d4a59668fee1c2a4dbdc8a55809d2719adc",
+      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+    },
+    "en/overview": {
+      "updatedAt": "2026-10-16T10:41:26.000Z",
+      "contentHash": "3a5d80b1d43fdf441e751c189b2ff5ba261cbef5bb6df4ed81a8285a3f4da4b9",
+      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "en/season-0": {
+      "updatedAt": "2026-10-17T01:08:31.000Z",
+      "contentHash": "69d9774a9ff1d6bc1b78526250ea133c6740d1b3a199cccd0a8746f912e1284e",
+      "sourceCommit": "47ebb24f7927702951457832881bf6bc21c63e28"
+    },
+    "en/seasons-and-bounties": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "ac38990cbbcaebad94f0d960663893d95e38afa9a7e114edf68b1749d57034e9",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "en/signals": {
+      "updatedAt": "2026-10-17T00:44:34.000Z",
+      "contentHash": "d3d07657a1bb46a02c4c56ec99eb8c1cc780a2b191a4974bace55e010752b9cd",
+      "sourceCommit": "061100c3998840b618f21ba95ef4e71f62f64a6e"
+    },
+    "ja/bouts-and-missions": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "23d2e9147d8d9df961db36014800c370565df89ec5de426e9b8f4faa069b8617",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "ja/editor": {
+      "updatedAt": "2026-10-17T05:24:32.000Z",
+      "contentHash": "a1ccd8b5d8ad3a3205a35a1d72df33caa80fee948d3e8f43d55d9af66372ad3e",
+      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+    },
+    "ja/extensions": {
+      "updatedAt": "2026-10-17T04:53:25.000Z",
+      "contentHash": "532aeb344e9772995140dd9657a57e721f501d56ddea65d9864e72f76cb804f9",
+      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+    },
+    "ja/overview": {
+      "updatedAt": "2026-10-16T10:41:26.000Z",
+      "contentHash": "473560bc9a6a968a134f25a5c2c1c70ed1dbbf5e0e18e1bf1b2a09adde2ff4c8",
+      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "ja/season-0": {
+      "updatedAt": "2026-10-17T01:08:31.000Z",
+      "contentHash": "d1edd999b74cfc7df1f8c3acb00255d1b822f443423c7e4b3614daca89ffb8cd",
+      "sourceCommit": "47ebb24f7927702951457832881bf6bc21c63e28"
+    },
+    "ja/seasons-and-bounties": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "1c6d777303df78eecd9af9b7c3b708e3bfcfdf58bfb653fda882f35b647b5d5d",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "ja/signals": {
+      "updatedAt": "2026-10-17T00:44:34.000Z",
+      "contentHash": "2ce8169d089238aaa84d9213e5061f4bf5083c850254917f13feb43cb1f6bddf",
+      "sourceCommit": "061100c3998840b618f21ba95ef4e71f62f64a6e"
+    },
+    "ko/bouts-and-missions": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "bd5e76c4016db77be83a1f86994ebfa5336a9b5e99ba75db78b956dbc8da6493",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "ko/editor": {
+      "updatedAt": "2026-10-17T05:24:32.000Z",
+      "contentHash": "d9d0549819a450e52828ce6a5eb43f4eaafce7cf45c404729f4d577e6260a5b1",
+      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+    },
+    "ko/extensions": {
+      "updatedAt": "2026-10-17T04:53:25.000Z",
+      "contentHash": "7b25457affe59a6e08cc9286394aa515c9bff1d44c1249cf5748ed7543f1a393",
+      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+    },
+    "ko/overview": {
+      "updatedAt": "2026-10-16T10:41:26.000Z",
+      "contentHash": "af367484a3bd0c40d7fc0a678b1b7eabc134d4db888cabbc4b6b2ad9dfbbf3f2",
+      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "ko/season-0": {
+      "updatedAt": "2026-10-17T01:08:31.000Z",
+      "contentHash": "797c6e7438ec39273617d26c5aa53b7d933c6c4130130d282a0581e60a125afa",
+      "sourceCommit": "47ebb24f7927702951457832881bf6bc21c63e28"
+    },
+    "ko/seasons-and-bounties": {
+      "updatedAt": "2026-10-17T01:02:02.000Z",
+      "contentHash": "90bc5be626a83f9f2f3bdd34b7341b1902fa2cc7d89f0ecfd65d98e5f46184c1",
+      "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
+    },
+    "ko/signals": {
+      "updatedAt": "2026-10-17T00:44:34.000Z",
+      "contentHash": "a7619f095ea6686ad5c4bffaef1a118086fe73adaac30260e44f66adc6194709",
+      "sourceCommit": "061100c3998840b618f21ba95ef4e71f62f64a6e"
+    }
+  }
+}

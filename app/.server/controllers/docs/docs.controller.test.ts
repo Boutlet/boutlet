@@ -9,11 +9,12 @@ import ts from 'typescript';
 import type { DocsLocale } from '~/lib/docs/locales';
 import * as locales from '~/lib/docs/locales';
 import * as paths from '~/lib/docs/paths';
+import * as seo from '~/lib/docs/seo';
 import type { CompiledDoc } from '~/lib/docs/types';
 
 import { getDocsCopy } from './docs-copy';
 
-const origin = 'https://boutlet.test';
+const origin = 'https://www.boutlet.io';
 
 function makeDocument(locale: DocsLocale, slug = 'overview'): CompiledDoc {
   return {
@@ -26,6 +27,7 @@ function makeDocument(locale: DocsLocale, slug = 'overview'): CompiledDoc {
     order: 10,
     aliases: [`${locale} alias`],
     availableLanguages: ['en', 'ja', 'ko'],
+    updatedAt: '2026-10-15T00:00:00.000Z',
     html: `<h1>${locale} title</h1><p>${locale} unique HTML content</p>`,
     markdown: `# ${locale} title\n\n${locale} unique Markdown source\n`,
     toc: [{ id: 'participate', title: `${locale} participation`, depth: 2 }],
@@ -70,7 +72,7 @@ function fixture(preferredLanguage: unknown = 'en') {
     },
     '~/lib/docs/locales': locales,
     '~/lib/docs/paths': paths,
-    '~/lib/seo/constants': { BOUTLET_SITE_ORIGIN: origin },
+    '~/lib/docs/seo': seo,
     './docs-copy': { getDocsCopy },
   };
   const source = readFileSync(new URL('./docs.controller.ts', import.meta.url), 'utf8');
@@ -142,11 +144,13 @@ test('entry redirect resolves the request language privately and varies by langu
   }
 });
 
-test('locale index redirects to that locale rather than the viewer preference', () => {
+test('locale index permanently redirects to the canonical overview and retains query settings', () => {
   const f = fixture('en');
-  const response = f.loaders.docsIndexLoader(args('ja'));
-  assert.equal(response.status, 302);
-  assert.equal(response.headers.get('Location'), '/docs/ja/overview');
+  const response = f.loaders.docsIndexLoader(
+    args('ja', '', '/docs/ja?from=ko&query=value'),
+  );
+  assert.equal(response.status, 308);
+  assert.equal(response.headers.get('Location'), '/docs/ja/overview?from=ko&query=value');
   assert.deepEqual(f.calls.contexts, []);
 });
 
@@ -189,6 +193,7 @@ test('document payload contains requested SSR HTML and translation URLs without 
     { hrefLang: 'en', href: `${origin}/docs/en/overview` },
     { hrefLang: 'ja', href: `${origin}/docs/ja/overview` },
     { hrefLang: 'ko', href: `${origin}/docs/ko/overview` },
+    { hrefLang: 'x-default', href: `${origin}/docs/en/overview` },
   ]);
   assert.equal(
     new Headers(result.init.headers).get('Cache-Control'),
@@ -202,6 +207,9 @@ test('document payload contains requested SSR HTML and translation URLs without 
     'alternateUrls',
     'canonicalUrl',
     'document',
+    'jsonLd',
+    'ogAlternateLocales',
+    'ogLocale',
   ]);
   const serialized = JSON.stringify(result.data);
   for (const hidden of [
@@ -387,4 +395,84 @@ test('empty search stays empty and does not substitute other-language results', 
   const noMatch = f.loaders.docsSearchLoader(args('ja', '', '/docs/ja/search?q=unknown'));
   assert.deepEqual(noMatch.data.results, []);
   assert.deepEqual(f.calls.search, [['ja', 'unknown']]);
+});
+
+test('all permanent document and raw aliases preserve query parameters and normalize directly to the real slug', () => {
+  const f = fixture();
+  f.documents.set('en/old/path', makeDocument('en', 'guides/first-post'));
+  const page = f.loaders.docsDocumentLoader(
+    args('en', 'old/path', '/docs/en/old/path?from=ko&highlight=one%20two'),
+  );
+  assert.equal(page.status, 308);
+  assert.equal(
+    page.headers.get('Location'),
+    '/docs/en/guides/first-post?from=ko&highlight=one%20two',
+  );
+  const raw = f.loaders.docsMarkdownLoader(
+    args('en', 'old/path.md', '/docs/en/raw/old/path.md?download=1&from=ja'),
+  );
+  assert.equal(raw.status, 308);
+  assert.equal(
+    raw.headers.get('Location'),
+    '/docs/en/raw/guides/first-post.md?download=1&from=ja',
+  );
+  const fallback = f.loaders.docsDocumentLoader(
+    args('ko', 'old/path', '/docs/ko/old/path?highlight=one&from=ja'),
+  );
+  assert.equal(fallback.status, 302);
+  assert.equal(
+    fallback.headers.get('Location'),
+    '/docs/en/guides/first-post?highlight=one&from=ko',
+  );
+});
+
+test('raw Last-Modified and canonical follow the same per-language document metadata as HTML JSON-LD', async () => {
+  const f = fixture();
+  const japanese = f.documents.get('ja/overview')!;
+  japanese.updatedAt = '2026-10-16T23:59:30.000Z';
+  const page = f.loaders.docsDocumentLoader(args('ja'));
+  const raw = f.loaders.docsMarkdownLoader(
+    args('ja', 'overview.md', '/docs/ja/raw/overview.md'),
+  );
+  assert.equal(
+    raw.headers.get('Last-Modified'),
+    new Date(japanese.updatedAt).toUTCString(),
+  );
+  assert.equal(raw.headers.get('Link'), `<${page.data.canonicalUrl}>; rel="canonical"`);
+  const article = page.data.jsonLd['@graph'].find(
+    (node: any) => node['@type'] === 'TechArticle',
+  );
+  assert.equal(article.dateModified, japanese.updatedAt);
+  const cached = f.loaders.docsMarkdownLoader(
+    args('ja', 'overview.md', '/docs/ja/raw/overview.md', {
+      headers: { 'If-None-Match': raw.headers.get('ETag')! },
+    }),
+  );
+  assert.equal(cached.status, 304);
+  assert.equal(await cached.text(), '');
+  assert.equal(cached.headers.get('Last-Modified'), raw.headers.get('Last-Modified'));
+  assert.equal(cached.headers.get('Link'), raw.headers.get('Link'));
+});
+
+test('existing document and Markdown trailing slashes redirect once while unknown paths remain 404', () => {
+  const f = fixture();
+  const page = f.loaders.docsDocumentLoader(
+    args('ko', 'overview/', '/docs/ko/overview/?from=ja'),
+  );
+  assert.equal(page.status, 308);
+  assert.equal(page.headers.get('Location'), '/docs/ko/overview?from=ja');
+  const raw = f.loaders.docsMarkdownLoader(
+    args('ja', 'overview.md/', '/docs/ja/raw/overview.md/?download=1'),
+  );
+  assert.equal(raw.status, 308);
+  assert.equal(raw.headers.get('Location'), '/docs/ja/raw/overview.md?download=1');
+  assert.throws(
+    () => f.loaders.docsDocumentLoader(args('ja', 'missing/', '/docs/ja/missing/')),
+    isNotFound,
+  );
+  assert.throws(
+    () =>
+      f.loaders.docsMarkdownLoader(args('ja', 'missing.md/', '/docs/ja/raw/missing.md/')),
+    isNotFound,
+  );
 });

@@ -1,4 +1,4 @@
-<!-- docs: {"id":"season-0","locale":"ko","section":"rewards","order":20,"description":"Season 0의 기간과 보상예산, 참여·검토 규정, AI 에이전트 참여, GIWA 테스트넷과 메인넷 Claim 안내를 설명합니다.","keywords":["Season 0","시즌 0","참여 안내","운영 규정","보상","BOUT","AI 에이전트","외부 에이전트","API","MCP","GIWA","Sepolia","테스트넷","메인넷","Claim","중복 제출","이의제기"]} -->
+<!-- docs: {"id":"season-0","locale":"ko","section":"rewards","order":20,"description":"Season 0의 기간과 보상예산, 참여·검토 규정, AI 에이전트 참여, GIWA 테스트넷과 메인넷 Claim 안내를 설명합니다.","keywords":["Season 0","시즌 0","참여 안내","운영 규정","보상","BOUT","AI 에이전트","외부 에이전트","API","MCP","GIWA","Sepolia","테스트넷","메인넷","Claim","중복 제출","이의제기"],"updatedAt":"2026-10-17T01:08:31.000Z"} -->
 
 # Season 0 참여 안내
 

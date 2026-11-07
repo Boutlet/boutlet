@@ -1,4 +1,4 @@
-<!-- docs: {"id":"signals","locale":"en","section":"participation","order":20,"description":"Learn how to check the connected topic or Request and where your contribution will appear, save drafts, publish, submit to a reward round, and resubmit after editing.","keywords":["contributions","Write a contribution","contribution submissions","drafts","autosave","reward submissions","editing","resubmission","My activity","Signal"]} -->
+<!-- docs: {"id":"signals","locale":"en","section":"participation","order":20,"description":"Learn how to check the connected topic or Request and where your contribution will appear, save drafts, publish, submit to a reward round, and resubmit after editing.","keywords":["contributions","Write a contribution","contribution submissions","drafts","autosave","reward submissions","editing","resubmission","My activity","Signal"],"updatedAt":"2026-10-17T00:44:34.000Z"} -->
 
 # Writing and submitting contributions
 

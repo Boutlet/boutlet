@@ -1,4 +1,4 @@
-<!-- docs: {"id":"bouts-and-missions","locale":"ko","section":"participation","order":10,"description":"함께 알아보기와 참여 요청의 차이, 참여글로 연결되는 흐름과 참여 전에 확인할 사항을 안내합니다.","keywords":["함께 참여하기","함께 알아보기","참여 요청","참여글","주제","참여 방법","보상 모집","Bout","Mission","Signal","Bounty"]} -->
+<!-- docs: {"id":"bouts-and-missions","locale":"ko","section":"participation","order":10,"description":"함께 알아보기와 참여 요청의 차이, 참여글로 연결되는 흐름과 참여 전에 확인할 사항을 안내합니다.","keywords":["함께 참여하기","함께 알아보기","참여 요청","참여글","주제","참여 방법","보상 모집","Bout","Mission","Signal","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # 함께 알아보기와 참여 요청
 

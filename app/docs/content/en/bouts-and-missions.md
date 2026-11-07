@@ -1,4 +1,4 @@
-<!-- docs: {"id":"bouts-and-missions","locale":"en","section":"participation","order":10,"description":"Learn how Discover posts and Requests differ, how contributions connect to them, and what to check before taking part.","keywords":["taking part together","Discover","Explore together","Request","Requests to contribute","Contribution","topics","how to participate","reward rounds","Bout","Mission","Signal","Bounty"]} -->
+<!-- docs: {"id":"bouts-and-missions","locale":"en","section":"participation","order":10,"description":"Learn how Discover posts and Requests differ, how contributions connect to them, and what to check before taking part.","keywords":["taking part together","Discover","Explore together","Request","Requests to contribute","Contribution","topics","how to participate","reward rounds","Bout","Mission","Signal","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # Discover posts and Requests
 

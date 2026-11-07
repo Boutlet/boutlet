@@ -24,6 +24,7 @@ const copy: Record<DocsLocale, DocsCopy> = {
     nextPage: 'Next',
     skipToContent: 'Skip to content',
     readMarkdown: 'View Markdown',
+    lastUpdated: 'Last updated',
     markdownHint: 'The same document, as plain Markdown for reading and AI agents.',
     notFound: 'Document not found',
     notFoundDescription:
@@ -62,6 +63,7 @@ const copy: Record<DocsLocale, DocsCopy> = {
     nextPage: '次へ',
     skipToContent: '本文へ移動',
     readMarkdown: 'Markdownで見る',
+    lastUpdated: '最終更新',
     markdownHint: '同じ内容を、閲覧やAIエージェント向けのMarkdownで提供します。',
     notFound: 'ドキュメントが見つかりません',
     notFoundDescription:
@@ -100,6 +102,7 @@ const copy: Record<DocsLocale, DocsCopy> = {
     nextPage: '다음',
     skipToContent: '본문으로 이동',
     readMarkdown: 'Markdown으로 보기',
+    lastUpdated: '최종 수정',
     markdownHint: '같은 내용을 읽기와 AI 에이전트를 위한 Markdown 원문으로 제공합니다.',
     notFound: '문서를 찾을 수 없습니다',
     notFoundDescription:

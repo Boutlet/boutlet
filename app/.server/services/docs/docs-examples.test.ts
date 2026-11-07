@@ -6,7 +6,7 @@ import { compileDoc, compileDocsSources, summarizeDoc } from './docs-core';
 import { EDITOR_EXAMPLE_IDS, getEditorExample } from './editor-examples';
 
 function source(body: string, locale = 'en') {
-  return `<!-- docs: {"id":"editor","locale":"${locale}","section":"start","order":15} -->\n\n# Editor\n\n${body}\n`;
+  return `<!-- docs: {"id":"editor","locale":"${locale}","section":"start","order":15,"updatedAt":"2026-10-17T05:24:32.000Z"} -->\n\n# Editor\n\n${body}\n`;
 }
 
 test('approved examples become typed content and canonical Markdown, without entering the document outline', () => {

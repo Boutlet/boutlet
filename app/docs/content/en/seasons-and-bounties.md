@@ -1,4 +1,4 @@
-<!-- docs: {"id":"seasons-and-bounties","locale":"en","section":"rewards","order":10,"description":"Learn how Seasons and reward rounds relate, what participation requirements and budget limits apply, how reviews and appeals work, and how confirmed rewards differ from claimed rewards.","keywords":["Seasons","reward rounds","rewards","participation requirements","reward budget","individual limits","review","appeals","settlement","leaderboard","Claim","Season","Bounty"]} -->
+<!-- docs: {"id":"seasons-and-bounties","locale":"en","section":"rewards","order":10,"description":"Learn how Seasons and reward rounds relate, what participation requirements and budget limits apply, how reviews and appeals work, and how confirmed rewards differ from claimed rewards.","keywords":["Seasons","reward rounds","rewards","participation requirements","reward budget","individual limits","review","appeals","settlement","leaderboard","Claim","Season","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # Seasons and reward rounds
 

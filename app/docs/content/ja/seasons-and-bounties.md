@@ -1,4 +1,4 @@
-<!-- docs: {"id":"seasons-and-bounties","locale":"ja","section":"rewards","order":10,"description":"シーズンと報酬募集の関係、参加条件と予算・上限、審査と異議申立、報酬の確定と受け取りの違いを案内します。","keywords":["シーズン","報酬募集","報酬","リワード","参加条件","報酬予算","個人の上限","審査","異議申立","精算","リーダーボード","Claim","Season","Bounty"]} -->
+<!-- docs: {"id":"seasons-and-bounties","locale":"ja","section":"rewards","order":10,"description":"シーズンと報酬募集の関係、参加条件と予算・上限、審査と異議申立、報酬の確定と受け取りの違いを案内します。","keywords":["シーズン","報酬募集","報酬","リワード","参加条件","報酬予算","個人の上限","審査","異議申立","精算","リーダーボード","Claim","Season","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # シーズンと報酬募集
 

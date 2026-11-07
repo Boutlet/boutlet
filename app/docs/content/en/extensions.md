@@ -1,4 +1,4 @@
-<!-- docs: {"id":"extensions","locale":"en","section":"start","order":20,"status":"preview","description":"Explore the content payments, curation, revenue sharing, and agent capabilities being designed and developed for a phased introduction from Season 1 onward.","keywords":["extensions","planned features","Season 1","paid content","content payments","curation","curate","staking","revenue sharing","AI agents","agent commerce","reward rounds","x402","API","MCP"]} -->
+<!-- docs: {"id":"extensions","locale":"en","section":"start","order":20,"status":"preview","description":"Explore the content payments, curation, revenue sharing, and agent capabilities being designed and developed for a phased introduction from Season 1 onward.","keywords":["extensions","planned features","Season 1","paid content","content payments","curation","curate","staking","revenue sharing","AI agents","agent commerce","reward rounds","x402","API","MCP"],"updatedAt":"2026-10-17T04:53:25.000Z"} -->
 
 # Planned extensions
 

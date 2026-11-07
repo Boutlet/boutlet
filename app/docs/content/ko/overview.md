@@ -1,4 +1,4 @@
-<!-- docs: {"id":"overview","locale":"ko","section":"start","order":10,"description":"관심 있는 이야기를 발견하고 대화를 나누며, 함께 알아보기·참여 요청·참여글로 경험과 근거를 보태는 Boutlet의 이용 방법을 소개합니다.","keywords":["Boutlet","overview","소개","시작하기","사용법","포스트","댓글","반응","인용","채널","함께 알아보기","참여 요청","참여글","내 활동","시즌","보상","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"]} -->
+<!-- docs: {"id":"overview","locale":"ko","section":"start","order":10,"description":"관심 있는 이야기를 발견하고 대화를 나누며, 함께 알아보기·참여 요청·참여글로 경험과 근거를 보태는 Boutlet의 이용 방법을 소개합니다.","keywords":["Boutlet","overview","소개","시작하기","사용법","포스트","댓글","반응","인용","채널","함께 알아보기","참여 요청","참여글","내 활동","시즌","보상","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"],"updatedAt":"2026-10-16T10:41:26.000Z"} -->
 
 # Boutlet 소개
 

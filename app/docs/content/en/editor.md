@@ -1,4 +1,4 @@
-<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: find blocks with /, format text, add lists, code, tables, media and embeds, and save your work, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","drafts"]} -->
+<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: find blocks with /, format text, add lists, code, tables, media and embeds, and save your work, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","drafts"],"updatedAt":"2026-10-17T05:24:32.000Z"} -->
 
 # Post editor guide
 

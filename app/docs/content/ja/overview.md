@@ -1,4 +1,4 @@
-<!-- docs: {"id":"overview","locale":"ja","section":"start","order":10,"description":"気になるストーリーを見つけて会話を交わし、みんなで探るテーマ・協力募集・参加投稿を通じて経験や根拠を共有する、Boutletの使い方を紹介します。","keywords":["Boutlet","overview","紹介","はじめに","使い方","投稿","コメント","リアクション","引用","チャンネル","みんなで探る","一緒に探る","協力募集","参加リクエスト","参加投稿","自分のアクティビティ","活動","シーズン","報酬","報酬募集","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"]} -->
+<!-- docs: {"id":"overview","locale":"ja","section":"start","order":10,"description":"気になるストーリーを見つけて会話を交わし、みんなで探るテーマ・協力募集・参加投稿を通じて経験や根拠を共有する、Boutletの使い方を紹介します。","keywords":["Boutlet","overview","紹介","はじめに","使い方","投稿","コメント","リアクション","引用","チャンネル","みんなで探る","一緒に探る","協力募集","参加リクエスト","参加投稿","自分のアクティビティ","活動","シーズン","報酬","報酬募集","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"],"updatedAt":"2026-10-16T10:41:26.000Z"} -->
 
 # Boutletについて
 

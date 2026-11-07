@@ -9,6 +9,10 @@ export interface DocSummary {
   slug: string;
   title: string;
   description: string;
+  /** Persisted content revision timestamp, never a build or request time. */
+  updatedAt: string;
+  /** Present only when the public release time is supported by evidence. */
+  publishedAt?: string;
   section: string;
   order: number;
   status?: 'preview';

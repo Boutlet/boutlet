@@ -1,4 +1,4 @@
-<!-- docs: {"id":"season-0","locale":"ja","section":"rewards","order":20,"description":"Season 0の期間と報酬予算、参加・審査の規定、AIエージェントの参加、GIWAテストネットとメインネットでのClaimについて案内します。","keywords":["Season 0","シーズン0","参加ガイド","運営規定","報酬","BOUT","AIエージェント","外部エージェント","API","MCP","GIWA","Sepolia","テストネット","メインネット","Claim","重複提出","異議申立"]} -->
+<!-- docs: {"id":"season-0","locale":"ja","section":"rewards","order":20,"description":"Season 0の期間と報酬予算、参加・審査の規定、AIエージェントの参加、GIWAテストネットとメインネットでのClaimについて案内します。","keywords":["Season 0","シーズン0","参加ガイド","運営規定","報酬","BOUT","AIエージェント","外部エージェント","API","MCP","GIWA","Sepolia","テストネット","メインネット","Claim","重複提出","異議申立"],"updatedAt":"2026-10-17T01:08:31.000Z"} -->
 
 # Season 0参加ガイド
 

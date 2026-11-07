@@ -1,4 +1,4 @@
-<!-- docs: {"id":"season-0","locale":"en","section":"rewards","order":20,"description":"Learn about Season 0 dates and reward budget, participation and review rules, AI agent participation, and Claim plans for GIWA testnet and mainnet.","keywords":["Season 0","participation guide","operating rules","rewards","BOUT","AI agents","external agents","API","MCP","GIWA","Sepolia","testnet","mainnet","Claim","duplicate submissions","appeals"]} -->
+<!-- docs: {"id":"season-0","locale":"en","section":"rewards","order":20,"description":"Learn about Season 0 dates and reward budget, participation and review rules, AI agent participation, and Claim plans for GIWA testnet and mainnet.","keywords":["Season 0","participation guide","operating rules","rewards","BOUT","AI agents","external agents","API","MCP","GIWA","Sepolia","testnet","mainnet","Claim","duplicate submissions","appeals"],"updatedAt":"2026-10-17T01:08:31.000Z"} -->
 
 # Season 0 participation guide
 

@@ -5,6 +5,13 @@ import { fileURLToPath } from 'node:url';
 import { compileDocsSources } from '../app/.server/services/docs/docs-core';
 import { isDocsLocale } from '../app/lib/docs/locales';
 import { docsPath } from '../app/lib/docs/paths';
+import {
+  assertDocsDatesNotFuture,
+  assertDocsDatesSnapshot,
+  currentDocsDateEntries,
+  DOCS_DATES_SNAPSHOT,
+  type DocsDatesSnapshot,
+} from './docs-dates';
 
 const projectDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const contentDirectory = join(projectDirectory, 'app/docs/content');
@@ -23,6 +30,16 @@ function readMarkdown(directory: string): Record<string, string> {
 }
 
 const corpus = compileDocsSources(readMarkdown(contentDirectory));
+assertDocsDatesNotFuture(
+  corpus.map(({ document }) => document),
+  new Date(),
+);
+assertDocsDatesSnapshot(
+  currentDocsDateEntries(projectDirectory),
+  JSON.parse(
+    readFileSync(join(projectDirectory, DOCS_DATES_SNAPSHOT), 'utf8'),
+  ) as DocsDatesSnapshot,
+);
 const documents = new Map(
   corpus.map(({ document }) => [`${document.locale}/${document.slug}`, document]),
 );

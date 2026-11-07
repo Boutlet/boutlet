@@ -6,7 +6,7 @@ import { getRequestContext } from '~/.server/lib/request-context';
 import { getDoc, listDocs, searchDocs } from '~/.server/services/docs/docs.service';
 import { DOCS_LOCALES, isDocsLocale, resolveDocsLocale } from '~/lib/docs/locales';
 import { docsPath, docsRawPath } from '~/lib/docs/paths';
-import { BOUTLET_SITE_ORIGIN } from '~/lib/seo/constants';
+import { buildDocsSeo } from '~/lib/docs/seo';
 
 import { getDocsCopy } from './docs-copy';
 
@@ -26,8 +26,8 @@ export function docsEntryLoader({ context }: LoaderFunctionArgs) {
   });
 }
 
-export function docsIndexLoader({ params }: LoaderFunctionArgs) {
-  return redirect(docsPath(requireLocale(params.lang)), 302);
+export function docsIndexLoader({ params, url }: LoaderFunctionArgs) {
+  return redirect(`${docsPath(requireLocale(params.lang))}${url.search}`, 308);
 }
 
 export function docsLayoutLoader({ params }: LoaderFunctionArgs) {
@@ -45,30 +45,29 @@ export function docsLayoutLoader({ params }: LoaderFunctionArgs) {
 
 export function docsDocumentLoader({ params, url }: LoaderFunctionArgs) {
   const locale = requireLocale(params.lang);
-  const slug = params['*'] || 'overview';
+  const slug = params['*']?.replace(/\/+$/, '') || 'overview';
   const document = getDoc(locale, slug);
   if (!document) {
     // Keep the URL truthful when a document exists only in the fallback language.
-    if (locale !== 'en' && getDoc('en', slug)) {
-      return redirect(`${docsPath('en', slug)}?from=${locale}`, 302);
+    const english = locale !== 'en' ? getDoc('en', slug) : null;
+    if (english) {
+      const search = new URLSearchParams(url.search);
+      search.set('from', locale);
+      return redirect(`${docsPath('en', english.slug)}?${search}`, 302);
     }
     throw new Response('Not Found', { status: 404, headers: docsPageHeaders() });
   }
   const canonicalPath = docsPath(locale, document.slug);
   // Framework data requests retain .data in request.url; url is normalized.
   if (url.pathname !== canonicalPath) {
-    return redirect(canonicalPath, 308);
+    return redirect(`${canonicalPath}${url.search}`, 308);
   }
   // Never serialize the Markdown corpus, search index, or other translations.
   const { markdown: _markdown, ...pageDocument } = document;
   return data(
     {
       document: pageDocument,
-      canonicalUrl: `${BOUTLET_SITE_ORIGIN}${canonicalPath}`,
-      alternateUrls: document.availableLanguages.map((hrefLang) => ({
-        hrefLang,
-        href: `${BOUTLET_SITE_ORIGIN}${docsPath(hrefLang, document.slug)}`,
-      })),
+      ...buildDocsSeo(document),
     },
     { headers: docsPageHeaders() },
   );
@@ -85,12 +84,13 @@ export function docsSearchLoader({ params, url }: LoaderFunctionArgs) {
 
 export function docsMarkdownLoader({ params, request, url }: LoaderFunctionArgs) {
   const locale = requireLocale(params.lang);
-  const path = params['*'] || '';
+  const path = params['*']?.replace(/\/+$/, '') || '';
   if (!path.endsWith('.md')) throw new Response('Not Found', { status: 404 });
   const document = getDoc(locale, path.slice(0, -3));
   if (!document) throw new Response('Not Found', { status: 404 });
   const canonicalPath = docsRawPath(locale, document.slug);
-  if (url.pathname !== canonicalPath) return redirect(canonicalPath, 308);
+  if (url.pathname !== canonicalPath)
+    return redirect(`${canonicalPath}${url.search}`, 308);
   const etag = `"${createHash('sha256').update(document.markdown).digest('hex')}"`;
   const headers = {
     'Content-Type': 'text/markdown; charset=utf-8',
@@ -98,7 +98,8 @@ export function docsMarkdownLoader({ params, request, url }: LoaderFunctionArgs)
     'X-Content-Type-Options': 'nosniff',
     'Content-Language': locale,
     ETag: etag,
-    Link: `<${BOUTLET_SITE_ORIGIN}${docsPath(locale, document.slug)}>; rel="canonical"`,
+    Link: `<${buildDocsSeo(document).canonicalUrl}>; rel="canonical"`,
+    'Last-Modified': new Date(document.updatedAt).toUTCString(),
   };
   const matches = request.headers
     .get('If-None-Match')

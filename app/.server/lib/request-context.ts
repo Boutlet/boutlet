@@ -89,6 +89,37 @@ export function createRequestMiddleware(
   dependencies: RequestDependencies,
 ): MiddlewareFunction<Response> {
   return async ({ request, params, context, url }, next) => {
+    // Resource aliases must not become single-fetch document requests: that would
+    // run the personalized root loader for a publicly cached XML resource.
+    const resourcePath = new URL(request.url).pathname;
+    let decodedResourcePath = resourcePath;
+    try {
+      decodedResourcePath = resourcePath
+        .split('/')
+        .map((segment) => decodeURIComponent(segment).replace(/\//g, '%2F'))
+        .join('/');
+    } catch {
+      // Malformed paths keep the router's ordinary not-found/error handling.
+    }
+    if (
+      resourcePath !== '/docs/sitemap.xml' &&
+      [
+        '/docs/sitemap.xml',
+        '/docs/sitemap.xml/',
+        '/docs/sitemap.xml.data',
+        '/docs/sitemap.xml/_.data',
+      ].includes(decodedResourcePath.toLowerCase())
+    ) {
+      if (!['GET', 'HEAD'].includes(request.method))
+        return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
+      return new Response(null, {
+        status: 308,
+        headers: {
+          Location: '/docs/sitemap.xml',
+          'Cache-Control': 'public, max-age=300',
+        },
+      });
+    }
     const ctx = createRequestContext(request, params, dependencies, url);
     context.set(requestContext, ctx);
     // Normalize the home before root/feed loaders or a root-only .data request can run.

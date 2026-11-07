@@ -22,6 +22,7 @@ export type DocsCopy = {
   skipToContent: string;
   readMarkdown: string;
   markdownHint: string;
+  lastUpdated: string;
   notFound: string;
   notFoundDescription: string;
   unavailable: string;

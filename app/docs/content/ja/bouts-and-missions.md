@@ -1,4 +1,4 @@
-<!-- docs: {"id":"bouts-and-missions","locale":"ja","section":"participation","order":10,"description":"「みんなで探る」と協力募集の違い、参加投稿につながる流れ、参加前に確認したいことを案内します。","keywords":["一緒に参加する","みんなで探る","一緒に探る","協力募集","参加リクエスト","参加投稿","テーマ","参加方法","報酬募集","Bout","Mission","Signal","Bounty"]} -->
+<!-- docs: {"id":"bouts-and-missions","locale":"ja","section":"participation","order":10,"description":"「みんなで探る」と協力募集の違い、参加投稿につながる流れ、参加前に確認したいことを案内します。","keywords":["一緒に参加する","みんなで探る","一緒に探る","協力募集","参加リクエスト","参加投稿","テーマ","参加方法","報酬募集","Bout","Mission","Signal","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # 「みんなで探る」と協力募集
 

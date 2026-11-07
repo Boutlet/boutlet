@@ -192,7 +192,7 @@ posts without translations and language-neutral media posts include only the bas
 address. The sitemap never invents an English source from a default UI language.
 Indexability excludes inactive/deleted authors and link-only/private/inactive
 channels; SSR and detail API expose the same computed `publicIndexable` flag.
-The catalog cache version is `v7`, so older localized catalogs are not reused.
+The catalog cache version is `v9`, so older localized catalogs are not reused.
 
 Post and channel XML files split at 50,000 actual URLs, independently of the
 number of database rows. The index includes every generated chunk. Redis stores
@@ -243,3 +243,41 @@ References: [React Router meta](https://reactrouter.com/how-to/meta),
 
 Internationalization references: [Google multilingual sites](https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites),
 [Google localized versions](https://developers.google.com/search/docs/specialty/international/localized-versions).
+
+## Documentation
+
+WebApp owns `/docs/sitemap.xml` using the same compiled Markdown metadata as
+HTML SEO and structured data. Server's root sitemap index references it and
+excludes this resource and its router aliases from account/visitor session
+processing. Deploy WebApp before the Server index update. The production origin
+in WebApp and Server's `BASE_URL` must both be `https://www.boutlet.io`.
+
+Each real `/docs/en/:slug`, `/docs/ja/:slug` and `/docs/ko/:slug` is self-canonical.
+The actual translations share reciprocal hreflang links, with English also the
+`x-default`. English is the original work; translated TechArticle nodes reference
+it through `translationOfWork`. The original lists `workTranslation`. JSON-LD
+uses the same canonical URL and dates as meta and sitemap. Search, raw Markdown,
+redirects and missing translations are not sitemap entries. Public `preview`
+guides remain indexable. The raw Markdown response retains its HTTP canonical
+link to the HTML document.
+
+`/docs` retains private language negotiation and a 302. Explicit locale indexes
+and existing document path aliases normalize with 308 while preserving queries.
+Sitemap single-fetch, encoded and case aliases normalize before personalized
+root loading. No authentication, currency lookup or document shell is needed to
+serve the XML. ETag validates the complete XML, including added/removed languages;
+aggregate `Last-Modified`/If-Modified-Since is deliberately not used because a
+maximum document date cannot reliably date changes to sitemap membership.
+
+Each language file persists its own UTC `updatedAt`, used in `<lastmod>`,
+`article:modified_time`, TechArticle/WebPage `dateModified` and the visible
+localized `<time>`. Initial values were derived from independently checked Git
+content history; unverified publication times are omitted. Build/deploy/request
+and filesystem timestamps never become content modification dates.
+
+`yarn docs:check` validates the persisted content/date snapshot and future dates.
+Content, rendered example and local media changes require explicit verified
+revision recording; see [date maintenance](../scripts/DOCS-DATES.md). Run
+`yarn test:docs` for canonical/cluster/date/SSR/router/cache regressions and
+`yarn docs:verify-bundles` after a production build to verify the Markdown corpus
+and editor are absent from unrelated browser bundles.

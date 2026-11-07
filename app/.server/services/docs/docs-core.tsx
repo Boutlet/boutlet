@@ -28,6 +28,8 @@ const metadataSchema = z.object({
   status: z.enum(['preview']).optional(),
   title: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
+  updatedAt: z.string().datetime({ offset: false }),
+  publishedAt: z.string().datetime({ offset: false }).optional(),
   aliases: z.array(z.string().min(1)).default([]),
   keywords: z.array(z.string().min(1)).default([]),
 });
@@ -319,6 +321,8 @@ export function compileDoc(
       slug,
       title,
       description,
+      updatedAt: metadata.updatedAt,
+      ...(metadata.publishedAt ? { publishedAt: metadata.publishedAt } : {}),
       section: metadata.section,
       order: metadata.order,
       ...(metadata.status ? { status: metadata.status } : {}),

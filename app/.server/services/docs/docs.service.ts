@@ -29,6 +29,11 @@ export function listDocs(locale: DocsLocale) {
     .map(({ document }) => summarizeDoc(document));
 }
 
+/** Only public document metadata enters the sitemap; bodies/search stay server-only. */
+export function listAllDocs() {
+  return getCorpus().map(({ document }) => summarizeDoc(document));
+}
+
 export function searchDocs(locale: DocsLocale, query: string) {
   return searchIndexedDocs(getCorpus(), locale, query);
 }

@@ -1,4 +1,4 @@
-<!-- docs: {"id":"seasons-and-bounties","locale":"ko","section":"rewards","order":10,"description":"시즌과 보상 모집의 관계, 참여 조건과 예산·한도, 검토와 이의제기, 보상 확정과 수령의 차이를 안내합니다.","keywords":["시즌","보상 모집","보상","리워드","참여 조건","보상예산","개인 한도","검토","이의제기","정산","리더보드","Claim","Season","Bounty"]} -->
+<!-- docs: {"id":"seasons-and-bounties","locale":"ko","section":"rewards","order":10,"description":"시즌과 보상 모집의 관계, 참여 조건과 예산·한도, 검토와 이의제기, 보상 확정과 수령의 차이를 안내합니다.","keywords":["시즌","보상 모집","보상","리워드","참여 조건","보상예산","개인 한도","검토","이의제기","정산","리더보드","Claim","Season","Bounty"],"updatedAt":"2026-10-17T01:02:02.000Z"} -->
 
 # 시즌과 보상 모집
 

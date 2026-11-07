@@ -17,7 +17,7 @@ function source(
   body: string,
   metadata: Record<string, unknown> = {},
 ) {
-  return `<!-- docs: ${JSON.stringify({ id: 'overview', locale, ...metadata })} -->\n\n# Overview\n\n${body}\n`;
+  return `<!-- docs: ${JSON.stringify({ id: 'overview', locale, updatedAt: '2026-10-17T05:24:32.000Z', ...metadata })} -->\n\n# Overview\n\n${body}\n`;
 }
 
 test('Markdown is the exact raw source and SSR includes safe GFM content and heading anchors', () => {
@@ -36,6 +36,62 @@ test('Markdown is the exact raw source and SSR includes safe GFM content and hea
   assert.match(document.html, /href="\/docs\/en\/guides\/social#quote"/);
   assert.deepEqual(document.toc, [{ id: 'posts', title: 'Posts', depth: 2 }]);
   assert.ok(!document.html.includes('<!-- docs:'));
+});
+
+test('persisted UTC content dates survive compilation, summaries and raw exports without inventing a publication date', () => {
+  const markdown = source('ja', 'Published prose.', {
+    updatedAt: '2026-10-17T05:24:32.000Z',
+    publishedAt: '2026-10-16T00:00:00Z',
+  });
+  const { document } = compileDoc(markdown, 'ja', 'overview');
+  assert.equal(document.updatedAt, '2026-10-17T05:24:32.000Z');
+  assert.equal(summarizeDoc(document).publishedAt, '2026-10-16T00:00:00Z');
+  assert.equal(document.markdown, markdown);
+  assert.equal(
+    Object.hasOwn(
+      compileDoc(source('en', 'Body.'), 'en', 'overview').document,
+      'publishedAt',
+    ),
+    false,
+  );
+});
+
+test('content date validation requires real UTC ISO datetimes without replacing revision time with a later release time', () => {
+  for (const updatedAt of [
+    undefined,
+    '2026-10-17',
+    'not-a-date',
+    '2026-02-30T00:00:00Z',
+    '2026-10-17T14:24:32+09:00',
+    '2026-10-17T05:24:32',
+  ])
+    assert.throws(
+      () => compileDoc(source('en', 'Body.', { updatedAt }), 'en', 'overview'),
+      /Invalid docs metadata/,
+    );
+  const { document } = compileDoc(
+    source('en', 'Body.', { publishedAt: '2026-10-18T00:00:00Z' }),
+    'en',
+    'overview',
+  );
+  assert.equal(document.publishedAt, '2026-10-18T00:00:00Z');
+  assert.equal(document.updatedAt, '2026-10-17T05:24:32.000Z');
+});
+
+test('translated documents share identity while preserving independent verified content revision dates', () => {
+  const corpus = compileDocsSources({
+    'content/en/overview.md': source('en', 'English', {
+      updatedAt: '2026-10-16T00:00:00Z',
+    }),
+    'content/ja/overview.md': source('ja', '日本語', {
+      updatedAt: '2026-10-17T00:00:00Z',
+    }),
+    'content/ko/overview.md': source('ko', '한국어', {
+      updatedAt: '2026-10-18T00:00:00Z',
+    }),
+  });
+  assert.equal(new Set(corpus.map(({ document }) => document.updatedAt)).size, 3);
+  assert.equal(new Set(corpus.map(({ document }) => document.id)).size, 1);
 });
 
 test('preview metadata survives compilation and summaries while unmarked documents stay unchanged', () => {

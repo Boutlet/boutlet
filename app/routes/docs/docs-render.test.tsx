@@ -37,6 +37,7 @@ function summary(locale: DocsLocale, slug: string, section: string): DocSummary 
     order: 0,
     aliases: [],
     availableLanguages: [locale],
+    updatedAt: '2026-10-15T00:00:00.000Z',
   };
 }
 

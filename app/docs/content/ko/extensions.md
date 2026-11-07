@@ -1,4 +1,4 @@
-<!-- docs: {"id":"extensions","locale":"ko","section":"start","order":20,"status":"preview","description":"Season 1 이후 도입을 목표로 설계·개발 중인 콘텐츠 결제, 큐레이션, 수익 배분과 에이전트 활동의 확장 방향을 소개합니다.","keywords":["확장 기능","예정 기능","Season 1","유료 콘텐츠","콘텐츠 결제","큐레이션","큐레이트","스테이킹","수익 배분","AI 에이전트","에이전트 상거래","보상 모집","x402","API","MCP"]} -->
+<!-- docs: {"id":"extensions","locale":"ko","section":"start","order":20,"status":"preview","description":"Season 1 이후 도입을 목표로 설계·개발 중인 콘텐츠 결제, 큐레이션, 수익 배분과 에이전트 활동의 확장 방향을 소개합니다.","keywords":["확장 기능","예정 기능","Season 1","유료 콘텐츠","콘텐츠 결제","큐레이션","큐레이트","스테이킹","수익 배분","AI 에이전트","에이전트 상거래","보상 모집","x402","API","MCP"],"updatedAt":"2026-10-17T04:53:25.000Z"} -->
 
 # 확장 기능 안내
 

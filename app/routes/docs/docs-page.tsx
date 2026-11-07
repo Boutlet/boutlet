@@ -16,7 +16,8 @@ import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { isDocsLocale } from '~/lib/docs/locales';
 import { docsPath, docsRawPath } from '~/lib/docs/paths';
-import { buildPageJsonLd, jsonLdMeta } from '~/lib/seo/json-ld';
+import { formatDocsUpdatedAt } from '~/lib/docs/seo';
+import { jsonLdMeta } from '~/lib/seo/json-ld';
 
 import type { Route } from './+types/docs-page';
 import { DocsPager } from './components/docs-pager';
@@ -30,18 +31,12 @@ export const loader = docsDocumentLoader;
 export const headers = docsPageHeaders;
 export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   if (error || !loaderData) return [];
-  return jsonLdMeta(
-    buildPageJsonLd({
-      url: loaderData.canonicalUrl,
-      name: loaderData.document.title,
-      description: loaderData.document.description,
-      language: loaderData.document.locale,
-    }),
-  );
+  return jsonLdMeta(loaderData.jsonLd);
 };
 
 export default function DocsPage({ loaderData }: Route.ComponentProps) {
-  const { document, canonicalUrl, alternateUrls } = loaderData;
+  const { document, canonicalUrl, alternateUrls, ogLocale, ogAlternateLocales } =
+    loaderData;
   const { locale, copy, documents } = useOutletContext<DocsOutletContext>();
   const contentRef = useRef<HTMLElement | null>(null);
   const activeId = useDocsActiveHeading(document.toc, contentRef);
@@ -52,10 +47,16 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
       <PageSeo
         title={`${document.title} · Boutlet Docs`}
         description={document.description}
-        locale={locale}
+        locale={document.locale}
+        ogLocale={ogLocale}
+        ogAlternateLocales={ogAlternateLocales}
         canonicalUrl={canonicalUrl}
         alternateUrls={alternateUrls}
         type="article"
+        article={{
+          modifiedTime: document.updatedAt,
+          ...(document.publishedAt ? { publishedTime: document.publishedAt } : {}),
+        }}
       />
       <link
         rel="alternate"
@@ -134,6 +135,12 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
             />
           )}
         </article>
+        <p className="mt-8 text-xs text-muted-foreground">
+          {copy.lastUpdated}{' '}
+          <time dateTime={document.updatedAt}>
+            {formatDocsUpdatedAt(document.updatedAt, document.locale)}
+          </time>
+        </p>
         <DocsPager
           locale={locale}
           copy={copy}
