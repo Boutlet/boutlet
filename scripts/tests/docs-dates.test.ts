@@ -12,6 +12,7 @@ import {
   currentDocsDateEntries,
   DOCS_DATES_SNAPSHOT,
   docsContentHash,
+  type DocsDatesSnapshot,
   lastDocsContentCommit,
   sourceWithoutDates,
   updateDocsDates,
@@ -23,6 +24,42 @@ const source = (
   locale = 'en',
 ) =>
   `<!-- docs: ${JSON.stringify({ id: 'overview', locale, updatedAt })} -->\n\n# Overview\n\n${body}\n`;
+
+function editorialFixture(englishBody = 'Original documentation.') {
+  const project = mkdtempSync(join(tmpdir(), 'boutlet-docs-editorial-'));
+  for (const locale of ['en', 'ja']) {
+    const path = join(project, `app/docs/content/${locale}/overview.md`);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      source(
+        locale === 'en' ? englishBody : 'Original translation.',
+        '2020-01-01T00:00:00.000Z',
+        locale,
+      ),
+    );
+  }
+  mkdirSync(join(project, 'scripts'));
+  const snapshot: DocsDatesSnapshot = {
+    version: 1,
+    documents: Object.fromEntries(
+      Object.entries(currentDocsDateEntries(project)).map(([key, entry]) => [
+        key,
+        { ...entry, sourceCommit: 'a'.repeat(40) },
+      ]),
+    ),
+  };
+  writeFileSync(
+    join(project, DOCS_DATES_SNAPSHOT),
+    JSON.stringify(snapshot, null, 2) + '\n',
+  );
+  return {
+    project,
+    snapshot,
+    en: join(project, 'app/docs/content/en/overview.md'),
+    ja: join(project, 'app/docs/content/ja/overview.md'),
+  };
+}
 
 test('persistent rendered-content hashes ignore date/build changes but track real text, examples and public media bytes', () => {
   const a = compileDoc(source(), 'en', 'overview').document;
@@ -228,6 +265,40 @@ test('Git backfill ignores date-only commits, persists actual revision dates and
     });
     assert.equal(withNew.documents['ko/overview'].updatedAt, '2020-01-05T00:00:00.000Z');
     assert.equal(withNew.documents['en/overview'].updatedAt, '2020-01-03T00:00:00.000Z');
+    const ja = join(project, 'app/docs/content/ja/overview.md');
+    writeFileSync(
+      ja,
+      source('An editorial Japanese update.', '2020-01-01T00:00:00.000Z', 'ja'),
+    );
+    const editorial = updateDocsDates({
+      project,
+      mode: 'record-edit',
+      revision: 'ja-editorial',
+      updatedAt: '2020-01-06T00:00:00Z',
+      now: new Date('2020-01-08T00:00:00Z'),
+      write: true,
+    });
+    writeFileSync(
+      en,
+      source('Later committed English text.', '2020-01-03T00:00:00.000Z'),
+    );
+    git(['add', '.']);
+    git(['commit', '--quiet', '-m', 'Later content commit'], '2020-01-07T00:00:00Z');
+    const later = updateDocsDates({
+      project,
+      repo: project,
+      mode: 'record',
+      commit: git(['rev-parse', 'HEAD']),
+      now: new Date('2020-01-08T00:00:00Z'),
+      write: true,
+    });
+    assert.deepEqual(
+      later.documents['ja/overview'],
+      editorial.documents['ja/overview'],
+      'Git recording must retain unchanged editorial provenance',
+    );
+    assert.equal(later.documents['en/overview'].editorialRevision, undefined);
+    assert.match(later.documents['en/overview'].sourceCommit!, /^[a-f0-9]{40}$/);
   } finally {
     rmSync(project, { recursive: true, force: true });
   }
@@ -294,5 +365,187 @@ test('a record commit must match current rendered dependencies and public asset 
     );
   } finally {
     rmSync(project, { recursive: true, force: true });
+  }
+});
+
+test('uncommitted editorial revisions date only changed and new documents without inventing Git provenance', () => {
+  const f = editorialFixture();
+  try {
+    writeFileSync(f.en, source('An uncommitted editorial change.'));
+    const added = join(f.project, 'app/docs/content/ko/overview.md');
+    mkdirSync(dirname(added), { recursive: true });
+    writeFileSync(
+      added,
+      '<!-- docs: {"id":"overview","locale":"ko"} -->\n\n# Overview\n\n새 번역 문서입니다.\n',
+    );
+    const before = readFileSync(f.en, 'utf8'),
+      beforeSnapshot = readFileSync(join(f.project, DOCS_DATES_SNAPSHOT), 'utf8');
+    const options = {
+      project: f.project,
+      mode: 'record-edit' as const,
+      revision: 'docs-editor-paywall-20200102',
+      updatedAt: '2020-01-02T12:34:56.000Z',
+      now: new Date('2040-01-01T00:00:00Z'),
+    };
+    const dry = updateDocsDates(options);
+    assert.equal(readFileSync(f.en, 'utf8'), before);
+    assert.equal(
+      readFileSync(join(f.project, DOCS_DATES_SNAPSHOT), 'utf8'),
+      beforeSnapshot,
+    );
+    assert.equal(dry.documents['en/overview'].updatedAt, options.updatedAt);
+    assert.deepEqual(dry.documents['ja/overview'], f.snapshot.documents['ja/overview']);
+    assert.deepEqual(dry.documents['ko/overview'].editorialRevision, {
+      id: options.revision,
+      updatedAt: options.updatedAt,
+    });
+    assert.equal(Object.hasOwn(dry.documents['en/overview'], 'sourceCommit'), false);
+    const saved = updateDocsDates({ ...options, write: true });
+    assert.doesNotThrow(() =>
+      assertDocsDatesSnapshot(currentDocsDateEntries(f.project), saved),
+    );
+    assert.equal(metadataDate(readFileSync(added, 'utf8')), options.updatedAt);
+    assert.equal(
+      readFileSync(f.ja, 'utf8'),
+      source('Original translation.', '2020-01-01T00:00:00.000Z', 'ja'),
+    );
+    const noChange = updateDocsDates({
+      ...options,
+      revision: 'another-unneeded-record',
+      updatedAt: '2020-01-03T00:00:00Z',
+      write: true,
+    });
+    assert.deepEqual(
+      noChange,
+      saved,
+      'unchanged content must retain its previous date and exact provenance',
+    );
+  } finally {
+    rmSync(f.project, { recursive: true, force: true });
+  }
+});
+
+function metadataDate(markdown: string): string {
+  return JSON.parse(markdown.match(/^<!-- docs: (.+) -->/)![1]).updatedAt;
+}
+
+test('editorial recording rejects omitted, invalid, future and backwards edit claims before writing', () => {
+  const cases = [
+    { revision: undefined, updatedAt: '2020-01-02T00:00:00Z' },
+    { revision: '', updatedAt: '2020-01-02T00:00:00Z' },
+    { revision: 'unsafe\nlabel', updatedAt: '2020-01-02T00:00:00Z' },
+    { revision: 'edit', updatedAt: undefined },
+    { revision: 'edit', updatedAt: '2020-01-02' },
+    { revision: 'edit', updatedAt: '2020-02-30T00:00:00Z' },
+    { revision: 'edit', updatedAt: '2020-01-02T00:00:00+00:00' },
+    { revision: 'edit', updatedAt: '2020-01-04T00:00:00Z' },
+    { revision: 'edit', updatedAt: '2019-12-31T23:59:59Z' },
+  ];
+  for (const entry of cases) {
+    const f = editorialFixture();
+    try {
+      writeFileSync(f.en, source('Changed, but not yet recorded.'));
+      const before = readFileSync(f.en, 'utf8'),
+        snapshot = readFileSync(join(f.project, DOCS_DATES_SNAPSHOT), 'utf8');
+      assert.throws(() =>
+        updateDocsDates({
+          project: f.project,
+          mode: 'record-edit',
+          ...entry,
+          now: new Date('2020-01-03T00:00:00Z'),
+          write: true,
+        }),
+      );
+      assert.equal(readFileSync(f.en, 'utf8'), before);
+      assert.equal(readFileSync(join(f.project, DOCS_DATES_SNAPSHOT), 'utf8'), snapshot);
+    } finally {
+      rmSync(f.project, { recursive: true, force: true });
+    }
+  }
+});
+
+test('an editorial date-only change and reusing one immutable editorial record for new content are rejected', () => {
+  const f = editorialFixture();
+  try {
+    const options = {
+      project: f.project,
+      mode: 'record-edit' as const,
+      revision: 'edit-one',
+      updatedAt: '2020-01-02T00:00:00Z',
+      now: new Date('2020-01-03T00:00:00Z'),
+      write: true,
+    };
+    writeFileSync(f.en, source('Original documentation.', '2020-01-02T00:00:00Z'));
+    assert.throws(() => updateDocsDates(options), /Date changed without content/);
+    writeFileSync(f.en, source('The first actual edit.'));
+    updateDocsDates(options);
+    writeFileSync(f.en, source('A different later edit.', options.updatedAt));
+    assert.throws(() => updateDocsDates(options), /already records different content/);
+    const next = updateDocsDates({
+      ...options,
+      revision: 'edit-two',
+      updatedAt: '2020-01-03T00:00:00Z',
+    });
+    assert.equal(next.documents['en/overview'].editorialRevision!.id, 'edit-two');
+    assert.deepEqual(next.documents['ja/overview'], f.snapshot.documents['ja/overview']);
+  } finally {
+    rmSync(f.project, { recursive: true, force: true });
+  }
+});
+
+test('snapshot v1 validates exactly one Git or editorial provenance tied to its recorded timestamp and content hash', () => {
+  const current = {
+    'en/overview': { updatedAt: '2020-01-01T00:00:00Z', contentHash: 'content' },
+  };
+  const entry = {
+    ...current['en/overview'],
+    editorialRevision: {
+      id: 'editorial-one',
+      updatedAt: current['en/overview'].updatedAt,
+    },
+  };
+  const snapshot = { version: 1 as const, documents: { 'en/overview': entry } };
+  assert.doesNotThrow(() => assertDocsDatesSnapshot(current, snapshot));
+  for (const malformed of [
+    { ...entry, editorialRevision: undefined },
+    { ...entry, sourceCommit: 'a'.repeat(40) },
+    { ...entry, editorialRevision: { id: '', updatedAt: entry.updatedAt } },
+    {
+      ...entry,
+      editorialRevision: { id: 'editorial-one', updatedAt: '2020-01-02T00:00:00Z' },
+    },
+    { ...entry, contentHash: 'changed' },
+  ])
+    assert.throws(
+      () =>
+        assertDocsDatesSnapshot(current, {
+          version: 1,
+          documents: { 'en/overview': malformed },
+        }),
+      /stale/,
+    );
+});
+
+test('uncommitted public media changes receive an explicit editorial revision without touching unrelated translations', () => {
+  const f = editorialFixture('![Diagram](/docs/editor/example.svg)');
+  try {
+    const path = join(f.project, 'public/docs/editor/example.svg');
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, '<svg>changed example</svg>');
+    const saved = updateDocsDates({
+      project: f.project,
+      mode: 'record-edit',
+      revision: 'image-edit',
+      updatedAt: '2020-01-02T00:00:00Z',
+      now: new Date('2020-01-03T00:00:00Z'),
+      write: true,
+    });
+    assert.equal(saved.documents['en/overview'].editorialRevision!.id, 'image-edit');
+    assert.deepEqual(saved.documents['ja/overview'], f.snapshot.documents['ja/overview']);
+    assert.doesNotThrow(() =>
+      assertDocsDatesSnapshot(currentDocsDateEntries(f.project), saved),
+    );
+  } finally {
+    rmSync(f.project, { recursive: true, force: true });
   }
 });

@@ -7,19 +7,33 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "en/editor": {
-      "updatedAt": "2026-10-17T05:24:32.000Z",
-      "contentHash": "b54cf72ba5d58eca2107213e2bc65fbe99eb0204f2311fd0709a3a3439aabb86",
-      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "810730eb26ab168456eade4a731f9fe58cfb424557a47b821f0bf968d64cc3bd",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "en/extensions": {
-      "updatedAt": "2026-10-17T04:53:25.000Z",
-      "contentHash": "9f864e5f224171bcbb64b19be03d8d4a59668fee1c2a4dbdc8a55809d2719adc",
-      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "1b345669d10503b79b468d3494476b70ed959c70591a3718496297329e8e9570",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "en/overview": {
       "updatedAt": "2026-10-16T10:41:26.000Z",
       "contentHash": "3a5d80b1d43fdf441e751c189b2ff5ba261cbef5bb6df4ed81a8285a3f4da4b9",
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "en/paid-sections": {
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "09c0d1b56aac193dfef47597401757a859de261da7882d2ab5ad3a5b76fca7e5",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "en/season-0": {
       "updatedAt": "2026-10-17T01:08:31.000Z",
@@ -42,19 +56,33 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "ja/editor": {
-      "updatedAt": "2026-10-17T05:24:32.000Z",
-      "contentHash": "a1ccd8b5d8ad3a3205a35a1d72df33caa80fee948d3e8f43d55d9af66372ad3e",
-      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "78af1e8aba2069c533e442c571ff32afa2524eaf3cafa8b76edb93b7acbc5453",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ja/extensions": {
-      "updatedAt": "2026-10-17T04:53:25.000Z",
-      "contentHash": "532aeb344e9772995140dd9657a57e721f501d56ddea65d9864e72f76cb804f9",
-      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "8122cb8a3b732f023e3a8d158717ec98f29b5c520096f6ab613e54e481ffd19e",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ja/overview": {
       "updatedAt": "2026-10-16T10:41:26.000Z",
       "contentHash": "473560bc9a6a968a134f25a5c2c1c70ed1dbbf5e0e18e1bf1b2a09adde2ff4c8",
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "ja/paid-sections": {
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "414b25963e1aa6eea7f6337174267aa587c847d3aef1647970929a16d36ef531",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ja/season-0": {
       "updatedAt": "2026-10-17T01:08:31.000Z",
@@ -77,19 +105,33 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "ko/editor": {
-      "updatedAt": "2026-10-17T05:24:32.000Z",
-      "contentHash": "d9d0549819a450e52828ce6a5eb43f4eaafce7cf45c404729f4d577e6260a5b1",
-      "sourceCommit": "a7fb4c65e2623eefc22491e8c895ccbb4341781e"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "5af2fd93853d7dcdd4d089e597b93afe2918741f7665057d1e2443180fcfd871",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ko/extensions": {
-      "updatedAt": "2026-10-17T04:53:25.000Z",
-      "contentHash": "7b25457affe59a6e08cc9286394aa515c9bff1d44c1249cf5748ed7543f1a393",
-      "sourceCommit": "5f946869421e0aecf08483c89c441fa720c2ce77"
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "726dcd95ac2955aee59304cf96ac20515fe012ec44b76faaafff38738bb7d750",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ko/overview": {
       "updatedAt": "2026-10-16T10:41:26.000Z",
       "contentHash": "af367484a3bd0c40d7fc0a678b1b7eabc134d4db888cabbc4b6b2ad9dfbbf3f2",
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+    },
+    "ko/paid-sections": {
+      "updatedAt": "2026-11-07T06:56:02.000Z",
+      "contentHash": "d7efe87e5908cb4d5a6fe9f428f06b8ca340e7d2a7dc312c549c86b225dd86cb",
+      "editorialRevision": {
+        "id": "docs-editor-paywall-20261107",
+        "updatedAt": "2026-11-07T06:56:02.000Z"
+      }
     },
     "ko/season-0": {
       "updatedAt": "2026-10-17T01:08:31.000Z",

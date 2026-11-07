@@ -15,7 +15,7 @@ export interface DocSummary {
   publishedAt?: string;
   section: string;
   order: number;
-  status?: 'preview';
+  status?: 'preview' | 'experimental';
   aliases: string[];
   availableLanguages: DocsLocale[];
 }

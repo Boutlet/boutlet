@@ -14,6 +14,7 @@ export type DocsCopy = {
   navigation: string;
   closeNavigation: string;
   previewDocument: string;
+  experimentalDocument: string;
   language: string;
   onThisPage: string;
   pageNavigation: string;

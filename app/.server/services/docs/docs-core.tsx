@@ -25,7 +25,7 @@ const metadataSchema = z.object({
   locale: z.string().min(1),
   section: z.string().min(1).default('start'),
   order: z.number().finite().default(0),
-  status: z.enum(['preview']).optional(),
+  status: z.enum(['preview', 'experimental']).optional(),
   title: z.string().min(1).optional(),
   description: z.string().min(1).optional(),
   updatedAt: z.string().datetime({ offset: false }),

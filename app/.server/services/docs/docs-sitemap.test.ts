@@ -50,9 +50,9 @@ test('the complete checked-in three-language corpus shares canonical URLs and ex
   const corpus = compileDocsSources(readSources()).map(({ document }) =>
     summarizeDoc(document),
   );
-  assert.equal(corpus.length, 21);
+  assert.equal(corpus.length, 24);
   const { xml } = buildDocsSitemap(corpus);
-  assert.equal((xml.match(/<url>/g) ?? []).length, 21);
+  assert.equal((xml.match(/<url>/g) ?? []).length, 24);
   assert.doesNotMatch(xml, /<xhtml:link|<priority|<changefreq|\/raw\/|\/search/);
   for (const [, loc] of xml.matchAll(/<loc>([^<]+)<\/loc>/g))
     assert.doesNotMatch(loc, /[?#]/);
@@ -77,6 +77,16 @@ test('the complete checked-in three-language corpus shares canonical URLs and ex
   }
   assert.equal(corpus.filter(({ status }) => status === 'preview').length, 3);
   assert.equal((xml.match(/\/extensions<\/loc>/g) ?? []).length, 3);
+  assert.equal(corpus.filter(({ status }) => status === 'experimental').length, 3);
+  for (const locale of ['en', 'ja', 'ko']) {
+    const paid = corpus.find(
+      (document) => document.locale === locale && document.slug === 'paid-sections',
+    );
+    assert.equal(paid?.status, 'experimental');
+    assert.ok(
+      xml.includes(`<loc>https://www.boutlet.io/docs/${locale}/paid-sections</loc>`),
+    );
+  }
 });
 
 test('each translation retains its own date; deterministic output is independent of order or deployment time', () => {

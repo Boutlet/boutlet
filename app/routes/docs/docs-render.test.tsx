@@ -91,32 +91,51 @@ test('document navigation renders localized ordinary links and current-page stat
   }
 });
 
-test('preview documents have one localized status marker while ordinary menu entries stay icon-free', () => {
+test('preview clocks and experimental flasks retain localized accessible labels and selected navigation state', () => {
   for (const { code } of DOCS_LOCALES) {
     const copy = getDocsCopy(code);
-    const html = renderRoute(
-      <DocsNavigation
-        locale={code}
-        copy={copy}
-        documents={[
-          summary(code, 'overview', 'start'),
-          { ...summary(code, 'extensions', 'start'), status: 'preview' },
-        ]}
-      />,
-      `/docs/${code}/extensions`,
-    );
-    const links = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map((match) => match[0]);
-    const preview = links.find((link) =>
-      link.includes(`href="/docs/${code}/extensions"`),
-    );
-    const ordinary = links.find((link) => link.includes(`href="/docs/${code}/overview"`));
-    assert.ok(preview);
-    assert.ok(ordinary);
-    assert.ok(preview.includes(`title="${copy.previewDocument}"`));
-    assert.ok(preview.includes(` ${copy.previewDocument}</span>`));
-    assert.match(preview, /<svg[^>]*aria-hidden="true"/);
-    assert.equal((html.match(/<svg\b/g) ?? []).length, 1);
-    assert.doesNotMatch(ordinary, /<svg|title=/);
+    for (const current of ['overview', 'extensions', 'paid-sections']) {
+      const html = renderRoute(
+        <DocsNavigation
+          locale={code}
+          copy={copy}
+          documents={[
+            summary(code, 'overview', 'start'),
+            { ...summary(code, 'extensions', 'start'), status: 'preview' },
+            { ...summary(code, 'paid-sections', 'guides'), status: 'experimental' },
+          ]}
+        />,
+        `/docs/${code}/${current}`,
+      );
+      const links = [...html.matchAll(/<a\b[^>]*>[\s\S]*?<\/a>/g)].map(
+        (match) => match[0],
+      );
+      const linkFor = (slug: string) => {
+        const link = links.find((value) =>
+          value.includes(`href="/docs/${code}/${slug}"`),
+        );
+        assert.ok(link);
+        return link;
+      };
+      const preview = linkFor('extensions');
+      const experimental = linkFor('paid-sections');
+      assert.ok(preview.includes(`title="${copy.previewDocument}"`));
+      assert.ok(preview.includes(` ${copy.previewDocument}</span>`));
+      assert.match(preview, /<path d="M12 7\.5V12l3 1\.5"/);
+      assert.ok(experimental.includes(`title="${copy.experimentalDocument}"`));
+      assert.ok(experimental.includes(` ${copy.experimentalDocument}</span>`));
+      assert.match(experimental, /<path d="M9 3\.5h6M10 3\.5v5\.75/);
+      for (const marked of [preview, experimental]) {
+        assert.match(marked, /<svg[^>]*viewBox="0 0 24 24"[^>]*stroke-width="1\.75"/);
+        assert.match(marked, /<svg[^>]*aria-hidden="true"/);
+        assert.match(marked, /<span class="sr-only">/);
+        assert.ok(marked.indexOf('flex-1') < marked.indexOf('<svg'));
+      }
+      assert.equal((html.match(/<svg\b/g) ?? []).length, 2);
+      assert.equal((html.match(/aria-current="page"/g) ?? []).length, 1);
+      assert.match(linkFor(current), /aria-current="page"/);
+      assert.doesNotMatch(linkFor('overview'), /<svg|title=/);
+    }
   }
 });
 

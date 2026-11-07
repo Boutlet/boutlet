@@ -1,4 +1,4 @@
-<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: find blocks with /, format text, add lists, code, tables, media and embeds, and save your work, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","drafts"],"updatedAt":"2026-10-17T05:24:32.000Z"} -->
+<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: format text, add media, embeds and current crypto prices, set up paid sections, and save drafts, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","crypto prices","ticker","paid sections","paywall","drafts"],"updatedAt":"2026-11-07T06:56:02.000Z"} -->
 
 # Post editor guide
 
@@ -26,9 +26,11 @@ The text after `/` is a **search term** for the menu. You do not need to memoriz
 | Code block or table       | `/code`, `/table`                        |
 | Image or video            | `/image`, `/video`                       |
 | Image slider              | `/gallery`, `/slider`                    |
+| Crypto prices             | `/ticker`, `/crypto`, `/price`           |
+| Paid section              | `/paywall`, `/paid`                      |
 | Divider                   | `/divider`                               |
 
-You can also open the menu with the **`+`** button beside a block. Headings and media are also available from the toolbar above the editor.
+You can also open the menu with the **`+`** button beside a block. The top toolbar includes headings, gallery, image, video, and **Ticker**. Ordinary posts also have a **Paid section** button at the end of the toolbar. In the `/` menu, image sliders are in **Media**, crypto prices are in **Tools**, and paid sections are in **Paid content**.
 
 ## Text and headings
 
@@ -124,6 +126,18 @@ Uploaded videos and external video embeds use different insertion methods. To ad
 
 <!-- post-example: video -->
 
+## Crypto price widgets
+
+Choose **Ticker** in the top toolbar, or search for `/ticker` in the `/` menu's **Tools** group.
+
+1. Search for a symbol such as `BTC` or `ETH`, or an asset name.
+2. Select an asset from the suggestions. With no search text, the suggestions are ordered by market capitalization.
+3. The widget shows the current price, 24-hour change, mini chart, and trading volume. Prices are converted to the currency selected in your settings.
+
+The widget displays **current market data when viewed**, rather than a price fixed at publication. Click the asset symbol or name to open its market page. The **information button** opens current price details, including exchange prices when available. On wider layouts, some exchange prices also appear below the mini chart.
+
+To change the asset while editing, use the change button below the widget. The widget is available in both ordinary posts and contributions.
+
 ## Links and external widgets
 
 ### Link previews
@@ -138,7 +152,7 @@ To link words within a sentence, select the text and use the link tool instead.
 
 ### Supported external content
 
-Add widgets by **pasting a supported URL into an empty paragraph**. They are not selected from the `/` menu.
+Add the external embeds listed below by **pasting a supported URL into an empty paragraph**. Unlike the crypto price widget, these embeds are not selected from the `/` menu.
 
 | Service               | Content you can add                                                            |
 | --------------------- | ------------------------------------------------------------------------------ |
@@ -152,6 +166,16 @@ Check the original service's sharing settings. A link you can open with your acc
 Displaying external content connects to that service. Playback and further loading depend on the service's availability and the notices shown with the embed.
 
 <!-- post-example: youtube -->
+
+## Paid sections in ordinary posts
+
+You can make part of an ordinary post available after purchase. Choose **Paid section** in the top toolbar, or `/paywall` in the **Paid content** group. You can select consecutive blocks to put them inside a paid section, or add an empty section and write within it.
+
+Set the payment asset and price, then add a public title, short introduction, and optional preview image. An optional **Sale period** lets you set when new purchases end and whether the content becomes free afterward. Use **Reader preview** to check the before- and after-purchase views without making a payment.
+
+> Paid sections are currently an **experimental feature using testnet BOUT on GIWA Sepolia**. Check the asset and network shown in the settings and purchase card. Earlier content may retain its existing payment options.
+
+Paid sections are not available for contributions, which must remain public and free. See [Paid sections](paid-sections.md) for setup, sales periods, published edits, and purchasing steps.
 
 ## Organize blocks and save your work
 

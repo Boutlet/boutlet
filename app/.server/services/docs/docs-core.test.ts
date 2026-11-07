@@ -94,19 +94,18 @@ test('translated documents share identity while preserving independent verified 
   assert.equal(new Set(corpus.map(({ document }) => document.id)).size, 1);
 });
 
-test('preview metadata survives compilation and summaries while unmarked documents stay unchanged', () => {
-  const markdown = source('en', 'Planned capabilities.', {
-    id: 'extensions',
-    status: 'preview',
-  });
-  const { document } = compileDoc(markdown, 'en', 'extensions');
-  assert.equal(document.markdown, markdown);
-  assert.equal(document.status, 'preview');
-  const summary = summarizeDoc(document);
-  assert.equal(summary.status, 'preview');
-  assert.ok(!('html' in summary));
-  assert.ok(!('markdown' in summary));
-  assert.ok(!('toc' in summary));
+test('preview and experimental metadata survive compilation and summaries while unmarked documents stay unchanged', () => {
+  for (const status of ['preview', 'experimental']) {
+    const markdown = source('en', 'Capabilities with a status marker.', { status });
+    const { document } = compileDoc(markdown, 'en', 'overview');
+    assert.equal(document.markdown, markdown);
+    assert.equal(document.status, status);
+    const summary = summarizeDoc(document);
+    assert.equal(summary.status, status);
+    assert.ok(!('html' in summary));
+    assert.ok(!('markdown' in summary));
+    assert.ok(!('toc' in summary));
+  }
   assert.ok(
     !(
       'status' in compileDoc(source('en', 'Published guide.'), 'en', 'overview').document

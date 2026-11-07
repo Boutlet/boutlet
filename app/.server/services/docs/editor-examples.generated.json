@@ -1,7 +1,7 @@
 {
   "version": 1,
   "converter": {
-    "sourceHash": "16989a368a6d18c757c4fd2bedc56beb19728abc5694d5b0840e156c125a1439",
+    "sourceHash": "546c2638d0ca3ee691b9a2552397a4dacf54f058d92540ef778a33cd50b32c2a",
     "sources": [
       "src/services/posts/utils/post-document-derived.ts",
       "src/services/posts/utils/post-markdown-files.ts",
@@ -52,7 +52,7 @@
     },
     "ko/link": {
       "fixtureHash": "c1476e523b22f1d5396e1930e5dab8deb8212acfb97e269e5b0816915b84752e",
-      "markdown": "[Boutlet — 관심 있는 이야기에서 대화로](https://www.boutlet.io/)"
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"linkPreview\"} -->\n\n<https://www.boutlet.io/>\n\n<!-- boutlet:block:end -->"
     },
     "ko/youtube": {
       "fixtureHash": "bdec330737d4a395916efac3489225f508fc93ac954d6f477a2d593d914e8606",
@@ -100,7 +100,7 @@
     },
     "en/link": {
       "fixtureHash": "98e633ea63eb649c53a08d800765338bf4d6945219eb4f6afc00f09ad5683c89",
-      "markdown": "[Boutlet — Discover stories. Start a conversation.](https://www.boutlet.io/)"
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"linkPreview\"} -->\n\n<https://www.boutlet.io/>\n\n<!-- boutlet:block:end -->"
     },
     "en/youtube": {
       "fixtureHash": "63e74fc6038e465b0849876561f40808fbaccee53960ceb59fe39888c943c05d",
@@ -148,7 +148,7 @@
     },
     "ja/link": {
       "fixtureHash": "8260a8fb4d2f5a959c6fcd4977b0efc260d566dcf4f0553c37283a7c8a67b9dd",
-      "markdown": "[Boutlet — 気になる話題から、会話が広がる。](https://www.boutlet.io/)"
+      "markdown": "<!-- boutlet:block {\"version\":1,\"type\":\"linkPreview\"} -->\n\n<https://www.boutlet.io/>\n\n<!-- boutlet:block:end -->"
     },
     "ja/youtube": {
       "fixtureHash": "3a84a3c4554a0fbc5cb4bffccf1033181cf331322815ed8a475ce595a7e3b3d1",

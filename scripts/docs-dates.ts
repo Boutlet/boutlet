@@ -4,6 +4,8 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { z } from 'zod';
+
 import { compileDocsSources } from '../app/.server/services/docs/docs-core';
 import type { CompiledDoc } from '../app/lib/docs/types';
 
@@ -13,16 +15,51 @@ const EXAMPLE_SOURCES = [
   'app/.server/services/docs/editor-examples.generated.json',
 ];
 export const DOCS_DATES_SNAPSHOT = 'scripts/docs-dates.snapshot.json';
+type DocsDateProvenance = {
+  sourceCommit?: string;
+  /** An explicit editorial revision is not a Git object or a public release claim. */
+  editorialRevision?: { id: string; updatedAt: string };
+};
+type DocsDateEntry = { updatedAt: string; contentHash: string } & DocsDateProvenance;
 export type DocsDatesSnapshot = {
   version: 1;
-  documents: Record<
-    string,
-    { updatedAt: string; contentHash: string; sourceCommit: string }
-  >;
+  documents: Record<string, DocsDateEntry>;
 };
 type Sources = Record<string, string>;
 type CurrentDateEntries = Record<string, { updatedAt: string; contentHash: string }>;
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
+const utcTimestamp = z.string().datetime({ offset: false });
+const validRevisionId = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.trim() === value &&
+  value.length > 0 &&
+  value.length <= 160 &&
+  !/\p{Cc}/u.test(value);
+const validUtcTimestamp = (value: unknown): value is string =>
+  utcTimestamp.safeParse(value).success && Number.isFinite(Date.parse(value as string));
+
+function hasValidProvenance(entry: DocsDateEntry) {
+  if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+  const git =
+    typeof entry.sourceCommit === 'string' &&
+    /^[a-f0-9]{40,64}$/.test(entry.sourceCommit);
+  const edit = entry.editorialRevision;
+  const editorial =
+    edit &&
+    typeof edit === 'object' &&
+    !Array.isArray(edit) &&
+    validRevisionId(edit.id) &&
+    validUtcTimestamp(edit.updatedAt) &&
+    edit.updatedAt === entry.updatedAt;
+  return (git && edit === undefined) || (editorial && entry.sourceCommit === undefined);
+}
+
+function provenance(entry: DocsDateEntry): DocsDateProvenance {
+  if (!hasValidProvenance(entry)) throw new Error('Invalid docs date provenance');
+  return entry.sourceCommit !== undefined
+    ? { sourceCommit: entry.sourceCommit }
+    : { editorialRevision: { ...entry.editorialRevision! } };
+}
 const canonical = (value: unknown): string =>
   Array.isArray(value)
     ? `[${value.map(canonical).join(',')}]`
@@ -119,17 +156,17 @@ export function assertDocsDatesSnapshot(
     Object.keys(snapshot.documents).sort().join('\n')
   )
     throw new Error(
-      'Docs date snapshot document set changed. Record the verified content commit with scripts/docs-dates.ts.',
+      'Docs date snapshot document set changed. Record a verified content commit or explicit editorial revision with scripts/docs-dates.ts.',
     );
   for (const [key, entry] of Object.entries(current)) {
     const saved = snapshot.documents[key];
     if (
-      !/^[a-f0-9]{40,64}$/.test(saved.sourceCommit) ||
+      !hasValidProvenance(saved) ||
       saved.contentHash !== entry.contentHash ||
       saved.updatedAt !== entry.updatedAt
     )
       throw new Error(
-        `Document content/date snapshot is stale: ${key}. Review the content commit, then run scripts/docs-dates.ts --record --repo <checkout> --commit <commit> --write. Never use build time.`,
+        `Document content/date snapshot is stale: ${key}. Record a verified Git commit with --record, or an actual editorial revision with --record-edit --revision <label> --updated-at <edit-UTC-time>. Never use build, request or filesystem time.`,
       );
   }
 }
@@ -248,19 +285,23 @@ function assertCommitContent(
   }
 }
 
-/** Explicit maintenance only. Both modes are dry runs unless --write is present. */
+/** Explicit maintenance only. Every mode is a dry run unless --write is present. */
 export function updateDocsDates({
   project,
   repo,
   mode,
   commit,
+  revision,
+  updatedAt,
   write = false,
   now = new Date(),
 }: {
   project: string;
-  repo: string;
-  mode: 'backfill' | 'record';
+  repo?: string;
+  mode: 'backfill' | 'record' | 'record-edit';
   commit?: string;
+  revision?: string;
+  updatedAt?: string;
   write?: boolean;
   now?: Date;
 }) {
@@ -269,19 +310,42 @@ export function updateDocsDates({
   const previous = existsSync(snapshotPath)
     ? (JSON.parse(readFileSync(snapshotPath, 'utf8')) as DocsDatesSnapshot)
     : null;
+  if (
+    previous &&
+    (previous.version !== 1 ||
+      !previous.documents ||
+      typeof previous.documents !== 'object' ||
+      Array.isArray(previous.documents))
+  )
+    throw new Error('Unsupported docs date snapshot');
   if (mode === 'backfill' && previous)
     throw new Error(
       'Dates already backfilled; use --record with a verified content commit.',
     );
   if (mode === 'record' && (!previous || !commit))
     throw new Error('--record requires an existing snapshot and --commit.');
-  const sourceCommits: Record<string, string> = {};
-  const selectedCommit = commit ? git(repo, ['rev-parse', `${commit}^{commit}`]) : null;
+  if (mode === 'record-edit') {
+    if (!previous || !validRevisionId(revision) || !validUtcTimestamp(updatedAt))
+      throw new Error(
+        '--record-edit requires an existing snapshot, --revision and an explicit actual-edit --updated-at ISO UTC timestamp.',
+      );
+    if (commit)
+      throw new Error(
+        '--record-edit cannot claim a Git commit. Use --record for verified Git provenance.',
+      );
+    assertDocsDatesNotFuture(
+      [{ locale: 'en', slug: 'editorial-revision', updatedAt }],
+      now,
+    );
+  }
+  if (mode !== 'record-edit' && !repo) throw new Error('Git date modes require --repo.');
+  const origins: Record<string, DocsDateProvenance> = {};
+  const selectedCommit = commit ? git(repo!, ['rev-parse', `${commit}^{commit}`]) : null;
   const selectedDate = selectedCommit
-    ? new Date(git(repo, ['show', '-s', '--format=%cI', selectedCommit])).toISOString()
+    ? new Date(git(repo!, ['show', '-s', '--format=%cI', selectedCommit])).toISOString()
     : null;
   const changedPaths = selectedCommit
-    ? git(repo, [
+    ? git(repo!, [
         'diff-tree',
         '--root',
         '--no-commit-id',
@@ -290,27 +354,31 @@ export function updateDocsDates({
         selectedCommit,
       ]).split('\n')
     : [];
-  // New committed docs can acquire their first date from this verified commit;
-  // a missing date on an existing document is still a hard metadata error.
-  if (mode === 'record')
+  // New docs acquire their first date only from the selected Git or explicit
+  // editorial evidence; missing dates on existing docs remain hard errors.
+  if (mode === 'record' || mode === 'record-edit')
     for (const [key, source] of Object.entries(sources)) {
       const id = key.replace(/^content\//, '').replace(/\.md$/, '');
       if (!previous!.documents[id] && metadata(source).value.updatedAt === undefined)
-        sources[key] = replaceDate(source, selectedDate!);
+        sources[key] = replaceDate(
+          source,
+          mode === 'record-edit' ? updatedAt! : selectedDate!,
+        );
     }
-  const current = mode === 'record' ? currentDocsDateEntries(project, sources) : null;
+  const current = mode !== 'backfill' ? currentDocsDateEntries(project, sources) : null;
   for (const [key, source] of Object.entries(sources)) {
     const id = key.replace(/^content\//, '').replace(/\.md$/, '');
     const path = `app/docs/${key}`;
-    let evidence: { commit: string; updatedAt: string };
+    let evidence: DocsDateProvenance & { updatedAt: string };
     if (mode === 'backfill') {
-      const tracked = gitSource(repo, 'HEAD', path);
+      const tracked = gitSource(repo!, 'HEAD', path);
       if (tracked === null || sourceWithoutDates(source) !== sourceWithoutDates(tracked))
         throw new Error(`Uncommitted or unmatched document content: ${path}`);
-      evidence = lastDocsContentCommit(repo, path);
+      const historical = lastDocsContentCommit(repo!, path);
+      evidence = { sourceCommit: historical.commit, updatedAt: historical.updatedAt };
       if (/<!--\s*post-example:/u.test(source))
         for (const dependency of EXAMPLE_SOURCES) {
-          const dependencyCommit = git(repo, [
+          const dependencyCommit = git(repo!, [
             'log',
             '-1',
             '--format=%H',
@@ -318,7 +386,7 @@ export function updateDocsDates({
             dependency,
           ]);
           const date = new Date(
-            git(repo, ['show', '-s', '--format=%cI', dependencyCommit]),
+            git(repo!, ['show', '-s', '--format=%cI', dependencyCommit]),
           ).toISOString();
           if (date > evidence.updatedAt)
             throw new Error(
@@ -328,27 +396,47 @@ export function updateDocsDates({
     } else {
       const saved = previous!.documents[id],
         entry = current![id];
+      if (saved && !hasValidProvenance(saved))
+        throw new Error(`Invalid docs date provenance: ${id}`);
       if (saved && saved.contentHash === entry.contentHash) {
         if (saved.updatedAt !== entry.updatedAt)
           throw new Error(`Date changed without content: ${id}`);
-        sourceCommits[id] = saved.sourceCommit;
+        origins[id] = provenance(saved);
         continue;
       }
-      const relevant =
-        changedPaths.includes(path) ||
-        changedPaths.includes('app/.server/services/docs/docs-core.tsx') ||
-        (/<!--\s*post-example:/u.test(source) &&
-          changedPaths.some(
-            (changed) =>
-              EXAMPLE_SOURCES.includes(changed) || changed.startsWith('public/docs/'),
-          ));
-      if (!relevant) throw new Error(`Commit does not change a content source for ${id}`);
-      assertCommitContent(repo, selectedCommit!, project, path, source);
-      if (saved && selectedDate! < saved.updatedAt)
-        throw new Error(`Content date would move backwards: ${id}`);
-      evidence = { commit: selectedCommit!, updatedAt: selectedDate! };
+      if (mode === 'record-edit') {
+        if (saved && Date.parse(updatedAt!) < Date.parse(saved.updatedAt))
+          throw new Error(`Content date would move backwards: ${id}`);
+        if (
+          saved?.editorialRevision?.id === revision &&
+          Date.parse(saved.updatedAt) === Date.parse(updatedAt!)
+        )
+          throw new Error(`Editorial revision already records different content: ${id}`);
+        evidence = {
+          updatedAt: updatedAt!,
+          editorialRevision: { id: revision!, updatedAt: updatedAt! },
+        };
+      } else {
+        const relevant =
+          changedPaths.includes(path) ||
+          changedPaths.includes('app/.server/services/docs/docs-core.tsx') ||
+          (/<!--\s*post-example:/u.test(source) &&
+            changedPaths.some(
+              (changed) =>
+                EXAMPLE_SOURCES.includes(changed) || changed.startsWith('public/docs/'),
+            ));
+        if (!relevant)
+          throw new Error(`Commit does not change a content source for ${id}`);
+        assertCommitContent(repo!, selectedCommit!, project, path, source);
+        if (saved && Date.parse(selectedDate!) < Date.parse(saved.updatedAt))
+          throw new Error(`Content date would move backwards: ${id}`);
+        evidence = { sourceCommit: selectedCommit!, updatedAt: selectedDate! };
+      }
     }
-    sourceCommits[id] = evidence.commit;
+    origins[id] =
+      evidence.sourceCommit !== undefined
+        ? { sourceCommit: evidence.sourceCommit }
+        : { editorialRevision: evidence.editorialRevision! };
     sources[key] = replaceDate(source, evidence.updatedAt);
   }
   assertDocsDatesNotFuture(
@@ -359,33 +447,41 @@ export function updateDocsDates({
   const snapshot: DocsDatesSnapshot = {
     version: 1,
     documents: Object.fromEntries(
-      Object.entries(entries).map(([key, entry]) => [
-        key,
-        { ...entry, sourceCommit: sourceCommits[key] },
-      ]),
+      Object.entries(entries).map(([key, entry]) => [key, { ...entry, ...origins[key] }]),
     ),
   };
   if (write) {
-    for (const [key, source] of Object.entries(sources))
-      writeFileSync(join(project, 'app/docs', key), source);
-    writeFileSync(snapshotPath, `${JSON.stringify(snapshot, null, 2)}\n`);
+    for (const [key, source] of Object.entries(sources)) {
+      const path = join(project, 'app/docs', key);
+      if (readFileSync(path, 'utf8') !== source) writeFileSync(path, source);
+    }
+    const serialized = `${JSON.stringify(snapshot, null, 2)}\n`;
+    if (!existsSync(snapshotPath) || readFileSync(snapshotPath, 'utf8') !== serialized)
+      writeFileSync(snapshotPath, serialized);
   }
   return snapshot;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const args = process.argv.slice(2),
-    option = (name: string) => args[args.indexOf(name) + 1];
-  if (!args.includes('--backfill') && !args.includes('--record'))
+    option = (name: string) => {
+      const value = args[args.indexOf(name) + 1];
+      return value && !value.startsWith('--') ? value : undefined;
+    };
+  const modes = ['backfill', 'record', 'record-edit'] as const;
+  const selectedModes = modes.filter((mode) => args.includes(`--${mode}`));
+  if (selectedModes.length !== 1)
     throw new Error(
-      'Usage: docs-dates.ts --backfill|--record --repo <git-checkout> [--commit <verified-content-commit>] [--write]. Dates are never taken from execution time.',
+      'Usage: docs-dates.ts --backfill|--record --repo <git-checkout> [--commit <verified-content-commit>] [--write], or --record-edit --revision <label> --updated-at <actual-edit-ISO-UTC> [--write]. Never use execution time as an editorial timestamp.',
     );
   const project = dirname(dirname(fileURLToPath(import.meta.url)));
   const snapshot = updateDocsDates({
     project,
     repo: args.includes('--repo') ? resolve(option('--repo')) : project,
-    mode: args.includes('--backfill') ? 'backfill' : 'record',
+    mode: selectedModes[0],
     commit: args.includes('--commit') ? option('--commit') : undefined,
+    revision: args.includes('--revision') ? option('--revision') : undefined,
+    updatedAt: args.includes('--updated-at') ? option('--updated-at') : undefined,
     write: args.includes('--write'),
   });
   console.info(
