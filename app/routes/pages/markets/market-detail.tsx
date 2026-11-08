@@ -23,6 +23,7 @@ import {
   TabsPanel,
   TabsTab,
 } from '~/components/ui/primitives/tabs';
+import { useCurrency } from '~/hooks/use-currency';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -33,7 +34,7 @@ import {
   getMarketDetailBackLink,
 } from '~/lib/markets/detail-navigation';
 import { marketAssetName } from '~/lib/markets/presentation';
-import { getMarketCandleUnit, MARKET_VENUES } from '~/lib/markets/queries';
+import { getMarketCandleUnit, getMarketVenues } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
 import { useMarketTimeZone } from '~/lib/markets/use-market-time-zone';
 import { useMarketWatchlist } from '~/lib/markets/use-market-watchlist';
@@ -87,6 +88,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const ui = useUiTranslation();
   const location = useLocation();
   const root = useRootLoaderData();
+  const [currency] = useCurrency();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
@@ -109,8 +111,8 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
   const setLayout = usePostFeedView((state) => state.setLayout);
   const unit = getMarketCandleUnit(params);
   const availableTickers = useMemo(
-    () => getAvailableMarketTickers(data.tickers, asset.symbol),
-    [data.tickers, asset.symbol],
+    () => getAvailableMarketTickers(data.tickers, asset.symbol, data.currency),
+    [data.tickers, asset.symbol, data.currency],
   );
   const initialTicker =
     availableTickers.find(
@@ -123,7 +125,8 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
     }),
     [initialTicker?.exchange, initialTicker?.quote, query.exchange, query.quote],
   );
-  const venues = MARKET_VENUES.filter((item) =>
+  const preferredVenues = getMarketVenues(data.currency);
+  const venues = preferredVenues.filter((item) =>
     availableTickers.some(
       (ticker) => ticker.exchange === item.exchange && ticker.quote === item.quote,
     ),
@@ -137,7 +140,9 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
     [data.markers],
   );
   const matches =
-    scope.viewerId === (root?.user?.id ?? null) && scope.language === root?.lang;
+    scope.viewerId === (root?.user?.id ?? null) &&
+    scope.language === root?.lang &&
+    data.currency === currency;
   useEffect(() => {
     if (!matches && revalidator.state === 'idle') void revalidator.revalidate();
   }, [matches, revalidator]);
@@ -225,7 +230,7 @@ export default function MarketDetailPage({ loaderData: data }: Route.ComponentPr
           <div className="flex flex-wrap items-center justify-between gap-3 px-4 t:px-0">
             <MarketVenueSelect
               venue={venue}
-              venues={venues.length ? venues : MARKET_VENUES}
+              venues={venues.length ? venues : preferredVenues}
               onChange={changeVenue}
             />
             <div className="flex items-center gap-2">

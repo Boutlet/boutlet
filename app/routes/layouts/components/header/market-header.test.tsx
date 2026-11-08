@@ -115,6 +115,7 @@ function sharedMocks(language: string) {
     '~/hooks/use-list-scroll-restoration': {
       useListScrollRestoration: () => ({ current: null }),
     },
+    '~/hooks/use-currency': { useCurrency: () => ['USD'] },
     '~/hooks/use-root-loader-data': {
       __esModule: true,
       default: () => ({ lang: language, user: null }),
@@ -131,6 +132,7 @@ function sharedMocks(language: string) {
 
 function detailData(language = 'ko') {
   return {
+    currency: 'USD',
     asset: { symbol: 'BTC' },
     scope: { language, viewerId: null },
     query: {
@@ -1072,6 +1074,7 @@ function marketListFixture(
 
 function listData(): MarketsAssetsData {
   return {
+    currency: 'USD',
     scope: { language: 'en', viewerId: 'viewer-A' },
     query: {
       keyword: 'coin',

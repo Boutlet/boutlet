@@ -60,6 +60,7 @@ function fixture(route: string, pathname: string, language: string) {
       useQueryClient: () => ({ invalidateQueries: noop }),
     },
     '~/components/page-seo': { PageSeo, pageSeoRouteHandle: { pageSeo: true } },
+    '~/hooks/use-currency': { useCurrency: () => ['USD'] },
     '~/hooks/use-root-loader-data': {
       __esModule: true,
       default: () => ({ lang: language, user: null }),
@@ -80,7 +81,7 @@ function fixture(route: string, pathname: string, language: string) {
     '~/lib/markets/presentation': { marketAssetName: () => 'Bitcoin' },
     '~/lib/markets/queries': {
       MARKET_ORDERS: [],
-      MARKET_VENUES: [],
+      getMarketVenues: () => [],
       getMarketCandleUnit: () => '1h',
     },
     '~/lib/markets/use-market-time-zone': { useMarketTimeZone: () => 'UTC' },
@@ -110,6 +111,7 @@ function fixture(route: string, pathname: string, language: string) {
     module.exports,
   );
   const loaderData = {
+    currency: 'USD',
     scope: { language, viewerId: null },
     query: route.startsWith('explore/')
       ? ''

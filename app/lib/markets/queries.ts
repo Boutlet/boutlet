@@ -7,6 +7,7 @@ import type {
   MarketRange,
   MarketVenue,
 } from './types';
+import { orderMarketVenues } from './venue-priority';
 
 export const MARKET_PAGE_SIZE = 20;
 export const MARKET_LIST_FETCH_SIZE = 40;
@@ -22,6 +23,10 @@ export const MARKET_VENUES: MarketVenue[] = [
   { exchange: 'okx', quote: 'USDT' },
   { exchange: 'bitbank', quote: 'JPY' },
 ];
+export function getMarketVenues(currency: string): MarketVenue[] {
+  return orderMarketVenues(MARKET_VENUES, currency);
+}
+
 export const MARKET_CANDLE_UNITS: CommonCandleUnit[] = [
   '1m',
   '5m',
@@ -45,12 +50,10 @@ export function normalizeMarketSymbol(value: string | null | undefined): string 
   return symbol && /^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(symbol) ? symbol : null;
 }
 
-export function getMarketVenue(params: URLSearchParams, language = 'ko'): MarketVenue {
+export function getMarketVenue(params: URLSearchParams, currency = 'USD'): MarketVenue {
   const exchange = params.get('exchange');
   const quote = params.get('quote')?.toUpperCase();
-  const defaultVenue = language.startsWith('ja')
-    ? MARKET_VENUES.find((venue) => venue.exchange === 'bitbank')!
-    : MARKET_VENUES[language.startsWith('ko') ? 0 : 2];
+  const defaultVenue = getMarketVenues(currency)[0];
   return (
     MARKET_VENUES.find((venue) => venue.exchange === exchange && venue.quote === quote) ??
     MARKET_VENUES.find((venue) => venue.exchange === exchange) ??
@@ -85,9 +88,10 @@ export function getMarketRange(params: URLSearchParams): MarketRange {
 
 export function getMarketListQuery(
   params: URLSearchParams,
-  language = 'en',
+  currency = 'USD',
 ): MarketListQuery {
   const order = params.get('orderBy');
+  const venue = getMarketVenue(params, currency);
   const symbols = [
     ...new Set(
       params
@@ -98,25 +102,26 @@ export function getMarketListQuery(
     ),
   ].slice(0, 100);
   return {
-    ...getMarketVenue(params, language),
+    ...venue,
     keyword: (params.get('keyword') ?? params.get('q') ?? '').trim().slice(0, 100),
     orderBy: MARKET_ORDERS.includes(order as MarketOrder)
       ? (order as MarketOrder)
       : MARKET_ORDERS[0],
     view: params.get('view') === 'watchlist' ? 'watchlist' : 'all',
     symbols,
-    cursor: cursor(params, 'cursor'),
+    // A default venue can change with fiat. Only a bound cursor belongs to this list.
+    cursor: params.get('exchange') === venue.exchange ? cursor(params, 'cursor') : null,
   };
 }
 
 export function getMarketDetailQuery(
   params: URLSearchParams,
-  language = 'en',
+  currency = 'USD',
 ): MarketDetailQuery {
   const tab = params.get('tab');
   const assetSlug = params.get('assetSlug')?.trim().toLowerCase();
   return {
-    ...getMarketVenue(params, language),
+    ...getMarketVenue(params, currency),
     ...getMarketRange(params),
     ...(assetSlug && /^[a-z0-9][a-z0-9-]{0,119}$/.test(assetSlug) ? { assetSlug } : {}),
     tab: tab === 'posts' || tab === 'news' ? tab : 'all',

@@ -1,12 +1,13 @@
-import { MARKET_VENUES } from './queries';
+import { getMarketVenues } from './queries';
 import type { MarketDetailData, MarketVenue } from './types';
 
 /** Keep venue preference order and exclude unsupported/non-spot ticker pairs. */
 export function getAvailableMarketTickers(
   tickers: MarketDetailData['tickers'],
   symbol: string,
+  currency = 'USD',
 ) {
-  return MARKET_VENUES.flatMap((venue) =>
+  return getMarketVenues(currency).flatMap((venue) =>
     tickers.filter(
       (item) =>
         item.base === symbol &&
@@ -23,10 +24,14 @@ export function getMarketListPath(venue: MarketVenue): string {
 
 /** Header and desktop link return to the venue actually displayed by the detail page. */
 export function getMarketDetailBackPath(
-  data?: Pick<MarketDetailData, 'asset' | 'tickers' | 'query'>,
+  data?: Pick<MarketDetailData, 'asset' | 'tickers' | 'query' | 'currency'>,
 ): string {
   if (!data) return '/markets';
-  const available = getAvailableMarketTickers(data.tickers, data.asset.symbol);
+  const available = getAvailableMarketTickers(
+    data.tickers,
+    data.asset.symbol,
+    data.currency,
+  );
   const ticker =
     available.find(
       (item) => item.exchange === data.query.exchange && item.quote === data.query.quote,
@@ -72,7 +77,7 @@ function getMarketListOrigin(state: unknown): MarketListOrigin | null {
 /** Explicit return links retain list filters and request the matching scroll snapshot. */
 export function getMarketDetailBackLink(
   state: unknown,
-  data?: Pick<MarketDetailData, 'asset' | 'tickers' | 'query'>,
+  data?: Pick<MarketDetailData, 'asset' | 'tickers' | 'query' | 'currency'>,
 ) {
   const origin = getMarketListOrigin(state);
   return origin

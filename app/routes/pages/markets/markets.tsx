@@ -11,6 +11,7 @@ import {
 import { marketsLoader } from '~/.server/controllers/markets/markets.controller';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
+import { useCurrency } from '~/hooks/use-currency';
 import { useTabletOrDesktopQuery } from '~/hooks/use-media-query';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useUiTranslation } from '~/lib/i18n';
@@ -60,6 +61,7 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
   const ui = useUiTranslation();
   const location = useLocation();
   const root = useRootLoaderData();
+  const [currency] = useCurrency();
   const { layout, setLayout } = useMarketView();
   const isTabletOrDesktop = useTabletOrDesktopQuery();
   const visibleLayout = isTabletOrDesktop ? layout : 'grid';
@@ -69,7 +71,8 @@ export default function MarketsPage({ loaderData: data }: Route.ComponentProps) 
   const { symbols, ready, toggle } = useMarketWatchlist();
   const matches =
     data.scope.viewerId === (root?.user?.id ?? null) &&
-    data.scope.language === root?.lang;
+    data.scope.language === root?.lang &&
+    data.currency === currency;
   useEffect(() => {
     if (!matches && revalidator.state === 'idle') void revalidator.revalidate();
   }, [matches, revalidator]);

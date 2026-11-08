@@ -117,6 +117,7 @@ function fixture(ticker = initialTicker) {
     mocks,
   );
   const data: MarketsAssetsData = {
+    currency: 'KRW',
     scope: { viewerId: null, language: 'en' },
     query: {
       exchange: ticker.exchange,

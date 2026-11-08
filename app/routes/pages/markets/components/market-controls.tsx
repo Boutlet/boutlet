@@ -14,10 +14,12 @@ import {
 } from '~/components/ui/primitives/select';
 import { toast } from '~/components/ui/primitives/toast';
 import { SvgRenderer } from '~/components/ui/svg-renderer';
+import { useCurrency } from '~/hooks/use-currency';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { marketExchangeName } from '~/lib/markets/presentation';
 import { MARKET_VENUES } from '~/lib/markets/queries';
 import type { MarketVenue } from '~/lib/markets/types';
+import { orderMarketVenues } from '~/lib/markets/venue-priority';
 import type { CryptoAsset } from '~/lib/warehouse/types/markets/warehouse-crypto.types';
 
 export function MarketSelect({
@@ -66,12 +68,14 @@ export function MarketVenueSelect({
   venues?: MarketVenue[];
 }) {
   const language = useUiLanguage();
+  const [currency] = useCurrency();
+  const orderedVenues = orderMarketVenues(venues, currency);
   const ui = useUiTranslation();
   return (
     <MarketSelect
       label={ui('markets.referenceMarket')}
       value={`${venue.exchange}:${venue.quote}`}
-      options={venues.map((item) => ({
+      options={orderedVenues.map((item) => ({
         value: `${item.exchange}:${item.quote}`,
         label: `${marketExchangeName(item.exchange, language)} · ${item.quote}`,
       }))}

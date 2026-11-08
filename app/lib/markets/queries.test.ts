@@ -6,13 +6,32 @@ import {
   getMarketDetailQuery,
   getMarketListQuery,
   getMarketRange,
+  getMarketVenue,
+  getMarketVenues,
   marketStoriesSearch,
   normalizeMarketSymbol,
 } from './queries';
 
 describe('market URL query boundary', () => {
-  it('uses an available reference venue for each language, rejecting unsupported pairs', () => {
-    assert.deepEqual(getMarketListQuery(new URLSearchParams(), 'en-US'), {
+  it('defaults list and detail reference venues to the selected fiat currency', () => {
+    const defaults = [
+      ['KRW', 'upbit', 'KRW'],
+      ['JPY', 'bitbank', 'JPY'],
+      ['USD', 'coinbase', 'USD'],
+      ['jpy', 'bitbank', 'JPY'],
+      ['ja-JP', 'coinbase', 'USD'],
+      ['unknown', 'coinbase', 'USD'],
+    ];
+    for (const [currency, exchange, quote] of defaults) {
+      const params = new URLSearchParams();
+      const expected = { exchange, quote };
+      assert.deepEqual(getMarketVenue(params, currency), expected);
+      const list = getMarketListQuery(params, currency);
+      const detail = getMarketDetailQuery(params, currency);
+      assert.deepEqual({ exchange: list.exchange, quote: list.quote }, expected);
+      assert.deepEqual({ exchange: detail.exchange, quote: detail.quote }, expected);
+    }
+    assert.deepEqual(getMarketListQuery(new URLSearchParams()), {
       exchange: 'coinbase',
       quote: 'USD',
       keyword: '',
@@ -21,27 +40,62 @@ describe('market URL query boundary', () => {
       symbols: [],
       cursor: null,
     });
-    assert.deepEqual(getMarketListQuery(new URLSearchParams(), 'ja-JP'), {
-      exchange: 'bitbank',
-      quote: 'JPY',
-      keyword: '',
-      orderBy: 'volume',
-      view: 'all',
-      symbols: [],
-      cursor: null,
-    });
+  });
+
+  it('retains explicit venue choices across currencies and corrects unsupported quote pairs', () => {
+    for (const currency of ['KRW', 'JPY', 'USD']) {
+      const explicit = new URLSearchParams('exchange=binance&quote=usdt');
+      assert.deepEqual(getMarketVenue(explicit, currency), {
+        exchange: 'binance',
+        quote: 'USDT',
+      });
+      assert.deepEqual(
+        getMarketVenue(new URLSearchParams('exchange=upbit&quote=USD'), currency),
+        { exchange: 'upbit', quote: 'KRW' },
+      );
+    }
     const query = getMarketListQuery(
       new URLSearchParams('exchange=upbit&quote=USD&orderBy=untrusted'),
-      'en',
+      'USD',
     );
     assert.equal(query.exchange, 'upbit');
     assert.equal(query.quote, 'KRW');
     assert.equal(query.orderBy, 'volume');
+    assert.deepEqual(
+      getMarketVenue(new URLSearchParams('exchange=unsupported&quote=USD'), 'JPY'),
+      { exchange: 'bitbank', quote: 'JPY' },
+    );
+  });
+
+  it('orders supported venue options by fiat while retaining each native quote', () => {
+    const expected = {
+      KRW: ['upbit', 'coinbase', 'binance', 'bithumb', 'kraken', 'okx', 'bitbank'],
+      JPY: ['bitbank', 'coinbase', 'upbit', 'binance', 'kraken', 'okx', 'bithumb'],
+      USD: ['coinbase', 'binance', 'upbit', 'kraken', 'okx', 'bitbank', 'bithumb'],
+    };
+    const nativeQuotes = {
+      upbit: 'KRW',
+      bithumb: 'KRW',
+      coinbase: 'USD',
+      binance: 'USDT',
+      kraken: 'USD',
+      okx: 'USDT',
+      bitbank: 'JPY',
+    };
+    for (const [currency, exchanges] of Object.entries(expected)) {
+      assert.deepEqual(
+        getMarketVenues(currency),
+        exchanges.map((exchange) => ({
+          exchange,
+          quote: nativeQuotes[exchange as keyof typeof nativeQuotes],
+        })),
+      );
+    }
   });
 
   it('normalizes and deduplicates bookmark symbols while retaining search and pagination', () => {
     const params = new URLSearchParams(
-      'q= bitcoin &view=watchlist&symbols=btc,ETH&symbols=btc&symbols=bad/symbol&orderBy=gainers&cursor=page-2',
+      'exchange=binance&quote=USDT&q= bitcoin &view=watchlist&symbols=btc,ETH&symbols=btc&symbols=bad/symbol&orderBy=gainers&cursor=page-2',
     );
     const query = getMarketListQuery(params);
     assert.deepEqual(query.symbols, ['BTC', 'ETH']);
@@ -52,6 +106,22 @@ describe('market URL query boundary', () => {
     assert.equal(normalizeMarketSymbol('1000pepe'), '1000PEPE');
     assert.equal(normalizeMarketSymbol('../btc'), null);
     assert.equal(normalizeMarketSymbol('A'.repeat(33)), null);
+  });
+
+  it('discards cursors without a fixed venue when the default changes with fiat', () => {
+    for (const currency of ['KRW', 'JPY', 'USD']) {
+      const unbound = getMarketListQuery(
+        new URLSearchParams('cursor=old-page'),
+        currency,
+      );
+      assert.equal(unbound.cursor, null);
+      const bound = getMarketListQuery(
+        new URLSearchParams('exchange=binance&quote=USDT&cursor=old-page'),
+        currency,
+      );
+      assert.equal(bound.exchange, 'binance');
+      assert.equal(bound.cursor, 'old-page');
+    }
   });
 
   it('does not turn an empty watchlist into an unrestricted symbols list', () => {

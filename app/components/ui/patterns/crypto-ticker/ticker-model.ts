@@ -1,5 +1,6 @@
 import type { CryptoTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import { convertCurrencyAmount, type ExchangeRates } from '~/lib/currency/exchange-rates';
+import { getMarketExchangePriority } from '~/lib/markets/venue-priority';
 
 export const TICKER_PRICE_TTL = 60_000;
 export const TICKER_VENUE_TTL = 15_000;
@@ -8,12 +9,6 @@ export const tickerAssetKey = (assetSlug: string, symbol: string) =>
 export const tickerVenueKey = (assetSlug: string, symbol: string) =>
   ['cryptoTicker', 'venues', assetSlug, symbol] as const;
 
-const VENUE_PRIORITY: Record<string, readonly string[]> = {
-  KRW: ['upbit', 'coinbase', 'binance', 'bithumb', 'kraken', 'okx', 'bitbank'],
-  JPY: ['bitbank', 'coinbase', 'upbit', 'binance', 'kraken', 'okx', 'bithumb'],
-  USD: ['coinbase', 'binance', 'upbit', 'kraken', 'okx', 'bitbank', 'bithumb'],
-};
-
 /** Keep native quote prices and follow the reader's currency-specific exchange order.
  * FX is only a liquidity ranking aid; missing rates must never hide a valid price. */
 export function selectTickerVenues(
@@ -21,7 +16,7 @@ export function selectTickerVenues(
   currency: string,
   rates: ExchangeRates,
 ) {
-  const priority = VENUE_PRIORITY[currency.toUpperCase()] ?? VENUE_PRIORITY.USD;
+  const priority = getMarketExchangePriority(currency);
   const rows = (items ?? [])
     .flatMap((venue) => {
       if (

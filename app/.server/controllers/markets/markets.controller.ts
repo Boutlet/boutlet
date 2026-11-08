@@ -55,10 +55,8 @@ async function assetData(
   args: LoaderFunctionArgs,
   scope: HomePostsScope,
 ): Promise<MarketsAssetsData> {
-  const query = getMarketListQuery(
-    new URL(args.request.url).searchParams,
-    scope.language,
-  );
+  const currency = getRequestContext(args.context).getCurrency();
+  const query = getMarketListQuery(new URL(args.request.url).searchParams, currency);
   const partial = createPartialLoader(args, 'marketsAssetsLoader');
   const directory = await partial('assets', () =>
     loadListedMarketDirectory(query, args.request.signal),
@@ -69,6 +67,7 @@ async function assetData(
   );
   return {
     scope,
+    currency,
     query,
     assets: directory?.assets ?? null,
     tickers: directory?.tickers ?? [],
@@ -194,10 +193,8 @@ export const marketDetailLoader = withControllerErrorLog(
   async (args: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(args.context));
     const symbol = getSymbol(args);
-    const query = getMarketDetailQuery(
-      new URL(args.request.url).searchParams,
-      scope.language,
-    );
+    const currency = getRequestContext(args.context).getCurrency();
+    const query = getMarketDetailQuery(new URL(args.request.url).searchParams, currency);
     const partial = createPartialLoader(args, 'marketDetailLoader');
     let asset;
     try {
@@ -231,6 +228,7 @@ export const marketDetailLoader = withControllerErrorLog(
     ]);
     const result: MarketDetailData = {
       ...stories,
+      currency,
       asset,
       tickers: tickers ?? [],
       markers: [
@@ -255,10 +253,8 @@ export const marketStoriesLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'marketStoriesLoader' },
   async (args: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(args.context));
-    const query = getMarketDetailQuery(
-      new URL(args.request.url).searchParams,
-      scope.language,
-    );
+    const currency = getRequestContext(args.context).getCurrency();
+    const query = getMarketDetailQuery(new URL(args.request.url).searchParams, currency);
     return data(await storiesData(args, scope, getSymbol(args), query), {
       headers: PRIVATE_LIST_HEADERS,
     });

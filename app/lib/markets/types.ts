@@ -47,6 +47,7 @@ export type MarketStoriesData = {
   errors: { posts: boolean; news: boolean; mixed?: boolean };
 };
 export type MarketsAssetsData = {
+  currency: string;
   scope: HomePostsScope;
   query: MarketListQuery;
   assets: WarehouseItemsData<CryptoAsset> | null;
@@ -55,6 +56,7 @@ export type MarketsAssetsData = {
   errors: { assets: boolean; tickers: boolean; stories: boolean };
 };
 export type MarketDetailData = Omit<MarketStoriesData, 'errors'> & {
+  currency: string;
   asset: CryptoAsset;
   tickers: WarehouseTicker[];
   markers: MarketStoryMarker[];

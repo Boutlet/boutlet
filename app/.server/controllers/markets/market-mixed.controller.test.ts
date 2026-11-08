@@ -8,8 +8,9 @@ import * as queries from '~/lib/markets/queries';
 
 import { loadModule } from '../../../../tests/helpers/load-module';
 
-function fixture() {
-  const scope = { viewerId: 'viewer-a', language: 'ko' };
+function fixture({ language = 'ko', currency = 'KRW' } = {}) {
+  const scope = { viewerId: 'viewer-a', language };
+  let selectedCurrency = currency;
   const mixed: MarketMixedPage = {
     items: [],
     resources: {
@@ -31,7 +32,10 @@ function fixture() {
     {
       'react-router': { data },
       '~/.server/lib/request-context': {
-        getRequestContext: () => ({ getTheme: () => 'light' }),
+        getRequestContext: () => ({
+          getTheme: () => 'light',
+          getCurrency: () => selectedCurrency,
+        }),
       },
       '~/.server/services/logs/error-log.service': {
         withControllerErrorLog: (_: unknown, handler: unknown) => handler,
@@ -50,8 +54,13 @@ function fixture() {
           return { items: [], nextCursor: null };
         },
         loadMarketPostMarkers: async () => [],
+        loadMarketRowStories: async () => ({}),
       },
       '~/.server/services/markets/warehouse.service': {
+        loadListedMarketDirectory: async (query: unknown) => {
+          calls.push({ kind: 'directory', args: query });
+          return { assets: { items: [], cursor: null }, tickers: [] };
+        },
         loadMarketAsset: async () => ({ symbol: 'BTC', slug: 'bitcoin' }),
         loadMarketTickers: async () => [],
         loadMarketNews: async (args: unknown) => {
@@ -81,6 +90,9 @@ function fixture() {
     calls,
     mixed,
     scope,
+    setCurrency: (value: string) => {
+      selectedCurrency = value;
+    },
     fail: (error: Error) => {
       failure = error;
     },
@@ -124,6 +136,81 @@ it('SSR and the All resource use one canonical mixed page with current scope, ra
       range: { from: 1793836800000, to: 1793840400000 },
     },
   );
+});
+
+it('SSR and resource loaders choose defaults from fiat independently of interface language', async () => {
+  const defaults = [
+    { language: 'ko', currency: 'JPY', exchange: 'bitbank', quote: 'JPY' },
+    { language: 'ja', currency: 'USD', exchange: 'coinbase', quote: 'USD' },
+    { language: 'en', currency: 'KRW', exchange: 'upbit', quote: 'KRW' },
+  ];
+  for (const { language, currency, exchange, quote } of defaults) {
+    const f = fixture({ language, currency });
+    for (const loader of [f.controller.marketsLoader, f.controller.marketsAssetsLoader]) {
+      f.calls.length = 0;
+      const result = (await loader(f.args())) as ReturnType<typeof data<any>>;
+      assert.equal(result.data.currency, currency);
+      assert.equal(result.data.scope.language, language);
+      assert.deepEqual(
+        { exchange: result.data.query.exchange, quote: result.data.query.quote },
+        { exchange, quote },
+      );
+      const directory = f.calls.find((call) => call.kind === 'directory');
+      assert.equal(directory?.args.exchange, exchange);
+      assert.equal(directory?.args.quote, quote);
+      assert.equal(result.init?.headers?.['Cache-Control'], 'private, no-store');
+    }
+    for (const loader of [
+      f.controller.marketDetailLoader,
+      f.controller.marketStoriesLoader,
+    ]) {
+      const result = (await loader(f.args('?tab=all'))) as ReturnType<typeof data<any>>;
+      assert.equal(result.data.scope.language, language);
+      assert.deepEqual(
+        { exchange: result.data.query.exchange, quote: result.data.query.quote },
+        { exchange, quote },
+      );
+    }
+  }
+});
+
+it('fiat changes update implicit defaults while explicit paginated venue choices remain selected', async () => {
+  const f = fixture({ language: 'ko', currency: 'KRW' });
+  for (const [currency, exchange, quote] of [
+    ['KRW', 'upbit', 'KRW'],
+    ['JPY', 'bitbank', 'JPY'],
+    ['USD', 'coinbase', 'USD'],
+  ]) {
+    f.setCurrency(currency);
+    const implicit = (await f.controller.marketsLoader(f.args())) as ReturnType<
+      typeof data<any>
+    >;
+    assert.deepEqual(
+      { exchange: implicit.data.query.exchange, quote: implicit.data.query.quote },
+      { exchange, quote },
+    );
+    const explicit = (await f.controller.marketsAssetsLoader(
+      f.args(
+        '?exchange=binance&quote=USDT&cursor=page-2&keyword=coin&view=watchlist&symbols=BTC',
+      ),
+    )) as ReturnType<typeof data<any>>;
+    assert.equal(explicit.data.currency, currency);
+    assert.deepEqual(explicit.data.query, {
+      exchange: 'binance',
+      quote: 'USDT',
+      cursor: 'page-2',
+      keyword: 'coin',
+      orderBy: 'volume',
+      view: 'watchlist',
+      symbols: ['BTC'],
+    });
+    const selectedDetail = (await f.controller.marketDetailLoader(
+      f.args('?exchange=binance&quote=USDT&tab=posts'),
+    )) as ReturnType<typeof data<any>>;
+    assert.equal(selectedDetail.data.currency, currency);
+    assert.equal(selectedDetail.data.query.exchange, 'binance');
+    assert.equal(selectedDetail.data.query.quote, 'USDT');
+  }
 });
 
 it('individual tabs fetch only their requested source and never consume a mixed snapshot', async () => {
