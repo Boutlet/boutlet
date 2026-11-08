@@ -14,8 +14,8 @@ const VENUE_PRIORITY: Record<string, readonly string[]> = {
   USD: ['coinbase', 'binance', 'upbit', 'kraken', 'okx', 'bitbank', 'bithumb'],
 };
 
-/** Skip unavailable quotes, then follow the reader's currency-specific exchange order.
- * Multiple markets from one exchange use its most liquid convertible quote. */
+/** Keep native quote prices and follow the reader's currency-specific exchange order.
+ * FX is only a liquidity ranking aid; missing rates must never hide a valid price. */
 export function selectTickerVenues(
   items: readonly CryptoTicker[] | undefined,
   currency: string,
@@ -24,18 +24,16 @@ export function selectTickerVenues(
   const priority = VENUE_PRIORITY[currency.toUpperCase()] ?? VENUE_PRIORITY.USD;
   const rows = (items ?? [])
     .flatMap((venue) => {
-      if (!priority.includes(venue.exchange)) return [];
-      const displayPrice = convertCurrencyAmount(
-        venue.lastPrice,
-        venue.quote,
-        currency,
-        rates,
-      );
-      if (displayPrice === null) return [];
+      if (
+        !priority.includes(venue.exchange) ||
+        !venue.quote.trim() ||
+        !Number.isFinite(venue.lastPrice) ||
+        venue.lastPrice <= 0
+      )
+        return [];
       return [
         {
           ...venue,
-          displayPrice,
           volumeUsd:
             convertCurrencyAmount(venue.volumeQuote24h, venue.quote, 'USD', rates) ?? 0,
         },

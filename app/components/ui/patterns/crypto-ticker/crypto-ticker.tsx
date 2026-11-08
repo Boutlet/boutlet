@@ -34,6 +34,7 @@ import {
   formatConvertedMarketPrice,
   formatMarketActivity,
   formatMarketChange,
+  formatMarketPrice,
   marketAssetName,
   marketExchangeName,
 } from '~/lib/markets/presentation';
@@ -89,7 +90,7 @@ export function CryptoTicker({
   const now = Math.max(asset.dataUpdatedAt, asset.errorUpdatedAt);
   const graph = tickerSparkline(data?.miniChart24h, now);
   const quote = stats?.quoteAsset || 'USD';
-  // Convert only the display layer so all readers still share the same quote cache.
+  // Only aggregate stats use the reader's fiat. Exchange rows retain native quotes.
   // The normalized sparkline has the same shape under a single positive FX rate.
   const converted = (amount: number | null | undefined, from = quote) =>
     convertCurrencyAmount(amount, from, currency, exchangeRates);
@@ -188,7 +189,7 @@ export function CryptoTicker({
                     <span className="ml-1 text-muted-foreground">{venue.pair}</span>
                   </div>
                   <span className="shrink-0 tabular-nums">
-                    {formatConvertedMarketPrice(venue.displayPrice, currency, language)}
+                    {formatMarketPrice(venue.lastPrice, venue.quote, language)}
                   </span>
                 </li>
               ))}
@@ -378,9 +379,9 @@ export function CryptoTicker({
             className="mt-6 hidden h-8 w-full shrink-0 grid-cols-3 gap-x-2 text-[10px] leading-4 text-muted-foreground @[520px]/crypto-ticker:grid @[640px]/crypto-ticker:gap-x-4"
           >
             {displayedVenues.map((venue) => {
-              const venuePrice = formatConvertedMarketPrice(
-                venue.displayPrice,
-                currency,
+              const venuePrice = formatMarketPrice(
+                venue.lastPrice,
+                venue.quote,
                 language,
               );
               return (

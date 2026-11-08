@@ -11,11 +11,12 @@ import {
   buildClampPlan,
   getMeasurementBlocks,
 } from '~/components/domain/post/renderer/utils/post-document-clamp';
+import type { CryptoTicker as VenueTicker } from '~/hooks/use-tickers/types/crypto-tickers.types';
 import type { ExchangeRates } from '~/lib/currency/exchange-rates';
 import { UiLocaleProvider } from '~/lib/i18n';
 
 import { CryptoTicker } from './crypto-ticker';
-import { tickerAssetKey } from './ticker-model';
+import { tickerAssetKey, tickerVenueKey } from './ticker-model';
 
 function render({
   cached = false,
@@ -23,6 +24,7 @@ function render({
   language = 'ko',
   currency = Currency.USD,
   mode = 'feed',
+  venues,
   rates = {
     'USD-KRW': { rate: 1400, updatedAt: '2026-11-03T00:00:00Z', exchange: 'fixture' },
     'USD-JPY': { rate: 150, updatedAt: '2026-11-03T00:00:00Z', exchange: 'fixture' },
@@ -34,6 +36,7 @@ function render({
   currency?: Currency;
   mode?: 'editor' | 'feed' | 'detail';
   rates?: ExchangeRates;
+  venues?: VenueTicker[];
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -56,6 +59,7 @@ function render({
         pointAt: new Date(Date.now() - (3 - index) * 3_600_000).toISOString(),
       })),
     });
+  if (venues) client.setQueryData(tickerVenueKey('bitcoin', 'BTC'), venues);
   const router = createMemoryRouter(
     [
       {
@@ -120,6 +124,74 @@ test('missing exchange rates do not mislabel an unconverted USD value as KRW', (
   const html = render({ cached: true, currency: Currency.KRW, rates: {} });
   assert.match(html, /KRW · 24시간 · —/);
   assert.doesNotMatch(html, /70,000|1.5억|NaN|undefined/);
+});
+
+function venueSummary(html: string) {
+  const section = html.match(
+    /<dl[^>]*data-slot="crypto-ticker-venues"[^>]*>([\s\S]*?)<\/dl>/,
+  )?.[1];
+  assert.ok(section, 'The wide widget exposes its exchange summary');
+  return section.replace(/<[^>]*>/g, ' ');
+}
+
+const nativeVenues = [
+  { exchange: 'upbit', quote: 'KRW', lastPrice: 98011111 },
+  { exchange: 'bitbank', quote: 'JPY', lastPrice: 10500011 },
+  { exchange: 'coinbase', quote: 'USD', lastPrice: 70001.25 },
+  { exchange: 'binance', quote: 'USDT', lastPrice: 70002.51 },
+  { exchange: 'okx', quote: 'USDC', lastPrice: 70003.75 },
+].map((venue) => ({
+  ...venue,
+  market: `${venue.exchange}:spot:BTC-${venue.quote}`,
+  pair: `BTC-${venue.quote}`,
+  base: 'BTC',
+  volumeQuote24h: 1000000,
+})) as VenueTicker[];
+
+test('editor, feed and detail retain native exchange prices while aggregate prices follow user fiat', () => {
+  for (const mode of ['editor', 'feed', 'detail'] as const) {
+    const krw = render({
+      cached: true,
+      currency: Currency.KRW,
+      mode,
+      venues: nativeVenues,
+    });
+    assert.match(krw, /98,000,000원/);
+    const krwVenues = venueSummary(krw);
+    assert.match(krwVenues, /98,011,111 KRW/);
+    assert.match(krwVenues, /70,001\.25 USD/);
+    assert.match(krwVenues, /70,002\.51 USDT/);
+    assert.doesNotMatch(krwVenues, /원|98,001,750/);
+
+    const jpy = render({
+      cached: true,
+      currency: Currency.JPY,
+      language: 'ja',
+      mode,
+      venues: nativeVenues,
+    });
+    assert.match(jpy, /¥10,500,000/);
+    const jpyVenues = venueSummary(jpy);
+    assert.match(jpyVenues, /10,500,011 JPY/);
+    assert.match(jpyVenues, /70,001\.25 USD/);
+    assert.match(jpyVenues, /98,011,111 KRW/);
+    assert.doesNotMatch(jpyVenues, /¥/);
+  }
+});
+
+test('missing FX does not hide USDC, USDT or JPY exchange prices or relabel stablecoins as USD', () => {
+  const html = render({
+    cached: true,
+    currency: Currency.KRW,
+    rates: {},
+    venues: nativeVenues.filter((venue) => ['USDC', 'USDT', 'JPY'].includes(venue.quote)),
+  });
+  assert.match(html, /KRW · 24시간 · —/);
+  const summary = venueSummary(html);
+  assert.match(summary, /70,003\.75 USDC/);
+  assert.match(summary, /70,002\.51 USDT/);
+  assert.match(summary, /10,500,011 JPY/);
+  assert.doesNotMatch(summary, /원|NaN|undefined/);
 });
 test('hidden measurement has no interactive controls or market navigation', () => {
   const html = render({ measurement: true });

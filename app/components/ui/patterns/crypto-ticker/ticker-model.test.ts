@@ -11,7 +11,7 @@ import {
   tickerVenueKey,
 } from './ticker-model';
 
-test('venue summary skips unsupported currencies and uses one liquid market per exchange', () => {
+test('venue summary keeps native quote prices and uses one liquid market per exchange', () => {
   const rates = { 'USD-KRW': { rate: 1400, updatedAt: '', exchange: 'fixture' } };
   const rows = [
     {
@@ -59,13 +59,14 @@ test('venue summary skips unsupported currencies and uses one liquid market per 
   ] as CryptoTicker[];
   const result = selectTickerVenues(rows, 'KRW', rates);
   assert.deepEqual(
-    result.map(({ market, displayPrice }) => ({ market, displayPrice })),
+    result.map(({ market, lastPrice, quote }) => ({ market, lastPrice, quote })),
     [
-      { market: 'upbit:KRW', displayPrice: 99000000 },
-      { market: 'coinbase:USD', displayPrice: 98000000 },
+      { market: 'upbit:KRW', lastPrice: 99000000, quote: 'KRW' },
+      { market: 'coinbase:USD', lastPrice: 70000, quote: 'USD' },
+      { market: 'okx:AED', lastPrice: 280000, quote: 'AED' },
     ],
   );
-  assert.equal(selectTickerVenues(rows, 'JPY', rates).length, 0);
+  assert.equal(selectTickerVenues(rows, 'JPY', {}).length, 3);
 });
 
 test('all currency priorities apply to the widget and details with up to three available exchanges', () => {
@@ -96,9 +97,32 @@ test('all currency priorities apply to the widget and details with up to three a
         selectTickerVenues(available, currency, rates).map((row) => row.exchange),
         priority.slice(start, start + 3),
       );
+      assert.deepEqual(
+        selectTickerVenues(available, currency, {}).map((row) => row.exchange),
+        priority.slice(start, start + 3),
+        'FX outages must not hide native prices or change exchange priorities',
+      );
     }
   }
   assert.deepEqual(rows, unchanged);
+});
+
+test('native quotes remain available without FX and invalid prices or missing quote units are omitted', () => {
+  const quotes = ['KRW', 'JPY', 'USD', 'USDT', 'USDC'];
+  for (const quote of quotes) {
+    const input = [
+      { market: `coinbase:${quote}`, exchange: 'coinbase', quote, lastPrice: 81.2345 },
+      { market: 'upbit:zero', exchange: 'upbit', quote: 'KRW', lastPrice: 0 },
+      { market: 'upbit:nan', exchange: 'upbit', quote: 'KRW', lastPrice: NaN },
+      { market: 'upbit:infinite', exchange: 'upbit', quote: 'KRW', lastPrice: Infinity },
+      { market: 'upbit:negative', exchange: 'upbit', quote: 'KRW', lastPrice: -1 },
+      { market: 'upbit:no-unit', exchange: 'upbit', quote: '', lastPrice: 100 },
+    ] as CryptoTicker[];
+    const [venue] = selectTickerVenues(input, 'JPY', {});
+    assert.equal(selectTickerVenues(input, 'JPY', {}).length, 1);
+    assert.equal(venue.lastPrice, 81.2345);
+    assert.equal(venue.quote, quote);
+  }
 });
 
 test('price cache separates same-symbol assets and venue quotes', () => {
