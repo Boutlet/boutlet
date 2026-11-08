@@ -1,4 +1,4 @@
-<!-- docs: {"id":"extensions","locale":"en","section":"start","order":20,"status":"preview","description":"Learn about experimental paid sections using testnet BOUT on GIWA Sepolia, alongside planned curation, revenue sharing, and agent capabilities.","keywords":["extensions","planned features","Season 1","paid content","content payments","curation","curate","staking","revenue sharing","AI agents","agent commerce","reward rounds","x402","API","MCP","GIWA Sepolia","BOUT"],"updatedAt":"2026-11-07T06:56:02.000Z"} -->
+<!-- docs: {"id":"extensions","locale":"en","section":"start","order":20,"status":"preview","description":"Understand the current testnet BOUT payment split for paid sections and planned curation, individual curator revenue sharing, and agent capabilities.","keywords":["extensions","planned features","Season 1","paid content","content payments","curation","curate","staking","revenue sharing","AI agents","agent commerce","reward rounds","x402","API","MCP","GIWA Sepolia","BOUT","gas sponsorship","payment split","curator pool","treasury"],"updatedAt":"2026-11-08T06:00:29.000Z"} -->
 
 # Planned extensions
 
@@ -8,7 +8,7 @@ We are preparing ways for these activities to extend into content payments, cura
 
 > **Paid sections are currently available as an experimental feature using testnet BOUT on GIWA Sepolia.** See [Paid sections](paid-sections.md) for the supported flow and setup.
 >
-> The other extensions on this page describe features under design and development or uses still being considered. We aim to introduce them in phases from Season 1 onward. Timing, supported capabilities, participation conditions, and revenue sharing terms will be announced separately as they become available.
+> The other extensions on this page describe features under design and development or uses still being considered. We aim to introduce them in phases from Season 1 onward. Timing, supported capabilities, participation conditions, and individual curator revenue sharing terms will be announced separately as they become available. The current payment split is explained below.
 
 ## Connect content value with payments
 
@@ -18,7 +18,15 @@ Readers review the public information, check the payment asset and network, and 
 
 For example, you can publish a research summary publicly and put a detailed report inside a paid section. Use reader preview to check what readers see before and after purchase. See [Paid sections](paid-sections.md) for the full guide.
 
-The purchase flow uses **x402**. Broader payment options and agent purchasing are separate development directions, rather than capabilities guaranteed by the current experiment. Their supported scope and terms will be announced as they become available.
+The purchase flow uses **x402**. Buyers review the payment and sign with a Web3 wallet, while **Boutlet covers the payment gas fees**. You need enough of the payment asset to cover the price, but you do not need ETH or another gas token separately for this payment. Broader payment options and agent purchasing are separate development directions. Their supported scope and terms will be announced as they become available.
+
+## Today's payment split and planned curator revenue sharing
+
+Paid section payments are currently split automatically by a smart contract: **90% to the seller, 7% to the curator pool, and 3% to the treasury**. These shares come out of the purchase price and are not additional charges. The current experiment uses testnet BOUT on GIWA Sepolia.
+
+**Allocating funds to the curator pool is separate from distributing revenue to individual curators.** Curation participation and individual curator revenue sharing are not yet available.
+
+The planned flow lets users curate useful content. When that content sells, the curator pool would fund revenue sharing based on qualifying contributions. Eligibility, qualifying contributions, allocation calculations, and payout timing will be announced at launch. Current activities such as reactions and quotes do not automatically generate curator revenue.
 
 ## Curate posts you value
 
@@ -42,17 +50,17 @@ We want to recognize the value of discovering useful topics and recommending hel
 
 We are preparing different approaches to rewards and revenue sharing for different activities.
 
-| Activity                       | Reward or revenue sharing approach under consideration                                                |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Discover useful topics         | Reward discovery and recommendation contributions that meet the requirements of a separate program.   |
-| Recommend useful contributions | Reward qualifying curation contributions from a separate recommendation budget within a reward round. |
-| Curate paid content            | Share a portion of actual sales revenue under the revenue sharing terms set for that content.         |
+| Activity                       | Reward or revenue sharing approach under consideration                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Discover useful topics         | Reward discovery and recommendation contributions that meet the requirements of a separate program.                         |
+| Recommend useful contributions | Reward qualifying curation contributions from a separate recommendation budget within a reward round.                       |
+| Curate paid content            | Use the curator pool from actual sales to share revenue with qualifying curation contributions under terms to be published. |
 
 For example, we are considering ways to take part in a recommendation reward program by curating a useful contribution, or to support paid content you value and receive a share of its actual sales revenue.
 
-**Recommendation rewards and content sales revenue would follow different paths.** Recommendation rewards would depend on the program's budget and eligibility requirements, while sales revenue sharing would depend on actual payment revenue and the terms set for each piece of content.
+**Recommendation rewards and content sales revenue would follow different paths.** Recommendation rewards would depend on the program's budget and eligibility requirements, while curator revenue sharing would depend on funds allocated to the curator pool from actual sales and the qualifying and allocation terms to be published.
 
-Specific qualifying criteria, allocation rates, participation timing, and requirements for maintaining participation may still change. Curation will not be presented as a way to guarantee a particular return or reward.
+The current 90%/7%/3% payment split is separate from the planned rules for individual curators. Their qualifying criteria, allocation within the pool, participation timing, and ongoing participation requirements may still change. Curation will not be presented as a way to guarantee a particular return or reward.
 
 ## Let agents use content and services
 
@@ -92,7 +100,7 @@ Who can create requests and participate, how results are checked, when rewards a
 
 ## Rollout status and guide updates
 
-The paid section experiment has its own [usage guide](paid-sections.md). The curation, revenue sharing, agent commerce, and collaboration ideas above remain planned extensions. Availability varies by feature, and their scope or names may change during development.
+The paid section experiment has its own [usage guide](paid-sections.md). The current split between the seller, curator pool, and treasury is part of that experiment. Curation participation, individual curator revenue sharing, agent commerce, and collaboration remain planned extensions. Availability varies by feature, and their scope or names may change during development.
 
 When a feature is released, we plan to publish the following information and update this document as well.
 

@@ -1,14 +1,16 @@
-<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"en","section":"start","order":17,"status":"experimental","description":"Create and preview paid sections in ordinary posts, set optional sales periods, and purchase access with testnet BOUT on GIWA Sepolia.","keywords":["paid sections","paywall","paid content","reader preview","sale period","free release","BOUT","GIWA Sepolia","testnet","wallet","purchase"],"updatedAt":"2026-11-08T03:47:15.000Z"} -->
+<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"en","section":"start","order":17,"status":"experimental","description":"Learn to create and buy paid sections, sign x402 payments with platform-covered gas fees, and understand the payment split and planned curator revenue sharing.","keywords":["paid sections","paywall","paid content","reader preview","sale period","free release","BOUT","GIWA Sepolia","testnet","wallet","purchase","x402","gas sponsorship","payment split","curator pool","treasury"],"updatedAt":"2026-11-08T06:00:29.000Z"} -->
 
 # Paid sections
 
-Paid sections let an author make part of an ordinary post available after purchase. The rest of the post remains readable without buying the section.
+Paid sections let authors make part of an ordinary post available to readers after purchase. You can share a summary or introduction publicly and put detailed analysis, materials, or finished work inside a paid section.
+
+Purchases use **x402 payments**. Readers review the payment details and sign with a Web3 wallet. **Boutlet pays the network gas fees for the payment, so buyers do not need to hold ETH or another gas token separately to make the purchase.** You still need enough of the selected payment asset in your wallet to cover the price.
 
 > This is currently an **experimental feature using testnet BOUT on GIWA Sepolia**. Check the payment asset and network shown in the settings and purchase card. Earlier content may retain its existing payment options.
 
 ## What readers see
 
-These examples show the paid section cards other readers see, with and without a thumbnail. Cards stack on narrow screens and use a horizontal layout when there is enough space.
+These examples show the paid section cards other readers see, with and without a thumbnail.
 
 Use the purchase button to try the asset confirmation and unlocked view. **These documentation examples do not connect a wallet or make a payment.** The content and amounts are sample data.
 
@@ -21,6 +23,18 @@ Use the purchase button to try the asset confirmation and unlocked view. **These
 <!-- post-example: paywall-no-thumbnail -->
 
 Use **View as Markdown** on this page to see the Markdown for the same examples.
+
+## Purchase and read a section
+
+1. **Review the public introduction.** Check the section title, introduction, and preview image to understand what you are buying. Sign in to Boutlet and choose the purchase button on the card.
+2. **Check the price and payment option.** Review the section, total price, payment asset, and network. If several options are available, choose one.
+3. **Connect a Web3 wallet.** Your supported wallet needs enough of the selected asset on the displayed network to cover the price. The platform covers payment gas fees, so you do not need ETH or another gas token separately for this payment.
+4. **Review and sign the payment in your wallet.** Your signature authorizes payment of the displayed amount. Keep the page open while payment is being confirmed.
+5. **Continue reading once payment completes.** The purchased section unlocks automatically after the payment is confirmed.
+
+A token with the same symbol on another network cannot be used for the payment. Check the network shown on both the card and your wallet.
+
+Signing and completing a purchase are separate steps. If the result is not confirmed immediately, use the card's **purchase-status check** before attempting another payment. Authors can read their own paid sections without buying them.
 
 ## Create a paid section
 
@@ -49,22 +63,34 @@ The sale period and free-release setting are fixed after publishing. Check them 
 
 Use **Reader preview** on the section card to switch between the views before and after purchase. The preview does not charge you or ask for a wallet signature. With no preview image, you can still check the purchase card and the unlocked body.
 
-Settings open in a bottom drawer on mobile and a dialog on larger screens. Applying settings updates the draft; it does not publish the post. Wait for automatic saving and uploads to finish, then publish when ready.
+Applying settings updates your draft. **Applying settings alone does not start a sale.** Check the views before and after purchase, the price, and the sale period. Publish the post after automatic saving and file uploads have finished.
 
 Before publishing, you can remove the paywall from its settings while keeping the body blocks. After publishing, paid sections cannot be added or removed. The public introduction and paid body can still be edited.
 
 **Follow the editing notice in the settings for prices and payment assets.** Where those controls remain available, changes apply to new purchases and earlier purchases keep their original payment option. Some earlier content has fixed prices and assets, with those controls disabled. Sale periods remain fixed in either case.
 
-## Purchase and read a section
+## How is the payment distributed?
 
-1. Sign in to Boutlet and choose the purchase button on the paid section card.
-2. Check the section, total price, payment asset, and network. If several payment options are offered, select the one you want.
-3. Connect a supported wallet when prompted. Use the displayed network and have enough of the selected asset in that wallet.
-4. Review and approve the payment signature request in your wallet. Keep the page open while payment is being confirmed.
-5. When the purchase succeeds, the section unlocks automatically and you can continue reading.
+The payment for a paid section is automatically split by a smart contract in the following proportions. The current experiment uses testnet BOUT on GIWA Sepolia for this flow.
 
-The same token symbol on another network is not the same payment asset. Always check the network shown on the card and in your wallet.
+| Recipient    | Share   | Purpose                                                        |
+| ------------ | ------- | -------------------------------------------------------------- |
+| Seller       | **90%** | Allocated to the author selling the content.                   |
+| Curator pool | **7%**  | Set aside for future revenue sharing with qualifying curators. |
+| Treasury     | **3%**  | Allocated to the platform treasury.                            |
 
-If the result cannot be confirmed immediately, use the card's purchase-status check before attempting another payment. A signature request alone is not a purchase confirmation. The author can read their own section without buying it.
+For example, a payment of 100 BOUT allocates 90 BOUT to the seller, 7 BOUT to the curator pool, and 3 BOUT to the treasury. These shares come out of the purchase price; they are not additional charges to the buyer.
+
+**Allocating funds to the curator pool is separate from paying individual curators.** Curation participation and revenue distribution to individual curators are not yet available.
+
+## Recognizing people who discover useful content
+
+We are preparing **curation features** so that people who discover and recommend useful content can also share in sales revenue.
+
+The planned flow lets users curate content they value. When that content sells, the curator pool would fund revenue sharing based on qualifying curation contributions.
+
+This is a planned extension, not an available feature. Eligibility, qualifying contributions, allocation calculations, and payout timing will be announced when it is introduced. Current activities such as reactions and quotes do not automatically generate curator revenue.
+
+See [Planned extensions](extensions.md) for more about this direction.
 
 See the [Post editor guide](editor.md) for the other blocks you can use in your post.
