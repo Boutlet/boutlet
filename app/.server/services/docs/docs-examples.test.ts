@@ -75,7 +75,7 @@ test('all three localized guides use the same supported examples and export comp
     );
     assert.deepEqual(
       examples?.map((example) => example.id).sort(),
-      [...EDITOR_EXAMPLE_IDS].sort(),
+      EDITOR_EXAMPLE_IDS.filter((id) => !id.startsWith('paywall')).sort(),
     );
     assert.deepEqual(document.availableLanguages, ['en', 'ja', 'ko']);
     assert.doesNotMatch(document.markdown, /<!-- post-example:|file:docs-/);
@@ -85,6 +85,37 @@ test('all three localized guides use the same supported examples and export comp
           getEditorExample(document.locale, example.id).markdown,
         ),
       );
+    }
+  }
+});
+
+test('paid-section guides render the same approved reader samples and export their canonical Markdown in every language', () => {
+  const sources = Object.fromEntries(
+    ['en', 'ja', 'ko'].map((locale) => [
+      `content/${locale}/paid-sections.md`,
+      readFileSync(
+        new URL(`../../../docs/content/${locale}/paid-sections.md`, import.meta.url),
+        'utf8',
+      ),
+    ]),
+  );
+  for (const { document } of compileDocsSources(sources)) {
+    const examples = document.content?.flatMap((part) =>
+      part.kind === 'post-example' ? [part.example] : [],
+    );
+    assert.deepEqual(
+      examples?.map((example) => example.id),
+      ['paywall', 'paywall-no-thumbnail'],
+    );
+    assert.deepEqual(document.availableLanguages, ['en', 'ja', 'ko']);
+    assert.equal(document.status, 'experimental');
+    assert.doesNotMatch(document.markdown, /<!-- post-example:|file:docs-/);
+    for (const example of examples ?? []) {
+      const canonical = getEditorExample(document.locale, example.id);
+      assert.deepEqual(example.paywallPreview, canonical.paywallPreview);
+      assert.ok(example.paywallPreview);
+      assert.ok(document.markdown.includes(canonical.markdown));
+      assert.match(canonical.markdown, /BOUT/);
     }
   }
 });

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -8,7 +9,16 @@ import { getEditorExample } from '~/.server/services/docs/editor-examples';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-document-renderer';
 import type { DocsLocale } from '~/lib/docs/locales';
 
-import DocsPostExample from './components/docs-post-example';
+// Vite supplies CSS modules in the app. Server markup tests need only their map,
+// while still executing the real reader card and its local preview controller.
+registerHooks({
+  load(url, context, nextLoad) {
+    if (url.endsWith('.css'))
+      return { format: 'module', source: 'export default {};', shortCircuit: true };
+    return nextLoad(url, context);
+  },
+});
+const { default: DocsPostExample } = await import('./components/docs-post-example');
 
 function renderExample(locale: DocsLocale, id: string) {
   const router = createMemoryRouter(
@@ -65,4 +75,20 @@ test('media examples render their stable public resources without upload or acco
   const gallery = renderExample('en', 'gallery');
   assert.match(gallery, /data-post-block-id=/);
   assert.match(gallery, /\/docs\/editor\//);
+});
+
+test('paid-section examples render the real purchase card as a sandbox in the document language', () => {
+  for (const locale of ['en', 'ja', 'ko'] as const) {
+    for (const id of ['paywall', 'paywall-no-thumbnail']) {
+      const example = getEditorExample(locale, id);
+      const html = renderExample(locale, id);
+      assert.match(html, new RegExp(`data-docs-post-example="${id}"`));
+      assert.ok(html.includes(example.paywallPreview!.title));
+      assert.ok(html.includes(example.paywallPreview!.sandboxNotice));
+      assert.match(html, /BOUT/);
+      assert.doesNotMatch(html, /<form\b|\/api\/posts\/|SANDBOX_ONLY_DO_NOT_PAY/);
+      if (id === 'paywall') assert.match(html, /<img\b/);
+      else assert.doesNotMatch(html, /<img\b/);
+    }
+  }
 });

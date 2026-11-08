@@ -84,6 +84,51 @@ test('committed Markdown preserves Post extensions and resolves image and video 
   assert.match(getEditorExample('en', 'video').markdown, /\/docs\/editor\/demo\.mp4/);
 });
 
+test('paywall Markdown uses the same public card metadata without unlocked example text', () => {
+  for (const locale of EDITOR_EXAMPLE_LOCALES) {
+    for (const id of ['paywall', 'paywall-no-thumbnail']) {
+      const example = getEditorExample(locale, id);
+      const fixture = example.paywallPreview;
+      assert.ok(fixture);
+      assert.ok(example.markdown.includes(fixture.title));
+      assert.ok(example.markdown.includes(fixture.key));
+      assert.ok(example.markdown.includes('10 BOUT'));
+      assert.ok(example.markdown.includes('giwa-sepolia'));
+      assert.ok(example.markdown.includes('SANDBOX_ONLY_DO_NOT_PAY'));
+      assert.ok(example.markdown.includes('https://example.invalid/md/posts/'));
+      assert.equal(
+        Object.values(example.assets.filesById ?? {})[0]?.publicUrl,
+        fixture.thumbnailUrl,
+      );
+      assert.ok(
+        !/<!-- (?:paywall:|missing-paywall:|boutlet:block)/.test(example.markdown),
+      );
+      assert.equal(
+        example.markdown.includes('![paywall-thumbnail](/docs/editor/observation.svg)'),
+        id === 'paywall',
+      );
+      const heading = fixture.unlockedDocument.blocks[0];
+      assert.equal(heading.type, 'heading');
+      if (heading.type === 'heading') {
+        const firstText = heading.content[0];
+        assert.equal(firstText.type, 'text');
+        if (firstText.type === 'text')
+          assert.ok(!example.markdown.includes(firstText.text));
+      }
+    }
+  }
+});
+
+test('editing shared card metadata invalidates its canonical Markdown snapshot', () => {
+  const fixture = getEditorExampleFixture('en', 'paywall');
+  const entry = { fixtureHash: editorExampleFixtureHash(fixture), markdown: 'Original' };
+  fixture.paywallPreview.options[0].priceDisplay = '11';
+  assert.throws(
+    () => assertEditorExampleMarkdownEntry(fixture, entry),
+    /stale or missing/,
+  );
+});
+
 const serverDirectory =
   process.env.DOCS_EDITOR_SERVER_DIR ?? DEFAULT_EDITOR_EXAMPLE_SERVER_DIRECTORY;
 test(

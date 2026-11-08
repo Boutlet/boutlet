@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto';
 
+import {
+  buildPaywallReaderExample,
+  type PaywallReaderExampleFixture,
+} from '~/common/fixtures/paywall-reader-examples';
 import type {
   InlineNode,
   PostBlock,
@@ -25,6 +29,8 @@ export const EDITOR_EXAMPLE_IDS = [
   'video',
   'link',
   'youtube',
+  'paywall',
+  'paywall-no-thumbnail',
 ] as const;
 
 export const EDITOR_EXAMPLE_LOCALES = ['ko', 'en', 'ja'] as const;
@@ -36,6 +42,7 @@ export type EditorExampleFixture = {
   label: string;
   document: PostDocumentV1;
   assets: PostRenderAssets;
+  paywallPreview?: PaywallReaderExampleFixture;
 };
 
 export type EditorExample = EditorExampleFixture & { markdown: string };
@@ -225,6 +232,38 @@ export function getEditorExampleFixture(
   const id = (suffix: string) => `${prefix}-${suffix}`;
   const assets: PostRenderAssets = {};
   const files: NonNullable<PostRenderAssets['filesById']> = {};
+  if (exampleId === 'paywall' || exampleId === 'paywall-no-thumbnail') {
+    const paywallPreview = buildPaywallReaderExample({
+      language: locale as EditorExampleLocale,
+      withThumbnail: exampleId === 'paywall',
+    });
+    if (paywallPreview.thumbnailUrl) {
+      const fileId = id('thumbnail');
+      assets.filesById = {
+        [fileId]: imageFile(
+          fileId,
+          paywallPreview.thumbnailUrl.slice('/docs/editor/'.length),
+        ),
+      };
+    }
+    return {
+      id: exampleId,
+      label: localized.label,
+      document: {
+        version: 1,
+        blocks: [
+          {
+            id: id('sandbox'),
+            type: 'paragraph',
+            content: text(paywallPreview.sandboxNotice),
+          },
+          { id: id('paywall'), type: 'paywall', key: paywallPreview.key },
+        ],
+      },
+      assets,
+      paywallPreview,
+    };
+  }
   let blocks: PostBlock[];
 
   switch (exampleId) {

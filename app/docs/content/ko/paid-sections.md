@@ -1,10 +1,26 @@
-<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"ko","section":"start","order":17,"status":"experimental","description":"일반 포스트에 유료 구간을 만들고 미리보기·판매 기간을 설정하는 방법과 GIWA Sepolia 테스트넷 BOUT으로 구매해 읽는 과정을 안내합니다.","keywords":["유료 구간","Paywall","유료 콘텐츠","독자 미리보기","판매 기간","무료 공개","BOUT","GIWA Sepolia","테스트넷","지갑","구매"],"updatedAt":"2026-11-07T06:56:02.000Z"} -->
+<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"ko","section":"start","order":17,"status":"experimental","description":"일반 포스트에 유료 구간을 만들고 미리보기·판매 기간을 설정하는 방법과 GIWA Sepolia 테스트넷 BOUT으로 구매해 읽는 과정을 안내합니다.","keywords":["유료 구간","Paywall","유료 콘텐츠","독자 미리보기","판매 기간","무료 공개","BOUT","GIWA Sepolia","테스트넷","지갑","구매"],"updatedAt":"2026-11-08T03:47:15.000Z"} -->
 
 # 유료 구간 사용법
 
 유료 구간은 일반 포스트의 일부 내용을 구매한 뒤 읽을 수 있게 하는 기능입니다. 유료 구간 밖의 내용은 해당 구간을 구매하지 않아도 읽을 수 있어요.
 
 > 현재 **GIWA Sepolia 테스트넷 BOUT으로 결제하는 실험 기능**입니다. 설정과 결제 카드에 표시되는 결제 자산·네트워크를 확인해주세요. 이전 콘텐츠는 기존 결제 옵션이 유지될 수 있습니다.
+
+## 독자에게 보이는 결제 카드
+
+아래는 다른 사용자에게 표시되는 유료 구간의 예시입니다. 썸네일이 있는 카드와 없는 카드를 각각 확인해보세요. 좁은 화면에서는 위아래로, 넓은 화면에서는 가로로 배치됩니다.
+
+구매 버튼을 눌러 결제 자산 확인과 구매 후 화면을 체험할 수 있어요. **문서 예시에서는 실제 결제나 지갑 연결이 실행되지 않습니다.** 아래 내용과 금액은 사용법을 보여주기 위한 예시입니다.
+
+### 썸네일이 있는 경우
+
+<!-- post-example: paywall -->
+
+### 썸네일이 없는 경우
+
+<!-- post-example: paywall-no-thumbnail -->
+
+이 페이지의 **Markdown으로 보기**에서도 같은 예시의 Markdown을 확인할 수 있습니다.
 
 ## 유료 구간을 만들어요
 

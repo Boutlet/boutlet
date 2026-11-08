@@ -13,6 +13,7 @@ const METADATA = /^\uFEFF?\s*<!--\s*docs:\s*([\s\S]*?)-->\s*/u;
 const EXAMPLE_SOURCES = [
   'app/.server/services/docs/editor-examples.ts',
   'app/.server/services/docs/editor-examples.generated.json',
+  'app/common/fixtures/paywall-reader-examples.ts',
 ];
 export const DOCS_DATES_SNAPSHOT = 'scripts/docs-dates.snapshot.json';
 type DocsDateProvenance = {

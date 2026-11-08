@@ -22,6 +22,7 @@ import {
 } from './stories/post/media.story';
 import { PostMoreStory } from './stories/post/more.story';
 import { PostNotionStory } from './stories/post/notion.story';
+import { PostPaywallStory } from './stories/post/paywall.story';
 import { PostPaywallEditorStory } from './stories/post/paywall-editor.story';
 import { PostReactionsStory } from './stories/post/reactions.story';
 import {
@@ -161,6 +162,13 @@ export const postComponentGroup = {
       description:
         '상단 사진 컨트롤과 마지막 사진 옆 추가 버튼, 하단 현재 사진 안내·순서·삭제, 블록 전환과 실행 취소·다시 실행을 확인합니다.',
       Story: PostImageCarouselEditorStory,
+    },
+    {
+      id: 'paywall',
+      label: 'Paywall / 유료 구간',
+      description:
+        '썸네일·본문 구조, 피드·상세 폭과 구매 전·결제 확인·언락·작성자·판매 종료 상태를 확인합니다. 지갑·로그인·실제 결제 없이 로컬 예시만 동작합니다.',
+      Story: PostPaywallStory,
     },
     {
       id: 'paywall-editor',

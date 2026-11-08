@@ -28,9 +28,10 @@ const converterSources = [
   'src/services/posts/utils/post-markdown-files.ts',
   'src/services/posts/utils/post-markdown-blocks.ts',
   'src/services/posts/schema/post-editor-schema.ts',
+  'src/services/posts/utils/post-markdown-paywall.ts',
 ] as const;
 
-/** Calls Server's actual converter and file resolver; never copies their logic. */
+/** Calls Server's actual converter, public paywall renderer and file resolver. */
 export function buildEditorExampleMarkdownSnapshot(
   serverDirectory = DEFAULT_EDITOR_EXAMPLE_SERVER_DIRECTORY,
 ): EditorExampleMarkdownSnapshot {
@@ -62,13 +63,62 @@ export function buildEditorExampleMarkdownSnapshot(
     const derived = await load(${JSON.stringify(join(server, converterSources[0]))});
     const files = await load(${JSON.stringify(join(server, converterSources[1]))});
     const schema = await load(${JSON.stringify(join(server, converterSources[3]))});
+    const paywalls = await load(${JSON.stringify(join(server, converterSources[4]))});
     const fixtures = JSON.parse(readFileSync(0, 'utf8'));
     const output = fixtures.map(({ key, fixture }) => {
       const document = schema.postDocumentV1Schema.parse(fixture.document);
-      const markdown = files.replaceMarkdownFilePlaceholders(
+      let markdown = files.replaceMarkdownFilePlaceholders(
         derived.postDocumentToMarkdown(document),
         fixture.assets.filesById ?? {},
       );
+      const preview = fixture.paywallPreview;
+      if (preview) {
+        schema.postDocumentV1Schema.parse(preview.unlockedDocument);
+        const thumbnail = Object.values(fixture.assets.filesById ?? {}).find(
+          (file) => file.publicUrl === preview.thumbnailUrl,
+        );
+        if (preview.thumbnailUrl && !thumbnail) {
+          throw new Error('Missing public paywall thumbnail: ' + key);
+        }
+        // External paywall configuration is deliberately synthetic. In particular,
+        // this is not a valid payment destination or a production access endpoint.
+        const locked = {
+          id: preview.id,
+          postId: preview.id,
+          key: preview.key,
+          scope: 'BLOCK',
+          title: preview.title,
+          description: preview.description,
+          preview: preview.structurePreview,
+          thumbnailFileId: thumbnail?.id ?? null,
+          limitedSaleEnabled: false,
+          maxSupply: null,
+          saleEndsAt: null,
+          reserveSeconds: 0,
+          freeUnlockEnabled: false,
+          freeUnlockDelaySec: null,
+          freeUnlockAt: null,
+          blockCount: preview.unlockedDocument.blocks.length,
+          purchaseCount: 0,
+          lastPurchasedAt: null,
+          options: preview.options.map((option) => ({
+            ...option,
+            paywallId: preview.id,
+            label: null,
+            tokenAddress: null,
+            payTo: 'SANDBOX_ONLY_DO_NOT_PAY',
+            settlementMethod: 'x402',
+            isActive: true,
+          })),
+        };
+        markdown = paywalls.replacePaywallPlaceholders({
+          markdown,
+          paywallsByKey: {},
+          lockedPaywallsByKey: { [preview.key]: locked },
+          filesById: fixture.assets.filesById ?? {},
+          baseUrl: 'https://example.invalid',
+        });
+      }
       if (/file:docs-/.test(markdown)) throw new Error('Unresolved example file: ' + key);
       return { key, markdown };
     });

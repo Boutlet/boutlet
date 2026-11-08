@@ -1,3 +1,4 @@
+import type { PaywallReaderExampleFixture } from '~/common/fixtures/paywall-reader-examples';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { PostRenderAssets } from '~/components/domain/post/renderer/types/post-renderer.types';
 
@@ -39,6 +40,8 @@ export interface DocPostExample {
   label: string;
   document: PostDocumentV1;
   assets: PostRenderAssets;
+  /** Approved sample data for the local reader demo; never a live payment session. */
+  paywallPreview?: PaywallReaderExampleFixture;
 }
 
 export type DocContentSegment =

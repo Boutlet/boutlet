@@ -1,10 +1,26 @@
-<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"en","section":"start","order":17,"status":"experimental","description":"Create and preview paid sections in ordinary posts, set optional sales periods, and purchase access with testnet BOUT on GIWA Sepolia.","keywords":["paid sections","paywall","paid content","reader preview","sale period","free release","BOUT","GIWA Sepolia","testnet","wallet","purchase"],"updatedAt":"2026-11-07T06:56:02.000Z"} -->
+<!-- docs: {"id":"paid-sections","slug":"paid-sections","locale":"en","section":"start","order":17,"status":"experimental","description":"Create and preview paid sections in ordinary posts, set optional sales periods, and purchase access with testnet BOUT on GIWA Sepolia.","keywords":["paid sections","paywall","paid content","reader preview","sale period","free release","BOUT","GIWA Sepolia","testnet","wallet","purchase"],"updatedAt":"2026-11-08T03:47:15.000Z"} -->
 
 # Paid sections
 
 Paid sections let an author make part of an ordinary post available after purchase. The rest of the post remains readable without buying the section.
 
 > This is currently an **experimental feature using testnet BOUT on GIWA Sepolia**. Check the payment asset and network shown in the settings and purchase card. Earlier content may retain its existing payment options.
+
+## What readers see
+
+These examples show the paid section cards other readers see, with and without a thumbnail. Cards stack on narrow screens and use a horizontal layout when there is enough space.
+
+Use the purchase button to try the asset confirmation and unlocked view. **These documentation examples do not connect a wallet or make a payment.** The content and amounts are sample data.
+
+### With a thumbnail
+
+<!-- post-example: paywall -->
+
+### Without a thumbnail
+
+<!-- post-example: paywall-no-thumbnail -->
+
+Use **View as Markdown** on this page to see the Markdown for the same examples.
 
 ## Create a paid section
 

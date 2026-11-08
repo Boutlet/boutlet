@@ -28,11 +28,11 @@
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
     },
     "en/paid-sections": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "09c0d1b56aac193dfef47597401757a859de261da7882d2ab5ad3a5b76fca7e5",
+      "updatedAt": "2026-11-08T03:47:15.000Z",
+      "contentHash": "f5d7f3162d4182263d50633465b4112f6c8f76df0d4b0e2984ad501a166b9c52",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "paywall-reader-examples-20261108",
+        "updatedAt": "2026-11-08T03:47:15.000Z"
       }
     },
     "en/season-0": {
@@ -77,11 +77,11 @@
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
     },
     "ja/paid-sections": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "414b25963e1aa6eea7f6337174267aa587c847d3aef1647970929a16d36ef531",
+      "updatedAt": "2026-11-08T03:47:15.000Z",
+      "contentHash": "cf00f19879b21c29dc2297205ef9a1dcfe49ee33a7d860ac9254b09a15d81ec8",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "paywall-reader-examples-20261108",
+        "updatedAt": "2026-11-08T03:47:15.000Z"
       }
     },
     "ja/season-0": {
@@ -126,11 +126,11 @@
       "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
     },
     "ko/paid-sections": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "d7efe87e5908cb4d5a6fe9f428f06b8ca340e7d2a7dc312c549c86b225dd86cb",
+      "updatedAt": "2026-11-08T03:47:15.000Z",
+      "contentHash": "1c47ec5af923d4d02997c50d9666ea19737e02f59896062ae5fe5ce9f1b0abf1",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "paywall-reader-examples-20261108",
+        "updatedAt": "2026-11-08T03:47:15.000Z"
       }
     },
     "ko/season-0": {

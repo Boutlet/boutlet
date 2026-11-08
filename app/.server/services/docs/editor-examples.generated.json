@@ -1,12 +1,13 @@
 {
   "version": 1,
   "converter": {
-    "sourceHash": "546c2638d0ca3ee691b9a2552397a4dacf54f058d92540ef778a33cd50b32c2a",
+    "sourceHash": "589eb78e311e5e342c8b092168b27114e65b2654a2ba73b6cd854098c4a2c21c",
     "sources": [
       "src/services/posts/utils/post-document-derived.ts",
       "src/services/posts/utils/post-markdown-files.ts",
       "src/services/posts/utils/post-markdown-blocks.ts",
-      "src/services/posts/schema/post-editor-schema.ts"
+      "src/services/posts/schema/post-editor-schema.ts",
+      "src/services/posts/utils/post-markdown-paywall.ts"
     ]
   },
   "entries": {
@@ -58,6 +59,14 @@
       "fixtureHash": "bdec330737d4a395916efac3489225f508fc93ac954d6f477a2d593d914e8606",
       "markdown": "[YouTube 동영상 임베드 예시](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
     },
+    "ko/paywall": {
+      "fixtureHash": "2361279131e2688e074787e439900875c96362dc63f16845ce5d40b1accc90ca",
+      "markdown": "샌드박스 예시: GIWA Sepolia의 10 BOUT예요. 구매 과정은 이 화면에서만 진행되며 실제 결제는 없어요.\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-ko-thumbnail-section`\n**Title:** 관찰 기록을 비교하는 체크리스트\n**Description:** 관찰한 내용을 같은 기준으로 정리하는 짧은 예시예요\\.\n\n![paywall-thumbnail](/docs/editor/observation.svg)\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-ko-thumbnail/paywalls/docs-paywall-reader-ko-thumbnail-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-ko-thumbnail/paywalls/docs-paywall-reader-ko-thumbnail-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
+    },
+    "ko/paywall-no-thumbnail": {
+      "fixtureHash": "b87a9494c3ffbcbe97619a2955ef9b2760544200f5d6b29c6165c458fbdf054b",
+      "markdown": "샌드박스 예시: GIWA Sepolia의 10 BOUT예요. 구매 과정은 이 화면에서만 진행되며 실제 결제는 없어요.\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-ko-structure-section`\n**Title:** 관찰 기록을 비교하는 체크리스트\n**Description:** 관찰한 내용을 같은 기준으로 정리하는 짧은 예시예요\\.\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-ko-structure/paywalls/docs-paywall-reader-ko-structure-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-ko-structure/paywalls/docs-paywall-reader-ko-structure-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
+    },
     "en/headings": {
       "fixtureHash": "0664c94afd8f3a85293eb68f6fdaa3e932d26e557da2c5d9a40bb92a7e69ac3f",
       "markdown": "# What I found\n\n## My setup\n\n### Steps I tried\n\n#### Differences I noticed\n\n##### Sources I checked\n\n###### Open questions"
@@ -106,6 +115,14 @@
       "fixtureHash": "63e74fc6038e465b0849876561f40808fbaccee53960ceb59fe39888c943c05d",
       "markdown": "[YouTube embed example](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
     },
+    "en/paywall": {
+      "fixtureHash": "a5a83ac782364759063839bf0b22627bc7d5cf3035ed4eb38b07ac0df613d2ab",
+      "markdown": "Sandbox example: 10 BOUT on GIWA Sepolia. Checkout runs locally and makes no payment.\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-en-thumbnail-section`\n**Title:** A checklist for comparing observations\n**Description:** A short example of organizing observations with the same criteria\\.\n\n![paywall-thumbnail](/docs/editor/observation.svg)\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-en-thumbnail/paywalls/docs-paywall-reader-en-thumbnail-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-en-thumbnail/paywalls/docs-paywall-reader-en-thumbnail-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
+    },
+    "en/paywall-no-thumbnail": {
+      "fixtureHash": "1a9c847d0e03905270b0b764031dcc1c0852c28daa77149b9767908dfa28dd12",
+      "markdown": "Sandbox example: 10 BOUT on GIWA Sepolia. Checkout runs locally and makes no payment.\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-en-structure-section`\n**Title:** A checklist for comparing observations\n**Description:** A short example of organizing observations with the same criteria\\.\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-en-structure/paywalls/docs-paywall-reader-en-structure-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-en-structure/paywalls/docs-paywall-reader-en-structure-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
+    },
     "ja/headings": {
       "fixtureHash": "886cd8a1ba026f71c74d398fb7a5d3a42e8e17be7bfc9ca8960cc15cc66a5ac7",
       "markdown": "# 実際に確認した結果\n\n## 使用した環境\n\n### 試した手順\n\n#### 気づいた違い\n\n##### 参考にした資料\n\n###### まだ分からないこと"
@@ -153,6 +170,14 @@
     "ja/youtube": {
       "fixtureHash": "3a84a3c4554a0fbc5cb4bffccf1033181cf331322815ed8a475ce595a7e3b3d1",
       "markdown": "[YouTubeの埋め込み表示例](<https://www.youtube.com/watch?v=jNQXAC9IVRw>)"
+    },
+    "ja/paywall": {
+      "fixtureHash": "38ccfe5db8fbd45d138c3a199aa416255938e19505369da0581a47c6994b2d09",
+      "markdown": "サンドボックス例：GIWA Sepolia の 10 BOUT。購入操作はローカルで完結し、決済は行いません。\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-ja-thumbnail-section`\n**Title:** 観察を比較するためのチェックリスト\n**Description:** 同じ基準で観察を整理する短いサンプルです。\n\n![paywall-thumbnail](/docs/editor/observation.svg)\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-ja-thumbnail/paywalls/docs-paywall-reader-ja-thumbnail-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-ja-thumbnail/paywalls/docs-paywall-reader-ja-thumbnail-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
+    },
+    "ja/paywall-no-thumbnail": {
+      "fixtureHash": "d0e145c2bdcfd2288f501bd7cd49644cfe0c8b5dd0ef2a701c905aa17d7675f8",
+      "markdown": "サンドボックス例：GIWA Sepolia の 10 BOUT。購入操作はローカルで完結し、決済は行いません。\n\n---\n\n## 🔒 Protected Paywall Content\n\n**Paywall Key:** `docs-paywall-reader-ja-structure-section`\n**Title:** 観察を比較するためのチェックリスト\n**Description:** 同じ基準で観察を整理する短いサンプルです。\n\n**Access:** This section requires x402 payment to unlock.\n**Markdown Access Endpoint:** `/md/posts/docs-paywall-reader-ja-structure/paywalls/docs-paywall-reader-ja-structure-section`\n**Direct Link:** [Open protected markdown](https://example.invalid/md/posts/docs-paywall-reader-ja-structure/paywalls/docs-paywall-reader-ja-structure-section)\n**Usage:** Request this endpoint with x402 payment. If access is not yet granted, it returns `402 Payment Required`.\n**Machine-readable hint:** This endpoint returns the unlocked paywall content as markdown after successful x402 payment.\n\n### Purchase Options\n\n- **giwa\\-sepolia BOUT** (default): 10 BOUT\n  - network: `giwa-sepolia`\n  - caip: `eip155:91342`\n  - tokenSymbol: `BOUT`\n  - tokenAddress: `null`\n  - tokenDecimals: `18`\n  - priceDisplay: `10`\n  - priceAtomic: `10000000000000000000`\n  - payTo: `SANDBOX_ONLY_DO_NOT_PAY`\n  - settlement: `x402`\n\n### Sales Info\n- limitedSaleEnabled: false\n- maxSupply: unlimited\n- saleEndsAt: none\n- reserveSeconds: 0\n\n---"
     }
   }
 }

@@ -340,20 +340,42 @@ test('a record commit must match current rendered dependencies and public asset 
   try {
     const doc = join(project, 'app/docs/content/en/overview.md');
     mkdirSync(dirname(doc), { recursive: true });
-    writeFileSync(doc, source('![Diagram](/docs/editor/example.svg)'));
+    writeFileSync(
+      doc,
+      source('![Diagram](/docs/editor/example.svg)\n\n<!-- post-example: paywall -->'),
+    );
     const asset = join(project, 'public/docs/editor/example.svg');
     mkdirSync(dirname(asset), { recursive: true });
     writeFileSync(asset, '<svg>original public drawing</svg>');
     const compiler = join(project, 'app/.server/services/docs/docs-core.tsx');
     mkdirSync(dirname(compiler), { recursive: true });
     writeFileSync(compiler, '// committed compiler fixture');
+    const exampleSources = [
+      'app/.server/services/docs/editor-examples.ts',
+      'app/.server/services/docs/editor-examples.generated.json',
+      'app/common/fixtures/paywall-reader-examples.ts',
+    ];
+    for (const path of exampleSources) {
+      const file = join(project, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, '// committed example dependency');
+    }
     mkdirSync(join(project, 'scripts'));
     git(['init', '--quiet']);
     git(['add', '.']);
     git(['commit', '--quiet', '-m', 'Commit content and rendered dependencies']);
     const commit = git(['rev-parse', 'HEAD']);
     updateDocsDates({ project, repo: project, mode: 'backfill', write: true });
+    const paywallFixture = join(project, exampleSources[2]);
+    // The media change makes this rendered entry stale. Its shared sample source
+    // must still match the selected commit before any revision can be recorded.
     writeFileSync(asset, '<svg>uncommitted replacement</svg>');
+    writeFileSync(paywallFixture, '// uncommitted payment example');
+    assert.throws(
+      () => updateDocsDates({ project, repo: project, mode: 'record', commit }),
+      /content dependency does not match verified commit.*paywall-reader-examples/,
+    );
+    writeFileSync(paywallFixture, '// committed example dependency');
     assert.throws(
       () => updateDocsDates({ project, repo: project, mode: 'record', commit }),
       /content dependency does not match verified commit/,
