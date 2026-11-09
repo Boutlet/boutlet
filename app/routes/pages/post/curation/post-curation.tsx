@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router';
 import { type Address, formatUnits } from 'viem';
 
 import { curationCopy } from '~/components/domain/post/curation/curation-copy';
-import { CurationIcon, WalletIcon } from '~/components/icons';
+import { CurationIcon } from '~/components/icons';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
@@ -198,7 +198,7 @@ export default function PostCurationPage() {
               appearance="outline"
               render={<a href="#revenue" aria-label={copy.revenue} />}
             >
-              <WalletIcon />
+              <CurationIcon variant="revenue" />
               {copy.revenue}
             </Button>
           </nav>
@@ -259,7 +259,7 @@ export default function PostCurationPage() {
           />
           <section id="revenue" className="mt-8 scroll-mt-20">
             <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <WalletIcon className="text-brand-text" />
+              <CurationIcon variant="revenue" className="text-brand-text" />
               {copy.revenue}
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">

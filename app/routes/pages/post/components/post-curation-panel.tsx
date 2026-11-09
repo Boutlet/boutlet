@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { type Address, formatUnits, zeroAddress } from 'viem';
 
 import { curationCopy } from '~/components/domain/post/curation/curation-copy';
+import { CurationIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import {
@@ -522,6 +523,7 @@ export function PostCurationPanel({
                     disabled={busy || !amount || !onchain.state?.limits.stakeTokenEnabled}
                     onClick={() => void onStake()}
                   >
+                    <CurationIcon variant="revenue" />
                     {copy.stake}
                   </Button>
                 </>

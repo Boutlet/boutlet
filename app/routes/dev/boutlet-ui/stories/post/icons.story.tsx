@@ -107,19 +107,43 @@ export function PostIconsStory() {
   return (
     <>
       <StorySection
-        title="큐레이트"
-        description="둥근 사각 테두리와 두 개의 위쪽 화살표로 큐레이트를 표시합니다."
+        title="큐레이트 · 열린 더블업"
+        description="추천 큐레이트는 열린 두 개의 위쪽 화살표, 수익 공유 큐레이트는 같은 형태에 코인 표시를 더합니다."
       >
         <PreviewCanvas>
-          <div className="mx-auto grid max-w-sm grid-cols-4 gap-3">
-            {sizes.map((size) => (
-              <div key={size} className="text-center">
-                <div className="flex h-12 items-center justify-center text-muted-foreground">
-                  <CurationIcon size={size} aria-label={`큐레이트 ${size}px`} />
+          <div className="mx-auto grid max-w-2xl gap-6 sm:grid-cols-2">
+            {(['support', 'revenue'] as const).map((variant) => {
+              const label =
+                variant === 'support' ? '추천 큐레이트' : '수익 공유 큐레이트';
+              return (
+                <div key={variant} className="min-w-0">
+                  <h3 className="mb-3 text-sm font-semibold">{label}</h3>
+                  <div className="grid grid-cols-4 gap-3">
+                    {sizes.map((size) => (
+                      <div key={size} className="text-center">
+                        <div className="flex h-12 items-center justify-center text-muted-foreground">
+                          <CurationIcon
+                            variant={variant}
+                            size={size}
+                            aria-label={`${label} ${size}px`}
+                          />
+                        </div>
+                        <span className="block text-xs text-muted-foreground">
+                          {size}px
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 flex items-center gap-3 text-brand-text">
+                    <CurationIcon variant={variant} />
+                    <span className="inline-flex rounded-lg bg-brand-soft p-2">
+                      <CurationIcon variant={variant} />
+                    </span>
+                    <span className="text-xs">기본 · 활성 배경</span>
+                  </div>
                 </div>
-                <span className="block text-xs text-muted-foreground">{size}px</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </PreviewCanvas>
       </StorySection>

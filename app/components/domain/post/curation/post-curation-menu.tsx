@@ -1,7 +1,7 @@
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 
-import { CurationIcon, WalletIcon } from '~/components/icons';
+import { CurationIcon } from '~/components/icons';
 import { AnimatedCount } from '~/components/ui/animated/animated-count/animated-count';
 import {
   Drawer,
@@ -71,7 +71,7 @@ export function PostCurationMenu({
           title: copy.revenue,
           description: copy.revenueHint,
           hash: 'revenue',
-          icon: <WalletIcon />,
+          icon: <CurationIcon variant="revenue" />,
         },
       ].map((item) => (
         <Link
