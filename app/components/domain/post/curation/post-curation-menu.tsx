@@ -43,16 +43,12 @@ export function PostCurationMenu({
   const close = useCallback(() => setOpen(false), []);
   const gate = useNativeMobileOverlayGate(open, close, mobile);
   const trigger = (
-    <button
-      type="button"
-      aria-label={copy.title}
-      className={postActionClassName}
-      data-no-post-open
-    >
+    <button type="button" aria-label={copy.title} data-no-post-open>
       <CurationIcon />
       <AnimatedCount
         value={Math.max(0, count)}
         formatValue={(value) => value.toLocaleString(language)}
+        hideZero
         aria-hidden="true"
       />
     </button>
@@ -107,7 +103,13 @@ export function PostCurationMenu({
         onOpenChangeComplete={gate.onOpenChangeComplete}
         swipeDirection="down"
       >
-        <DrawerTrigger appearance="ghost" tone="neutral" size="sm" render={trigger} />
+        <DrawerTrigger
+          appearance="ghost"
+          tone="neutral"
+          size="sm"
+          className={postActionClassName}
+          render={trigger}
+        />
         <DrawerPanel
           closeButtonProps={{ label: copy.close }}
           className="pb-[env(safe-area-inset-bottom)]"
@@ -127,7 +129,13 @@ export function PostCurationMenu({
       onOpenChange={setOpen}
       onOpenChangeComplete={gate.onOpenChangeComplete}
     >
-      <PopoverTrigger appearance="ghost" tone="neutral" size="sm" render={trigger} />
+      <PopoverTrigger
+        appearance="ghost"
+        tone="neutral"
+        size="sm"
+        className={postActionClassName}
+        render={trigger}
+      />
       <PopoverContent
         side="bottom"
         align="end"
