@@ -3,7 +3,13 @@ import { type ComponentType, useState } from 'react';
 import PostItemActions from '~/components/domain/post/post-item/components/post-item-actions';
 import { PostItemHeader } from '~/components/domain/post/post-item/components/post-item-header';
 import { PostQuotePreview } from '~/components/domain/post/post-item/components/post-quote-preview';
-import { BoutIcon, type IconProps, MissionIcon, SignalIcon } from '~/components/icons';
+import {
+  BoutIcon,
+  CurationIcon,
+  type IconProps,
+  MissionIcon,
+  SignalIcon,
+} from '~/components/icons';
 import { ThreadIcon } from '~/components/icons/thread-icon';
 import { UiLocaleProvider } from '~/lib/i18n';
 import { getPostBoutBountyAmount } from '~/lib/posts/post-bout-presentation';
@@ -100,6 +106,23 @@ export function PostIconsStory() {
 
   return (
     <>
+      <StorySection
+        title="큐레이트"
+        description="둥근 사각 테두리와 두 개의 위쪽 화살표로 큐레이트를 표시합니다."
+      >
+        <PreviewCanvas>
+          <div className="mx-auto grid max-w-sm grid-cols-4 gap-3">
+            {sizes.map((size) => (
+              <div key={size} className="text-center">
+                <div className="flex h-12 items-center justify-center text-muted-foreground">
+                  <CurationIcon size={size} aria-label={`큐레이트 ${size}px`} />
+                </div>
+                <span className="block text-xs text-muted-foreground">{size}px</span>
+              </div>
+            ))}
+          </div>
+        </PreviewCanvas>
+      </StorySection>
       <StorySection
         title="연결 카드 · 이어가기"
         description="Bout과 Mission에서 북마크 왼쪽에 이어가기 버튼을 표시합니다. 메뉴에는 참여글 작성과 연결된 포스트 수만 표시합니다. Signal과 일반 포스트에는 표시하지 않습니다."

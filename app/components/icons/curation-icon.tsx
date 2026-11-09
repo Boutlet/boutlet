@@ -1,11 +1,11 @@
 import { Icon, type IconProps } from './icon';
 
-/** BUI curation mark: a recommendation lifted above its supporting base. */
+/** BUI curation mark: two upward chevrons enclosed in a rounded square. */
 export function CurationIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <path d="m7 11 5-5 5 5M12 6v11M5 16v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3" />
-      <path d="M4 6h2M18 6h2M12 2v1" />
+      <rect x="3" y="3" width="18" height="18" rx="6.5" />
+      <path d="m8 12 4-4 4 4m-8 4 4-4 4 4" />
     </Icon>
   );
 }
