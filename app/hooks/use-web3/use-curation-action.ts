@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { type Address, type Hex, UserRejectedRequestError } from 'viem';
 import { usePublicClient, useSendTransaction, useSwitchChain } from 'wagmi';
 import { giwaSepolia } from 'wagmi/chains';
@@ -18,6 +18,10 @@ import {
   simulateCurationAction,
   timestampSecondsToIso,
 } from '~/lib/web3/curation';
+import {
+  readCurationSubmission,
+  storeCurationSubmission,
+} from '~/lib/web3/curation-submission';
 import { wagmiConfig } from '~/lib/web3/wagmi';
 
 import { useExternalWallet } from './use-external-wallet';
@@ -127,6 +131,7 @@ export function useCurationAction() {
   const [step, setStep] = useState<CurationActionStep>('idle');
   const [operation, setOperation] = useState<CurationPositionOperation | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const submissionLock = useRef(false);
 
   const ensureWallet = useCallback(
     async (details: PostCurationDetails) => {
@@ -172,10 +177,14 @@ export function useCurationAction() {
       operation: CurationPositionOperation;
       rewardTokenAddress?: Address;
     }): Promise<CurationActionSubmission> => {
-      if (isPending) {
+      if (
+        submissionLock.current ||
+        isPending ||
+        (details.account && readCurationSubmission(postId, details.account.id))
+      ) {
         throw new Error(ui('wallet.aCurationTransactionIsAlreadyInProgress_a7f42'));
       }
-      if (!details.enabled) {
+      if (!details.enabled && !details.recoveryOnly) {
         throw new Error(
           details.disabledReason ||
             ui('wallet.thisCurationPositionCanTBeManagedRightNow_ee1b1'),
@@ -188,6 +197,7 @@ export function useCurationAction() {
         throw new Error(ui('wallet.weCouldnTInitializeTheGiwaSepoliaClient_f81bf'));
       }
 
+      submissionLock.current = true;
       setIsPending(true);
       setOperation(requestedOperation);
       try {
@@ -306,6 +316,19 @@ export function useCurationAction() {
           context.chainId,
         );
 
+        storeCurationSubmission({
+          postId,
+          accountId: details.account.id,
+          chainId: context.chainId,
+          transaction: {
+            from: walletAddress,
+            to: context.vaultAddress,
+            data,
+            submittedAtBlock: onchain.blockNumber.toString(),
+          },
+          txHash,
+          action,
+        });
         setStep('reporting');
         const reportResponse = await reportCurationTransaction(postId, {
           accountId: details.account.id,
@@ -330,6 +353,7 @@ export function useCurationAction() {
         }
         throw error;
       } finally {
+        submissionLock.current = false;
         setIsPending(false);
       }
     },

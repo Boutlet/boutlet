@@ -32,6 +32,10 @@ import {
   readCurationOnchainState,
   simulateCurationStake,
 } from '~/lib/web3/curation';
+import {
+  readCurationSubmission,
+  storeCurationSubmission,
+} from '~/lib/web3/curation-submission';
 import { wagmiConfig } from '~/lib/web3/wagmi';
 
 import { useExternalWallet } from './use-external-wallet';
@@ -182,6 +186,7 @@ export function useCurationStake() {
   const { mutateAsync: sendTransactionAsync } = useSendTransaction();
   const [step, setStep] = useState<CurationStakeStep>('idle');
   const [isPending, setIsPending] = useState(false);
+  const submissionLock = useRef(false);
   const stakeAttemptRef = useRef<CurationStakeAttempt | null>(null);
 
   const ensureWallet = useCallback(
@@ -228,10 +233,14 @@ export function useCurationStake() {
       amountAtomic: string;
       stakeTokenAddress?: Address;
     }): Promise<Hex> => {
-      if (isPending) {
+      if (
+        submissionLock.current ||
+        isPending ||
+        (details.account && readCurationSubmission(postId, details.account.id))
+      ) {
         throw new Error(ui('wallet.aCurationStakeTransactionIsAlreadyInProgress_1e5a0'));
       }
-      if (!details.enabled) {
+      if (!(details.stakeEnabled ?? details.enabled)) {
         throw new Error(
           details.disabledReason ||
             ui('wallet.stakingInThisCurationPoolIsCurrentlyUnavailable_74ffc'),
@@ -256,6 +265,7 @@ export function useCurationStake() {
       ) {
         throw new Error('Selected stake token is unavailable. Refresh and try again.');
       }
+      submissionLock.current = true;
       setIsPending(true);
       try {
         const wallet = await ensureWallet(details);
@@ -531,6 +541,20 @@ export function useCurationStake() {
           context.chainId,
         );
 
+        storeCurationSubmission({
+          postId,
+          accountId: details.account.id,
+          chainId: context.chainId,
+          transaction: {
+            from: walletAddress,
+            to: context.vaultAddress,
+            data,
+            submittedAtBlock: onchain.blockNumber.toString(),
+          },
+          txHash,
+          action: 'STAKE',
+          authorizationId: authorization.authorizationId,
+        });
         setStep('reporting');
         const reportResponse = await reportCurationStakeTransaction(postId, {
           accountId: details.account.id,
@@ -559,6 +583,7 @@ export function useCurationStake() {
         }
         throw error;
       } finally {
+        submissionLock.current = false;
         setIsPending(false);
       }
     },

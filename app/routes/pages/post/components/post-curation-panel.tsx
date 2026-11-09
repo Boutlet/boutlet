@@ -1,15 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type Address, formatUnits, parseUnits, zeroAddress } from 'viem';
+import { type Address, formatUnits, zeroAddress } from 'viem';
 
+import { curationCopy } from '~/components/domain/post/curation/curation-copy';
 import { Button } from '~/components/ui/primitives/button';
+import { Input } from '~/components/ui/primitives/input';
+import {
+  Select,
+  SelectItem,
+  SelectItemIndicator,
+  SelectItemText,
+  SelectList,
+  SelectPopup,
+  SelectPortal,
+  SelectPositioner,
+  SelectTrigger,
+  SelectValue,
+} from '~/components/ui/primitives/select';
 import { useCurationAction } from '~/hooks/use-web3/use-curation-action';
 import { useCurationOnchainState } from '~/hooks/use-web3/use-curation-onchain-state';
 import { useCurationStake } from '~/hooks/use-web3/use-curation-stake';
+import { useCurationSubmission } from '~/hooks/use-web3/use-curation-submission';
 import { postCurationDetails } from '~/lib/api/curation/curation.api';
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
 import { isCurrentCurationRevenuePolicy } from '~/lib/curation-revenue-policy';
 import { useUiLanguage } from '~/lib/i18n';
 import { curationWeightShare, publicCurationRewardRows } from '~/lib/web3/curation';
+import { parseSupportAmount } from '~/lib/web3/support-curation';
 
 function activeDuration(seconds: bigint, days: string, hours: string, minutes: string) {
   const dayCount = seconds / 86_400n;
@@ -159,7 +175,17 @@ const COPY = {
   },
 } as const;
 
-export function PostCurationPanel({ postId }: { postId: string }) {
+export function PostCurationPanel({
+  postId,
+  accountId,
+  entryEnabled = true,
+  onBusyChange,
+}: {
+  postId: string;
+  accountId?: string;
+  entryEnabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const language = useUiLanguage();
   const copy = COPY[language === 'ko' || language === 'ja' ? language : 'en'];
   const [details, setDetails] = useState<PostCurationDetails | null>(null);
@@ -170,16 +196,20 @@ export function PostCurationPanel({ postId }: { postId: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const stake = useCurationStake();
   const action = useCurationAction();
+  useEffect(() => {
+    onBusyChange?.(stake.isPending || action.isPending);
+    return () => onBusyChange?.(false);
+  }, [onBusyChange, stake.isPending, action.isPending]);
 
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const result = await postCurationDetails(postId);
+    const result = await postCurationDetails(postId, { accountId });
     if (result.ok === false)
       setError(result.data?.error?.message ?? 'Curation is unavailable');
     else setDetails(result.data);
     setLoading(false);
-  }, [postId]);
+  }, [postId, accountId]);
 
   useEffect(() => {
     void reload();
@@ -249,12 +279,25 @@ export function PostCurationPanel({ postId }: { postId: string }) {
           onchain.state?.pool.totalWeightAtomic ?? 0n,
         )
       : null;
-  const busy = stake.isPending || action.isPending;
+  const confirmed = useCallback(
+    (succeeded: boolean) => {
+      setMessage(succeeded ? null : curationCopy(language).error);
+      void reload();
+      void onchain.refetch();
+    },
+    [reload, onchain.refetch, language],
+  );
+  const pendingSubmission = useCurationSubmission(
+    postId,
+    details?.account?.id,
+    confirmed,
+  );
+  const busy = stake.isPending || action.isPending || !!pendingSubmission;
 
   const onStake = async () => {
     if (!details || !effectiveToken || !details.account) return;
     try {
-      const atomic = parseUnits(amount.trim(), decimals);
+      const atomic = BigInt(parseSupportAmount(amount, decimals));
       if (
         atomic <= 0n ||
         atomic < (onchain.state?.limits.minStakeAtomic ?? 0n) ||
@@ -299,11 +342,19 @@ export function PostCurationPanel({ postId }: { postId: string }) {
 
   return (
     <section
-      aria-label={copy.title}
-      className="my-6 rounded-2xl border border-border-subtle bg-surface-raised p-4 text-sm"
+      aria-label={curationCopy(language).revenue}
+      className="my-6 rounded-2xl border border-border-subtle bg-surface-raised p-4 text-sm [overflow-wrap:anywhere]"
     >
+      {pendingSubmission && (
+        <p
+          role="status"
+          className="mb-4 rounded-xl bg-muted p-3 text-sm text-muted-foreground"
+        >
+          {curationCopy(language).pending}
+        </p>
+      )}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{copy.title}</h2>
+        <h2 className="text-base font-semibold">{curationCopy(language).revenue}</h2>
         <Button
           size="sm"
           appearance="ghost"
@@ -318,13 +369,18 @@ export function PostCurationPanel({ postId }: { postId: string }) {
       {loading && !details ? (
         <p className="mt-3 text-muted-foreground">{copy.loading}</p>
       ) : null}
+      {(!entryEnabled || details?.recoveryOnly) && (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {curationCopy(language).recovery}
+        </p>
+      )}
       {error ? (
-        <p role="alert" className="text-destructive mt-3">
+        <p role="alert" className="mt-3 text-danger-text">
           {error}
         </p>
       ) : null}
       {onchain.error ? (
-        <p role="alert" className="text-destructive mt-3">
+        <p role="alert" className="mt-3 text-danger-text">
           {onchain.error.message}
         </p>
       ) : null}
@@ -398,27 +454,49 @@ export function PostCurationPanel({ postId }: { postId: string }) {
       ) : null}
       {details && details.account ? (
         <div className="mt-4 grid gap-5">
-          {(details.stakeEnabled ?? details.enabled) && position?.state === 'NONE' ? (
+          {entryEnabled &&
+          (details.stakeEnabled ?? details.enabled) &&
+          position?.state === 'NONE' ? (
             <div className="grid gap-2">
               <label htmlFor={`curation-stake-token-${postId}`}>{copy.stakeToken}</label>
-              <select
-                id={`curation-stake-token-${postId}`}
-                className="rounded-lg border border-border-subtle bg-surface px-3 py-2"
+              <Select
                 value={effectiveToken ?? ''}
                 disabled={!!chainLockedToken || busy}
-                onChange={(event) => setSelectedToken(event.target.value as Address | '')}
+                onValueChange={(value) => setSelectedToken((value ?? '') as Address | '')}
+                items={[
+                  ...assets.map((asset) => ({
+                    value: asset.address,
+                    label: asset.symbol,
+                  })),
+                  ...(chainLockedToken && !chosenAsset
+                    ? [{ value: chainLockedToken, label: symbol }]
+                    : []),
+                ]}
               >
-                {!chainLockedToken && <option value="">{copy.choose}</option>}
-                {assets.map((asset) => (
-                  <option key={asset.address} value={asset.address}>
-                    {asset.symbol}
-                  </option>
-                ))}
-                {isV3 && chainLockedToken && !chosenAsset && (
-                  <option value={chainLockedToken}>{symbol}</option>
-                )}
-                {!isV3 && lockedToken && <option value={lockedToken}>tUSDC</option>}
-              </select>
+                <SelectTrigger id={`curation-stake-token-${postId}`} className="w-full">
+                  <SelectValue placeholder={copy.choose} />
+                </SelectTrigger>
+                <SelectPortal>
+                  <SelectPositioner alignItemWithTrigger={false}>
+                    <SelectPopup>
+                      <SelectList>
+                        {assets.map((asset) => (
+                          <SelectItem key={asset.address} value={asset.address}>
+                            <SelectItemText>{asset.symbol}</SelectItemText>
+                            <SelectItemIndicator />
+                          </SelectItem>
+                        ))}
+                        {chainLockedToken && !chosenAsset && (
+                          <SelectItem value={chainLockedToken}>
+                            <SelectItemText>{symbol}</SelectItemText>
+                            <SelectItemIndicator />
+                          </SelectItem>
+                        )}
+                      </SelectList>
+                    </SelectPopup>
+                  </SelectPositioner>
+                </SelectPortal>
+              </Select>
               <p className="text-xs text-muted-foreground">
                 {chainLockedToken ? copy.locked : copy.race}
               </p>
@@ -427,7 +505,7 @@ export function PostCurationPanel({ postId }: { postId: string }) {
                   <label htmlFor={`curation-stake-amount-${postId}`}>
                     {copy.amount} ({symbol})
                   </label>
-                  <input
+                  <Input
                     id={`curation-stake-amount-${postId}`}
                     type="text"
                     inputMode="decimal"
@@ -455,10 +533,24 @@ export function PostCurationPanel({ postId }: { postId: string }) {
               <span>
                 {copy.principal}: {formatUnits(position.amountAtomic, decimals)} {symbol}
               </span>
+              {position.state === 'WITHDRAWING' &&
+                position.withdrawalAvailableAtSeconds > 0n && (
+                  <p className="text-xs text-muted-foreground">
+                    {curationCopy(language).readyAt}:{' '}
+                    {new Date(
+                      Number(position.withdrawalAvailableAtSeconds) * 1000,
+                    ).toLocaleString(language)}
+                  </p>
+                )}
               {(position.state === 'ACTIVE' || position.state === 'WITHDRAWING') && (
                 <Button
                   size="sm"
-                  disabled={busy}
+                  disabled={
+                    busy ||
+                    (position.state === 'WITHDRAWING' &&
+                      position.withdrawalAvailableAtSeconds >
+                        (onchain.state?.blockTimestampSeconds ?? 0n))
+                  }
                   onClick={() => void onAction('unstake')}
                 >
                   {position.state === 'ACTIVE' ? copy.unstake : copy.finalize}

@@ -9,6 +9,7 @@ import {
   decodeDiscoveryCursor,
   DISCOVERY_MAX_LIMIT,
   DiscoveryBusyError,
+  discoveryCursorSnapshotKeys,
   discoveryHash,
   discoverySnapshotKey,
   encodeDiscoveryCursor,
@@ -161,7 +162,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
       !saved ||
       saved.filterHash !== filterHash ||
       ![
-        discoverySnapshotKey(
+        ...discoveryCursorSnapshotKeys(
           filters,
           'public',
           !cursor.announcements && !cursor.recruitmentMix && !cursor.homeRecommended,
@@ -170,7 +171,7 @@ export async function searchDiscoveryPosts(args: DiscoveryPostsArgs) {
         ),
         ...(args.userId && ['home', 'channel', 'search'].includes(args.surface)
           ? [
-              discoverySnapshotKey(
+              ...discoveryCursorSnapshotKeys(
                 filters,
                 { viewer: args.userId, memberships },
                 !cursor.announcements &&

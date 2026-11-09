@@ -18,6 +18,10 @@ model PostCurationStakeAuthorization {
   userId String? @db.VarChar(32)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull, map: "post_curation_auth_user_fkey")
 
+  // Immutable identity at verified wallet admission; never infer from current wallet owner.
+  responsibleActorId    String?   @db.VarChar(32)
+  attributionVerifiedAt DateTime? @db.Timestamptz
+
   userAccountId String?      @db.VarChar(32)
   userAccount   UserAccount? @relation(fields: [userAccountId], references: [id], onDelete: SetNull, map: "post_curation_auth_account_fkey")
 

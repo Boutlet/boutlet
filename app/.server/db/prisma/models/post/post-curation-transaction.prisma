@@ -30,16 +30,19 @@ model PostCurationTransaction {
   authorizationId String?                         @db.VarChar(32)
   authorization   PostCurationStakeAuthorization? @relation(fields: [authorizationId], references: [id], onDelete: SetNull, map: "post_curation_transactions_authorization_fkey")
 
-  chainId        Int
-  vaultAddress   String                        @db.VarChar(120)
-  curatorAddress String                        @db.VarChar(120)
-  txHash         String                        @db.VarChar(120)
-  action         PostCurationTransactionAction
-  status         PostCurationTransactionStatus @default(REPORTED)
-  failureReason  String?                       @db.VarChar(300)
-  blockNumber    BigInt?
-  blockHash      String?                       @db.VarChar(66)
-  confirmedAt    DateTime?                     @db.Timestamptz
+  chainId          Int
+  vaultAddress     String                        @db.VarChar(120)
+  curatorAddress   String                        @db.VarChar(120)
+  txHash           String                        @db.VarChar(120)
+  /// Ethereum sender nonce and exact submitted call; retained when the RPC drops a replaced hash.
+  transactionNonce Decimal?                      @db.Decimal(78, 0)
+  intentProof      Json?
+  action           PostCurationTransactionAction
+  status           PostCurationTransactionStatus @default(REPORTED)
+  failureReason    String?                       @db.VarChar(300)
+  blockNumber      BigInt?
+  blockHash        String?                       @db.VarChar(66)
+  confirmedAt      DateTime?                     @db.Timestamptz
 
   createdAt DateTime @default(now()) @db.Timestamptz
   updatedAt DateTime @updatedAt @db.Timestamptz

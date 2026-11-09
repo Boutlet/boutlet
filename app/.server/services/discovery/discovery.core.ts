@@ -5,6 +5,7 @@ import {
   type AnnouncementCursorState,
   isHomeAnnouncementFeed,
 } from './discovery-announcements';
+import { type CurationFeedPolicy, curationFeedPolicy } from './discovery-curation';
 import { isHomeRecommendedFeed } from './discovery-home-recommended';
 import {
   isRecruitmentMixFeed,
@@ -126,6 +127,7 @@ export function discoverySnapshotKey(
   legacy = false,
   recruitmentMix = true,
   homeRecommended = true,
+  curationPolicy: CurationFeedPolicy | null = curationFeedPolicy(filters.sort),
 ) {
   // Old cursors explicitly select their original immutable ranking contract.
   const version =
@@ -136,7 +138,30 @@ export function discoverySnapshotKey(
         : !legacy && isHomeAnnouncementFeed(filters)
           ? 2
           : 1;
-  return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version, filters, visibility })}`;
+  return `${filters.keyword ? 'search:' : ''}${discoveryHash({ version, filters, visibility, ...(curationPolicy ? { curationPolicy } : {}) })}`;
+}
+/** Accept still-live snapshots across a ranking flag rollout without reordering or refetching candidates. */
+export function discoveryCursorSnapshotKeys(
+  filters: ReturnType<typeof normalizedDiscoveryFilters>,
+  visibility: unknown,
+  legacy: boolean,
+  recruitmentMix: boolean,
+  homeRecommended: boolean,
+) {
+  const policies: (CurationFeedPolicy | null)[] =
+    filters.sort === 'recommended'
+      ? [null, 'curation-v1:MAINNET', 'curation-v1:TESTNET']
+      : [null];
+  return policies.map((policy) =>
+    discoverySnapshotKey(
+      filters,
+      visibility,
+      legacy,
+      recruitmentMix,
+      homeRecommended,
+      policy,
+    ),
+  );
 }
 export function discoverySnapshotPolicy(
   key: string,

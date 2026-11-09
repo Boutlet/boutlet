@@ -5,6 +5,7 @@ export { CameraPlusIcon } from './camera-plus-icon';
 export { ChannelIcon } from './channel-icon';
 export { CommentIcon } from './comment-icon';
 export { ComposeIcon } from './compose-icon';
+export { CurationIcon } from './curation-icon';
 export { DeleteIcon } from './delete-icon';
 export { EditIcon } from './edit-icon';
 export { ExploreIcon } from './explore-icon';

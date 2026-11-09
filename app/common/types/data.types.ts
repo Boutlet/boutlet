@@ -119,6 +119,14 @@ export type PostCurationPoolSummary = ToSafeJson<
 export type SafePost = ToSafeJson<
   Post & {
     publicIndexable?: boolean;
+    curationSummary?: {
+      participantCount: number;
+      supportParticipantCount?: number;
+      revenueParticipantCount?: number;
+      scoreBP?: number;
+      supportScoreBP?: number;
+      revenueScoreBP?: number;
+    };
     author: UserPreview;
     channel: ChannelPreview | null;
     thumbnailFile: FileOnlyCache | null;

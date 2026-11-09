@@ -8,6 +8,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
+import { PostCurationMenu } from '../../curation/post-curation-menu';
 import { normalizePostCount } from '../utils/post-item-stats';
 import { PostBookmarkButton } from './post-bookmark-button';
 import { PostCommentButton } from './post-comment-button';
@@ -29,6 +30,7 @@ type PostItemActionsProps = {
     | 'reactionSummary'
     | 'boutContext'
     | 'connectedPostCount'
+    | 'curationSummary'
   > &
     Partial<Pick<SafePost, 'id'>>;
   language: string;
@@ -102,6 +104,13 @@ export default function PostItemActions({
           data-slot="post-actions-trailing"
           className="ml-auto flex shrink-0 items-start gap-0.5"
         >
+          {post.id && (
+            <PostCurationMenu
+              postId={post.id}
+              count={post.curationSummary?.participantCount}
+              language={language}
+            />
+          )}
           <PostThreadMenu post={post} language={language} />
           {bookmarkControl ?? (
             <PostBookmarkButton

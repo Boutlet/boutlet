@@ -1,0 +1,44 @@
+// Public projection only. Financial sources survive post removal and never cascade here.
+model PostCurationStats {
+  id                        String            @id @default(cuid()) @db.VarChar(32)
+  postId                    String            @db.VarChar(32)
+  environment               RewardEnvironment
+  policyVersion             String            @default("curation-v1") @db.VarChar(64)
+  supportScoreBP            Int               @default(0)
+  revenueScoreBP            Int               @default(0)
+  combinedScoreBP           Int               @default(0)
+  uniqueActorCount          Int               @default(0)
+  supportActorCount         Int               @default(0)
+  revenueActorCount         Int               @default(0)
+  overlapActorCount         Int               @default(0)
+  unattributedPositionCount Int               @default(0)
+  assets                    Json              @default("[]") @db.JsonB
+  dirtyAt                   DateTime?         @default(now()) @db.Timestamptz
+  calculatedAt              DateTime?         @db.Timestamptz
+  canonicalEpoch            Int               @default(0)
+  updatedAt                 DateTime          @updatedAt @db.Timestamptz
+
+  @@unique([postId, environment])
+  @@index([dirtyAt])
+  @@map("post_curation_stats")
+}
+
+// A preparation is not a verified wallet transaction. Only report after RPC validation
+// creates SupportCurationOperation; this record keeps retry/identity binding durable.
+model SupportCurationIntent {
+  id             String   @id @default(cuid()) @db.VarChar(32)
+  userId         String   @db.VarChar(32)
+  accountId      String   @db.VarChar(32)
+  positionId     String   @db.VarChar(32)
+  postId         String   @db.VarChar(32)
+  idempotencyKey String   @db.VarChar(100)
+  requestHash    String   @db.VarChar(64)
+  payload        Json     @db.JsonB
+  txHash         String?  @db.VarChar(120)
+  expiresAt      DateTime @db.Timestamptz
+  createdAt      DateTime @default(now()) @db.Timestamptz
+
+  @@unique([positionId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@map("support_curation_intents")
+}

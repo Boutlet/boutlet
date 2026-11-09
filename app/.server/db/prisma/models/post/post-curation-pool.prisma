@@ -14,7 +14,7 @@ model PostCurationPool {
   // 포스트당 풀 하나 (트랙 A 설계: paywall 여러 개가 postId 풀 하나로 합산)
   // Post.settlementCaip(GIWA) 와 이 풀의 caip 가 일치해야 한다.
   postId String @unique @db.VarChar(32)
-  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Restrict)
 
   // ── 체인 문맥 — 이 풀이 존재하는 체인/컨트랙트 (재배포·멀티체인 대비) ──
   network          String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)

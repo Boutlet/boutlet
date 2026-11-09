@@ -107,32 +107,34 @@ model CurationContentSnapshot {
 /// postKey32는 영구 Post 출처, domainKey32는 environment/chain/vault/token 문맥의 고정 hash다.
 /// 계약 교체/재배포는 원금·예약·소비 이력 승계 없이는 새 권리 생성 경로가 될 수 없다.
 model SupportCurationPool {
-  id                      String                    @id @default(cuid()) @db.VarChar(32)
-  postIdSnapshot          String                    @db.VarChar(32)
-  originContentSnapshotId String                    @db.VarChar(32)
-  originContentSnapshot   CurationContentSnapshot   @relation("SupportPoolOriginSnapshot", fields: [originContentSnapshotId, postIdSnapshot], references: [id, postIdSnapshot], onDelete: Restrict)
-  postKey32               String                    @db.VarChar(66)
-  poolKey32               String                    @unique @db.VarChar(66)
-  domainKey32             String                    @db.VarChar(66)
-  environment             RewardEnvironment
-  chainId                 Int
-  caip                    String                    @db.VarChar(128)
-  vaultAddress            String                    @db.VarChar(120)
-  tokenAddress            String                    @db.VarChar(120)
-  tokenDecimals           Int
-  contractVersion         String                    @db.VarChar(80)
-  finalityPolicy          String                    @db.VarChar(100)
-  requiredConfirmations   Int
-  status                  SupportCurationPoolStatus @default(PENDING)
+  id                        String                    @id @default(cuid()) @db.VarChar(32)
+  postIdSnapshot            String                    @db.VarChar(32)
+  originContentSnapshotId   String                    @db.VarChar(32)
+  originContentSnapshot     CurationContentSnapshot   @relation("SupportPoolOriginSnapshot", fields: [originContentSnapshotId, postIdSnapshot], references: [id, postIdSnapshot], onDelete: Restrict)
+  postKey32                 String                    @db.VarChar(66)
+  poolKey32                 String                    @unique @db.VarChar(66)
+  domainKey32               String                    @db.VarChar(66)
+  environment               RewardEnvironment
+  chainId                   Int
+  caip                      String                    @db.VarChar(128)
+  vaultAddress              String                    @db.VarChar(120)
+  tokenAddress              String                    @db.VarChar(120)
+  tokenDecimals             Int
+  tokenSymbol               String                    @default("BOUT") @db.VarChar(20)
+  withdrawalCooldownSeconds Int                       @default(86400)
+  contractVersion           String                    @db.VarChar(80)
+  finalityPolicy            String                    @db.VarChar(100)
+  requiredConfirmations     Int
+  status                    SupportCurationPoolStatus @default(PENDING)
   // 아래 값은 검증된 체인 이벤트 projection. 원금은 예산/보상 수익으로 전용하지 않는다.
-  totalPrincipalAtomic    Decimal                   @default(0) @db.Decimal(78, 0)
-  reservedPrincipalAtomic Decimal                   @default(0) @db.Decimal(78, 0)
-  exitPendingAtomic       Decimal                   @default(0) @db.Decimal(78, 0)
-  lastIndexedBlock        BigInt?
-  lastIndexedBlockHash    String?                   @db.VarChar(66)
-  lastReconciledAt        DateTime?                 @db.Timestamptz
-  createdAt               DateTime                  @default(now()) @db.Timestamptz
-  updatedAt               DateTime                  @updatedAt @db.Timestamptz
+  totalPrincipalAtomic      Decimal                   @default(0) @db.Decimal(78, 0)
+  reservedPrincipalAtomic   Decimal                   @default(0) @db.Decimal(78, 0)
+  exitPendingAtomic         Decimal                   @default(0) @db.Decimal(78, 0)
+  lastIndexedBlock          BigInt?
+  lastIndexedBlockHash      String?                   @db.VarChar(66)
+  lastReconciledAt          DateTime?                 @db.Timestamptz
+  createdAt                 DateTime                  @default(now()) @db.Timestamptz
+  updatedAt                 DateTime                  @updatedAt @db.Timestamptz
 
   positions       SupportCurationPosition[]
   operations      SupportCurationOperation[]
@@ -183,8 +185,9 @@ model SupportCurationPosition {
   @@map("support_curation_positions")
 }
 
-/// 하나의 체인 tx 시도. 같은 논리 액션의 교체 tx도 별도 행으로 보존한다.
-/// txHash는 최초 바인딩 뒤 수정하지 않는다. 신고/receipt success만으로 원금/예약을 확정하지 않는다.
+/// 하나의 검증된 논리 액션. 동일 sender/nonce/to/calldata/value의 수수료 교체만 미확정 상태에서 허용한다.
+/// 교체 전 txHash와 proof는 intentProof 이력에 보존하고, 확정 receipt가 있으면 교체하지 않는다.
+/// 신고/receipt success만으로 원금/예약을 확정하지 않는다.
 model SupportCurationOperation {
   id                         String                         @id @default(cuid()) @db.VarChar(32)
   poolId                     String                         @db.VarChar(32)
@@ -232,7 +235,7 @@ model SupportCurationOperation {
 
   receipts SupportCurationReceipt[]
 
-  // 1 tx=1 operation. batch 입출금은 별도 연결 모델 설계 전까지 지원하지 않는다.
+  // 현재 txHash는 하나의 operation에만 연결된다. 교체 전 hash는 proof 이력에 보존한다. batch 입출금은 지원하지 않는다.
   @@unique([chainId, txHash])
   @@unique([sourceActionKey32, attempt])
   @@unique([positionId, idempotencyKey])

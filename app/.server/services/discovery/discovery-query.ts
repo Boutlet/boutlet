@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { normalizedDiscoveryFilters } from './discovery.core';
 import type { DiscoveryPostsArgs } from './discovery.types';
 import { isHomeAnnouncementFeed } from './discovery-announcements';
+import { CURATION_FEED_MAX_BOOST, curationFeedPolicy } from './discovery-curation';
 import { isHomeRecommendedFeed } from './discovery-home-recommended';
 import {
   HOME_DAILY_DECAY,
@@ -102,18 +103,30 @@ export function buildDiscoveryCandidateSql(
   const homeRecommended =
     options.homeRecommended !== false && isHomeRecommendedFeed(args);
   const ageDays = Prisma.sql`GREATEST(0, EXTRACT(EPOCH FROM (NOW() - d."publishedAt")) / 86400.0)::double precision`;
+  const curationPolicy = curationFeedPolicy(filters.sort);
+  // Only new recommendation snapshots read this bounded projection. Existing cursors keep their materialized order.
+  const curationJoin = curationPolicy
+    ? Prisma.sql`LEFT JOIN post_curation_stats cs ON cs."postId" = d."postId" AND cs.environment = ${curationPolicy.split(':')[1]} AND cs."policyVersion" = 'curation-v1' AND cs."dirtyAt" IS NULL AND cs."calculatedAt" >= NOW() - interval '10 minutes'`
+    : Prisma.empty;
+  const curationBoost = curationPolicy
+    ? Prisma.sql`(${CURATION_FEED_MAX_BOOST}::double precision * LEAST(10000, GREATEST(0, COALESCE(cs."combinedScoreBP", 0))) / 10000.0)`
+    : Prisma.sql`0::double precision`;
   const quality =
     filters.type === 'recruitment'
       ? Prisma.sql`d."recruitmentScore"`
       : Prisma.sql`(4 * LN(1 + LEAST(GREATEST(d."reactionCount", 0), 10000)) + 3 * LN(1 + LEAST(GREATEST(d."commentCount", 0), 10000)) + 2 * LN(1 + LEAST(GREATEST(d."readCount", 0), 100000)) + 0.15 * LN(1 + LEAST(GREATEST(d."viewCount", 0), 1000000)))`;
-  const homeScore = Prisma.sql`(${quality} * POWER(${HOME_DAILY_DECAY}::double precision, LEAST(${ageDays}, 7)) * POWER(${HOME_WEEKLY_DECAY}::double precision, GREATEST(0, ${ageDays} - 7) / 7) + 2 * EXP(-${ageDays} / 2))`;
-  const score = homeRecommended
+  const homeScore = Prisma.sql`((${quality} + ${curationBoost}) * POWER(${HOME_DAILY_DECAY}::double precision, LEAST(${ageDays}, 7)) * POWER(${HOME_WEEKLY_DECAY}::double precision, GREATEST(0, ${ageDays} - 7) / 7) + 2 * EXP(-${ageDays} / 2))`;
+  const baseScore = homeRecommended
     ? homeScore
     : filters.sort === 'popular'
       ? Prisma.sql`d."popularScore"`
       : filters.type === 'recruitment'
         ? Prisma.sql`d."recruitmentScore"`
         : Prisma.sql`d."recommendedScore"`;
+  const score =
+    curationPolicy && !homeRecommended
+      ? Prisma.sql`(${baseScore} + ${curationBoost} * EXP(-${ageDays} / 7))`
+      : baseScore;
   // Smooth author/Bout concentration without allowing a tiny signal to dominate the entire list.
   const adjusted =
     filters.sort === 'recommended' && filters.type !== 'recruitment'
@@ -136,7 +149,7 @@ export function buildDiscoveryCandidateSql(
     SELECT d."postId", d."authorId", d."boutId", d."publishedAt", ${score} AS score, d."recruitmentCohort" AS cohort,
       COALESCE(${isAnnouncement}, false) AS "isAnnouncement",
       COALESCE(${isRecruitmentCandidate}, false) AS "recruitmentCandidate"
-    FROM post_discovery_index d WHERE ${Prisma.join(clauses, ' AND ')}
+    FROM post_discovery_index d ${curationJoin} WHERE ${Prisma.join(clauses, ' AND ')}
   ), diversity AS (
     SELECT *, ROW_NUMBER() OVER(PARTITION BY "authorId" ORDER BY score DESC, "publishedAt" DESC, "postId" ASC) - 1 AS author_rank,
       ROW_NUMBER() OVER(PARTITION BY "boutId" ORDER BY score DESC, "publishedAt" DESC, "postId" ASC) - 1 AS bout_rank

@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '~/.server/db/prisma/prisma';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 
+import { readPostCurationSummaries } from '../curation/curation-summary.service';
 import {
   buildAccessiblePostPaywallWhereInput,
   buildLockedPostPaywallWhereInput,
@@ -204,7 +205,8 @@ export async function hydrateDiscoveryRows(
     (post) => maskPremiumPostDocumentIfLocked(post as any),
   );
   const postIds = filteredItems.map((post) => post.id);
-  const [lockedPaywalls, reactionSummaries] = await Promise.all([
+  const [curationSummaries, lockedPaywalls, reactionSummaries] = await Promise.all([
+    readPostCurationSummaries(postIds),
     postIds.length
       ? prisma.postPaywall.findMany({
           where: buildLockedPostPaywallWhereInput({ userId, postIds }),
@@ -276,6 +278,7 @@ export async function hydrateDiscoveryRows(
         quote: quoteContexts.get(post.id)?.quote ?? null,
         connectedPostCount: quoteContexts.get(post.id)?.connectedPostCount ?? 0,
         reactionSummary,
+        curationSummary: curationSummaries.get(post.id) ?? null,
         reactionCount: reactionSummary.total,
         // Older consumers still accept this field; feed clients use the summary.
         reactions: [],

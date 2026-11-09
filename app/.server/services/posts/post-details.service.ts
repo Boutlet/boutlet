@@ -5,6 +5,7 @@ import { ForbiddenException } from '~/.server/lib/exceptions';
 import { sanitizeNsfwPayload } from '~/.server/services/files/nsfw-response.service';
 import { isPublicIndexablePost } from '~/common/utils/post-indexability';
 
+import { readPostCurationSummaries } from '../curation/curation-summary.service';
 import {
   buildAccessiblePostPaywallWhereInput,
   buildLockedPostPaywallWhereInput,
@@ -290,9 +291,11 @@ export const findPostDetails = async ({
   const lockedPaywallsByKey =
     buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
 
+  const curationSummaries = await readPostCurationSummaries([postId]);
   return sanitizeNsfwPayload({
     post: {
       ...filteredPost,
+      curationSummary: curationSummaries.get(postId) ?? null,
       boutContext: detailBoutContext,
       quote: quoteContexts.get(postId)?.quote ?? null,
       connectedPostCount: quoteContexts.get(postId)?.connectedPostCount ?? 0,
