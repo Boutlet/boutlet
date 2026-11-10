@@ -260,8 +260,9 @@ function toLockedPaywall(
     lastPurchasedAt: paywall.lastPurchasedAt
       ? paywall.lastPurchasedAt.toISOString()
       : null,
+    // The Server accepts new payments only through RevenueRouter V2.
     options: paywall.options
-      .filter((option) => option.isActive)
+      .filter((option) => option.isActive && option.routerVersion === 2)
       .map(toLockedPaywallOption),
   };
 }

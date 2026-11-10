@@ -141,18 +141,43 @@ test('1000 BOUT atomic Decimal stays a full integer and inactive revisions stay 
     freeUnlockAt: null,
     options: [old, active],
   });
-  const post = { id: 'post', paywalls: [row] };
+  const legacy = paywall('legacy', {
+    freeUnlockEnabled: false,
+    freeUnlockAt: null,
+    options: [
+      { ...active, id: 'legacy-option', paywallId: 'paywall-legacy', routerVersion: 1 },
+    ],
+    accesses: [
+      {
+        userId: 'buyer',
+        grantType: 'PURCHASE',
+        isActive: true,
+        expiresAt: null,
+        revokedAt: null,
+        purchase: null,
+      },
+    ],
+  });
+  const post = { id: 'post', authorId: 'author', paywalls: [row, legacy] };
   const expected = '1000000000000000000000';
   assert.deepEqual(
     buildPaywallsByKey(post).paid.options.map((option) => option.id),
     ['bout-v2'],
   );
   assert.equal(buildPaywallsByKey(post).paid.options[0].priceAtomic, expected);
-  assert.equal(
-    buildLockedPaywallsByKey({ originalPost: post, accessiblePost: null }).paid.options[0]
-      .priceAtomic,
-    expected,
-  );
+  const locked = buildLockedPaywallsByKey({ originalPost: post, accessiblePost: null });
+  assert.equal(locked.paid.options[0].priceAtomic, expected);
+  assert.deepEqual(locked.legacy.options, []);
+  for (const viewer of ['buyer', 'author']) {
+    const accessible = filterAccessiblePaywallsForPost(post, viewer);
+    const bundle = buildPaywallsByKey(accessible);
+    assert.deepEqual(bundle.legacy.structure, legacy.structure);
+    assert.equal(bundle.legacy.options[0].routerVersion, 1);
+    assert.equal(
+      buildLockedPaywallsByKey({ originalPost: post, accessiblePost: accessible }).legacy,
+      undefined,
+    );
+  }
 });
 
 test('legacy preview caches are whitelisted before locked and accessible bundle serialization', () => {
