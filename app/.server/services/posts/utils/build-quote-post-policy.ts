@@ -5,14 +5,17 @@ import { buildConnectedPostPolicy } from './build-connected-post-where';
 
 /** Quote eligibility grants access to public metadata, never to a paywall body.
  * Private channel previews are revalidated against the current viewer's membership.
+ * Allow known links only for private lookups scoped to posts the viewer already knows.
  */
 export function buildQuotePostPolicy(
-  args: Parameters<typeof buildConnectedPostPolicy>[0] = {},
+  args: Parameters<typeof buildConnectedPostPolicy>[0] & {
+    allowKnownLinks?: boolean;
+  } = {},
 ) {
   const policy = buildConnectedPostPolicy(args);
   const activeChannel = {
     status: 'ACTIVE' as const,
-    linkOnly: false,
+    ...(args.allowKnownLinks ? {} : { linkOnly: false }),
     deletedAt: null,
   };
   return {
@@ -28,7 +31,9 @@ export function buildQuotePostPolicy(
         {
           OR: [
             {
-              visibility: 'PUBLIC',
+              visibility: args.allowKnownLinks
+                ? { in: ['PUBLIC', 'UNLISTED'] }
+                : 'PUBLIC',
               OR: [
                 { channelId: null },
                 {
@@ -39,7 +44,11 @@ export function buildQuotePostPolicy(
             ...(args.userId
               ? [
                   {
-                    visibility: { in: ['PUBLIC', 'PRIVATE'] },
+                    visibility: {
+                      in: args.allowKnownLinks
+                        ? ['PUBLIC', 'PRIVATE', 'UNLISTED']
+                        : ['PUBLIC', 'PRIVATE'],
+                    },
                     channel: { ...activeChannel, visibility: 'PRIVATE' },
                     OR: [
                       { authorId: args.userId },

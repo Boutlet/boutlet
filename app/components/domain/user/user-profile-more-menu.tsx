@@ -1,7 +1,13 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-import { DeleteIcon, MoreIcon, UserBlockIcon, WalletIcon } from '~/components/icons';
+import {
+  DeleteIcon,
+  MoreIcon,
+  PostIcon,
+  UserBlockIcon,
+  WalletIcon,
+} from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Menu,
@@ -52,6 +58,12 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
                 render={<Link to={`${userProfilePath(user.handle)}/accounts`} />}
               >
                 <WalletIcon /> {ui('profile.walletManagement')}
+              </MenuLinkItem>
+              <MenuLinkItem
+                onClick={() => setMenuOpen(false)}
+                render={<Link to={`${userProfilePath(user.handle)}/purchases`} />}
+              >
+                <PostIcon /> {ui('profile.purchaseHistory')}
               </MenuLinkItem>
               <MenuLinkItem
                 onClick={() => setMenuOpen(false)}

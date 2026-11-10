@@ -351,6 +351,29 @@ test('SEO metadata is independently proven anonymously and selects only source i
   }
 });
 
+test('known links may surface unlisted purchases without relaxing the quote or parent-role policy', () => {
+  const normal = buildQuotePostPolicy(options);
+  const knownLinks = buildQuotePostPolicy({ ...options, allowKnownLinks: true });
+  const [publicPost, privatePost] = knownLinks.accessiblePostWhere.AND[1].OR!;
+  assert.deepEqual(publicPost?.visibility, { in: ['PUBLIC', 'UNLISTED'] });
+  assert.deepEqual(publicPost?.OR?.[1].channel, {
+    status: 'ACTIVE',
+    deletedAt: null,
+    visibility: { in: ['PUBLIC', 'SYSTEM'] },
+  });
+  assert.deepEqual(privatePost?.visibility, { in: ['PUBLIC', 'PRIVATE', 'UNLISTED'] });
+  assert.deepEqual(privatePost?.OR, [
+    { authorId: 'viewer' },
+    { channel: { members: { some: { userId: 'viewer', status: 'ACTIVE' } } } },
+  ]);
+  assert.deepEqual(
+    knownLinks.accessiblePostWhere.AND[0],
+    normal.accessiblePostWhere.AND[0],
+  );
+  assert.deepEqual(knownLinks.visibleBoutWhere, normal.visibleBoutWhere);
+  assert.deepEqual(knownLinks.visibleMissionWhere, normal.visibleMissionWhere);
+});
+
 test('viewer-readable private quotes and unsupported Post types do not acquire SEO metadata', async () => {
   for (const publicPosts of [[], [{ id: 'original', type: 'THREAD' }]]) {
     const f = fixture([preview('post'), preview('original')], publicPosts);
