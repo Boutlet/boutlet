@@ -33,6 +33,7 @@ export const rootLoader = withControllerErrorLog(
       user,
       awsCfDomainUrl,
       boutletApp: isBoutletAppUserAgent(request.headers.get('user-agent')),
+      curationUiEnabled: env('CURATION_UI_ENABLED', 'false') === 'true',
       // Web-only rollout switch; unsupported app versions keep email login available.
       mobileGoogleLoginEnabled: env('MOBILE_GOOGLE_LOGIN_ENABLED', 'true') !== 'false',
       mobileAppleLoginEnabled: env('MOBILE_APPLE_LOGIN_ENABLED', 'true') !== 'false',

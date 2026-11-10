@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import { cn } from 'tailwind-variants';
 
 import type { SafePost } from '~/common/types/data.types';
@@ -9,6 +9,7 @@ import { useUiTranslation } from '~/lib/i18n';
 import { getCountFormatter } from '~/lib/numbers/format-count';
 
 import { PostCurationMenu } from '../../curation/post-curation-menu';
+import { PostCurationUiContext } from '../../curation/post-curation-ui-context';
 import { normalizePostCount } from '../utils/post-item-stats';
 import { PostBookmarkButton } from './post-bookmark-button';
 import { PostCommentButton } from './post-comment-button';
@@ -55,6 +56,7 @@ export default function PostItemActions({
   className,
 }: PostItemActionsProps) {
   const ui = useUiTranslation();
+  const curationUiEnabled = useContext(PostCurationUiContext);
   const formatCount = getCountFormatter(language);
   const commentCount = normalizePostCount(post.commentCount);
   const viewCount = normalizePostCount(projectedViewCount ?? post.viewCount);
@@ -104,7 +106,7 @@ export default function PostItemActions({
           data-slot="post-actions-trailing"
           className="ml-auto flex shrink-0 items-start gap-0.5"
         >
-          {post.id && (
+          {curationUiEnabled && post.id && (
             <PostCurationMenu
               postId={post.id}
               count={post.curationSummary?.participantCount}
