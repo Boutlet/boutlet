@@ -7,24 +7,22 @@ import {
   updateDiscoveryParams,
 } from '~/lib/posts/discovery-posts';
 export type ChannelFeedSort = DiscoverySort;
-export function getChannelFeedSort(value: string | null): ChannelFeedSort {
-  return value === 'latest' || value === 'popular' ? value : 'recommended';
-}
+const DEFAULT_CHANNEL_FEED_SORT = 'latest';
+
 /** Channels already define the topic; only post type and ordering narrow their feed. */
 export function getChannelFeedSelection(params: URLSearchParams): DiscoveryFeedSelection {
-  const { sort, type } = getDiscoverySelection(params);
+  const { sort, type } = getDiscoverySelection(params, DEFAULT_CHANNEL_FEED_SORT);
   return { ...DEFAULT_DISCOVERY_SELECTION, sort, type };
 }
 export function updateChannelFeedParams(
   current: URLSearchParams,
   patch: Partial<DiscoveryFeedSelection>,
 ) {
-  return updateDiscoveryParams(current, {
-    ...patch,
-    topic: 'all',
-    openOnly: false,
-    rewardOnly: false,
-  });
+  return updateDiscoveryParams(
+    current,
+    { ...patch, topic: 'all', openOnly: false, rewardOnly: false },
+    DEFAULT_CHANNEL_FEED_SORT,
+  );
 }
 export function channelPostsFilter(
   slug: string,

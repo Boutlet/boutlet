@@ -5,16 +5,39 @@ import { postListKey } from '../posts/post-list';
 import {
   channelPostsFilter,
   getChannelFeedSelection,
-  getChannelFeedSort,
   updateChannelFeedParams,
 } from './channel-feed';
 
 describe('channel feed selection', () => {
-  it('normalizes sort URL values to the supported discovery modes', () => {
-    assert.equal(getChannelFeedSort('latest'), 'latest');
-    assert.equal(getChannelFeedSort('popular'), 'popular');
-    for (const value of [null, '', 'recommended', 'asc', 'LATEST'])
-      assert.equal(getChannelFeedSort(value), 'recommended');
+  it('defaults channel URLs to latest and accepts explicit sort modes', () => {
+    for (const query of ['', 'sort=', 'sort=asc', 'sort=LATEST', 'type=signal']) {
+      const selection = getChannelFeedSelection(new URLSearchParams(query));
+      assert.equal(selection.sort, 'latest');
+      assert.equal(
+        channelPostsFilter('ai-frontier', selection.sort, selection).discovery?.sort,
+        'latest',
+      );
+    }
+    for (const sort of ['latest', 'recommended', 'popular']) {
+      assert.equal(getChannelFeedSelection(new URLSearchParams({ sort })).sort, sort);
+    }
+  });
+
+  it('keeps an explicit recommendation sort when changing the post type', () => {
+    const recommended = updateChannelFeedParams(new URLSearchParams(), {
+      sort: 'recommended',
+    });
+    assert.equal(recommended.get('sort'), 'recommended');
+
+    const filtered = updateChannelFeedParams(recommended, { type: 'signal' });
+    const selection = getChannelFeedSelection(filtered);
+    assert.equal(selection.sort, 'recommended');
+    assert.equal(selection.type, 'signal');
+
+    const latest = updateChannelFeedParams(filtered, { sort: 'latest' });
+    assert.equal(latest.has('sort'), false);
+    assert.equal(getChannelFeedSelection(latest).sort, 'latest');
+    assert.equal(latest.get('type'), 'signal');
   });
 
   it('isolates infinite-feed caches by selected channel and sort mode', () => {
@@ -79,7 +102,7 @@ describe('channel post-type filters', () => {
       assert.equal(params.has(key), false);
     }
     assert.equal(params.get('type'), 'signal');
-    assert.equal(params.get('sort'), 'latest');
+    assert.equal(params.has('sort'), false);
     assert.equal(params.get('layout'), 'list');
   });
 });

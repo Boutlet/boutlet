@@ -35,12 +35,18 @@ export const DEFAULT_DISCOVERY_SELECTION: DiscoveryFeedSelection = {
   openOnly: false,
   rewardOnly: false,
 };
-export function getDiscoverySelection(params: URLSearchParams): DiscoveryFeedSelection {
+export function getDiscoverySelection(
+  params: URLSearchParams,
+  defaultSort: DiscoverySort = DEFAULT_DISCOVERY_SELECTION.sort,
+): DiscoveryFeedSelection {
   const sort = params.get('sort');
   const type = params.get('type');
   const topic = params.get('topic') ?? params.get('category');
   const selection: DiscoveryFeedSelection = {
-    sort: sort === 'latest' || sort === 'popular' ? sort : 'recommended',
+    sort:
+      sort === 'recommended' || sort === 'latest' || sort === 'popular'
+        ? sort
+        : defaultSort,
     type: type === 'post' || type === 'recruitment' || type === 'signal' ? type : 'all',
     topic:
       topic === 'crypto' || topic === 'finance' || topic === 'ai' || topic === 'society'
@@ -60,8 +66,10 @@ export function getDiscoverySelection(params: URLSearchParams): DiscoveryFeedSel
 export function updateDiscoveryParams(
   current: URLSearchParams,
   patch: Partial<DiscoveryFeedSelection>,
+  defaultSort: DiscoverySort = DEFAULT_DISCOVERY_SELECTION.sort,
 ) {
-  const selection = { ...getDiscoverySelection(current), ...patch };
+  const defaults = { ...DEFAULT_DISCOVERY_SELECTION, sort: defaultSort };
+  const selection = { ...getDiscoverySelection(current, defaultSort), ...patch };
   if (selection.type !== 'recruitment') {
     selection.openOnly = false;
     selection.rewardOnly = false;
@@ -69,10 +77,8 @@ export function updateDiscoveryParams(
   const params = new URLSearchParams(current);
   params.delete('category');
   params.delete('cursor');
-  for (const key of Object.keys(
-    DEFAULT_DISCOVERY_SELECTION,
-  ) as (keyof DiscoveryFeedSelection)[]) {
-    if (selection[key] === DEFAULT_DISCOVERY_SELECTION[key]) params.delete(key);
+  for (const key of Object.keys(defaults) as (keyof DiscoveryFeedSelection)[]) {
+    if (selection[key] === defaults[key]) params.delete(key);
     else params.set(key, String(selection[key]));
   }
   return params;
