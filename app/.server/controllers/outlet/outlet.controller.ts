@@ -5,6 +5,7 @@ import {
   redirect,
 } from 'react-router';
 
+import { isPublicOriginRequest } from '~/.server/lib/public-origin';
 import { getRequestContext } from '~/.server/lib/request-context';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
 import {
@@ -121,13 +122,14 @@ export const outletFavoritesResourceAction = withControllerErrorLog(
         status: 405,
         headers: { ...headers, Allow: 'GET, POST' },
       });
-    // Browser session mutations require an explicit, exact same-origin request.
-    const origin = request.headers.get('Origin');
+    // The proxy preserves Host, but the WebApp receives the request over HTTP.
     const fetchSite = request.headers.get('Sec-Fetch-Site');
     if (
-      !origin ||
-      origin !== new URL(request.url).origin ||
-      (fetchSite !== null && fetchSite !== 'same-origin')
+      (fetchSite !== null && fetchSite !== 'same-origin') ||
+      !isPublicOriginRequest(request, {
+        publicOrigin: process.env.OUTLET_PUBLIC_ORIGIN,
+        nodeEnv: process.env.NODE_ENV,
+      })
     )
       throw new Response('Forbidden', { status: 403, headers });
     request.signal.throwIfAborted();

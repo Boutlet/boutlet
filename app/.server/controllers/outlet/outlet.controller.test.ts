@@ -3,6 +3,7 @@ import { it } from 'node:test';
 
 import { data, redirect } from 'react-router';
 
+import { isPublicOriginRequest } from '~/.server/lib/public-origin';
 import { readOutletFilters } from '~/lib/outlet/outlet-query';
 import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
 
@@ -15,6 +16,7 @@ function fixture(viewerId: string | null = 'viewer', language = 'ko') {
     new URL('./outlet.controller.ts', import.meta.url),
     {
       'react-router': { data, redirect },
+      '~/.server/lib/public-origin': { isPublicOriginRequest },
       '~/.server/lib/request-context': {
         getRequestContext: () => ({
           getLanguage: () => language,
@@ -51,11 +53,15 @@ function fixture(viewerId: string | null = 'viewer', language = 'ko') {
       '~/lib/outlet/outlet-route': { resolveOutletLocaleRoute },
     },
   );
-  const args = (path: string, init?: RequestInit) =>
+  const args = (
+    path: string,
+    init?: RequestInit,
+    requestOrigin = 'https://boutlet.test',
+  ) =>
     ({
-      request: new Request(`https://boutlet.test${path}`, init),
+      request: new Request(`${requestOrigin}${path}`, init),
       context: {},
-      url: new URL(`https://boutlet.test${path}`),
+      url: new URL(`${requestOrigin}${path}`),
     }) as any;
   return { api, calls, mutations, args };
 }
@@ -200,6 +206,71 @@ it('persists explicit favorite state for the authenticated viewer and returns pr
     });
     assert.equal(f.mutations.at(-1).viewerId, 'viewer');
   }
+});
+
+it('accepts public HTTPS favorite writes over the production HTTP proxy with a matching Host', async (t) => {
+  const previousEnv = {
+    NODE_ENV: process.env.NODE_ENV,
+    OUTLET_PUBLIC_ORIGIN: process.env.OUTLET_PUBLIC_ORIGIN,
+  };
+  t.after(() => {
+    for (const [name, value] of Object.entries(previousEnv)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  process.env.NODE_ENV = 'production';
+  delete process.env.OUTLET_PUBLIC_ORIGIN;
+
+  const f = fixture();
+  const path = '/resources/outlet/favorites';
+  const headers = {
+    Origin: 'https://www.boutlet.io',
+    Host: 'www.boutlet.io',
+    'Sec-Fetch-Site': 'same-origin',
+    'Content-Type': 'application/json',
+  };
+  for (const isFavorite of [true, false]) {
+    const response = await f.api.outletFavoritesResourceAction(
+      f.args(
+        path,
+        favoriteRequest({
+          headers,
+          body: JSON.stringify({ paywallId: 'section', isFavorite }),
+        }),
+        'http://www.boutlet.io',
+      ),
+    );
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).isFavorite, isFavorite);
+    assert.equal(f.mutations.at(-1).request.headers.get('Origin'), headers.Origin);
+  }
+
+  for (const [requestOrigin, overrides] of [
+    ['http://www.boutlet.io', { Origin: 'http://www.boutlet.io' }],
+    ['http://www.boutlet.io', { Host: 'external.test' }],
+    ['http://external.test', {}],
+    ['http://www.boutlet.io', { 'Sec-Fetch-Site': 'cross-site' }],
+  ] as const) {
+    await assert.rejects(
+      f.api.outletFavoritesResourceAction(
+        f.args(
+          path,
+          favoriteRequest({
+            headers: {
+              ...headers,
+              'X-Forwarded-Host': 'www.boutlet.io',
+              'X-Forwarded-Proto': 'https',
+              ...overrides,
+            },
+          }),
+          requestOrigin,
+        ),
+      ),
+      (error) => error instanceof Response && error.status === 403,
+    );
+  }
+  assert.equal(f.mutations.length, 2);
 });
 
 it('rejects non-POST, cross-origin, missing-origin and unauthenticated writes before mutation', async () => {

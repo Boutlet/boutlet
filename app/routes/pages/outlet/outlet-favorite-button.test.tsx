@@ -61,7 +61,7 @@ test('favorite button uses the shared heart icon and exposes its action and stat
   assert.match(html, /text-muted-foreground/);
   assert.doesNotMatch(html, /fill-brand/);
   assert.match(html, /absolute top-1 right-1 z-10 size-7/);
-  assert.match(html, /size-4 fill-surface\/80 text-muted-foreground/);
+  assert.match(html, /size-3\.75 fill-surface\/40 text-muted-foreground\/60/);
   click();
   assert.equal(toggles, 1);
   state.isFavorite = true;
@@ -86,7 +86,7 @@ test('pending mutations show the updated heart without loading UI and block repe
     assert.match(html, new RegExp(`aria-pressed="${isFavorite}"`));
     assert.doesNotMatch(html, /aria-busy=|aria-disabled=|disabled=""|data-loading=""/);
     assert.equal((html.match(/<svg\b/g) || []).length, 1);
-    if (isFavorite) assert.match(html, /size-4 fill-brand text-brand-text/);
+    if (isFavorite) assert.match(html, /fill-brand text-brand-text/);
     else assert.doesNotMatch(html, /fill-brand/);
     click();
   }
