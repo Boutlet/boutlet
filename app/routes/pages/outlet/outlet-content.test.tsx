@@ -1,0 +1,138 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import * as icons from 'lucide-react';
+import * as React from 'react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as router from 'react-router';
+import ts from 'typescript';
+
+import * as button from '~/components/ui/primitives/button';
+import * as checkbox from '~/components/ui/primitives/checkbox';
+import * as input from '~/components/ui/primitives/input';
+import * as popover from '~/components/ui/primitives/popover';
+import * as tabs from '~/components/ui/primitives/tabs';
+import { getLocalizedSitePath } from '~/lib/i18n/site-path';
+import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
+import { outletQueryParams } from '~/lib/outlet/outlet-query';
+
+import type * as ContentModule from './outlet-content';
+import { outletCopy } from './outlet-copy';
+
+// Keep the real router and BUI controls; isolate card artwork and login side effects.
+const dependencies: Record<string, unknown> = {
+  'react/jsx-runtime': jsxRuntime,
+  react: React,
+  'lucide-react': icons,
+  'react-router': router,
+  '~/components/ui/primitives/button': button,
+  '~/components/ui/primitives/checkbox': checkbox,
+  '~/components/ui/primitives/input': input,
+  '~/components/ui/primitives/popover': popover,
+  '~/components/ui/primitives/tabs': tabs,
+  '~/lib/i18n/site-path': { getLocalizedSitePath },
+  '~/lib/outlet/outlet-query': { outletQueryParams },
+  '~/stores/use-login-dialog-store': { openLoginDialog: () => undefined },
+  './outlet-product-list': { OutletProductList: () => <div data-product-list /> },
+  './outlet-copy': { outletCopy },
+};
+const compiled = ts.transpileModule(
+  readFileSync(new URL('./outlet-content.tsx', import.meta.url), 'utf8'),
+  {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  },
+);
+const module = { exports: {} as typeof ContentModule };
+new Function('require', 'module', 'exports', compiled.outputText)(
+  (name: string) => {
+    assert.ok(name in dependencies, `Unexpected Outlet dependency: ${name}`);
+    return dependencies[name];
+  },
+  module,
+  module.exports,
+);
+const { OutletContent } = module.exports;
+
+function fixture(): OutletLoaderData {
+  return {
+    scope: { viewerId: 'viewer', language: 'ko' },
+    filters: {
+      q: 'research',
+      category: 'crypto',
+      maxPrice: '12.5',
+      sort: 'price-asc',
+      hideOwned: true,
+    },
+    listing: { items: [], cursor: 'next-cursor' },
+  };
+}
+function render(data = fixture(), library = false) {
+  const path = library ? '/outlet/library' : '/outlet';
+  const app = router.createMemoryRouter(
+    [{ path: '*', element: <OutletContent data={data} library={library} /> }],
+    { initialEntries: [`${path}?cursor=previous-cursor`] },
+  );
+  try {
+    return renderToStaticMarkup(<router.RouterProvider router={app} />);
+  } finally {
+    app.dispose();
+  }
+}
+
+test('Outlet uses neutral BUI route tabs and retains accessible filters with a custom price', () => {
+  const html = render();
+  assert.match(html, /data-slot="tabs"[^>]*data-appearance="underline"/);
+  assert.match(html, /role="tab"[^>]*href="\/outlet"|href="\/outlet"[^>]*role="tab"/);
+  assert.match(html, /href="\/outlet\/library"/);
+  assert.doesNotMatch(html, /href="\/(?:en|ja|ko)\/outlet/);
+  assert.match(html, /data-slot="checkbox"/);
+  assert.match(html, /aria-checked="true"/);
+  assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 2);
+  assert.doesNotMatch(html, /data-slot="select-trigger"/);
+  assert.match(html, /12\.5 BOUT 이하/);
+  assert.match(html, /낮은 가격 순/);
+  assert.match(html, /role="tabpanel"/);
+});
+
+test('integrated search and filters keep the selected filters without resubmitting the previous cursor', () => {
+  const html = render();
+  const form = html.match(/<form\b[^>]*>[\s\S]*?<\/form>/)?.[0];
+  assert.ok(form);
+  assert.match(form, /method="get"/);
+  assert.match(form, /action="\/outlet"/);
+  for (const [name, value] of [
+    ['category', 'crypto'],
+    ['maxPrice', '12.5'],
+    ['sort', 'price-asc'],
+    ['hideOwned', 'true'],
+  ]) {
+    assert.match(form, new RegExp(`name="${name}" value="${value}"`));
+  }
+  assert.doesNotMatch(form, /name="cursor"/);
+  assert.match(html, /찾고 싶은 콘텐츠 상품을 검색해보세요/);
+  assert.doesNotMatch(html, /이 페이지의 포스트|다음 페이지|관심 있는 콘텐츠를 찾고/);
+  assert.match(html, /랭킹 순/);
+  assert.match(html, /판매량 순/);
+  assert.match(html, /data-product-list/);
+});
+
+test('anonymous library retains the selected library tab and shows login without purchase filters', () => {
+  const data = fixture();
+  data.scope.viewerId = null;
+  const html = render(data, true);
+  assert.match(html, /구매한 콘텐츠를 보려면 로그인해 주세요/);
+  assert.match(
+    html,
+    /aria-selected="true"[^>]*href="\/outlet\/library"|href="\/outlet\/library"[^>]*aria-selected="true"/,
+  );
+  assert.doesNotMatch(
+    html,
+    /data-slot="checkbox"|data-slot="select-trigger"|role="search"/,
+  );
+});

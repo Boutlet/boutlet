@@ -139,3 +139,28 @@ test('legal page language keeps precedence over the saved UI preference', () => 
     assert.equal(context.getLanguage(), language);
   }
 });
+
+test('Outlet uses saved preference, browser language, then English on its shared URLs', () => {
+  const options = { getSecret: () => 'test-secret', isSecure: () => false };
+  const preferred = createRequestCookies(new Request('https://www.boutlet.io'), options);
+  const cookie = preferred.setLanguage(Language.KO).split(';', 1)[0];
+  const realCookies = {
+    ...dependencies,
+    createCookies: (request: Request) => createRequestCookies(request, options),
+  };
+  for (const path of ['/outlet', '/outlet/library', '/ja/outlet', '/en/outlet/library']) {
+    for (const [headers, expected] of [
+      [{ Cookie: cookie, 'Accept-Language': 'ja-JP' }, Language.KO],
+      [{ 'Accept-Language': 'ja-JP' }, Language.JA],
+      [{ 'Accept-Language': 'fr-FR' }, Language.EN],
+      [{}, Language.EN],
+    ] as const) {
+      const context = createRequestContext(
+        new Request(`https://www.boutlet.io${path}`, { headers }),
+        {},
+        realCookies,
+      );
+      assert.equal(context.getLanguage(), expected, path);
+    }
+  }
+});

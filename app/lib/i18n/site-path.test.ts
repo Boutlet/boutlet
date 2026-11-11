@@ -49,6 +49,8 @@ test('prefixes apply only to implemented public routes', () => {
     '/privacy/ja',
     '/@jin',
     '/@jin/accounts',
+    '/outlet',
+    '/outlet/library',
     '/compose',
     '/leaderboard',
     '/resources/markets/assets',
@@ -123,4 +125,26 @@ test('document locale paths localize the UI without joining public locale prefix
   }
   assert.equal(getUiRouteLanguage('/docs/fr/overview'), null);
   assert.equal(getUiRouteLanguage('/docs'), null);
+});
+
+test('Outlet URLs remain neutral and retired aliases cannot select a UI language', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    assert.equal(
+      getLocalizedSitePath('/outlet?q=test#cards', language),
+      '/outlet?q=test#cards',
+    );
+    assert.equal(
+      getLocalizedSitePath('/JA/OUTLET/LIBRARY?cursor=next', language),
+      '/outlet/library?cursor=next',
+    );
+    assert.equal(
+      stripSitePathLanguage(`/${language}/outlet/library#cards`),
+      '/outlet/library#cards',
+    );
+    assert.equal(getSitePathLanguage(`/${language}/outlet/library`), null);
+    assert.equal(getUiRouteLanguage(`/${language}/outlet`), null);
+    assert.equal(getUiRouteLanguage(`/${language}/outlet/library`), null);
+    assert.equal(isLocalizedSitePath(`/${language}/outlet`), false);
+  }
+  assert.equal(getSitePathLanguage('/ja/outlet/unknown'), null);
 });

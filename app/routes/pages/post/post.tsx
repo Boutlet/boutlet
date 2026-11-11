@@ -35,6 +35,7 @@ import { PostCommentsSection } from '~/components/domain/post/comments/post-comm
 import { StreamedPostComments } from '~/components/domain/post/comments/streamed-post-comments';
 import { PostItem, PostReactionMenuProvider } from '~/components/domain/post/post-item';
 import { PostSeo } from '~/components/domain/post/post-seo';
+import { PostPaywallAnchorContext } from '~/components/domain/post/renderer/components/post-paywall-anchor-context';
 import { type PageSeoRouteHandle, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
@@ -69,6 +70,7 @@ import type { Route } from './+types/post';
 import { PostBackToolbar } from './components/post-back-toolbar';
 import { PostParticipations } from './components/post-participations';
 import { PostSidePanel } from './components/post-side-panel';
+import { usePostPaywallAnchor } from './components/use-post-paywall-anchor';
 
 export const handle = {
   ...pageSeoRouteHandle,
@@ -278,6 +280,7 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
     itemCount: scrollState.itemCount,
     viewKey: 'detail',
   });
+  usePostPaywallAnchor(listRef, postId);
   if (
     !post ||
     query.error instanceof PostDetailUnavailableError ||
@@ -335,20 +338,22 @@ function PostDetailContent({ data }: { data: Route.ComponentProps['loaderData'] 
         )}
         <PostReactionMenuProvider>
           <div className="-mx-4 w-[calc(100%+2rem)] t:mx-0 t:w-full">
-            <PostItem
-              post={post}
-              scope={scope}
-              language={contentLanguage ?? ''}
-              resources={page.resources}
-              presentation="article"
-              seoSnapshotAt={page.fetchedAt}
-              expanded
-              onExpandedChange={() => undefined}
-              viewStore={viewStore}
-              registerExposure={registerExposure}
-              refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
-              onCommentClick={() => setComposeRequest((value) => value + 1)}
-            />
+            <PostPaywallAnchorContext value={postId}>
+              <PostItem
+                post={post}
+                scope={scope}
+                language={contentLanguage ?? ''}
+                resources={page.resources}
+                presentation="article"
+                seoSnapshotAt={page.fetchedAt}
+                expanded
+                onExpandedChange={() => undefined}
+                viewStore={viewStore}
+                registerExposure={registerExposure}
+                refreshFiles={() => refreshCachedPostFiles(client, scope, postId)}
+                onCommentClick={() => setComposeRequest((value) => value + 1)}
+              />
+            </PostPaywallAnchorContext>
           </div>
         </PostReactionMenuProvider>
         <PostParticipations

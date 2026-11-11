@@ -73,3 +73,19 @@ test('footer language settings navigate to the selected home without carrying pa
     }
   }
 });
+
+test('Outlet language selection keeps the neutral catalog or library and its state', () => {
+  assert.equal(
+    getLanguageTargetPath('/outlet/library?category=ai#cards', 'ko'),
+    '/outlet/library?category=ai#cards',
+  );
+  assert.equal(
+    getLanguageTargetPath('/ko/outlet?q=writer#cards', 'ja'),
+    '/outlet?q=writer#cards',
+  );
+  assert.equal(getLanguageTargetPath('/en/outlet/library', 'ko'), '/outlet/library');
+  assert.equal(
+    getLanguageTargetPath('/posts/post#paywall-part', 'ja'),
+    '/posts/post#paywall-part',
+  );
+});

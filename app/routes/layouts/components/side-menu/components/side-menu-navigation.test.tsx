@@ -46,6 +46,7 @@ test('sidebar home links use the UI locale while other destinations stay neutral
         '/activity',
         '/bookmarks',
         '/markets',
+        '/outlet',
       ],
     );
     const channelLink = html.match(/<a\b[^>]*href="\/channels"[^>]*>/)?.[0];
@@ -65,4 +66,12 @@ test('sidebar recognizes localized home and market URLs without propagating thei
       assert.ok(activeLinks[0][0].includes(`href="${destination}"`));
     }
   }
+});
+
+test('Outlet navigation stays neutral and remains active on purchased content', () => {
+  const html = renderNavigation('ko', '/outlet/library');
+  const active = [...html.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)];
+  assert.equal(active.length, 1);
+  assert.match(active[0][0], /href="\/outlet"/);
+  assert.match(html, /아울렛/);
 });

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { resolveSitePageSeo } from './site-seo';
+import { getSitePageSeoUrl, resolveSitePageSeo } from './site-seo';
 
 const origin = 'https://www.boutlet.io';
 
@@ -123,4 +123,21 @@ test('noindex localized homes do not advertise alternate URLs or OG locales', ()
   assert.equal(seo.canonicalUrl, `${origin}/ja`);
   assert.deepEqual(seo.alternateUrls, []);
   assert.deepEqual(seo.ogAlternateLocales, []);
+});
+
+test('Outlet metadata has one canonical regardless of UI language and no duplicate language alternatives', () => {
+  for (const language of ['en', 'ja', 'ko']) {
+    for (const path of ['/outlet?q=example', '/ko/outlet/', '/EN/OUTLET']) {
+      const seo = resolveSitePageSeo(path, language)!;
+      assert.equal(seo.locale, language);
+      assert.equal(seo.canonicalUrl, `${origin}/outlet`);
+      assert.deepEqual(seo.alternateUrls, []);
+      assert.deepEqual(seo.ogAlternateLocales, []);
+      assert.equal(getSitePageSeoUrl('/outlet', path), `${origin}/outlet`);
+    }
+  }
+  const library = resolveSitePageSeo('/ko/outlet/library', 'ko', false)!;
+  assert.equal(library.canonicalUrl, `${origin}/outlet/library`);
+  assert.deepEqual(library.alternateUrls, []);
+  assert.deepEqual(library.ogAlternateLocales, []);
 });

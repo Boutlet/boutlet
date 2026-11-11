@@ -22,6 +22,7 @@ import {
 } from './stories/post/media.story';
 import { PostMoreStory } from './stories/post/more.story';
 import { PostNotionStory } from './stories/post/notion.story';
+import { OutletStory } from './stories/post/outlet.story';
 import { PostPaywallStory } from './stories/post/paywall.story';
 import { PostPaywallEditorStory } from './stories/post/paywall-editor.story';
 import { PostReactionsStory } from './stories/post/reactions.story';
@@ -176,6 +177,13 @@ export const postComponentGroup = {
       description:
         '로컬 전용 편집기에서 유료 구간의 빈 문단·연속 Enter와 초안·게시된 글의 경계 보호를 확인합니다. 서버 저장과 업로드는 실행하지 않습니다.',
       Story: PostPaywallEditorStory,
+    },
+    {
+      id: 'outlet',
+      label: 'Outlet / 아울렛',
+      description:
+        '유료 구간별 상품 그리드·구매 완료·판매 종료·열람 권한 상태와 3개 언어, 모바일 배치를 확인합니다.',
+      Story: OutletStory,
     },
     {
       id: 'video',

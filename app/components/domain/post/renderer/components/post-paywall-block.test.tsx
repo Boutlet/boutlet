@@ -189,6 +189,7 @@ const { PostBlockRenderer } = loadModule<{ PostBlockRenderer: BlockRenderer }>(
   '../post-block-renderer.tsx',
   {
     'react/jsx-runtime': jsxRuntime,
+    '~/components/ui/patterns/crypto-ticker': { CryptoTicker: () => null },
     '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
     ...componentStubs,
     './components/post-paywall-boundary': boundary,

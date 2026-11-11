@@ -11,6 +11,7 @@ import {
   stripSitePathLanguage,
 } from '~/lib/i18n/site-path';
 import { uiLanguage } from '~/lib/i18n/translate';
+import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
 
 import { BOUTLET_SITE_ORIGIN } from './constants';
 
@@ -32,17 +33,26 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
   } catch {
     return null;
   }
-  if (parsed.origin !== BOUTLET_SITE_ORIGIN || !isLocalizedSitePath(parsed.pathname)) {
+  const outlet = resolveOutletLocaleRoute(parsed.pathname, language);
+  if (
+    parsed.origin !== BOUTLET_SITE_ORIGIN ||
+    (!outlet && !isLocalizedSitePath(parsed.pathname))
+  ) {
     return null;
   }
   const home = resolveHomeLocaleRoute(parsed.pathname, language);
+  const advertiseAlternates = indexable && !outlet;
   const locale =
-    home?.locale ?? getSitePathLanguage(parsed.pathname) ?? uiLanguage(language ?? 'en');
+    home?.locale ??
+    outlet?.locale ??
+    getSitePathLanguage(parsed.pathname) ??
+    uiLanguage(language ?? 'en');
   const basePath = stripSitePathLanguage(getLocalizedSitePath(parsed.pathname, locale));
   // Home's neutral entry redirects to one of three canonical locale URLs. Other
   // public routes keep their existing neutral navigation and locale variants.
   const canonicalPath =
     home?.canonicalPath ??
+    outlet?.canonicalPath ??
     (getSitePathLanguage(parsed.pathname)
       ? getLocalizedSitePath(basePath, locale)
       : basePath);
@@ -50,7 +60,7 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
   return {
     locale,
     canonicalUrl,
-    alternateUrls: indexable
+    alternateUrls: advertiseAlternates
       ? [
           ...(home
             ? getHomeCanonicalVariants().map(({ locale: hrefLang, path }) => ({
@@ -73,7 +83,7 @@ export function resolveSitePageSeo(url: string, language?: string, indexable = t
           },
         ]
       : [],
-    ogAlternateLocales: indexable
+    ogAlternateLocales: advertiseAlternates
       ? SITE_LOCALES.filter((value) => value !== locale).map((value) => OG_LOCALES[value])
       : [],
   };

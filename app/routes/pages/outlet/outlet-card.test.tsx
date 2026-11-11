@@ -1,0 +1,145 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import * as icons from 'lucide-react';
+import * as jsxRuntime from 'react/jsx-runtime';
+import { renderToStaticMarkup } from 'react-dom/server';
+import * as router from 'react-router';
+import ts from 'typescript';
+
+import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
+import type { OutletProduct } from '~/lib/outlet/outlet.types';
+import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
+
+import type * as CardModule from './outlet-card';
+import { outletCopy } from './outlet-copy';
+
+const dependencies: Record<string, unknown> = {
+  'react/jsx-runtime': jsxRuntime,
+  'lucide-react': icons,
+  'react-router': router,
+  '~/components/domain/post/paywall/paywall-structure-artwork': {
+    PaywallStructureArtwork: () => <span data-public-geometry />,
+  },
+  '~/components/domain/post/paywall/paywall-reader-copy': { formatPaywallAmount },
+  '~/lib/posts/paywall-anchor': { getPaywallPostPath },
+  './outlet-copy': { outletCopy },
+};
+const compiled = ts.transpileModule(
+  readFileSync(new URL('./outlet-card.tsx', import.meta.url), 'utf8'),
+  {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+    },
+  },
+);
+const module = { exports: {} as typeof CardModule };
+new Function('require', 'module', 'exports', compiled.outputText)(
+  (name: string) => {
+    assert.ok(name in dependencies, `Unexpected Outlet card dependency: ${name}`);
+    return dependencies[name];
+  },
+  module,
+  module.exports,
+);
+const { OutletCard } = module.exports;
+function fixture(): OutletProduct {
+  return {
+    id: 's1',
+    salesCount: 3,
+    rankingCount: 2,
+    post: { id: 'p1', title: 'Public post title', lang: 'EN', categories: ['crypto'] },
+    author: { id: 'u1', handle: 'writer', name: 'Writer', avatarUrl: null },
+    publishedAt: '2026-11-11T00:00:00.000Z',
+    section: {
+      id: 's1',
+      key: 'notes',
+      title: 'Public section title',
+      description: 'Public introduction',
+      thumbnailUrl: null,
+      preview: null,
+      priceDisplay: '12.345678',
+      priceAtomic: '12345678000000000000',
+      tokenSymbol: 'BOUT',
+      network: 'eip155:91342',
+      saleEndsAt: null,
+      isPurchased: false,
+      canRead: false,
+      purchasedAt: null,
+      status: 'selling',
+    },
+  };
+}
+function render(product: OutletProduct, library = false, language = 'en') {
+  return renderToStaticMarkup(
+    <router.MemoryRouter>
+      <OutletCard product={product} library={library} language={language} />
+    </router.MemoryRouter>,
+  );
+}
+
+test('one product card links its entire body to the exact paid section and shows price before author', () => {
+  const html = render(fixture());
+  assert.equal((html.match(/<article/g) || []).length, 1);
+  assert.match(html, /data-list-item-id="s1"/);
+  assert.match(html, /href="\/posts\/p1#paywall-notes"/);
+  assert.match(html, /12\.345678/);
+  assert.ok(html.indexOf('12.345678') < html.indexOf('Writer'));
+  assert.doesNotMatch(html, /<details|<time|Explore section|Purchase now/);
+  assert.equal((html.match(/<a\b/g) || []).length, 2);
+});
+test('two sections from one source remain separate addressable products', () => {
+  const one = fixture();
+  const two = {
+    ...fixture(),
+    id: 's2',
+    section: { ...one.section, id: 's2', key: 'checklist' },
+  };
+  assert.match(render(one), /href="\/posts\/p1#paywall-notes"/);
+  assert.match(render(two), /href="\/posts\/p1#paywall-checklist"/);
+});
+test('library reflects purchased, sale-ended and revoked access without claiming read permission', () => {
+  const product = fixture();
+  Object.assign(product.section, { status: 'ended', isPurchased: true, canRead: true });
+  assert.match(render(product, true), /Purchased/);
+  assert.match(render(product, true), /Sale ended/);
+  product.section.canRead = false;
+  assert.match(render(product, true), /Reading access is not currently available/);
+});
+test('redacted content has no source links or private metadata', () => {
+  const product = fixture();
+  product.post = null;
+  product.author = null;
+  Object.assign(product.section, {
+    key: '',
+    title: null,
+    description: null,
+    thumbnailUrl: null,
+    preview: null,
+    priceDisplay: null,
+    status: 'unavailable',
+    isPurchased: true,
+  });
+  const html = render(product, true);
+  assert.match(html, /This content is no longer available/);
+  assert.doesNotMatch(html, /href=|Public introduction|Public post title|0 BOUT/);
+});
+test('source links choose a complete translation for current language and source fallback otherwise', () => {
+  const product = fixture();
+  product.post = {
+    ...product.post!,
+    lang: 'KO',
+    localization: { sourceLocale: 'ko', availableLocales: ['ko', 'en'] },
+  };
+  assert.match(render(product, false, 'en'), /href="\/posts\/p1\/en#paywall-notes"/);
+  for (const language of ['ko', 'ja']) {
+    assert.match(render(product, false, language), /href="\/posts\/p1#paywall-notes"/);
+    assert.doesNotMatch(
+      render(product, false, language),
+      /href="\/posts\/p1\/(?:en|ja|ko)/,
+    );
+  }
+});

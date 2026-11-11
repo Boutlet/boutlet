@@ -14,6 +14,15 @@ function isPublicPathname(pathname: string) {
   );
 }
 
+/** Normalize the retired Outlet locale aliases without changing UI language. */
+function neutralOutletPath(path: string): string | null {
+  const pathname = pathnameOf(path);
+  const match = /^\/(?:(?:en|ja|ko)\/)?outlet(\/library)?\/?$/i.exec(pathname);
+  return match
+    ? `/outlet${match[1] ? '/library' : ''}${path.slice(pathname.length)}`
+    : null;
+}
+
 /** Only localized home URLs act as entry points that save the UI language. */
 export function getHomePathLanguage(path: string): Language | null {
   const match = /^\/(en|ja|ko)\/?$/i.exec(pathnameOf(path));
@@ -42,6 +51,8 @@ export function getUiRouteLanguage(path: string): Language | null {
 
 /** Remove the locale prefix while retaining query parameters and fragments. */
 export function stripSitePathLanguage(path: string): string {
+  const outlet = neutralOutletPath(path);
+  if (outlet) return outlet;
   const language = getSitePathLanguage(path);
   if (!language) return path;
   const stripped = path.slice(language.length + 1);
@@ -56,6 +67,8 @@ export function isLocalizedSitePath(path: string): boolean {
 /** Localize only public site routes; post/legal suffixes and private paths stay intact. */
 export function getLocalizedSitePath(path: string, language: string): string {
   if (!path.startsWith('/') || path.startsWith('//')) return path;
+  const outlet = neutralOutletPath(path);
+  if (outlet) return outlet;
   const locale = language.toLowerCase().split('-')[0] as Language;
   if (!SITE_LANGUAGES.includes(locale) || !isLocalizedSitePath(path)) return path;
   const base = stripSitePathLanguage(path);

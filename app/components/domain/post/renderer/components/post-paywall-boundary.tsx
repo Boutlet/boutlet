@@ -1,12 +1,14 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useContext, useState } from 'react';
 
 import { Skeleton } from '~/components/ui/primitives/skeleton';
 import { useUiTranslation } from '~/lib/i18n';
+import { getPaywallAnchorId } from '~/lib/posts/paywall-anchor';
 import {
   isPaywallPubliclyAccessible,
   POST_PAID_BLOCK_CLASS,
 } from '~/lib/seo/post-access';
 
+import { PostPaywallAnchorContext } from './post-paywall-anchor-context';
 import type { PostPaywallBlock as ExistingPostPaywallBlock } from './post-paywall-block';
 import {
   PostPublicAccessContext,
@@ -23,6 +25,12 @@ export function PostPaywallBoundary(
 ) {
   const ui = useUiTranslation();
   const access = usePostPublicAccessContext();
+  const anchorPostId = useContext(PostPaywallAnchorContext);
+  const anchorEnabled =
+    !!anchorPostId &&
+    anchorPostId === (props.paywall ?? props.lockedPaywall)?.postId &&
+    props.presentation === 'article' &&
+    props.hoverPreview !== false;
   const [fallbackSnapshotAt] = useState(Date.now);
   const snapshotAt = access?.snapshotAt ?? fallbackSnapshotAt;
   const isPaidRegion =
@@ -41,12 +49,24 @@ export function PostPaywallBoundary(
     </Suspense>
   );
 
-  if (!isPaidRegion) return content;
-  return (
+  const region = isPaidRegion ? (
     <PostPublicAccessContext value={{ snapshotAt, insidePaidRegion: true }}>
       <div className={POST_PAID_BLOCK_CLASS} data-paywall-key={props.paywallBlock.key}>
         {content}
       </div>
     </PostPublicAccessContext>
+  ) : (
+    content
+  );
+  if (!anchorEnabled) return region;
+  return (
+    <div
+      id={getPaywallAnchorId(props.paywallBlock.key)}
+      data-paywall-anchor
+      tabIndex={-1}
+      className="scroll-mt-24 outline-none"
+    >
+      {region}
+    </div>
   );
 }

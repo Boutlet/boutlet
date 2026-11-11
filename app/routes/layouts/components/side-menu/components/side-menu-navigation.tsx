@@ -1,3 +1,4 @@
+import { ShoppingBag } from 'lucide-react';
 import { useLocation } from 'react-router';
 
 import {
@@ -42,6 +43,7 @@ const navigationItems = [
     requiresAuth: true,
   },
   { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
+  { id: 'outlet', label: 'shell.outlet', icon: ShoppingBag, to: '/outlet' },
 ] as const;
 
 export default function SideMenuNavigation() {
@@ -70,7 +72,9 @@ export default function SideMenuNavigation() {
               isActive={
                 'to' in item &&
                 (sitePathname === item.to ||
-                  ((item.id === 'channels' || item.id === 'markets') &&
+                  ((item.id === 'channels' ||
+                    item.id === 'markets' ||
+                    item.id === 'outlet') &&
                     sitePathname.startsWith(`${item.to}/`)))
               }
               onClick={

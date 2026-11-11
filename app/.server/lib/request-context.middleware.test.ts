@@ -146,6 +146,10 @@ test('home persistence appends cookies while preserving the downstream response 
 test('neutral, post, legal, localized subpage and resource URLs do not save a language', async () => {
   for (const path of [
     '/explore',
+    '/outlet',
+    '/outlet/library',
+    '/ja/outlet',
+    '/en/outlet/library',
     '/posts/article/ja',
     '/privacy/ja',
     '/terms/en',
