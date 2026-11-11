@@ -7,6 +7,7 @@ import {
   loadOutletListing,
   outletApiEndpoint,
   parseOutletListing,
+  setOutletFavorite,
 } from './outlet-api.service';
 
 const filters = readOutletFilters(new URLSearchParams());
@@ -82,6 +83,10 @@ it('does not request guest libraries or pass stale cookies into the public listi
     filters,
   };
   assert.deepEqual(await loadOutletListing(args), { items: [], cursor: null });
+  assert.deepEqual(
+    await loadOutletListing({ ...args, library: false, favorites: true }),
+    { items: [], cursor: null },
+  );
   assert.equal(fetch.mock.calls.length, 0);
   await loadOutletListing({ ...args, library: false });
   assert.equal(
@@ -109,6 +114,10 @@ it('rejects viewer mismatches and unsafe upstream origins', () => {
   assert.equal(
     outletApiEndpoint({ NODE_ENV: 'production' }, true).href,
     'https://www.boutlet.io/api/outlet/library',
+  );
+  assert.equal(
+    outletApiEndpoint({ NODE_ENV: 'production' }, false, true).href,
+    'https://www.boutlet.io/api/outlet/favorites',
   );
 });
 
@@ -189,4 +198,192 @@ it('requires one product identity per paid section and validates aggregate count
   assert.equal(result.id, result.section.id);
   assert.equal(result.salesCount, 2);
   assert.equal(result.rankingCount, 1);
+});
+
+it('projects favorite state, defaults missing fields for rolling deployments and rejects guest leaks', () => {
+  assert.equal(parseOutletListing(payload(), 'viewer').items[0].isFavorite, false);
+  for (const isFavorite of [true, false]) {
+    const input = payload();
+    Object.assign(input.items[0], { isFavorite });
+    assert.equal(parseOutletListing(input, 'viewer').items[0].isFavorite, isFavorite);
+  }
+  for (const isFavorite of [null, 1, 'true', {}, []]) {
+    const input = payload();
+    Object.assign(input.items[0], { isFavorite });
+    assert.throws(() => parseOutletListing(input, 'viewer'));
+  }
+  const input = {
+    ...payload(),
+    viewerId: null,
+    items: payload().items.map((item) => ({ ...item, isFavorite: true })),
+  };
+  assert.throws(() => parseOutletListing(input, null));
+});
+
+it('loads authenticated favorites from their fixed private endpoint', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(payload()));
+  await loadOutletListing({
+    request: new Request('https://boutlet.test/outlet/favorites', {
+      headers: { Cookie: 'user=signed-user; secret=private' },
+    }),
+    viewerId: 'viewer',
+    library: false,
+    favorites: true,
+    filters,
+  });
+  const [endpoint, options] = fetch.mock.calls[0].arguments as [URL, RequestInit];
+  assert.equal(endpoint.pathname, '/api/outlet/favorites');
+  assert.equal(new Headers(options.headers).get('cookie'), 'user=signed-user');
+  assert.equal(options.redirect, 'error');
+  assert.equal(options.cache, 'no-store');
+  assert.ok(options.signal instanceof AbortSignal);
+  fetch.mock.mockImplementation(async () =>
+    Response.json({ ...payload(), viewerId: 'other' }),
+  );
+  await assert.rejects(
+    loadOutletListing({
+      request: new Request('https://boutlet.test/outlet/favorites', {
+        headers: { Cookie: 'user=signed-user' },
+      }),
+      viewerId: 'viewer',
+      library: false,
+      favorites: true,
+      filters,
+    }),
+    (e) =>
+      e instanceof Response &&
+      e.status === 502 &&
+      e.headers.get('X-Robots-Tag') === 'noindex, nofollow',
+  );
+});
+
+const favoriteArgs = () => ({
+  request: new Request('https://boutlet.test/resources/outlet/favorites', {
+    method: 'POST',
+    headers: {
+      Cookie: 'user=signed-user; secret=private',
+      Origin: 'https://boutlet.test',
+      Authorization: 'Bearer never-forward',
+      'X-Forwarded-Host': 'attacker.invalid',
+    },
+  }),
+  viewerId: 'viewer',
+  paywallId: 'paywall-one',
+  isFavorite: true,
+});
+const favoritePayload = () => ({
+  paywallId: 'paywall-one',
+  isFavorite: true,
+  viewerId: 'viewer',
+});
+
+it('writes explicit favorite state with only session credentials to the fixed Server endpoint', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      ...favoritePayload(),
+      secret: 'PRIVATE BODY',
+    }),
+  );
+  assert.deepEqual(await setOutletFavorite(favoriteArgs()), favoritePayload());
+  const [endpoint, options] = fetch.mock.calls[0].arguments as [URL, RequestInit];
+  assert.equal(endpoint.origin, 'http://localhost:3000');
+  assert.equal(endpoint.pathname, '/api/outlet/favorites/paywall-one');
+  assert.equal(options.method, 'PUT');
+  assert.equal(options.body, JSON.stringify({ isFavorite: true }));
+  assert.equal(options.redirect, 'error');
+  assert.equal(options.cache, 'no-store');
+  assert.ok(options.signal instanceof AbortSignal);
+  const headers = new Headers(options.headers);
+  assert.equal(headers.get('Cookie'), 'user=signed-user');
+  assert.equal(headers.get('Origin'), 'https://boutlet.test');
+  assert.equal(headers.get('Content-Type'), 'application/json');
+  assert.equal(headers.has('Authorization'), false);
+  assert.equal(headers.has('X-Forwarded-Host'), false);
+  fetch.mock.mockImplementation(async () =>
+    Response.json({
+      ...favoritePayload(),
+      isFavorite: false,
+    }),
+  );
+  assert.equal(
+    (await setOutletFavorite({ ...favoriteArgs(), isFavorite: false })).isFavorite,
+    false,
+  );
+});
+
+it('rejects stale sessions and unsafe paid-section identities before sending mutations', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(favoritePayload()),
+  );
+  for (const viewerId of ['', 'viewer']) {
+    await assert.rejects(
+      setOutletFavorite({
+        ...favoriteArgs(),
+        viewerId,
+        request: new Request('https://boutlet.test/resources/outlet/favorites'),
+      }),
+      (e) => e instanceof Response && e.status === 401,
+    );
+  }
+  await assert.rejects(
+    setOutletFavorite({
+      ...favoriteArgs(),
+      paywallId: '../other',
+    }),
+    (e) => e instanceof Response && e.status === 400,
+  );
+  assert.equal(fetch.mock.calls.length, 0);
+});
+
+it('verifies the mutation viewer, identity and resulting state before hydrating the response', async (t) => {
+  const fetch = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json(favoritePayload()),
+  );
+  for (const value of [
+    { ...favoritePayload(), viewerId: 'other' },
+    { ...favoritePayload(), paywallId: 'other' },
+    { ...favoritePayload(), isFavorite: false },
+    { ...favoritePayload(), isFavorite: 'true' },
+    { paywallId: 'paywall-one', isFavorite: true },
+    null,
+  ]) {
+    fetch.mock.mockImplementation(async () => Response.json(value));
+    await assert.rejects(
+      setOutletFavorite(favoriteArgs()),
+      (e) =>
+        e instanceof Response &&
+        e.status === 502 &&
+        e.headers.get('Cache-Control') === 'private, no-store' &&
+        e.headers.get('X-Robots-Tag') === 'noindex, nofollow',
+    );
+  }
+});
+
+it('keeps favorite failures private and does not leak upstream response bodies', async (t) => {
+  const fetch = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response('secret', { status: 500 }),
+  );
+  for (const status of [400, 401, 403, 404, 409, 410, 429, 500]) {
+    fetch.mock.mockImplementation(async () => new Response('secret', { status }));
+    const error = await setOutletFavorite(favoriteArgs()).then(
+      () => assert.fail('Expected private upstream failure'),
+      (error: unknown) => error,
+    );
+    assert.ok(error instanceof Response);
+    assert.equal(error.status, status === 500 ? 503 : status);
+    assert.equal(error.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+    assert.equal(await error.text(), 'Outlet unavailable');
+  }
+  fetch.mock.mockImplementation(async () => {
+    throw new Error('secret');
+  });
+  await assert.rejects(
+    setOutletFavorite(favoriteArgs()),
+    (e) =>
+      e instanceof Response &&
+      e.status === 503 &&
+      e.headers.get('X-Robots-Tag') === 'noindex, nofollow',
+  );
 });

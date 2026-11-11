@@ -26,10 +26,12 @@ import { outletCopy } from './outlet-copy';
 export function OutletProductList({
   data,
   library = false,
+  favorites = false,
   loading = false,
 }: {
   data: OutletLoaderData;
   library?: boolean;
+  favorites?: boolean;
   loading?: boolean;
 }) {
   const copy = outletCopy(data.scope.language);
@@ -38,8 +40,8 @@ export function OutletProductList({
   const revalidator = useRevalidator();
   const queryClient = useQueryClient();
   const queryOptions = useMemo(
-    () => outletInfiniteOptions(data, library, initialCursor),
-    [data, library, initialCursor],
+    () => outletInfiniteOptions(data, library, initialCursor, favorites),
+    [data, library, initialCursor, favorites],
   );
   const queryKey = queryOptions.queryKey;
   const keyHash = hashKey(queryKey);
@@ -134,7 +136,9 @@ export function OutletProductList({
   const expired =
     query.error instanceof OutletResourceError &&
     [400, 401, 409, 410].includes(query.error.status);
-  const base = library ? '/outlet/library' : '/outlet';
+  const base = favorites ? '/outlet/favorites' : library ? '/outlet/library' : '/outlet';
+  const unfilteredFavorites =
+    favorites && !data.filters.q && data.filters.category === 'all';
   const resetPath = `${base}?${outletQueryParams(data.filters)}`;
   return (
     <div
@@ -150,6 +154,7 @@ export function OutletProductList({
               product={product}
               language={data.scope.language}
               library={library}
+              viewerId={data.scope.viewerId}
             />
           ))}
         </div>
@@ -157,18 +162,24 @@ export function OutletProductList({
         !next && (
           <div className="space-y-4 rounded-2xl border border-border-subtle px-5 py-16 text-center">
             <p className="text-sm text-muted-foreground">
-              {library && !data.filters.q && data.filters.category === 'all'
-                ? copy.emptyLibrary
-                : copy.empty}
+              {!data.filters.q && data.filters.category === 'all'
+                ? favorites
+                  ? copy.emptyFavorites
+                  : library
+                    ? copy.emptyLibrary
+                    : copy.empty
+                : favorites
+                  ? copy.emptyFavoritesFiltered
+                  : copy.empty}
             </p>
             <Button
               nativeButton={false}
-              render={<Link to={base} />}
+              render={<Link to={unfilteredFavorites ? '/outlet' : base} />}
               appearance="outline"
               tone="neutral"
               size="sm"
             >
-              {copy.reset}
+              {unfilteredFavorites ? copy.browseProducts : copy.reset}
             </Button>
           </div>
         )

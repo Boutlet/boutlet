@@ -21,9 +21,11 @@ import { outletCopy } from './outlet-copy';
 export function OutletPage({
   data,
   library = false,
+  favorites = false,
 }: {
   data: OutletLoaderData;
   library?: boolean;
+  favorites?: boolean;
 }) {
   const root = useRootLoaderData();
   const location = useLocation();
@@ -47,14 +49,24 @@ export function OutletPage({
   return (
     <>
       <PageSeo
-        title={library ? copy.libraryTitle : copy.metaTitle}
-        description={library ? copy.libraryDescription : copy.description}
+        title={
+          favorites ? copy.favoritesTitle : library ? copy.libraryTitle : copy.metaTitle
+        }
+        description={
+          favorites
+            ? copy.favoritesDescription
+            : library
+              ? copy.libraryDescription
+              : copy.description
+        }
         locale={data.scope.language}
         canonicalUrl={
-          library ? undefined : getSitePageSeoUrl('/outlet', location.pathname)
+          library || favorites
+            ? undefined
+            : getSitePageSeoUrl('/outlet', location.pathname)
         }
         robots={
-          library
+          library || favorites
             ? 'noindex,nofollow'
             : location.search
               ? 'noindex,follow'
@@ -65,6 +77,7 @@ export function OutletPage({
         <OutletResults
           data={data}
           library={library}
+          favorites={favorites}
           loading={navigation.state !== 'idle' || revalidator.state !== 'idle'}
         />
       ) : (

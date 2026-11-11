@@ -36,7 +36,11 @@ const dependencies: Record<string, unknown> = {
   '~/lib/i18n/site-path': { getLocalizedSitePath },
   '~/lib/outlet/outlet-query': { outletQueryParams },
   '~/stores/use-login-dialog-store': { openLoginDialog: () => undefined },
-  './outlet-product-list': { OutletProductList: () => <div data-product-list /> },
+  './outlet-product-list': {
+    OutletProductList: ({ favorites }: { favorites?: boolean }) => (
+      <div data-product-list data-favorites={favorites} />
+    ),
+  },
   './outlet-copy': { outletCopy },
   './outlet-topic-filter': { OutletTopicFilter },
 };
@@ -74,10 +78,15 @@ function fixture(): OutletLoaderData {
     listing: { items: [], cursor: 'next-cursor' },
   };
 }
-function render(data = fixture(), library = false) {
-  const path = library ? '/outlet/library' : '/outlet';
+function render(data = fixture(), library = false, favorites = false) {
+  const path = favorites ? '/outlet/favorites' : library ? '/outlet/library' : '/outlet';
   const app = router.createMemoryRouter(
-    [{ path: '*', element: <OutletContent data={data} library={library} /> }],
+    [
+      {
+        path: '*',
+        element: <OutletContent data={data} library={library} favorites={favorites} />,
+      },
+    ],
     { initialEntries: [`${path}?cursor=previous-cursor`] },
   );
   try {
@@ -92,6 +101,11 @@ test('Outlet uses neutral BUI route tabs and one topic filter without a price-ra
   assert.match(html, /data-slot="tabs"[^>]*data-appearance="underline"/);
   assert.match(html, /role="tab"[^>]*href="\/outlet"|href="\/outlet"[^>]*role="tab"/);
   assert.match(html, /href="\/outlet\/library"/);
+  assert.match(html, /href="\/outlet\/favorites"/);
+  assert.ok(html.indexOf('href="/outlet"') < html.indexOf('href="/outlet/favorites"'));
+  assert.ok(
+    html.indexOf('href="/outlet/favorites"') < html.indexOf('href="/outlet/library"'),
+  );
   assert.doesNotMatch(html, /href="\/(?:en|ja|ko)\/outlet/);
   assert.match(html, /data-slot="checkbox"/);
   assert.match(html, /aria-checked="true"/);
@@ -100,6 +114,34 @@ test('Outlet uses neutral BUI route tabs and one topic filter without a price-ra
   assert.doesNotMatch(html, /가격 범위|BOUT 이하|name="maxPrice"/);
   assert.match(html, /낮은 가격 순/);
   assert.match(html, /role="tabpanel"/);
+});
+
+test('favorites retain search and topic controls without catalog sorting or purchase filters', () => {
+  const html = render(fixture(), false, true);
+  assert.match(html, /action="\/outlet\/favorites"/);
+  assert.match(html, /role="search"/);
+  assert.match(html, /data-slot="popover-trigger"/);
+  assert.match(html, /data-favorites="true"/);
+  assert.match(
+    html,
+    /aria-selected="true"[^>]*href="\/outlet\/favorites"|href="\/outlet\/favorites"[^>]*aria-selected="true"/,
+  );
+  assert.doesNotMatch(html, /랭킹 순|판매량 순|낮은 가격 순|data-slot="checkbox"/);
+});
+
+test('anonymous favorites keep their tab selected and offer login in every supported language', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const data = fixture();
+    data.scope = { viewerId: null, language };
+    const html = render(data, false, true);
+    assert.ok(html.includes(outletCopy(language).favoritesLoginMessage));
+    assert.ok(html.includes(outletCopy(language).favorites));
+    assert.match(
+      html,
+      /aria-selected="true"[^>]*href="\/outlet\/favorites"|href="\/outlet\/favorites"[^>]*aria-selected="true"/,
+    );
+    assert.doesNotMatch(html, /role="search"|data-product-list|data-slot="checkbox"/);
+  }
 });
 
 test('integrated search and filters keep the selected filters without resubmitting the previous cursor', () => {

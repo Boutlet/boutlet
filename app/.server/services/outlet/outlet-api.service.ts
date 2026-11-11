@@ -17,9 +17,18 @@ export const OUTLET_HEADERS = {
   'Cache-Control': 'private, no-store',
   Vary: 'Cookie, Accept-Language',
 };
+export const OUTLET_FAVORITES_HEADERS = {
+  ...OUTLET_HEADERS,
+  'X-Robots-Tag': 'noindex, nofollow',
+};
 
 /** Server remains the authority for sale eligibility and access. Never use request.host. */
-export function outletApiEndpoint(environment: NodeJS.ProcessEnv, library: boolean) {
+export function outletApiEndpoint(
+  environment: NodeJS.ProcessEnv,
+  library: boolean,
+  favorites = false,
+) {
+  const headers = favorites ? OUTLET_FAVORITES_HEADERS : OUTLET_HEADERS;
   const production = ['production', 'staging'].includes(environment.NODE_ENV ?? '');
   let origin: URL;
   try {
@@ -28,7 +37,7 @@ export function outletApiEndpoint(environment: NodeJS.ProcessEnv, library: boole
         (production ? 'https://www.boutlet.io' : 'http://localhost:3000'),
     );
   } catch {
-    throw new Response('Outlet unavailable', { status: 503, headers: OUTLET_HEADERS });
+    throw new Response('Outlet unavailable', { status: 503, headers });
   }
   if (
     origin.username ||
@@ -43,8 +52,15 @@ export function outletApiEndpoint(environment: NodeJS.ProcessEnv, library: boole
         ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname)
       ))
   )
-    throw new Response('Outlet unavailable', { status: 503, headers: OUTLET_HEADERS });
-  return new URL(library ? '/api/outlet/library' : '/api/outlet/items', origin);
+    throw new Response('Outlet unavailable', { status: 503, headers });
+  return new URL(
+    favorites
+      ? '/api/outlet/favorites'
+      : library
+        ? '/api/outlet/library'
+        : '/api/outlet/items',
+    origin,
+  );
 }
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -117,6 +133,12 @@ export function parseOutletListing(
     throw new Error('Invalid Outlet response');
   const items: OutletProduct[] = value.items.map((item) => {
     if (!record(item) || !record(item.section)) throw new Error('Invalid product');
+    // Older Servers omit this field during rolling deployments.
+    if (
+      (item.isFavorite !== undefined && typeof item.isFavorite !== 'boolean') ||
+      (viewerId === null && item.isFavorite === true)
+    )
+      throw new Error('Invalid favorite state');
     if (
       ![item.salesCount, item.rankingCount].every(
         (count) => Number.isSafeInteger(count) && (count as number) >= 0,
@@ -190,6 +212,7 @@ export function parseOutletListing(
       section,
       salesCount: item.salesCount as number,
       rankingCount: item.rankingCount as number,
+      isFavorite: item.isFavorite === true,
     };
   });
   return { items, cursor: text(value.cursor, 4096) };
@@ -199,15 +222,18 @@ export async function loadOutletListing(args: {
   request: Request;
   viewerId: string | null;
   library: boolean;
+  favorites?: boolean;
   filters: OutletFilters;
   cursor?: string | null;
 }): Promise<OutletListing> {
-  if (args.library && !args.viewerId) return { items: [], cursor: null };
-  const endpoint = outletApiEndpoint(process.env, args.library);
+  if ((args.library || args.favorites) && !args.viewerId)
+    return { items: [], cursor: null };
+  const responseHeaders = args.favorites ? OUTLET_FAVORITES_HEADERS : OUTLET_HEADERS;
+  const endpoint = outletApiEndpoint(process.env, args.library, args.favorites);
   endpoint.search = outletQueryParams(args.filters, args.cursor).toString();
   const cookies = cookie.parse(args.request.headers.get('Cookie') ?? '');
   if (args.viewerId && !cookies.user)
-    throw new Response('Unauthorized', { status: 401, headers: OUTLET_HEADERS });
+    throw new Response('Unauthorized', { status: 401, headers: responseHeaders });
   const headers = new Headers({ Accept: 'application/json' });
   // A rejected/expired session is never forwarded as a different viewer.
   if (args.viewerId && cookies.user)
@@ -223,19 +249,97 @@ export async function loadOutletListing(args: {
     });
   } catch {
     args.request.signal.throwIfAborted();
-    throw new Response('Outlet unavailable', { status: 503, headers: OUTLET_HEADERS });
+    throw new Response('Outlet unavailable', { status: 503, headers: responseHeaders });
   }
   if (!response.ok)
     throw new Response('Outlet unavailable', {
       status: [400, 401, 403, 409, 410].includes(response.status) ? response.status : 503,
-      headers: OUTLET_HEADERS,
+      headers: responseHeaders,
     });
   try {
     return parseOutletListing(await response.json(), args.viewerId);
   } catch {
     throw new Response('Invalid Outlet response', {
       status: 502,
-      headers: OUTLET_HEADERS,
+      headers: responseHeaders,
+    });
+  }
+}
+
+/** Persist a section favorite through the authenticated Server contract. */
+export async function setOutletFavorite(args: {
+  request: Request;
+  viewerId: string;
+  paywallId: string;
+  isFavorite: boolean;
+}): Promise<{ paywallId: string; isFavorite: boolean; viewerId: string }> {
+  const cookies = cookie.parse(args.request.headers.get('Cookie') ?? '');
+  if (!args.viewerId || !cookies.user)
+    throw new Response('Unauthorized', {
+      status: 401,
+      headers: OUTLET_FAVORITES_HEADERS,
+    });
+  try {
+    id(args.paywallId);
+    if (typeof args.isFavorite !== 'boolean') throw new Error('Invalid favorite state');
+  } catch {
+    throw new Response('Invalid favorite', {
+      status: 400,
+      headers: OUTLET_FAVORITES_HEADERS,
+    });
+  }
+  const endpoint = outletApiEndpoint(process.env, false, true);
+  endpoint.pathname += `/${encodeURIComponent(args.paywallId)}`;
+  const headers = new Headers({
+    Accept: 'application/json',
+    'Content-Type': 'application/json',
+    Cookie: cookie.serialize('user', cookies.user),
+  });
+  // The resource controller validates this Origin before the bridge is called.
+  const origin = args.request.headers.get('Origin');
+  if (origin) headers.set('Origin', origin);
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'PUT',
+      redirect: 'error',
+      cache: 'no-store',
+      headers,
+      body: JSON.stringify({ isFavorite: args.isFavorite }),
+      signal: AbortSignal.any([args.request.signal, AbortSignal.timeout(15_000)]),
+    });
+  } catch {
+    args.request.signal.throwIfAborted();
+    throw new Response('Outlet unavailable', {
+      status: 503,
+      headers: OUTLET_FAVORITES_HEADERS,
+    });
+  }
+  if (!response.ok)
+    throw new Response('Outlet unavailable', {
+      status: [400, 401, 403, 404, 409, 410, 429].includes(response.status)
+        ? response.status
+        : 503,
+      headers: OUTLET_FAVORITES_HEADERS,
+    });
+  try {
+    const value: unknown = await response.json();
+    if (
+      !record(value) ||
+      value.viewerId !== args.viewerId ||
+      value.paywallId !== args.paywallId ||
+      value.isFavorite !== args.isFavorite
+    )
+      throw new Error('Invalid favorite response');
+    return {
+      paywallId: args.paywallId,
+      isFavorite: args.isFavorite,
+      viewerId: args.viewerId,
+    };
+  } catch {
+    throw new Response('Invalid Outlet response', {
+      status: 502,
+      headers: OUTLET_FAVORITES_HEADERS,
     });
   }
 }

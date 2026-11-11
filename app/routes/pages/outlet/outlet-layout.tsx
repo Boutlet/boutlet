@@ -5,7 +5,7 @@ import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
 
 import { OutletContent } from './outlet-content';
 
-/** Keep the storefront header mounted while its catalog/library child changes. */
+/** Keep the storefront header mounted while its active child changes. */
 export default function OutletLayout() {
   const root = useRootLoaderData();
   const navigation = useNavigation();
@@ -13,8 +13,9 @@ export default function OutletLayout() {
   const page = useMatches().find(
     (match) => (match.handle as { outletView?: string } | undefined)?.outletView,
   );
-  const library =
-    (page?.handle as { outletView?: string } | undefined)?.outletView === 'library';
+  const view = (page?.handle as { outletView?: string } | undefined)?.outletView;
+  const library = view === 'library';
+  const favorites = view === 'favorites';
   const loaded = page?.loaderData as OutletLoaderData | undefined;
   // Loader errors still render inside the shared shell; private results and SEO
   // remain the responsibility of each child route, including viewer changes.
@@ -23,7 +24,7 @@ export default function OutletLayout() {
     filters: loaded?.filters ?? {
       q: '',
       category: 'all',
-      sort: library ? 'latest' : 'rank',
+      sort: library || favorites ? 'latest' : 'rank',
       maxPrice: '',
       hideOwned: false,
     },
@@ -35,6 +36,7 @@ export default function OutletLayout() {
       <OutletContent
         data={data}
         library={library}
+        favorites={favorites}
         loading={navigation.state !== 'idle' || revalidator.state !== 'idle'}
       >
         <Outlet />

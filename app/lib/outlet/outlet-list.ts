@@ -30,10 +30,11 @@ export async function requestOutletPage(
   library: boolean,
   cursor: string | null,
   signal: AbortSignal,
+  favorites = false,
 ): Promise<OutletListing> {
   const params = outletQueryParams(data.filters, cursor);
   const response = await fetch(
-    `/resources/outlet/${library ? 'library' : 'items'}?${params}`,
+    `/resources/outlet/${favorites ? 'favorites' : library ? 'library' : 'items'}?${params}`,
     {
       credentials: 'include',
       cache: 'no-store',
@@ -58,15 +59,23 @@ export function outletInfiniteOptions(
   data: OutletLoaderData,
   library: boolean,
   initialCursor: string | null,
+  favorites = false,
 ) {
   return infiniteQueryOptions({
-    queryKey: ['outlet', 'products-v1', library, data.scope, data.filters, initialCursor],
+    queryKey: [
+      'outlet',
+      'products-v2',
+      favorites ? 'favorites' : library ? 'library' : 'all',
+      data.scope,
+      data.filters,
+      initialCursor,
+    ],
     initialPageParam: initialCursor,
     initialData: { pages: [data.listing], pageParams: [initialCursor] },
     queryFn: ({ pageParam, signal }) =>
       pageParam === initialCursor
         ? Promise.resolve(data.listing)
-        : requestOutletPage(data, library, pageParam, signal),
+        : requestOutletPage(data, library, pageParam, signal, favorites),
     getNextPageParam: (last, _pages, _param, previous) =>
       outletNextCursor(last, previous),
   });

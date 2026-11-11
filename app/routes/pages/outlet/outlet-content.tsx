@@ -1,4 +1,4 @@
-import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
+import { Check, FlaskConical, Search, ShoppingBag, Star, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
@@ -23,11 +23,13 @@ import { OutletTopicFilter } from './outlet-topic-filter';
 export function OutletContent({
   data,
   library = false,
+  favorites = false,
   loading = false,
   children,
 }: {
   data: OutletLoaderData;
   library?: boolean;
+  favorites?: boolean;
   loading?: boolean;
   children?: ReactNode;
 }) {
@@ -38,10 +40,13 @@ export function OutletContent({
   const signedIn = Boolean(data.scope.viewerId);
   const change = (patch: Partial<OutletFilters>) =>
     setParams(outletQueryParams({ ...filters, ...patch }), { preventScrollReset: true });
-  const showControls = !library || signedIn;
+  const showControls = !(library || favorites) || signedIn;
+  const view = favorites ? 'favorites' : library ? 'library' : 'all';
   return (
     <div className="space-y-6">
-      <h1 className="sr-only">{library ? copy.library : copy.products}</h1>
+      <h1 className="sr-only">
+        {favorites ? copy.favorites : library ? copy.library : copy.products}
+      </h1>
       <p className="flex items-start gap-2 rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed text-brand-text">
         <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {copy.testnet}
@@ -103,19 +108,21 @@ export function OutletContent({
           </Button>
         </Form>
       )}
-      <Tabs
-        value={library ? 'library' : 'all'}
-        appearance="underline"
-        tone="neutral"
-        size="lg"
-      >
+      <Tabs value={view} appearance="underline" tone="neutral" size="lg">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">
           <TabsList
             aria-label={copy.title}
-            className="self-end group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:border-b-0"
+            className="self-end overflow-x-auto overflow-y-hidden group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:border-b-0"
           >
             <TabsTab value="all" nativeButton={false} render={<Link to="/outlet" />}>
               {copy.all}
+            </TabsTab>
+            <TabsTab
+              value="favorites"
+              nativeButton={false}
+              render={<Link to="/outlet/favorites" />}
+            >
+              {copy.favorites}
             </TabsTab>
             <TabsTab
               value="library"
@@ -124,7 +131,7 @@ export function OutletContent({
             >
               {copy.library}
             </TabsTab>
-            <TabsIndicator />
+            <TabsIndicator className="group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:bottom-0" />
           </TabsList>
           {showControls && (
             <div className="flex gap-2 pb-2">
@@ -137,8 +144,15 @@ export function OutletContent({
             </div>
           )}
         </div>
-        <TabsPanel value={library ? 'library' : 'all'} className="space-y-5 pt-4">
-          {children ?? <OutletResults data={data} library={library} loading={loading} />}
+        <TabsPanel value={view} className="space-y-5 pt-4">
+          {children ?? (
+            <OutletResults
+              data={data}
+              library={library}
+              favorites={favorites}
+              loading={loading}
+            />
+          )}
         </TabsPanel>
       </Tabs>
     </div>
@@ -149,10 +163,12 @@ export function OutletContent({
 export function OutletResults({
   data,
   library = false,
+  favorites = false,
   loading = false,
 }: {
   data: OutletLoaderData;
   library?: boolean;
+  favorites?: boolean;
   loading?: boolean;
 }) {
   const copy = outletCopy(data.scope.language);
@@ -168,15 +184,24 @@ export function OutletResults({
     { value: 'sales', label: copy.sales, hint: copy.salesHint },
     { value: 'latest', label: copy.latest },
   ];
-  return library && !signedIn ? (
+  return (library || favorites) && !signedIn ? (
     <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
-      <ShoppingBag className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
-      <p className="text-sm text-muted-foreground">{copy.loginMessage}</p>
+      {favorites ? (
+        <Star className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+      ) : (
+        <ShoppingBag
+          className="mx-auto size-8 text-muted-foreground"
+          aria-hidden="true"
+        />
+      )}
+      <p className="text-sm text-muted-foreground">
+        {favorites ? copy.favoritesLoginMessage : copy.loginMessage}
+      </p>
       <Button onClick={() => openLoginDialog()}>{copy.login}</Button>
     </div>
   ) : (
     <>
-      {!library && (
+      {!library && !favorites && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div
             role="group"
@@ -215,7 +240,12 @@ export function OutletResults({
           )}
         </div>
       )}
-      <OutletProductList data={data} library={library} loading={loading} />
+      <OutletProductList
+        data={data}
+        library={library}
+        favorites={favorites}
+        loading={loading}
+      />
     </>
   );
 }

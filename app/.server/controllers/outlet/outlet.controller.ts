@@ -1,34 +1,51 @@
-import { data, type LoaderFunctionArgs, redirect } from 'react-router';
+import {
+  type ActionFunctionArgs,
+  data,
+  type LoaderFunctionArgs,
+  redirect,
+} from 'react-router';
 
 import { getRequestContext } from '~/.server/lib/request-context';
 import { withControllerErrorLog } from '~/.server/services/logs/error-log.service';
 import {
   loadOutletListing,
+  OUTLET_FAVORITES_HEADERS,
   OUTLET_HEADERS,
+  setOutletFavorite,
 } from '~/.server/services/outlet/outlet-api.service';
 import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
 import { readOutletFilters } from '~/lib/outlet/outlet-query';
 import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
 
-export { OUTLET_HEADERS };
+export { OUTLET_FAVORITES_HEADERS, OUTLET_HEADERS };
 export const OUTLET_LIBRARY_HEADERS = {
   ...OUTLET_HEADERS,
   'X-Robots-Tag': 'noindex, nofollow',
 };
 
-async function loadOutlet(args: LoaderFunctionArgs, library: boolean, resource = false) {
+async function loadOutlet(
+  args: LoaderFunctionArgs,
+  library: boolean,
+  resource = false,
+  favorites = false,
+) {
   const { request, context } = args;
   const ctx = getRequestContext(context);
   const url = args.url ?? new URL(request.url);
   const route = resource
     ? { locale: ctx.getLanguage(), redirect: null }
     : resolveOutletLocaleRoute(url, ctx.getLanguage());
-  if (!route) throw new Response('Not found', { status: 404, headers: OUTLET_HEADERS });
+  if (!route)
+    throw new Response('Not found', {
+      status: 404,
+      headers: favorites ? OUTLET_FAVORITES_HEADERS : OUTLET_HEADERS,
+    });
   const headers =
-    resource || library || url.search
+    resource || library || favorites || url.search
       ? {
           ...OUTLET_HEADERS,
-          'X-Robots-Tag': resource || library ? 'noindex, nofollow' : 'noindex, follow',
+          'X-Robots-Tag':
+            resource || library || favorites ? 'noindex, nofollow' : 'noindex, follow',
         }
       : OUTLET_HEADERS;
   if (route.redirect)
@@ -44,7 +61,7 @@ async function loadOutlet(args: LoaderFunctionArgs, library: boolean, resource =
   }
   let filters;
   try {
-    filters = readOutletFilters(url.searchParams, library);
+    filters = readOutletFilters(url.searchParams, library || favorites);
   } catch {
     throw new Response('Invalid Outlet filters', { status: 400, headers });
   }
@@ -55,6 +72,7 @@ async function loadOutlet(args: LoaderFunctionArgs, library: boolean, resource =
     request,
     viewerId,
     library,
+    ...(favorites && { favorites: true }),
     filters,
     cursor: url.searchParams.get('cursor'),
   });
@@ -76,6 +94,10 @@ export const outletLibraryLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'outletLibraryLoader' },
   (args: LoaderFunctionArgs) => loadOutlet(args, true),
 );
+export const outletFavoritesLoader = withControllerErrorLog(
+  { kind: 'loader', operation: 'outletFavoritesLoader' },
+  (args: LoaderFunctionArgs) => loadOutlet(args, false, false, true),
+);
 
 export const outletItemsResourceLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'outletItemsResourceLoader' },
@@ -84,4 +106,65 @@ export const outletItemsResourceLoader = withControllerErrorLog(
 export const outletLibraryResourceLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'outletLibraryResourceLoader' },
   (args: LoaderFunctionArgs) => loadOutlet(args, true, true),
+);
+export const outletFavoritesResourceLoader = withControllerErrorLog(
+  { kind: 'loader', operation: 'outletFavoritesResourceLoader' },
+  (args: LoaderFunctionArgs) => loadOutlet(args, false, true, true),
+);
+
+export const outletFavoritesResourceAction = withControllerErrorLog(
+  { kind: 'action', operation: 'outletFavoritesResourceAction' },
+  async ({ request, context }: ActionFunctionArgs) => {
+    const headers = OUTLET_FAVORITES_HEADERS;
+    if (request.method !== 'POST')
+      throw new Response('Method not allowed', {
+        status: 405,
+        headers: { ...headers, Allow: 'GET, POST' },
+      });
+    // Browser session mutations require an explicit, exact same-origin request.
+    const origin = request.headers.get('Origin');
+    const fetchSite = request.headers.get('Sec-Fetch-Site');
+    if (
+      !origin ||
+      origin !== new URL(request.url).origin ||
+      (fetchSite !== null && fetchSite !== 'same-origin')
+    )
+      throw new Response('Forbidden', { status: 403, headers });
+    request.signal.throwIfAborted();
+    const viewer = await getRequestContext(context).getUser();
+    if (!viewer) throw new Response('Unauthorized', { status: 401, headers });
+    if (request.headers.get('Content-Type')?.split(';')[0].trim() !== 'application/json')
+      throw new Response('Unsupported media type', { status: 415, headers });
+    let value: unknown;
+    try {
+      if (Number(request.headers.get('Content-Length')) > 1024)
+        throw new Error('Invalid favorite body');
+      const body = await request.text();
+      if (body.length > 1024) throw new Error('Invalid favorite body');
+      value = JSON.parse(body);
+    } catch {
+      request.signal.throwIfAborted();
+      throw new Response('Invalid favorite', { status: 400, headers });
+    }
+    if (
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value) ||
+      Object.keys(value).length !== 2 ||
+      !('paywallId' in value) ||
+      typeof value.paywallId !== 'string' ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(value.paywallId) ||
+      !('isFavorite' in value) ||
+      typeof value.isFavorite !== 'boolean'
+    )
+      throw new Response('Invalid favorite', { status: 400, headers });
+    const result = await setOutletFavorite({
+      request,
+      viewerId: viewer.id,
+      paywallId: value.paywallId,
+      isFavorite: value.isFavorite,
+    });
+    request.signal.throwIfAborted();
+    return Response.json(result, { headers });
+  },
 );

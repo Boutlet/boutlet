@@ -29,6 +29,8 @@ export type OutletSection = {
 
 export type OutletProduct = {
   id: string;
+  /** Missing during rolling deployments means not saved. */
+  isFavorite?: boolean;
   post: {
     id: string;
     title: string | null;

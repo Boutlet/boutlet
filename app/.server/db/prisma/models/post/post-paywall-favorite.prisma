@@ -1,0 +1,15 @@
+/// Private paid-section favorites; saving never grants content access.
+model PostPaywallFavorite {
+  userId String @db.VarChar(32)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  paywallId String      @db.VarChar(32)
+  paywall   PostPaywall @relation(fields: [paywallId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@id([userId, paywallId])
+  @@index([userId, createdAt(sort: Desc), paywallId(sort: Desc)])
+  @@index([paywallId])
+  @@map("post_paywall_favorites")
+}

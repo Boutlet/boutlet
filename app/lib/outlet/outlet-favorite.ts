@@ -1,0 +1,101 @@
+import type { InfiniteData, QueryClient } from '@tanstack/react-query';
+
+import { getListSession, isListGenerationCurrent } from '~/lib/lists/list-session';
+
+import type { OutletListing } from './outlet.types';
+import { OutletResourceError } from './outlet-list';
+
+export type OutletFavoriteState = {
+  isFavorite: boolean;
+  pending: boolean;
+  error: boolean;
+};
+export const outletFavoriteKey = (
+  viewerId: string | null,
+  id: string,
+  generation: number,
+) => ['outlet-favorite', generation, viewerId, id] as const;
+
+export async function requestOutletFavorite(
+  paywallId: string,
+  isFavorite: boolean,
+  viewerId: string,
+) {
+  const response = await fetch('/resources/outlet/favorites', {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ paywallId, isFavorite }),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new OutletResourceError(response.status);
+  const result = await response.json();
+  if (
+    result?.viewerId !== viewerId ||
+    result?.paywallId !== paywallId ||
+    result?.isFavorite !== isFavorite
+  )
+    throw new OutletResourceError(409);
+  return isFavorite;
+}
+
+/** Only the authenticated viewer's product lists are patched. Other viewers stay isolated. */
+export function applyOutletFavorite(
+  client: QueryClient,
+  viewerId: string,
+  id: string,
+  isFavorite: boolean,
+) {
+  const queries = client.getQueryCache().findAll({ queryKey: ['outlet', 'products-v2'] });
+  for (const query of queries) {
+    const scope = query.queryKey[3] as { viewerId?: string } | undefined;
+    if (scope?.viewerId !== viewerId) continue;
+    const favorites = query.queryKey[2] === 'favorites';
+    client.setQueryData<InfiniteData<OutletListing, string | null>>(
+      query.queryKey,
+      (data) =>
+        data && {
+          ...data,
+          pages: data.pages.map((page) => ({
+            ...page,
+            items: page.items
+              .filter((item) => !(favorites && !isFavorite && item.id === id))
+              .map((item) => (item.id === id ? { ...item, isFavorite } : item)),
+          })),
+        },
+    );
+  }
+}
+
+/** Explicit desired-state writes are serialized for a section, including duplicate cards. */
+export async function saveOutletFavorite(
+  client: QueryClient,
+  viewerId: string,
+  id: string,
+  initial: boolean,
+) {
+  const generation = getListSession(client).generation;
+  const key = outletFavoriteKey(viewerId, id, generation);
+  const previous = client.getQueryData<OutletFavoriteState>(key) ?? {
+    isFavorite: initial,
+    pending: false,
+    error: false,
+  };
+  if (previous.pending) return;
+  const isCurrent = () =>
+    isListGenerationCurrent(client, generation) &&
+    (!getListSession(client).session ||
+      getListSession(client).session?.viewerId === viewerId);
+  client.setQueryData(key, { ...previous, pending: true, error: false });
+  try {
+    const isFavorite = await requestOutletFavorite(id, !previous.isFavorite, viewerId);
+    if (!isCurrent()) return;
+    applyOutletFavorite(client, viewerId, id, isFavorite);
+    client.setQueryData(key, { isFavorite, pending: false, error: false });
+  } catch (error) {
+    if (!isCurrent()) return;
+    client.setQueryData(key, { ...previous, pending: false, error: true });
+    throw error;
+  }
+}

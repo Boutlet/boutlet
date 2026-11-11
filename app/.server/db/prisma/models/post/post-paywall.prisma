@@ -70,6 +70,7 @@ model PostPaywall {
   options   PostPaywallOption[]
   purchases PostPaywallPurchase[]
   accesses  PostPaywallAccess[]
+  favorites PostPaywallFavorite[]
 
   @@unique([postId, key])
   @@index([postId, status])

@@ -22,10 +22,12 @@ const { default: OutletLayout } = loadModule<typeof import('./outlet-layout')>(
       OutletContent: ({
         data,
         library,
+        favorites,
         children,
       }: {
         data: OutletLoaderData;
         library: boolean;
+        favorites: boolean;
         children: ReactNode;
       }) => (
         <div
@@ -33,6 +35,7 @@ const { default: OutletLayout } = loadModule<typeof import('./outlet-layout')>(
           data-query={data.filters.q}
           data-language={data.scope.language}
           data-library={library}
+          data-favorites={favorites}
         >
           {children}
         </div>
@@ -42,7 +45,9 @@ const { default: OutletLayout } = loadModule<typeof import('./outlet-layout')>(
 );
 
 test('shared Outlet header reads active child loader filters and current root language', () => {
-  for (const library of [false, true]) {
+  for (const view of ['all', 'library', 'favorites']) {
+    const library = view === 'library';
+    const favorites = view === 'favorites';
     const app = router.createMemoryRouter(
       [
         {
@@ -68,6 +73,13 @@ test('shared Outlet header reads active child loader filters and current root la
                   handle: { outletView: 'library' },
                   element: <p>library results</p>,
                 },
+                {
+                  id: 'favorites',
+                  path: 'favorites',
+                  loader: () => null,
+                  handle: { outletView: 'favorites' },
+                  element: <p>favorites results</p>,
+                },
               ],
             },
           ],
@@ -75,14 +87,12 @@ test('shared Outlet header reads active child loader filters and current root la
       ],
       {
         initialEntries: [
-          library
-            ? '/outlet/library?category=crypto&q=research'
-            : '/outlet?category=crypto&q=research',
+          `${view === 'all' ? '/outlet' : `/outlet/${view}`}?category=crypto&q=research`,
         ],
         hydrationData: {
           loaderData: {
             root: { lang: 'ko', user: { id: 'current-viewer' } },
-            [library ? 'library' : 'catalog']: {
+            [view === 'all' ? 'catalog' : view]: {
               scope: { language: 'en', viewerId: 'previous-viewer' },
               filters: {
                 q: 'research',
@@ -103,7 +113,8 @@ test('shared Outlet header reads active child loader filters and current root la
       assert.match(html, /data-query="research"/);
       assert.match(html, /data-language="ko"/);
       assert.match(html, new RegExp(`data-library="${library}"`));
-      assert.match(html, new RegExp(`${library ? 'library' : 'catalog'} results`));
+      assert.match(html, new RegExp(`data-favorites="${favorites}"`));
+      assert.match(html, new RegExp(`${view === 'all' ? 'catalog' : view} results`));
     } finally {
       app.dispose();
     }

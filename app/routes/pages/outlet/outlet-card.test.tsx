@@ -29,6 +29,15 @@ const dependencies: Record<string, unknown> = {
   '~/components/domain/post/paywall/paywall-reader-copy': { formatPaywallAmount },
   '~/lib/posts/paywall-anchor': { getPaywallPostPath },
   './outlet-copy': { outletCopy },
+  './outlet-favorite-button': {
+    OutletFavoriteButton: ({ product }: { product: OutletProduct }) => (
+      <button
+        type="button"
+        aria-label="Add to wishlist"
+        aria-pressed={!!product.isFavorite}
+      />
+    ),
+  },
 };
 const compiled = ts.transpileModule(
   readFileSync(new URL('./outlet-card.tsx', import.meta.url), 'utf8'),
@@ -77,10 +86,20 @@ function fixture(): OutletProduct {
     },
   };
 }
-function render(product: OutletProduct, library = false, language = 'en') {
+function render(
+  product: OutletProduct,
+  library = false,
+  language = 'en',
+  viewerId?: string | null,
+) {
   return renderToStaticMarkup(
     <router.MemoryRouter>
-      <OutletCard product={product} library={library} language={language} />
+      <OutletCard
+        product={product}
+        library={library}
+        language={language}
+        viewerId={viewerId}
+      />
     </router.MemoryRouter>,
   );
 }
@@ -95,6 +114,19 @@ test('one product card links its entire body to the exact paid section and shows
   assert.match(html, /<time dateTime="2026-11-11T00:00:00.000Z"/);
   assert.doesNotMatch(html, /<details|Explore section|Purchase now/);
   assert.equal((html.match(/<a\b/g) || []).length, 2);
+});
+
+test('favorite controls are outside both card links and keep the exact paid-section target', () => {
+  for (const viewerId of ['viewer', null]) {
+    const product = { ...fixture(), isFavorite: true };
+    const html = render(product, false, 'en', viewerId);
+    assert.equal((html.match(/<button\b/g) || []).length, 1);
+    assert.match(html, /aria-pressed="true"/);
+    assert.match(html, /href="\/posts\/p1#paywall-notes"/);
+    for (const link of html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) || []) {
+      assert.doesNotMatch(link, /<button\b/);
+    }
+  }
 });
 test('two sections from one source remain separate addressable products', () => {
   const one = fixture();

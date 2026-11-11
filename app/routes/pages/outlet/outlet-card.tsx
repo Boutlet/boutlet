@@ -10,6 +10,7 @@ import type { OutletProduct, OutletSection } from '~/lib/outlet/outlet.types';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
 import { type OutletCopy, outletCopy } from './outlet-copy';
+import { OutletFavoriteButton } from './outlet-favorite-button';
 
 export function outletSectionHref(
   product: OutletProduct,
@@ -43,10 +44,12 @@ function SectionState({ section, copy }: { section: OutletSection; copy: OutletC
 export function OutletCard({
   product,
   language,
+  viewerId,
 }: {
   product: OutletProduct;
   language: string;
   library?: boolean;
+  viewerId?: string | null;
 }) {
   const copy = outletCopy(language);
   const section = product.section;
@@ -147,7 +150,7 @@ export function OutletCard({
   return (
     <article
       data-list-item-id={product.id}
-      className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface"
+      className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface"
     >
       {href ? (
         <Link
@@ -159,6 +162,9 @@ export function OutletCard({
         </Link>
       ) : (
         <div className="flex flex-1 flex-col">{content}</div>
+      )}
+      {viewerId !== undefined && (
+        <OutletFavoriteButton product={product} viewerId={viewerId} language={language} />
       )}
       {href && sourceLabel && (
         <div className="mx-3 border-t border-border-subtle">
