@@ -10,6 +10,7 @@ import ts from 'typescript';
 
 import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PostIcon } from '~/components/icons/post-icon';
+import { getTimeAgo } from '~/lib/date';
 import type { OutletProduct } from '~/lib/outlet/outlet.types';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
@@ -21,6 +22,7 @@ const dependencies: Record<string, unknown> = {
   'lucide-react': icons,
   'react-router': router,
   '~/components/icons': { PostIcon },
+  '~/lib/date': { getTimeAgo },
   '~/components/domain/post/paywall/paywall-structure-artwork': {
     PaywallStructureArtwork: () => <span data-public-geometry />,
   },
@@ -90,7 +92,8 @@ test('one product card links its entire body to the exact paid section and shows
   assert.match(html, /href="\/posts\/p1#paywall-notes"/);
   assert.match(html, /12\.345678/);
   assert.ok(html.indexOf('12.345678') < html.indexOf('Writer'));
-  assert.doesNotMatch(html, /<details|<time|Explore section|Purchase now/);
+  assert.match(html, /<time dateTime="2026-11-11T00:00:00.000Z"/);
+  assert.doesNotMatch(html, /<details|Explore section|Purchase now/);
   assert.equal((html.match(/<a\b/g) || []).length, 2);
 });
 test('two sections from one source remain separate addressable products', () => {

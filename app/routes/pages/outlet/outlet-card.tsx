@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
 import { PostIcon } from '~/components/icons';
+import { getTimeAgo } from '~/lib/date';
 import type { OutletProduct, OutletSection } from '~/lib/outlet/outlet.types';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
@@ -126,9 +127,18 @@ export function OutletCard({
                 {(product.author.name || product.author.handle).slice(0, 1)}
               </span>
             )}
-            <span className="truncate">
+            <span className="min-w-0 flex-1 truncate">
               {product.author.name || product.author.handle}
             </span>
+            {product.publishedAt && (
+              <time
+                dateTime={product.publishedAt}
+                suppressHydrationWarning
+                className="ml-auto shrink-0 whitespace-nowrap"
+              >
+                {getTimeAgo(product.publishedAt, language)}
+              </time>
+            )}
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-import { Check, FlaskConical, Search, ShoppingBag } from 'lucide-react';
+import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
@@ -59,9 +59,26 @@ export function OutletContent({
             .map(([key, value]) => (
               <input key={key} type="hidden" name={key} value={value} />
             ))}
-          <span className="hidden shrink-0 border-r border-border-subtle pr-4 text-xs font-medium text-brand-text @min-[650px]:block">
-            {copy.products}
-          </span>
+          {filters.category !== 'all' ? (
+            <Button
+              type="button"
+              appearance="soft"
+              tone="neutral"
+              size="sm"
+              disabled={loading}
+              aria-label={copy.removeTopic.replace('{topic}', copy[filters.category])}
+              onClick={() => change({ category: 'all' })}
+              className="h-8 max-w-[40%] shrink-0 rounded-md px-2 text-xs"
+            >
+              <span className="truncate">{copy[filters.category]}</span>
+              <X className="size-3.5 shrink-0" aria-hidden="true" />
+            </Button>
+          ) : (
+            <ShoppingBag
+              className="size-5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          )}
           <Input
             key={filters.q}
             type="search"
@@ -93,7 +110,10 @@ export function OutletContent({
         size="lg"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">
-          <TabsList aria-label={copy.title} className="border-b-0">
+          <TabsList
+            aria-label={copy.title}
+            className="self-end group-data-[appearance=underline]/tabs:data-[orientation=horizontal]:border-b-0"
+          >
             <TabsTab value="all" nativeButton={false} render={<Link to="/outlet" />}>
               {copy.all}
             </TabsTab>
