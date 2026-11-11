@@ -15,7 +15,7 @@ end in `#webpage`. Content entities have separate IDs (`#post`, `#person`).
 | Page                                                                  | Structured data                                              |
 | --------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Home                                                                  | CollectionPage + MobileApplication and WebApplication        |
-| Explore, channel directory/detail, markets                            | CollectionPage                                               |
+| Explore, channel directory/detail, Crypto Prices                      | CollectionPage                                               |
 | Channel directory                                                     | Public channel ItemList already loaded for the UI            |
 | Public user posts                                                     | ProfilePage with a public Person                             |
 | Post detail                                                           | WebPage + Article or SocialMediaPosting                      |

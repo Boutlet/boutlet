@@ -45,8 +45,8 @@ test('sidebar home links use the UI locale while other destinations stay neutral
         '/leaderboard',
         '/activity',
         '/bookmarks',
-        '/markets',
         '/outlet',
+        '/markets',
       ],
     );
     const channelLink = html.match(/<a\b[^>]*href="\/channels"[^>]*>/)?.[0];

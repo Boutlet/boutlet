@@ -1,4 +1,4 @@
-# Markets
+# Crypto Prices
 
 ## Routes and boundaries
 

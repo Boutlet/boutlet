@@ -1,4 +1,4 @@
-<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: format text, add media, embeds and current crypto prices, set up paid sections, and save drafts, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","crypto prices","ticker","paid sections","paywall","drafts"],"updatedAt":"2026-11-07T06:56:02.000Z"} -->
+<!-- docs: {"id":"editor","slug":"editor","locale":"en","section":"start","order":15,"description":"Use the block editor for posts and contributions: format text, add media, embeds and current crypto prices, set up paid sections, and save drafts, with live examples.","keywords":["post editor","writing","contributions","blocks","slash menu","headings","lists","code blocks","tables","images","gallery","video","embeds","crypto prices","ticker","paid sections","paywall","drafts"],"updatedAt":"2026-11-11T10:47:51.459Z"} -->
 
 # Post editor guide
 
@@ -134,7 +134,7 @@ Choose **Ticker** in the top toolbar, or search for `/ticker` in the `/` menu's 
 2. Select an asset from the suggestions. With no search text, the suggestions are ordered by market capitalization.
 3. The widget shows the current price, 24-hour change, mini chart, and trading volume. Prices are converted to the currency selected in your settings.
 
-The widget displays **current market data when viewed**, rather than a price fixed at publication. Click the asset symbol or name to open its market page. The **information button** opens current price details, including exchange prices when available. On wider layouts, some exchange prices also appear below the mini chart.
+The widget displays **current market data when viewed**, rather than a price fixed at publication. Click the asset symbol or name to open its detail page in Crypto Prices. The **information button** opens current price details, including exchange prices when available. On wider layouts, some exchange prices also appear below the mini chart.
 
 To change the asset while editing, use the change button below the widget. The widget is available in both ordinary posts and contributions.
 

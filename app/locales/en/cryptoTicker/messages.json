@@ -4,7 +4,7 @@
   "unavailable": "Prices could not be loaded",
   "unavailableAsset": "This asset is currently unavailable",
   "retry": "Try again",
-  "marketLink": "View market details",
+  "marketLink": "View price details",
   "chartUnavailable": "24-hour chart unavailable",
   "chartLabel": "{{symbol}} 24-hour price trend",
   "updatedAt": "Updated {{time}}",

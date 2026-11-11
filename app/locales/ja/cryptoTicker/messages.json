@@ -4,7 +4,7 @@
   "unavailable": "価格を読み込めませんでした",
   "unavailableAsset": "現在この銘柄は表示できません",
   "retry": "再試行",
-  "marketLink": "マーケットの詳細を見る",
+  "marketLink": "価格の詳細を見る",
   "chartUnavailable": "24時間チャートを準備中",
   "chartLabel": "{{symbol}}の24時間の価格推移",
   "updatedAt": "更新 {{time}}",

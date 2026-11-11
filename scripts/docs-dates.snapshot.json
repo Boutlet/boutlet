@@ -7,11 +7,11 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "en/editor": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "810730eb26ab168456eade4a731f9fe58cfb424557a47b821f0bf968d64cc3bd",
+      "updatedAt": "2026-11-11T10:47:51.459Z",
+      "contentHash": "9eb96af28ee5a50236d00e2426e94dfecc77a4bf25f7e5fa7d7e703485c3e2b3",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "crypto-prices-naming-20261111",
+        "updatedAt": "2026-11-11T10:47:51.459Z"
       }
     },
     "en/extensions": {
@@ -56,11 +56,11 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "ja/editor": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "78af1e8aba2069c533e442c571ff32afa2524eaf3cafa8b76edb93b7acbc5453",
+      "updatedAt": "2026-11-11T10:47:51.459Z",
+      "contentHash": "d3c6eeaf9743c7d547694ef204613a1727d0f719f784dc6a6ce6a638ba7d8bd8",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "crypto-prices-naming-20261111",
+        "updatedAt": "2026-11-11T10:47:51.459Z"
       }
     },
     "ja/extensions": {
@@ -105,11 +105,11 @@
       "sourceCommit": "f254d1119b473320949f327df0033dd210752a86"
     },
     "ko/editor": {
-      "updatedAt": "2026-11-07T06:56:02.000Z",
-      "contentHash": "5af2fd93853d7dcdd4d089e597b93afe2918741f7665057d1e2443180fcfd871",
+      "updatedAt": "2026-11-11T10:47:51.459Z",
+      "contentHash": "21d215abf341cbfe9dad2eaf533594baf4a4f1000029c6bb9bd98b60b5d6ffab",
       "editorialRevision": {
-        "id": "docs-editor-paywall-20261107",
-        "updatedAt": "2026-11-07T06:56:02.000Z"
+        "id": "crypto-prices-naming-20261111",
+        "updatedAt": "2026-11-11T10:47:51.459Z"
       }
     },
     "ko/extensions": {

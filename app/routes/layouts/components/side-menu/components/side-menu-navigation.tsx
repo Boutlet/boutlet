@@ -42,8 +42,8 @@ const navigationItems = [
     to: '/bookmarks',
     requiresAuth: true,
   },
-  { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
   { id: 'outlet', label: 'shell.outlet', icon: ShoppingBag, to: '/outlet' },
+  { id: 'markets', label: 'markets.title', icon: MarketIcon, to: '/markets' },
 ] as const;
 
 export default function SideMenuNavigation() {
@@ -60,9 +60,7 @@ export default function SideMenuNavigation() {
           <li
             key={item.id}
             className={
-              item.id === 'markets'
-                ? 'mt-1 border-t border-border-subtle pt-2'
-                : undefined
+              item.id === 'outlet' ? 'mt-1 border-t border-border-subtle pt-2' : undefined
             }
           >
             <SideMenuItem
