@@ -169,7 +169,8 @@ export const usePaywallReaderCopy = () => paywallReaderCopy(useUiLanguage());
 /** Display decimal strings without rounding payment amounts through Number. */
 export function formatPaywallAmount(value: string) {
   const [whole, decimal] = value.split('.');
-  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (decimal ? `.${decimal}` : '');
+  const fraction = decimal?.replace(/0+$/, '');
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? `.${fraction}` : '');
 }
 
 export function paywallNetworkLabel(network: string, translate: (key: string) => string) {
