@@ -61,7 +61,7 @@ test('favorite button uses the market star style and exposes its action and stat
   assert.match(html, /text-muted-foreground/);
   assert.doesNotMatch(html, /fill-brand/);
   assert.match(html, /absolute top-1 right-1 z-10 size-7/);
-  assert.match(html, /size-4 text-muted-foreground/);
+  assert.match(html, /size-4 fill-surface\/80 text-muted-foreground/);
   click();
   assert.equal(toggles, 1);
   state.isFavorite = true;
