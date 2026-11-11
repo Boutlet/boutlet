@@ -9,7 +9,7 @@ import type { Route } from './+types/outlet';
 import { outletCopy } from './outlet-copy';
 import { OutletPage } from './outlet-page';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, outletView: 'all' as const };
 export const loader = outletLoader;
 export const headers: HeadersFunction = ({ loaderHeaders, errorHeaders }) => ({
   'Cache-Control': 'private, no-store',

@@ -127,6 +127,7 @@ export function parseOutletListing(
       ? {
           id: id(item.post.id),
           title: text(item.post.title),
+          previewText: text(item.post.previewText, 320),
           lang: text(item.post.lang, 35),
           localization: localization(item.post.localization, item.post.lang),
           categories: Array.isArray(item.post.categories)

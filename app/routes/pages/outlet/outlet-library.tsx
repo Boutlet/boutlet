@@ -6,7 +6,7 @@ import { pageSeoRouteHandle } from '~/components/page-seo';
 import type { Route } from './+types/outlet-library';
 import { OutletPage } from './outlet-page';
 
-export const handle = pageSeoRouteHandle;
+export const handle = { ...pageSeoRouteHandle, outletView: 'library' as const };
 export const loader = outletLibraryLoader;
 export const meta: Route.MetaFunction = () => [];
 export const headers: HeadersFunction = () => ({

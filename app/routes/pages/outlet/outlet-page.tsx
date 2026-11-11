@@ -15,7 +15,7 @@ import { getLocalizedSitePath } from '~/lib/i18n/site-path';
 import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
 import { getSitePageSeoUrl } from '~/lib/seo/site-seo';
 
-import { OutletContent } from './outlet-content';
+import { OutletResults } from './outlet-content';
 import { outletCopy } from './outlet-copy';
 
 export function OutletPage({
@@ -45,10 +45,7 @@ export function OutletPage({
     return () => window.removeEventListener('focus', refresh);
   }, [revalidator]);
   return (
-    <section
-      aria-label={library ? copy.library : copy.title}
-      className="@container mx-auto w-full max-w-[1600px] min-w-0 space-y-6"
-    >
+    <>
       <PageSeo
         title={library ? copy.libraryTitle : copy.metaTitle}
         description={library ? copy.libraryDescription : copy.description}
@@ -65,7 +62,7 @@ export function OutletPage({
         }
       />
       {matches ? (
-        <OutletContent
+        <OutletResults
           data={data}
           library={library}
           loading={navigation.state !== 'idle' || revalidator.state !== 'idle'}
@@ -75,7 +72,7 @@ export function OutletPage({
           {copy.loading}
         </p>
       )}
-    </section>
+    </>
   );
 }
 

@@ -20,6 +20,7 @@ import { outletQueryParams } from '~/lib/outlet/outlet-query';
 
 import type * as ContentModule from './outlet-content';
 import { outletCopy } from './outlet-copy';
+import { OutletTopicFilter } from './outlet-topic-filter';
 
 // Keep the real router and BUI controls; isolate card artwork and login side effects.
 const dependencies: Record<string, unknown> = {
@@ -37,6 +38,7 @@ const dependencies: Record<string, unknown> = {
   '~/stores/use-login-dialog-store': { openLoginDialog: () => undefined },
   './outlet-product-list': { OutletProductList: () => <div data-product-list /> },
   './outlet-copy': { outletCopy },
+  './outlet-topic-filter': { OutletTopicFilter },
 };
 const compiled = ts.transpileModule(
   readFileSync(new URL('./outlet-content.tsx', import.meta.url), 'utf8'),
@@ -65,7 +67,7 @@ function fixture(): OutletLoaderData {
     filters: {
       q: 'research',
       category: 'crypto',
-      maxPrice: '12.5',
+      maxPrice: '',
       sort: 'price-asc',
       hideOwned: true,
     },
@@ -85,7 +87,7 @@ function render(data = fixture(), library = false) {
   }
 }
 
-test('Outlet uses neutral BUI route tabs and retains accessible filters with a custom price', () => {
+test('Outlet uses neutral BUI route tabs and one topic filter without a price-range control', () => {
   const html = render();
   assert.match(html, /data-slot="tabs"[^>]*data-appearance="underline"/);
   assert.match(html, /role="tab"[^>]*href="\/outlet"|href="\/outlet"[^>]*role="tab"/);
@@ -93,9 +95,9 @@ test('Outlet uses neutral BUI route tabs and retains accessible filters with a c
   assert.doesNotMatch(html, /href="\/(?:en|ja|ko)\/outlet/);
   assert.match(html, /data-slot="checkbox"/);
   assert.match(html, /aria-checked="true"/);
-  assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 2);
+  assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /data-slot="select-trigger"/);
-  assert.match(html, /12\.5 BOUT 이하/);
+  assert.doesNotMatch(html, /가격 범위|BOUT 이하|name="maxPrice"/);
   assert.match(html, /낮은 가격 순/);
   assert.match(html, /role="tabpanel"/);
 });
@@ -108,7 +110,6 @@ test('integrated search and filters keep the selected filters without resubmitti
   assert.match(form, /action="\/outlet"/);
   for (const [name, value] of [
     ['category', 'crypto'],
-    ['maxPrice', '12.5'],
     ['sort', 'price-asc'],
     ['hideOwned', 'true'],
   ]) {

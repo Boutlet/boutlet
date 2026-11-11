@@ -91,7 +91,7 @@ it('marks library and filtered listings private/noindex without indexing purchas
 it('rejects invalid filters before any listing query', async () => {
   const f = fixture();
   await assert.rejects(
-    f.api.outletLoader(f.args('/outlet?maxPrice=-1')),
+    f.api.outletLoader(f.args('/outlet?category=invalid')),
     (e) => e instanceof Response && e.status === 400,
   );
   assert.equal(f.calls.length, 0);
@@ -113,4 +113,20 @@ it('resources return scoped JSON with private noindex headers and never language
   assert.equal(f.calls[0].cursor, 'next');
   assert.equal(f.calls[0].filters.sort, 'sales');
   assert.equal(f.calls[1].filters.sort, 'latest');
+});
+
+it('removes retired price-range filters and their cursors before loading either storefront tab', async () => {
+  const f = fixture();
+  for (const [path, load] of [
+    ['/outlet', f.api.outletLoader],
+    ['/outlet/library', f.api.outletLibraryLoader],
+  ] as const) {
+    const response = (await load(
+      f.args(`${path}?maxPrice=10&cursor=old&q=research&sort=price-asc`),
+    )) as Response;
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), `${path}?q=research&sort=price-asc`);
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+  }
+  assert.equal(f.calls.length, 0);
 });

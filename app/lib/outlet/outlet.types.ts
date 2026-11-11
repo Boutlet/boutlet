@@ -32,6 +32,7 @@ export type OutletProduct = {
   post: {
     id: string;
     title: string | null;
+    previewText?: string | null;
     lang: string | null;
     localization?: PostLocalization;
     categories: string[];

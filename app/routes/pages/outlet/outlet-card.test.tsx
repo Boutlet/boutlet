@@ -9,6 +9,7 @@ import * as router from 'react-router';
 import ts from 'typescript';
 
 import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
+import { PostIcon } from '~/components/icons/post-icon';
 import type { OutletProduct } from '~/lib/outlet/outlet.types';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
@@ -19,6 +20,7 @@ const dependencies: Record<string, unknown> = {
   'react/jsx-runtime': jsxRuntime,
   'lucide-react': icons,
   'react-router': router,
+  '~/components/icons': { PostIcon },
   '~/components/domain/post/paywall/paywall-structure-artwork': {
     PaywallStructureArtwork: () => <span data-public-geometry />,
   },
@@ -142,4 +144,14 @@ test('source links choose a complete translation for current language and source
       /href="\/posts\/p1\/(?:en|ja|ko)/,
     );
   }
+});
+
+test('a source post without a title uses its public preview without a redundant prefix', () => {
+  const product = fixture();
+  product.post!.title = null;
+  product.post!.previewText = 'Public source introduction';
+  const html = render(product);
+  assert.equal((html.match(/<a\b/g) || []).length, 2);
+  assert.match(html, /Public source introduction/);
+  assert.doesNotMatch(html, /Original post/);
 });

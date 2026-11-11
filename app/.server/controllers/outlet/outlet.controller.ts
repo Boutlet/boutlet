@@ -33,6 +33,15 @@ async function loadOutlet(args: LoaderFunctionArgs, library: boolean, resource =
       : OUTLET_HEADERS;
   if (route.redirect)
     return redirect(route.redirect.path, { status: route.redirect.status, headers });
+  // The storefront no longer offers a price-range filter. Retired links must
+  // not silently keep limiting results, and their cursor belongs to that filter.
+  if (!resource && url.searchParams.has('maxPrice')) {
+    const params = new URLSearchParams(url.searchParams);
+    params.delete('maxPrice');
+    params.delete('cursor');
+    const search = params.toString();
+    return redirect(`${url.pathname}${search ? `?${search}` : ''}`, { headers });
+  }
   let filters;
   try {
     filters = readOutletFilters(url.searchParams, library);

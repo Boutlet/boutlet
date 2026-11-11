@@ -1,22 +1,10 @@
-import {
-  Check,
-  ChevronDown,
-  FlaskConical,
-  Search,
-  ShoppingBag,
-  SlidersHorizontal,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Check, FlaskConical, Search, ShoppingBag } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
 import { Button } from '~/components/ui/primitives/button';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { Input } from '~/components/ui/primitives/input';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '~/components/ui/primitives/popover';
 import {
   Tabs,
   TabsIndicator,
@@ -30,79 +18,18 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import { outletCopy } from './outlet-copy';
 import { OutletProductList } from './outlet-product-list';
-
-const categories = ['all', 'crypto', 'finance', 'ai', 'society'] as const;
-function FilterMenu({
-  label,
-  value,
-  options,
-  disabled,
-  onChange,
-  topic = false,
-}: {
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  disabled: boolean;
-  onChange: (value: string) => void;
-  topic?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        appearance="outline"
-        tone="neutral"
-        size="sm"
-        disabled={disabled}
-        className="h-9 rounded-full px-3.5 shadow-none"
-        aria-label={label}
-      >
-        {topic && <SlidersHorizontal className="size-3.5" aria-hidden="true" />}
-        {label}
-        <ChevronDown className="size-3.5" aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        sideOffset={8}
-        className="min-w-48 p-2"
-        aria-label={label}
-      >
-        <div role="group" aria-label={label} className="flex flex-col gap-1">
-          {options.map((option) => (
-            <Button
-              key={option.value}
-              appearance={value === option.value ? 'soft' : 'ghost'}
-              tone={value === option.value ? 'brand' : 'neutral'}
-              size="sm"
-              aria-pressed={value === option.value}
-              className="w-full justify-start"
-              onClick={() => {
-                setOpen(false);
-                onChange(option.value);
-              }}
-            >
-              <Check
-                className={`size-3.5 ${value === option.value ? '' : 'invisible'}`}
-                aria-hidden="true"
-              />
-              {option.label}
-            </Button>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
+import { OutletTopicFilter } from './outlet-topic-filter';
 
 export function OutletContent({
   data,
   library = false,
   loading = false,
+  children,
 }: {
   data: OutletLoaderData;
   library?: boolean;
   loading?: boolean;
+  children?: ReactNode;
 }) {
   const copy = outletCopy(data.scope.language);
   const location = useLocation();
@@ -111,23 +38,6 @@ export function OutletContent({
   const signedIn = Boolean(data.scope.viewerId);
   const change = (patch: Partial<OutletFilters>) =>
     setParams(outletQueryParams({ ...filters, ...patch }), { preventScrollReset: true });
-  const prices = ['10', '20', '50'];
-  if (filters.maxPrice && !prices.includes(filters.maxPrice))
-    prices.unshift(filters.maxPrice);
-  const priceOptions = [
-    { value: '', label: copy.allPrices },
-    ...prices.map((amount) => ({
-      value: amount,
-      label: copy.upTo.replace('{amount}', amount),
-    })),
-  ];
-  const sortOptions: { value: OutletFilters['sort']; label: string; hint?: string }[] = [
-    { value: 'rank', label: copy.rank, hint: copy.rankHint },
-    { value: 'price-asc', label: copy.priceAsc },
-    { value: 'price-desc', label: copy.priceDesc },
-    { value: 'sales', label: copy.sales, hint: copy.salesHint },
-    { value: 'latest', label: copy.latest },
-  ];
   const showControls = !library || signedIn;
   return (
     <div className="space-y-6">
@@ -198,91 +108,94 @@ export function OutletContent({
           </TabsList>
           {showControls && (
             <div className="flex gap-2 pb-2">
-              <FilterMenu
-                topic
-                label={filters.category === 'all' ? copy.topic : copy[filters.category]}
-                value={filters.category}
+              <OutletTopicFilter
+                category={filters.category}
+                language={data.scope.language}
                 disabled={loading}
-                options={categories.map((category) => ({
-                  value: category,
-                  label: category === 'all' ? copy.allTopics : copy[category],
-                }))}
-                onChange={(category) =>
-                  change({ category: category as OutletFilters['category'] })
-                }
+                onChange={(category) => change({ category })}
               />
-              {!library && (
-                <FilterMenu
-                  label={
-                    filters.maxPrice
-                      ? copy.upTo.replace('{amount}', filters.maxPrice)
-                      : copy.price
-                  }
-                  value={filters.maxPrice}
-                  disabled={loading}
-                  options={priceOptions}
-                  onChange={(maxPrice) => change({ maxPrice })}
-                />
-              )}
             </div>
           )}
         </div>
         <TabsPanel value={library ? 'library' : 'all'} className="space-y-5 pt-4">
-          {library && !signedIn ? (
-            <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
-              <ShoppingBag
-                className="mx-auto size-8 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <p className="text-sm text-muted-foreground">{copy.loginMessage}</p>
-              <Button onClick={() => openLoginDialog()}>{copy.login}</Button>
-            </div>
-          ) : (
-            <>
-              {!library && (
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                  <div
-                    role="group"
-                    aria-label={copy.sort}
-                    className="flex flex-wrap items-center gap-x-1 gap-y-1"
-                  >
-                    {sortOptions.map((option) => (
-                      <Button
-                        key={option.value}
-                        type="button"
-                        appearance="ghost"
-                        tone={filters.sort === option.value ? 'brand' : 'neutral'}
-                        size="sm"
-                        aria-pressed={filters.sort === option.value}
-                        title={option.hint}
-                        disabled={loading}
-                        onClick={() => change({ sort: option.value })}
-                        className={`h-8 rounded-md px-2 text-xs t:text-sm ${filters.sort === option.value ? 'font-semibold' : 'text-muted-foreground'}`}
-                      >
-                        {filters.sort === option.value && (
-                          <Check className="size-3.5" aria-hidden="true" />
-                        )}
-                        {option.label}
-                      </Button>
-                    ))}
-                  </div>
-                  {signedIn && (
-                    <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-                      <Checkbox
-                        checked={filters.hideOwned}
-                        disabled={loading}
-                        onCheckedChange={(hideOwned) => change({ hideOwned })}
-                      />
-                      {copy.hideOwned}
-                    </label>
-                  )}
-                </div>
-              )}
-              <OutletProductList data={data} library={library} loading={loading} />
-            </>
-          )}
+          {children ?? <OutletResults data={data} library={library} loading={loading} />}
         </TabsPanel>
       </Tabs>
     </div>
+  );
+}
+
+/** Only this region changes when navigating between the nested Outlet routes. */
+export function OutletResults({
+  data,
+  library = false,
+  loading = false,
+}: {
+  data: OutletLoaderData;
+  library?: boolean;
+  loading?: boolean;
+}) {
+  const copy = outletCopy(data.scope.language);
+  const [, setParams] = useSearchParams();
+  const { filters } = data;
+  const signedIn = Boolean(data.scope.viewerId);
+  const change = (patch: Partial<OutletFilters>) =>
+    setParams(outletQueryParams({ ...filters, ...patch }), { preventScrollReset: true });
+  const sortOptions: { value: OutletFilters['sort']; label: string; hint?: string }[] = [
+    { value: 'rank', label: copy.rank, hint: copy.rankHint },
+    { value: 'price-asc', label: copy.priceAsc },
+    { value: 'price-desc', label: copy.priceDesc },
+    { value: 'sales', label: copy.sales, hint: copy.salesHint },
+    { value: 'latest', label: copy.latest },
+  ];
+  return library && !signedIn ? (
+    <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
+      <ShoppingBag className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+      <p className="text-sm text-muted-foreground">{copy.loginMessage}</p>
+      <Button onClick={() => openLoginDialog()}>{copy.login}</Button>
+    </div>
+  ) : (
+    <>
+      {!library && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div
+            role="group"
+            aria-label={copy.sort}
+            className="flex flex-wrap items-center gap-x-1 gap-y-1"
+          >
+            {sortOptions.map((option) => (
+              <Button
+                key={option.value}
+                type="button"
+                appearance="ghost"
+                tone={filters.sort === option.value ? 'brand' : 'neutral'}
+                size="sm"
+                aria-pressed={filters.sort === option.value}
+                title={option.hint}
+                disabled={loading}
+                onClick={() => change({ sort: option.value })}
+                className={`h-8 rounded-md px-2 text-xs t:text-sm ${filters.sort === option.value ? 'font-semibold' : 'text-muted-foreground'}`}
+              >
+                {filters.sort === option.value && (
+                  <Check className="size-3.5" aria-hidden="true" />
+                )}
+                {option.label}
+              </Button>
+            ))}
+          </div>
+          {signedIn && (
+            <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
+              <Checkbox
+                checked={filters.hideOwned}
+                disabled={loading}
+                onCheckedChange={(hideOwned) => change({ hideOwned })}
+              />
+              {copy.hideOwned}
+            </label>
+          )}
+        </div>
+      )}
+      <OutletProductList data={data} library={library} loading={loading} />
+    </>
   );
 }

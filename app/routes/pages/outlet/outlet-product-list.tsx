@@ -143,7 +143,7 @@ export function OutletProductList({
       className="space-y-6"
     >
       {items.length > 0 ? (
-        <div className="grid grid-cols-1 items-stretch gap-4 @min-[480px]:grid-cols-2 @min-[760px]:grid-cols-3 @min-[760px]:gap-5 @min-[1120px]:grid-cols-4">
+        <div className="grid grid-cols-1 items-stretch gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3 @min-[1000px]:grid-cols-4 @min-[1280px]:gap-4">
           {items.map((product) => (
             <OutletCard
               key={product.id}
