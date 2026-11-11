@@ -67,7 +67,7 @@ test('explicit set request validates viewer, section and resulting state', async
   );
   await assert.rejects(requestOutletFavorite('one', true, 'user'));
 });
-test('failed writes preserve state and duplicate pending clicks send only once', async (t) => {
+test('saving updates the star before the response, rolls back on failure and prevents duplicate writes', async (t) => {
   const client = new QueryClient();
   let finish!: (response: Response) => void;
   const fetch = t.mock.method(
@@ -80,6 +80,11 @@ test('failed writes preserve state and duplicate pending clicks send only once',
   );
   try {
     const first = saveOutletFavorite(client, 'user', 'one', false);
+    assert.deepEqual(client.getQueryData(outletFavoriteKey('user', 'one', 0)), {
+      isFavorite: true,
+      pending: true,
+      error: false,
+    });
     await saveOutletFavorite(client, 'user', 'one', false);
     assert.equal(fetch.mock.calls.length, 1);
     finish(new Response('failed', { status: 503 }));
@@ -88,6 +93,87 @@ test('failed writes preserve state and duplicate pending clicks send only once',
       isFavorite: false,
       pending: false,
       error: true,
+    });
+  } finally {
+    client.clear();
+  }
+});
+test('removing updates the star immediately and keeps the card available when the request fails', async (t) => {
+  const client = new QueryClient();
+  let finish!: (response: Response) => void;
+  t.mock.method(
+    globalThis,
+    'fetch',
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  try {
+    const saved = outletInfiniteOptions(fixture(), false, null, true);
+    client.setQueryData(saved.queryKey, saved.initialData);
+    const pending = saveOutletFavorite(client, 'user', 'one', true);
+    assert.equal(
+      client.getQueryData<{ isFavorite: boolean }>(outletFavoriteKey('user', 'one', 0))
+        ?.isFavorite,
+      false,
+    );
+    finish(new Response('failed', { status: 503 }));
+    await assert.rejects(pending);
+    assert.deepEqual(client.getQueryData(outletFavoriteKey('user', 'one', 0)), {
+      isFavorite: true,
+      pending: false,
+      error: true,
+    });
+    assert.deepEqual(client.getQueryData(saved.queryKey), saved.initialData);
+  } finally {
+    client.clear();
+  }
+});
+test('successful optimistic changes commit lists and allow the next toggle', async (t) => {
+  const client = new QueryClient();
+  let finish!: (response: Response) => void;
+  const fetch = t.mock.method(
+    globalThis,
+    'fetch',
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  try {
+    const saved = outletInfiniteOptions(fixture(), false, null, true);
+    client.setQueryData(saved.queryKey, saved.initialData);
+    const removed = saveOutletFavorite(client, 'user', 'one', true);
+    assert.equal(
+      client.getQueryData<{ isFavorite: boolean }>(outletFavoriteKey('user', 'one', 0))
+        ?.isFavorite,
+      false,
+    );
+    finish(Response.json({ viewerId: 'user', paywallId: 'one', isFavorite: false }));
+    await removed;
+    assert.deepEqual(
+      client
+        .getQueryData<{ pages: OutletListing[] }>(saved.queryKey)!
+        .pages[0].items.map((item) => item.id),
+      ['two'],
+    );
+    const restored = saveOutletFavorite(client, 'user', 'one', true);
+    assert.equal(
+      client.getQueryData<{ isFavorite: boolean }>(outletFavoriteKey('user', 'one', 0))
+        ?.isFavorite,
+      true,
+    );
+    assert.deepEqual(
+      JSON.parse(String((fetch.mock.calls[1].arguments[1] as RequestInit).body)),
+      { paywallId: 'one', isFavorite: true },
+    );
+    finish(Response.json({ viewerId: 'user', paywallId: 'one', isFavorite: true }));
+    await restored;
+    assert.deepEqual(client.getQueryData(outletFavoriteKey('user', 'one', 0)), {
+      isFavorite: true,
+      pending: false,
+      error: false,
     });
   } finally {
     client.clear();
@@ -107,15 +193,15 @@ test('response after account change cannot write favorite state or list membersh
   try {
     setListSession(client, { viewerId: 'user', language: 'ko' });
     const pending = saveOutletFavorite(client, 'user', 'one', false);
+    const beforeSwitch = client.getQueryData(outletFavoriteKey('user', 'one', 0));
     resetListSession(client, false);
     setListSession(client, { viewerId: 'other', language: 'ko' });
     finish(Response.json({ viewerId: 'user', paywallId: 'one', isFavorite: true }));
     await pending;
     assert.equal(client.getQueryData(outletFavoriteKey('other', 'one', 1)), undefined);
-    assert.equal(
-      client.getQueryData<{ isFavorite: boolean }>(outletFavoriteKey('user', 'one', 0))
-        ?.isFavorite,
-      false,
+    assert.deepEqual(
+      client.getQueryData(outletFavoriteKey('user', 'one', 0)),
+      beforeSwitch,
     );
   } finally {
     client.clear();

@@ -60,7 +60,8 @@ test('favorite button uses the market star style and exposes its action and stat
   assert.match(html, /aria-label="Add to wishlist: Saved section"/);
   assert.match(html, /text-muted-foreground/);
   assert.doesNotMatch(html, /fill-brand/);
-  assert.match(html, /absolute top-2 right-2/);
+  assert.match(html, /absolute top-1 right-1 z-10 size-7/);
+  assert.match(html, /size-4 text-muted-foreground/);
   click();
   assert.equal(toggles, 1);
   state.isFavorite = true;
@@ -78,13 +79,18 @@ test('anonymous activation opens login without changing favorites', () => {
   assert.equal(toggles, 0);
 });
 
-test('pending mutations keep their state and block repeated activation', () => {
-  state = { isFavorite: true, pending: true, error: null };
-  const html = render();
-  assert.match(html, /aria-pressed="true"/);
-  assert.match(html, /aria-busy="true"/);
-  assert.match(html, /aria-disabled="true"|disabled=""/);
-  click();
+test('pending mutations show the updated star without loading UI and block repeated activation', () => {
+  for (const isFavorite of [true, false]) {
+    state = { isFavorite, pending: true, error: null };
+    const html = render();
+    assert.match(html, new RegExp(`aria-pressed="${isFavorite}"`));
+    assert.doesNotMatch(html, /aria-busy=|aria-disabled=|disabled=""|data-loading=""/);
+    assert.equal((html.match(/<svg\b/g) || []).length, 1);
+    assert.match(html, /lucide-star/);
+    if (isFavorite) assert.match(html, /size-4 fill-brand text-brand-text/);
+    else assert.doesNotMatch(html, /fill-brand/);
+    click();
+  }
   assert.equal(toggles, 0);
 });
 

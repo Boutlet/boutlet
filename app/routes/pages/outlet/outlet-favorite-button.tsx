@@ -32,14 +32,13 @@ export function OutletFavoriteButton({
         appearance="ghost"
         tone="neutral"
         iconOnly
-        size="sm"
-        loading={pending}
+        size="xs"
         disabled={disabled}
         aria-pressed={isFavorite}
         aria-label={label}
         aria-describedby={error ? errorId : undefined}
         title={label}
-        className={`absolute top-2 right-2 z-10 size-9 rounded-full backdrop-blur-sm ${isFavorite ? 'bg-brand-soft text-brand-text' : 'bg-surface/60 text-muted-foreground'}`}
+        className={`absolute top-1 right-1 z-10 size-7 rounded-full backdrop-blur-sm ${isFavorite ? 'bg-brand-soft text-brand-text' : 'bg-surface/60 text-muted-foreground'}`}
         onClick={() => {
           if (pending || disabled) return;
           if (!viewerId) {
@@ -53,8 +52,8 @@ export function OutletFavoriteButton({
           aria-hidden="true"
           className={
             isFavorite
-              ? 'size-4.5 fill-brand text-brand-text'
-              : 'size-4.5 text-muted-foreground'
+              ? 'size-4 fill-brand text-brand-text'
+              : 'size-4 text-muted-foreground'
           }
           strokeWidth={1.75}
         />

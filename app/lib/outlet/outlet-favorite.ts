@@ -68,7 +68,7 @@ export function applyOutletFavorite(
   }
 }
 
-/** Explicit desired-state writes are serialized for a section, including duplicate cards. */
+/** Show the new star state immediately, while serializing writes across duplicate cards. */
 export async function saveOutletFavorite(
   client: QueryClient,
   viewerId: string,
@@ -87,10 +87,13 @@ export async function saveOutletFavorite(
     isListGenerationCurrent(client, generation) &&
     (!getListSession(client).session ||
       getListSession(client).session?.viewerId === viewerId);
-  client.setQueryData(key, { ...previous, pending: true, error: false });
+  const desired = !previous.isFavorite;
+  client.setQueryData(key, { isFavorite: desired, pending: true, error: false });
   try {
-    const isFavorite = await requestOutletFavorite(id, !previous.isFavorite, viewerId);
+    const isFavorite = await requestOutletFavorite(id, desired, viewerId);
     if (!isCurrent()) return;
+    // Keep the card available for rollback/retry until removal is confirmed.
+    // Every mounted copy already shows the optimistic star through the shared key.
     applyOutletFavorite(client, viewerId, id, isFavorite);
     client.setQueryData(key, { isFavorite, pending: false, error: false });
   } catch (error) {
