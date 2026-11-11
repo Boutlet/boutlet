@@ -13,6 +13,7 @@ export { FilterIcon } from './filter-icon';
 export { FlagIcon } from './flag-icon';
 export { GlobeIcon } from './globe-icon';
 export { GridIcon } from './grid-icon';
+export { HeartIcon } from './heart-icon';
 export { HomeIcon } from './home-icon';
 export { Icon, type IconProps } from './icon';
 export { InfoIcon } from './info-icon';

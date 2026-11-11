@@ -28,6 +28,11 @@ const dependencies: Record<string, unknown> = {
   react: React,
   'lucide-react': icons,
   'react-router': router,
+  '~/components/icons': {
+    HeartIcon: (props: React.SVGProps<SVGSVGElement>) => (
+      <svg {...props} data-heart-icon />
+    ),
+  },
   '~/components/ui/primitives/button': button,
   '~/components/ui/primitives/checkbox': checkbox,
   '~/components/ui/primitives/input': input,
@@ -136,6 +141,8 @@ test('anonymous favorites keep their tab selected and offer login in every suppo
     const html = render(data, false, true);
     assert.ok(html.includes(outletCopy(language).favoritesLoginMessage));
     assert.ok(html.includes(outletCopy(language).favorites));
+    assert.match(html, /data-heart-icon/);
+    assert.doesNotMatch(html, /lucide-star/);
     assert.match(
       html,
       /aria-selected="true"[^>]*href="\/outlet\/favorites"|href="\/outlet\/favorites"[^>]*aria-selected="true"/,

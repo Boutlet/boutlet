@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 
-import * as icons from 'lucide-react';
 import * as React from 'react';
 import * as jsxRuntime from 'react/jsx-runtime';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { HeartIcon } from '~/components/icons';
 import { Button, type ButtonProps } from '~/components/ui/primitives/button';
 import type { OutletProduct } from '~/lib/outlet/outlet.types';
 
@@ -21,7 +21,7 @@ const { OutletFavoriteButton } = loadModule<typeof import('./outlet-favorite-but
   {
     'react/jsx-runtime': jsxRuntime,
     react: React,
-    'lucide-react': icons,
+    '~/components/icons': { HeartIcon },
     '~/components/ui/primitives/button': {
       Button: (props: ButtonProps) => {
         buttonProps = props;
@@ -53,7 +53,7 @@ beforeEach(() => {
   state = { isFavorite: false, pending: false, error: null };
 });
 
-test('favorite button uses the market star style and exposes its action and state', () => {
+test('favorite button uses the shared heart icon and exposes its action and state', () => {
   let html = render();
   assert.match(html, /<button\b[^>]*type="button"/);
   assert.match(html, /aria-pressed="false"/);
@@ -79,14 +79,13 @@ test('anonymous activation opens login without changing favorites', () => {
   assert.equal(toggles, 0);
 });
 
-test('pending mutations show the updated star without loading UI and block repeated activation', () => {
+test('pending mutations show the updated heart without loading UI and block repeated activation', () => {
   for (const isFavorite of [true, false]) {
     state = { isFavorite, pending: true, error: null };
     const html = render();
     assert.match(html, new RegExp(`aria-pressed="${isFavorite}"`));
     assert.doesNotMatch(html, /aria-busy=|aria-disabled=|disabled=""|data-loading=""/);
     assert.equal((html.match(/<svg\b/g) || []).length, 1);
-    assert.match(html, /lucide-star/);
     if (isFavorite) assert.match(html, /size-4 fill-brand text-brand-text/);
     else assert.doesNotMatch(html, /fill-brand/);
     click();

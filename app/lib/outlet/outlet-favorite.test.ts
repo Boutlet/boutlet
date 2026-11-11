@@ -67,7 +67,7 @@ test('explicit set request validates viewer, section and resulting state', async
   );
   await assert.rejects(requestOutletFavorite('one', true, 'user'));
 });
-test('saving updates the star before the response, rolls back on failure and prevents duplicate writes', async (t) => {
+test('saving updates the favorite state before the response, rolls back on failure and prevents duplicate writes', async (t) => {
   const client = new QueryClient();
   let finish!: (response: Response) => void;
   const fetch = t.mock.method(
@@ -98,7 +98,7 @@ test('saving updates the star before the response, rolls back on failure and pre
     client.clear();
   }
 });
-test('removing updates the star immediately and keeps the card available when the request fails', async (t) => {
+test('removing updates the favorite state immediately and keeps the card available when the request fails', async (t) => {
   const client = new QueryClient();
   let finish!: (response: Response) => void;
   t.mock.method(

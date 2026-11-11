@@ -1,6 +1,6 @@
-import { Star } from 'lucide-react';
 import { useId } from 'react';
 
+import { HeartIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import type { OutletProduct } from '~/lib/outlet/outlet.types';
 import { useOutletFavorite } from '~/lib/outlet/use-outlet-favorite';
@@ -48,14 +48,13 @@ export function OutletFavoriteButton({
           void toggle();
         }}
       >
-        <Star
+        <HeartIcon
           aria-hidden="true"
           className={
             isFavorite
-              ? 'size-4 fill-brand text-brand-text'
-              : 'size-4 fill-surface/80 text-muted-foreground'
+              ? 'size-3.75 fill-brand text-brand-text'
+              : 'size-3.75 fill-surface/40 text-muted-foreground/60'
           }
-          strokeWidth={1.75}
         />
       </Button>
       {error && (

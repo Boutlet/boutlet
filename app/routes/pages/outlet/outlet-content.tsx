@@ -1,7 +1,8 @@
-import { Check, FlaskConical, Search, ShoppingBag, Star, X } from 'lucide-react';
+import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
+import { HeartIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { Input } from '~/components/ui/primitives/input';
@@ -187,7 +188,7 @@ export function OutletResults({
   return (library || favorites) && !signedIn ? (
     <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
       {favorites ? (
-        <Star className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+        <HeartIcon className="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
       ) : (
         <ShoppingBag
           className="mx-auto size-8 text-muted-foreground"

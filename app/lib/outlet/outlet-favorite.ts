@@ -68,7 +68,7 @@ export function applyOutletFavorite(
   }
 }
 
-/** Show the new star state immediately, while serializing writes across duplicate cards. */
+/** Show the favorite state immediately, while serializing writes across duplicate cards. */
 export async function saveOutletFavorite(
   client: QueryClient,
   viewerId: string,
@@ -93,7 +93,7 @@ export async function saveOutletFavorite(
     const isFavorite = await requestOutletFavorite(id, desired, viewerId);
     if (!isCurrent()) return;
     // Keep the card available for rollback/retry until removal is confirmed.
-    // Every mounted copy already shows the optimistic star through the shared key.
+    // Every mounted copy already shows the optimistic state through the shared key.
     applyOutletFavorite(client, viewerId, id, isFavorite);
     client.setQueryData(key, { isFavorite, pending: false, error: false });
   } catch (error) {
