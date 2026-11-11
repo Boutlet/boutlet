@@ -160,6 +160,38 @@ test('only the requested paywall key is unlocked even when a response contains a
   assert.ok(read().pages[0].resources.lockedPaywallsByPostId[target.postId].next);
 });
 
+test('legacy unlock bundles retain matching public translations without reusing edited fields or replaced paywalls', async (t) => {
+  const { client, actions, read } = setup(t);
+  const current = initialData();
+  const title = '유료 구간';
+  const description = '새 설명';
+  const translatedTitle = { en: 'Paid section' };
+  Object.assign(
+    current.pages[0].resources.lockedPaywallsByPostId[target.postId][target.key],
+    {
+      title,
+      description: '이전 설명',
+      publicI18n: {
+        title: translatedTitle,
+        description: { en: 'Old description' },
+      },
+    },
+  );
+  client.setQueryData(cacheKey, current);
+  const readPublicI18n = () =>
+    read().pages[0].resources.paywallsByPostId[target.postId][target.key].publicI18n;
+
+  for (let i = 0; i < 2; i++) {
+    await actions.merge(content({ title, description }));
+    assert.deepEqual(readPublicI18n(), { title: translatedTitle });
+  }
+  const publicI18n = { description: { en: 'New description' } };
+  await actions.merge(content({ title, description, publicI18n }));
+  assert.deepEqual(readPublicI18n(), publicI18n);
+  await actions.merge(content({ id: 'replacement', title, description }));
+  assert.equal(readPublicI18n(), undefined);
+});
+
 test('missing or mismatched authorized targets do not unlock the card', async (t) => {
   const { actions, read, before } = setup(t);
   for (const response of [

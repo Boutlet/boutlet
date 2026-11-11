@@ -127,6 +127,18 @@ function createPaywallContentActionsInternal(
         const resources = page.resources;
         const previous = resources.paywallsByPostId[target.postId]?.[target.key];
         const locked = { ...resources.lockedPaywallsByPostId[target.postId] };
+        // A legacy authorized response can reuse verified metadata for unchanged source text.
+        const previousPublic =
+          paywall.publicI18n === undefined
+            ? [previous, locked[target.key]].find(
+                (item) => item?.id === paywall.id && item?.publicI18n,
+              )
+            : undefined;
+        const titleI18n =
+          paywall.title === previousPublic?.title && previousPublic?.publicI18n?.title;
+        const descriptionI18n =
+          paywall.description === previousPublic?.description &&
+          previousPublic?.publicI18n?.description;
         delete locked[target.key];
         return {
           ...page,
@@ -153,6 +165,12 @@ function createPaywallContentActionsInternal(
                     previous?.i18nByBlockId !== undefined && {
                       i18nByBlockId: previous.i18nByBlockId,
                     }),
+                  ...((titleI18n || descriptionI18n) && {
+                    publicI18n: {
+                      ...(titleI18n && { title: titleI18n }),
+                      ...(descriptionI18n && { description: descriptionI18n }),
+                    },
+                  }),
                 },
               },
             },

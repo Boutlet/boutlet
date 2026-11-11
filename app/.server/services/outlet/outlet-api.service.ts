@@ -5,6 +5,8 @@ import {
   normalizePostLocale,
   type PostLocalization,
 } from '~/common/utils/post-localization';
+import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
+import type { UiLanguage } from '~/lib/i18n/translate';
 import type {
   OutletFilters,
   OutletListing,
@@ -15,7 +17,7 @@ import { outletQueryParams } from '~/lib/outlet/outlet-query';
 
 export const OUTLET_HEADERS = {
   'Cache-Control': 'private, no-store',
-  Vary: 'Cookie, Accept-Language',
+  Vary: `Cookie, Accept-Language, ${UI_LANGUAGE_HEADER}`,
 };
 export const OUTLET_FAVORITES_HEADERS = {
   ...OUTLET_HEADERS,
@@ -189,7 +191,7 @@ export function parseOutletListing(
         id: id(section.id),
         key: unavailable ? '' : (text(section.key, 128) ?? ''),
         title: unavailable ? null : text(section.title),
-        description: unavailable ? null : text(section.description, 4000),
+        description: unavailable ? null : text(section.description, 5000),
         thumbnailUrl: unavailable ? null : imageUrl(section.thumbnailUrl),
         preview: unavailable ? null : normalizePostPaywallPreview(section.preview),
         priceDisplay: amount,
@@ -221,6 +223,7 @@ export function parseOutletListing(
 export async function loadOutletListing(args: {
   request: Request;
   viewerId: string | null;
+  language: UiLanguage;
   library: boolean;
   favorites?: boolean;
   filters: OutletFilters;
@@ -234,7 +237,10 @@ export async function loadOutletListing(args: {
   const cookies = cookie.parse(args.request.headers.get('Cookie') ?? '');
   if (args.viewerId && !cookies.user)
     throw new Response('Unauthorized', { status: 401, headers: responseHeaders });
-  const headers = new Headers({ Accept: 'application/json' });
+  const headers = new Headers({
+    Accept: 'application/json',
+    'Accept-Language': args.language,
+  });
   // A rejected/expired session is never forwarded as a different viewer.
   if (args.viewerId && cookies.user)
     headers.set('Cookie', cookie.serialize('user', cookies.user));

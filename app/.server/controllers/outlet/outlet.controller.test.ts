@@ -4,6 +4,7 @@ import { it } from 'node:test';
 import { data, redirect } from 'react-router';
 
 import { isPublicOriginRequest } from '~/.server/lib/public-origin';
+import { readUiLanguageHeader, UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
 import { readOutletFilters } from '~/lib/outlet/outlet-query';
 import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
 
@@ -51,6 +52,7 @@ function fixture(viewerId: string | null = 'viewer', language = 'ko') {
       },
       '~/lib/outlet/outlet-query': { readOutletFilters },
       '~/lib/outlet/outlet-route': { resolveOutletLocaleRoute },
+      '~/lib/i18n/request-language': { readUiLanguageHeader },
     },
   );
   const args = (
@@ -87,6 +89,7 @@ it('uses the current preference for both neutral routes without a language redir
     ] as const) {
       const result: any = await load(f.args(path));
       assert.equal(result.data.scope.language, language);
+      assert.equal(f.calls.at(-1).language, language);
     }
     const response = (await f.api.outletLibraryLoader(
       f.args('/ja/outlet/library?cursor=next'),
@@ -119,19 +122,22 @@ it('rejects invalid filters before any listing query', async () => {
   assert.equal(f.calls.length, 0);
 });
 
-it('resources return scoped JSON with private noindex headers and never language-redirect', async () => {
-  const f = fixture('viewer', 'ja');
+it('resources retain the list language and return private noindex JSON without redirects', async () => {
+  const f = fixture('viewer', 'ko');
   for (const [path, loader] of [
     ['/resources/outlet/items?sort=sales&cursor=next', f.api.outletItemsResourceLoader],
     ['/resources/outlet/library', f.api.outletLibraryResourceLoader],
     ['/resources/outlet/favorites', f.api.outletFavoritesResourceLoader],
   ] as const) {
-    const response = (await loader(f.args(path))) as Response;
+    const response = (await loader(
+      f.args(path, { headers: { [UI_LANGUAGE_HEADER]: 'ja' } }),
+    )) as Response;
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
     const payload = await response.json();
     assert.deepEqual(payload.scope, { viewerId: 'viewer', language: 'ja' });
+    assert.equal(f.calls.at(-1).language, 'ja');
   }
   assert.equal(f.calls[0].cursor, 'next');
   assert.equal(f.calls[0].filters.sort, 'sales');

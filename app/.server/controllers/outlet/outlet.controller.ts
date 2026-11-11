@@ -14,6 +14,7 @@ import {
   OUTLET_HEADERS,
   setOutletFavorite,
 } from '~/.server/services/outlet/outlet-api.service';
+import { readUiLanguageHeader } from '~/lib/i18n/request-language';
 import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
 import { readOutletFilters } from '~/lib/outlet/outlet-query';
 import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
@@ -34,7 +35,10 @@ async function loadOutlet(
   const ctx = getRequestContext(context);
   const url = args.url ?? new URL(request.url);
   const route = resource
-    ? { locale: ctx.getLanguage(), redirect: null }
+    ? {
+        locale: readUiLanguageHeader(request.headers) ?? ctx.getLanguage(),
+        redirect: null,
+      }
     : resolveOutletLocaleRoute(url, ctx.getLanguage());
   if (!route)
     throw new Response('Not found', {
@@ -72,6 +76,7 @@ async function loadOutlet(
   const listing = await loadOutletListing({
     request,
     viewerId,
+    language: route.locale,
     library,
     ...(favorites && { favorites: true }),
     filters,

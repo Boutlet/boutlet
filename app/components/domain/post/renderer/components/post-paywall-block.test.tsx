@@ -12,6 +12,7 @@ import type { PaywallBlock } from '~/common/types/post-blocks-v1.types';
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
 import * as renderUnits from '../utils/post-render-units';
+import { PostContentLanguageContext } from './post-content-language-context';
 
 type PaywallProps = ComponentProps<
   typeof import('./post-paywall-block').PostPaywallBlock
@@ -64,10 +65,12 @@ let lockedProps: unknown;
 const { PostPaywallBlock } = loadModule<{
   PostPaywallBlock: (props: PaywallProps) => ReactNode;
 }>('./post-paywall-block.tsx', {
+  react: React,
   'react/jsx-runtime': jsxRuntime,
   'tailwind-variants': {
     cn: (...parts: unknown[]) => parts.filter(Boolean).join(' '),
   },
+  './post-content-language-context': { PostContentLanguageContext },
   './post-paywall-access': {
     PaywallAccessHeader: ({ actionClassName }: { actionClassName?: string }) => (
       <header data-access-header className={actionClassName} />
@@ -223,7 +226,7 @@ const { PostDocumentRenderer } = loadModule<{
   '~/components/ui/primitives/button': { Button: () => null },
   '~/lib/i18n': { useUiTranslation: () => (key: string) => key },
   './components/post-content-language-context': {
-    PostContentLanguageContext: React.createContext(undefined),
+    PostContentLanguageContext,
   },
   './components/post-paywall-boundary': boundary,
   './hooks/use-post-document-clamp': {
@@ -269,4 +272,32 @@ test('grouped authorized paywalls inherit document context and remain control-fr
   assert.match(feed, /Authorized body/);
   assert.match(clamped, /Authorized body/);
   assert.doesNotMatch(clamped, /data-detail-region|data-access-header/);
+});
+
+test('locked reader cards use the document locale and restore authored text for the original view', () => {
+  const lockedPaywall = {
+    key: gate.key,
+    title: '유료 구간 제목',
+    description: '작성자 소개',
+    publicI18n: { title: { en: 'Paid section title', ja: '有料セクション' } },
+    options: [],
+  } as LockedPaywall;
+  for (const [locale, title] of [
+    ['en', 'Paid section title'],
+    ['ja', '有料セクション'],
+    [null, '유료 구간 제목'],
+  ] as const) {
+    renderToStaticMarkup(
+      <PostDocumentRenderer
+        document={{ version: 1, blocks: [gate] }}
+        paywall={{ lockedByKey: { [gate.key]: lockedPaywall } }}
+        translation={{ postLang: 'KO', locale }}
+      />,
+    );
+    assert.deepEqual(lockedProps, {
+      lockedPaywall: { ...lockedPaywall, title },
+      filesById: undefined,
+      className: undefined,
+    });
+  }
 });

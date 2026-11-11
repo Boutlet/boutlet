@@ -10,6 +10,7 @@ import type {
 
 import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.types';
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import type { PaywallPublicI18n } from '~/common/utils/paywall-public-i18n';
 import type { PostPaywallPreview } from '~/common/utils/paywall-structure-preview';
 
 export type {
@@ -109,6 +110,7 @@ export type DraftBundlePaywall = {
   scope: PostPaywallScope;
   title: string | null;
   description: string | null;
+  publicI18n?: PaywallPublicI18n;
   preview: PostPaywallPreview | null;
   thumbnailFileId: string | null;
   structure: PostDocumentV1 | null;
@@ -161,6 +163,7 @@ export type LockedPaywall = {
   scope: PostPaywallScope;
   title: string | null;
   description: string | null;
+  publicI18n?: PaywallPublicI18n;
   preview: PostPaywallPreview | null;
   thumbnailFileId: string | null;
   limitedSaleEnabled: boolean;

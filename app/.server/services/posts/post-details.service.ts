@@ -119,6 +119,7 @@ export const findPostDetails = async ({
           scope: true,
           title: true,
           description: true,
+          extra: true,
           preview: true,
           thumbnailFileId: true,
           structure: true,

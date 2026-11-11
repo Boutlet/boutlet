@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 
 import {
   buildLockedPaywallsByKey,
+  buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByKey,
   filterAccessiblePaywallsForPost,
 } from './build-post-paywall-bundle';
@@ -112,6 +113,41 @@ test('legacy accessible rows without localization maps remain supported', () => 
   const bundle = buildPaywallsByKey({ id: 'post', paywalls: [row] });
   assert.equal(bundle.legacy.i18nByBlockId, null);
   assert.deepEqual(bundle.legacy.structure, row.structure);
+});
+
+test('reader paywall bundles project current public text and exclude translation job state and locked content', () => {
+  const original = fixture();
+  original.lang = 'KO';
+  const [free, , paid] = original.paywalls!;
+  for (const row of [free, paid]) {
+    row.title = '유료 구간';
+    row.description = '수정한 설명';
+    row.extra = {
+      privateJob: 'PRIVATE_TRANSLATION_LEASE',
+      publicI18n: {
+        version: 1,
+        sourceLanguage: 'ko',
+        title: {
+          source: row.title,
+          translations: { en: 'Paid section', ja: '有料区間' },
+        },
+        description: { source: '이전 설명', translations: { en: 'STALE_DESCRIPTION' } },
+      },
+    };
+  }
+  const accessible = filterAccessiblePaywallsForPost(original);
+  const unlocked = buildPaywallsByKey(accessible);
+  const locked = buildLockedPaywallsByPostIdFromPaywalls([
+    { ...paid, post: { lang: 'KO' } },
+  ]);
+  const publicI18n = { title: { en: 'Paid section', ja: '有料区間' } };
+  assert.deepEqual(unlocked[free.key].publicI18n, publicI18n);
+  assert.deepEqual(locked.post[paid.key].publicI18n, publicI18n);
+  assert.doesNotMatch(
+    JSON.stringify({ accessible, unlocked, locked }),
+    /PRIVATE_|STALE_/,
+  );
+  assert.ok(free.extra, 'projection must not mutate the original paywall');
 });
 
 test('1000 BOUT atomic Decimal stays a full integer and inactive revisions stay hidden', () => {

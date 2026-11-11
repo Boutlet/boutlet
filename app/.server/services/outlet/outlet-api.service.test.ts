@@ -50,13 +50,22 @@ const payload = () => ({
   ],
 });
 
-it('only forwards the authenticated signed session to a fixed origin and allowlisted endpoint', async (t) => {
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(payload()));
+it('forwards only the signed session and resolved language and keeps the localized public text', async (t) => {
+  const input = payload();
+  const description = '説明'.repeat(2500);
+  input.items[0].post.title = '公開記事';
+  input.items[0].section.title = '有料セクション';
+  input.items[0].section.description = description;
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(input));
   const listing = await loadOutletListing({
     request: new Request('https://attacker.invalid/en/outlet?target=evil', {
-      headers: { Cookie: 'user=signed-user; secret=private; language=signed-ko' },
+      headers: {
+        Cookie: 'user=signed-user; secret=private; language=signed-ko',
+        'Accept-Language': 'ko',
+      },
     }),
     viewerId: 'viewer',
+    language: 'ja' as const,
     library: false,
     filters,
   });
@@ -64,9 +73,12 @@ it('only forwards the authenticated signed session to a fixed origin and allowli
   assert.equal(endpoint.origin, 'http://localhost:3000');
   assert.equal(endpoint.pathname, '/api/outlet/items');
   assert.equal(new Headers(options.headers).get('cookie'), 'user=signed-user');
+  assert.equal(new Headers(options.headers).get('Accept-Language'), 'ja');
   assert.equal(options.redirect, 'error');
   assert.equal(options.cache, 'no-store');
-  assert.equal(listing.items[0].section.title, 'Public section');
+  assert.equal(listing.items[0].post?.title, '公開記事');
+  assert.equal(listing.items[0].section.title, '有料セクション');
+  assert.equal(listing.items[0].section.description, description);
   assert.ok(!JSON.stringify(listing).includes('PRIVATE BODY'));
 });
 
@@ -79,6 +91,7 @@ it('does not request guest libraries or pass stale cookies into the public listi
       headers: { Cookie: 'user=stale' },
     }),
     viewerId: null,
+    language: 'ja' as const,
     library: true,
     filters,
   };
@@ -144,6 +157,7 @@ it('keeps upstream errors private and uses retriable 503 for transport failure',
   const args = {
     request: new Request('https://boutlet.test/en/outlet'),
     viewerId: null,
+    language: 'ja' as const,
     library: false,
     filters,
   };
@@ -227,6 +241,7 @@ it('loads authenticated favorites from their fixed private endpoint', async (t) 
       headers: { Cookie: 'user=signed-user; secret=private' },
     }),
     viewerId: 'viewer',
+    language: 'ja' as const,
     library: false,
     favorites: true,
     filters,
@@ -234,6 +249,7 @@ it('loads authenticated favorites from their fixed private endpoint', async (t) 
   const [endpoint, options] = fetch.mock.calls[0].arguments as [URL, RequestInit];
   assert.equal(endpoint.pathname, '/api/outlet/favorites');
   assert.equal(new Headers(options.headers).get('cookie'), 'user=signed-user');
+  assert.equal(new Headers(options.headers).get('Accept-Language'), 'ja');
   assert.equal(options.redirect, 'error');
   assert.equal(options.cache, 'no-store');
   assert.ok(options.signal instanceof AbortSignal);
@@ -246,6 +262,7 @@ it('loads authenticated favorites from their fixed private endpoint', async (t) 
         headers: { Cookie: 'user=signed-user' },
       }),
       viewerId: 'viewer',
+      language: 'ja' as const,
       library: false,
       favorites: true,
       filters,

@@ -1,4 +1,8 @@
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import {
+  type PaywallPublicI18n,
+  projectPaywallPublicI18n,
+} from '~/common/utils/paywall-public-i18n';
 import { normalizePostPaywallPreview } from '~/common/utils/paywall-structure-preview';
 import type {
   DraftBundlePaywall,
@@ -12,6 +16,7 @@ import { isPaywallContentAccessible } from './paywall-free-unlock';
 
 type PostWithPaywalls = {
   id: string;
+  lang?: string | null;
   authorId?: string | null;
   thumbnailFileId?: string | null;
   document?: {
@@ -24,6 +29,9 @@ type PostWithPaywalls = {
     scope?: string;
     title: string | null;
     description: string | null;
+    extra?: unknown;
+    post?: { lang?: string | null };
+    publicI18n?: PaywallPublicI18n;
     preview: unknown | null;
     thumbnailFileId?: string | null;
     structure: unknown | null;
@@ -111,10 +119,14 @@ export function filterAccessiblePaywallsForPost(
     .filter((paywall) =>
       isPaywallAccessible({ postAuthorId: post.authorId, paywall, userId }),
     )
-    .map((paywall) => ({
-      ...paywall,
-      preview: normalizePostPaywallPreview(paywall.preview),
-    }));
+    .map(({ extra, ...paywall }) => {
+      const publicI18n = projectPaywallPublicI18n({ ...paywall, extra }, post.lang);
+      return {
+        ...paywall,
+        ...(publicI18n && { publicI18n }),
+        preview: normalizePostPaywallPreview(paywall.preview),
+      };
+    });
 
   return {
     ...post,
@@ -141,6 +153,7 @@ function toDraftBundlePaywall(
     scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
+    ...(paywall.publicI18n && { publicI18n: paywall.publicI18n }),
     preview: normalizePostPaywallPreview(paywall.preview),
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     structure: (paywall.structure as PostDocumentV1 | null) ?? null,
@@ -238,7 +251,9 @@ function toLockedPaywallOption(
 
 function toLockedPaywall(
   paywall: NonNullable<PostWithPaywalls['paywalls']>[number],
+  sourceLanguage = paywall.post?.lang,
 ): LockedPaywall {
+  const publicI18n = projectPaywallPublicI18n(paywall, sourceLanguage);
   return {
     id: paywall.id,
     postId: paywall.postId,
@@ -246,6 +261,7 @@ function toLockedPaywall(
     scope: (paywall.scope === 'POST' ? 'POST' : 'BLOCK') as 'BLOCK' | 'POST',
     title: paywall.title,
     description: paywall.description,
+    ...(publicI18n && { publicI18n }),
     preview: normalizePostPaywallPreview(paywall.preview),
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,
@@ -300,7 +316,10 @@ export function buildLockedPaywallsByKey(params: {
   );
 
   return Object.fromEntries(
-    lockedPaywalls.map((paywall) => [paywall.key, toLockedPaywall(paywall)]),
+    lockedPaywalls.map((paywall) => [
+      paywall.key,
+      toLockedPaywall(paywall, originalPost.lang),
+    ]),
   );
 }
 

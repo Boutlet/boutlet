@@ -1,12 +1,29 @@
+import { useContext } from 'react';
 import { cn } from 'tailwind-variants';
 
 import type { PaywallBlock } from '~/common/types/post-blocks-v1.types';
 import type { DraftBundlePaywall, LockedPaywall } from '~/lib/api/posts/types/post.types';
 
-import type { RenderFilesById } from '../types/post-renderer.types';
+import type {
+  PostContentTranslation,
+  RenderFilesById,
+} from '../types/post-renderer.types';
+import { PostContentLanguageContext } from './post-content-language-context';
 import { PostLockedPaywall } from './post-locked-paywall/post-locked-paywall';
 import { PaywallAccessHeader } from './post-paywall-access';
 import { PostPaywallRegion } from './post-paywall-region';
+
+function localizedPublicText<T extends DraftBundlePaywall | LockedPaywall>(
+  paywall: T,
+  locale: PostContentTranslation['locale'],
+): T {
+  if (!locale || !paywall.publicI18n) return paywall;
+  return {
+    ...paywall,
+    title: paywall.publicI18n.title?.[locale] ?? paywall.title,
+    description: paywall.publicI18n.description?.[locale] ?? paywall.description,
+  };
+}
 
 export function PostPaywallBlock({
   paywallBlock,
@@ -29,10 +46,12 @@ export function PostPaywallBlock({
   children?: React.ReactNode;
   className?: string;
 }) {
+  const locale = useContext(PostContentLanguageContext)?.locale;
   if (paywall) {
+    const localized = localizedPublicText(paywall, locale);
     if (presentation === 'article' && hoverPreview) {
       return (
-        <PostPaywallRegion paywall={paywall} className={className}>
+        <PostPaywallRegion paywall={localized} className={className}>
           {children}
         </PostPaywallRegion>
       );
@@ -45,7 +64,10 @@ export function PostPaywallBlock({
       >
         {/* Measurement/editor renderers omit interactive access controls. */}
         {hoverPreview && (
-          <PaywallAccessHeader paywall={paywall} actionClassName={paidPreviewClassName} />
+          <PaywallAccessHeader
+            paywall={localized}
+            actionClassName={paidPreviewClassName}
+          />
         )}
         {children}
       </section>
@@ -53,7 +75,7 @@ export function PostPaywallBlock({
   }
   return (
     <PostLockedPaywall
-      lockedPaywall={lockedPaywall!}
+      lockedPaywall={localizedPublicText(lockedPaywall!, locale)}
       filesById={filesById}
       className={className}
     />
