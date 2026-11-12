@@ -1,5 +1,6 @@
 import type { PostPaywallPreview } from '~/common/utils/paywall-structure-preview';
 import type { PostLocalization } from '~/common/utils/post-localization';
+import type { PaywallInventory } from '~/lib/posts/paywall-inventory';
 
 export type OutletFilters = {
   q: string;
@@ -21,6 +22,7 @@ export type OutletSection = {
   tokenSymbol: string | null;
   network: string | null;
   saleEndsAt: string | null;
+  inventory?: PaywallInventory | null;
   isPurchased: boolean;
   canRead: boolean;
   purchasedAt: string | null;

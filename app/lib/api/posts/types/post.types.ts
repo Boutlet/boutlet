@@ -12,6 +12,7 @@ import type { ChannelPreview, SafePost, UserPreview } from '~/common/types/data.
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import type { PaywallPublicI18n } from '~/common/utils/paywall-public-i18n';
 import type { PostPaywallPreview } from '~/common/utils/paywall-structure-preview';
+import type { PaywallInventory } from '~/lib/posts/paywall-inventory';
 
 export type {
   PostPaywallPreview,
@@ -168,6 +169,7 @@ export type LockedPaywall = {
   thumbnailFileId: string | null;
   limitedSaleEnabled: boolean;
   maxSupply: number | null;
+  inventory?: PaywallInventory | null;
   saleEndsAt: string | null;
   reserveSeconds: number | null;
   freeUnlockEnabled: boolean;

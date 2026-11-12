@@ -72,7 +72,8 @@ const definitelyUnsettledReasons = new Set([
 ]);
 
 function rejectedPaymentReason(response: ContentResult) {
-  if (response.ok !== false || ![403, 503].includes(response.status ?? 0)) return;
+  if (response.ok !== false || ![403, 409, 410, 503].includes(response.status ?? 0))
+    return;
   const error = isRecord(response.data) ? response.data.error : undefined;
   if (!isRecord(error) || typeof error.message !== 'string') return;
   // Verification is completed before settlement is requested. The server can
@@ -82,15 +83,19 @@ function rejectedPaymentReason(response: ContentResult) {
     error.message === 'Payment verification failed: facilitator_unavailable'
   )
     return 'facilitator_unavailable';
-  if (response.status !== 403) return;
   if (
     [
       'PAYWALL_SALE_ENDED',
+      'PAYWALL_SOLD_OUT',
+      'PAYWALL_RESERVED',
+      'PAYWALL_RESERVATION_EXPIRED',
+      'PAYWALL_RESERVATION_CANCELED',
       'Payment challenge has expired',
       'Payment authorization has expired',
     ].includes(error.message)
   )
     return error.message;
+  if (response.status !== 403) return;
   const match = /^Payment (?:verification|settlement) failed: ([a-z_]+)$/.exec(
     error.message,
   );

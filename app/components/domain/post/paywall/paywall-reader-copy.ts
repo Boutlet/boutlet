@@ -1,4 +1,8 @@
 import { uiLanguage, useUiLanguage } from '~/lib/i18n';
+import {
+  getPaywallInventoryState,
+  type PaywallInventory,
+} from '~/lib/posts/paywall-inventory';
 
 const ko = {
   section: '유료 구간',
@@ -13,6 +17,15 @@ const ko = {
   otherOptions: '다른 결제 자산도 선택할 수 있어요.',
   unavailable: '현재 구매 가능한 결제 수단이 없어요.',
   saleDeadline: '판매 마감',
+  limitedQuantity: '{count}개 한정',
+  inventoryAvailable: '구매 가능 {count}개',
+  inventoryReserved: '전량 예약 중',
+  inventorySoldOut: '품절',
+  checkInventory: '수량 다시 확인',
+  reservationTime: '선점 남은 시간',
+  reservationCancel: '선점 취소',
+  reservationExpired: '선점 시간이 지났어요. 남은 수량을 다시 확인해 주세요.',
+  reservationCancelled: '선점을 취소했어요.',
   saleEnded: '판매가 종료됐어요',
   saleEndedHint:
     '지금은 새로 구매할 수 없어요. 이미 구매한 콘텐츠는 계속 읽을 수 있어요.',
@@ -69,6 +82,15 @@ const en: Copy = {
   otherOptions: 'Other payment assets are available.',
   unavailable: 'No payment method is currently available.',
   saleDeadline: 'Sales end',
+  limitedQuantity: 'Limited to {count}',
+  inventoryAvailable: '{count} available',
+  inventoryReserved: 'All units currently reserved',
+  inventorySoldOut: 'Sold out',
+  checkInventory: 'Check availability',
+  reservationTime: 'Time left to pay',
+  reservationCancel: 'Cancel reservation',
+  reservationExpired: 'Your reservation expired. Check availability to try again.',
+  reservationCancelled: 'Reservation cancelled.',
   saleEnded: 'Sales have ended',
   saleEndedHint: 'New purchases are closed. Existing purchasers can keep reading.',
   publicOpening: 'This section is now free',
@@ -123,6 +145,15 @@ const ja: Copy = {
   otherOptions: '他の決済資産も選択できます。',
   unavailable: '現在利用できる決済方法がありません。',
   saleDeadline: '販売終了',
+  limitedQuantity: '{count}点限定',
+  inventoryAvailable: '購入可能：{count}点',
+  inventoryReserved: '全数予約中',
+  inventorySoldOut: '売り切れ',
+  checkInventory: '残数を確認',
+  reservationTime: '予約の残り時間',
+  reservationCancel: '予約をキャンセル',
+  reservationExpired: '予約の期限が切れました。残数を確認してください。',
+  reservationCancelled: '予約をキャンセルしました。',
   saleEnded: '販売は終了しました',
   saleEndedHint: '新規購入はできません。購入済みの方は引き続きお読みいただけます。',
   publicOpening: '無料公開されたセクションです',
@@ -168,6 +199,13 @@ const ja: Copy = {
 export const paywallReaderCopy = (language: string): Copy =>
   ({ ko, en, ja })[uiLanguage(language)];
 export const usePaywallReaderCopy = () => paywallReaderCopy(useUiLanguage());
+
+export function paywallInventoryLabel(copy: Copy, inventory: PaywallInventory) {
+  const state = getPaywallInventoryState(inventory);
+  if (state === 'soldOut') return copy.inventorySoldOut;
+  if (state === 'reserved') return copy.inventoryReserved;
+  return copy.inventoryAvailable.replace('{count}', String(inventory.available));
+}
 
 /** Display decimal strings without rounding payment amounts through Number. */
 export function formatPaywallAmount(value: string) {

@@ -1,0 +1,29 @@
+enum PostPaywallReservationStatus {
+  HELD
+  SETTLING
+  COMPLETED
+  CANCELED
+  EXPIRED
+  FAILED
+}
+
+/// One seat per checkout, shared across x402 payment options.
+model PostPaywallReservation {
+  id         String                       @id @db.VarChar(32)
+  paywallId  String                       @db.VarChar(32)
+  paywall    PostPaywall                  @relation(fields: [paywallId], references: [id], onDelete: Restrict)
+  userId     String?                      @db.VarChar(32)
+  user       User?                        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  purchaseId String?                      @unique @db.VarChar(32)
+  purchase   PostPaywallPurchase?         @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  status     PostPaywallReservationStatus @default(HELD)
+  expiresAt  DateTime                     @db.Timestamptz
+  createdAt  DateTime                     @default(now()) @db.Timestamptz
+  updatedAt  DateTime                     @default(now()) @updatedAt @db.Timestamptz
+
+  // The SQL migration enforces at most one held, settling or completed seat per account.
+  @@index([paywallId, status], map: "post_paywall_reservations_paywall_status_idx")
+  @@index([status, expiresAt], map: "post_paywall_reservations_status_expiry_idx")
+  @@index([status, updatedAt], map: "post_paywall_reservations_status_updated_idx")
+  @@map("post_paywall_reservations")
+}

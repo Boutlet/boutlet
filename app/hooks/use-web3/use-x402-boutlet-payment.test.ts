@@ -12,6 +12,7 @@ import { giwaSepolia } from 'wagmi/chains';
 
 import * as fetchUtils from '~/lib/fetch';
 import * as sessions from '~/lib/lists/list-session';
+import * as reservations from '~/lib/posts/paywall-reservation';
 
 import { BoutletExactEvmScheme } from './utils/boutlet-exact-evm-scheme';
 import { buildX402EvmSigner } from './utils/build-x402-signer';
@@ -84,6 +85,7 @@ function fixture(
     response?: (
       url: string,
       signature: string | null,
+      init?: RequestInit,
     ) => Response | Promise<Response> | undefined;
   } = {},
 ) {
@@ -137,7 +139,7 @@ function fixture(
     async (url: string, init?: RequestInit) => {
       const payment = new Headers(init?.headers).get('PAYMENT-SIGNATURE');
       calls.requests.push({ url, signature: payment });
-      const override = await options.response?.(url, payment);
+      const override = await options.response?.(url, payment, init);
       if (override) return override;
       if (options.existingAccess || payment) return Response.json(content);
       const header =
@@ -233,6 +235,8 @@ function fixture(
             serviceUnavailable: 'Payment service unavailable',
             saleEnded: 'Sales have ended',
             contentOpened: 'Content opened',
+            cancelled: 'Cancelled',
+            reservationExpired: 'Reservation expired',
           }),
         };
       if (id === '~/components/ui/primitives/toast')
@@ -253,6 +257,7 @@ function fixture(
       if (id === '~/lib/fetch') return fetchUtils;
       if (id === '~/lib/i18n') return { useUiTranslation: () => (key: string) => key };
       if (id === '~/lib/lists/list-session') return sessions;
+      if (id === '~/lib/posts/paywall-reservation') return reservations;
       if (id === '~/lib/web3/wagmi') return { wagmiConfig: config };
       if (id === './use-external-wallet')
         return {
@@ -384,6 +389,115 @@ test('BOUT checkout challenge signs a V2 router nonce bound to the shared checko
   assert.equal(decoded.args[3], keccak256(toHex('checkout-1')));
   assert.equal(h.calls.typedData[0].domain.name, 'BOUT');
   assert.equal(h.calls.typedData[0].domain.verifyingContract, token);
+});
+
+function limitedCheckout(t: TestContext, failure?: 'sign' | 'submit') {
+  const reservation = {
+    id: 'reservation-1',
+    expiresAt: new Date(Number(blockTimestamp + 180n) * 1000).toISOString(),
+    status: 'HELD',
+  };
+  const serverNow = new Date(Number(blockTimestamp) * 1000).toISOString();
+  const header = x402Http.encodePaymentRequiredHeader({
+    ...challenge,
+    accepts: [
+      {
+        ...requirement,
+        extra: {
+          ...requirement.extra,
+          nonceScheme: 'boutlet-settlement-v2',
+          routerVersion: 2,
+          checkoutId: reservation.id,
+          authorizationExpiresAt: (blockTimestamp + 180n).toString(),
+        },
+      },
+    ],
+  });
+  const requests: string[] = [];
+  const states: string[] = [];
+  const h = fixture(t, {
+    afterSign: () => {
+      if (failure === 'sign')
+        throw Object.assign(new Error('User rejected'), { code: 4001 });
+    },
+    response(url, payment, init) {
+      requests.push(`${init?.method} ${url}`);
+      if (init?.method === 'POST') {
+        assert.equal(h.calls.connected, 1);
+        assert.equal(h.calls.signed, 0);
+        assert.deepEqual(JSON.parse(init.body as string), { optionId: option.id });
+        return Response.json(
+          { reservation, serverNow },
+          { status: 402, headers: { 'PAYMENT-REQUIRED': header } },
+        );
+      }
+      if (init?.method === 'DELETE')
+        return Response.json({
+          reservation: { ...reservation, status: 'CANCELED' },
+          serverNow,
+        });
+      if (url.endsWith('/reservations'))
+        return Response.json({ reservation: null, serverNow });
+      if (url.includes('/reservations?id='))
+        return Response.json({ reservation, serverNow });
+      if (url.endsWith('?accessOnly=true'))
+        return Response.json({ error: { message: 'Payment required' } }, { status: 402 });
+      if (payment) {
+        if (failure === 'submit')
+          return Response.json(
+            {
+              error: { message: 'Payment verification failed: facilitator_unavailable' },
+            },
+            { status: 503 },
+          );
+        return Response.json(content);
+      }
+    },
+  });
+  const args = {
+    ...target,
+    option: { ...option, tokenSymbol: 'BOUT', routerVersion: 2 },
+    limited: true,
+    onReservation: ({
+      reservation,
+    }: ReturnType<typeof reservations.parsePaywallReservationResponse>) => {
+      if (reservation) states.push(reservation.status);
+    },
+  };
+  return { h, args, requests, states };
+}
+
+test('limited checkout holds after wallet setup and submits one signature for that reservation', async (t) => {
+  const { h, args, requests, states } = limitedCheckout(t);
+  assert.deepEqual(await h.hook.paymentPaywallContent(args), content);
+  const path = reservations.paywallContentPath(target);
+  assert.deepEqual(requests, [
+    `GET ${path}?accessOnly=true`,
+    `GET ${path}/reservations`,
+    `POST ${path}/reservations`,
+    `GET ${path}`,
+  ]);
+  assert.deepEqual(states, ['HELD', 'SETTLING']);
+  assert.equal(h.calls.requests.filter((request) => request.signature).length, 1);
+});
+
+test('wallet cancellation releases a limited hold before a signature is submitted', async (t) => {
+  const { h, args, requests, states } = limitedCheckout(t, 'sign');
+  await assert.rejects(h.hook.paymentPaywallContent(args), /User rejected/);
+  assert.match(requests.at(-1) ?? '', /^DELETE .*\/reservations\/reservation-1$/);
+  assert.deepEqual(states, ['HELD', 'CANCELED']);
+  assert.equal(h.calls.requests.filter((request) => request.signature).length, 0);
+});
+
+test('a submitted signature never releases a hold even when a read still reports HELD', async (t) => {
+  const { h, args, requests, states } = limitedCheckout(t, 'submit');
+  await assert.rejects(
+    h.hook.paymentPaywallContent(args),
+    paymentUtils.PaywallPaymentPendingError,
+  );
+  assert.match(requests.at(-1) ?? '', /^GET .*\/reservations\?id=reservation-1$/);
+  assert.ok(requests.every((request) => !request.startsWith('DELETE')));
+  assert.deepEqual(states, ['HELD', 'SETTLING']);
 });
 
 test('existing access returns immediately without decoding or wallet prompts', async (t) => {

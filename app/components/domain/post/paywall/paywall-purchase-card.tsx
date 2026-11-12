@@ -27,11 +27,16 @@ import {
 } from '~/components/ui/primitives/select';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
+import {
+  getPaywallInventoryState,
+  type PaywallInventory,
+} from '~/lib/posts/paywall-inventory';
 import type { PaywallSaleFields } from '~/lib/posts/paywall-sale-status';
 
 import styles from './paywall-purchase-card.module.css';
 import {
   formatPaywallAmount,
+  paywallInventoryLabel,
   paywallNetworkLabel,
   usePaywallReaderCopy,
 } from './paywall-reader-copy';
@@ -255,6 +260,12 @@ export function PaywallPurchaseCard({
   structurePreview,
   sale,
   saleEnded = false,
+  inventory,
+  maxSupply,
+  reservationSeconds,
+  onCancelReservation,
+  onCheckInventory,
+  checkingInventory = false,
   onRefresh,
   refreshing = false,
   options,
@@ -278,6 +289,12 @@ export function PaywallPurchaseCard({
   structurePreview?: unknown;
   sale?: PaywallSaleFields;
   saleEnded?: boolean;
+  inventory?: PaywallInventory | null;
+  maxSupply?: number | null;
+  reservationSeconds?: number | null;
+  onCancelReservation?: () => void;
+  onCheckInventory?: () => void;
+  checkingInventory?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   options: PaywallCardOption[];
@@ -360,6 +377,15 @@ export function PaywallPurchaseCard({
   // Loading also covers the initial access check, before any wallet approval.
   // Keep the steps neutral until the controller reports an actual payment stage.
   const progressIndex = stage === 'loading' ? -1 : stage === 'settle' ? 1 : 0;
+  const stock = inventory ? getPaywallInventoryState(inventory) : undefined;
+  const ownsReservation = reservationSeconds != null && reservationSeconds > 0;
+  const reserved = stock === 'reserved' && !ownsReservation;
+  const soldOut = stock === 'soldOut' && !ownsReservation;
+  const reservationTime =
+    reservationSeconds != null
+      ? `${Math.floor(reservationSeconds / 60)}:${String(reservationSeconds % 60).padStart(2, '0')}`
+      : null;
+  const quantity = inventory?.maxSupply ?? maxSupply;
 
   return (
     <section
@@ -459,6 +485,34 @@ export function PaywallPurchaseCard({
                     </time>
                   </p>
                 )}
+              {quantity && (view === 'preview' || view === 'options') ? (
+                <p className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted px-2.5 py-2 text-xs font-medium text-muted-foreground">
+                  <span>{copy.limitedQuantity.replace('{count}', String(quantity))}</span>
+                  {inventory && <span>{paywallInventoryLabel(copy, inventory)}</span>}
+                </p>
+              ) : null}
+              {reservationTime &&
+                !preview &&
+                (view === 'progress' || view === 'options' || view === 'preview') && (
+                  <div className="mb-2 flex shrink-0 items-center justify-between gap-2 rounded-lg bg-brand-soft/40 px-2.5 text-xs text-brand-text">
+                    <span className="py-2">
+                      {copy.reservationTime}{' '}
+                      <span role="timer" className="font-semibold tabular-nums">
+                        {reservationTime}
+                      </span>
+                    </span>
+                    {onCancelReservation && (
+                      <Button
+                        size="sm"
+                        appearance="ghost"
+                        loading={checkingInventory}
+                        onClick={handleAction(onCancelReservation)}
+                      >
+                        {copy.reservationCancel}
+                      </Button>
+                    )}
+                  </div>
+                )}
               {view === 'ended' || view === 'public' ? (
                 <>
                   <div
@@ -536,10 +590,23 @@ export function PaywallPurchaseCard({
                       ref={action}
                       size="md"
                       className={styles.purchaseButton}
-                      onClick={handleAction(onPurchase)}
-                      disabled={!option || saleEnded || saleState.state !== 'selling'}
+                      onClick={handleAction(reserved ? onCheckInventory : onPurchase)}
+                      disabled={
+                        !option ||
+                        soldOut ||
+                        (reserved && !onCheckInventory) ||
+                        saleEnded ||
+                        saleState.state !== 'selling'
+                      }
+                      loading={reserved && checkingInventory}
                     >
-                      {signedIn || preview ? copy.purchase : copy.login}
+                      {soldOut
+                        ? copy.inventorySoldOut
+                        : reserved
+                          ? copy.checkInventory
+                          : signedIn || preview
+                            ? copy.purchase
+                            : copy.login}
                     </Button>
                   </div>
                 </>
@@ -584,18 +651,29 @@ export function PaywallPurchaseCard({
                       ref={action}
                       size="md"
                       className="h-auto min-h-11 w-full whitespace-normal"
-                      onClick={handleAction(onPay)}
-                      disabled={!option || saleEnded || saleState.state !== 'selling'}
+                      onClick={handleAction(reserved ? onCheckInventory : onPay)}
+                      disabled={
+                        !option ||
+                        soldOut ||
+                        (reserved && !onCheckInventory) ||
+                        saleEnded ||
+                        saleState.state !== 'selling'
+                      }
+                      loading={reserved && checkingInventory}
                     >
                       <WalletIcon className="size-4 shrink-0" aria-hidden="true" />
-                      {preview
-                        ? copy.previewPay
-                        : copy.pay
-                            .replace(
-                              '{amount}',
-                              option ? formatPaywallAmount(option.priceDisplay) : '',
-                            )
-                            .replace('{symbol}', option?.tokenSymbol ?? '')}
+                      {soldOut
+                        ? copy.inventorySoldOut
+                        : reserved
+                          ? copy.checkInventory
+                          : preview
+                            ? copy.previewPay
+                            : copy.pay
+                                .replace(
+                                  '{amount}',
+                                  option ? formatPaywallAmount(option.priceDisplay) : '',
+                                )
+                                .replace('{symbol}', option?.tokenSymbol ?? '')}
                     </Button>
                   </div>
                 </>
@@ -621,6 +699,11 @@ export function PaywallPurchaseCard({
                     <p className="text-xs leading-5 text-muted-foreground">
                       {copy[`${stage}Hint`]}
                     </p>
+                    {error && (
+                      <p role="alert" className="text-xs leading-5 text-danger-text">
+                        {error}
+                      </p>
+                    )}
                     {option && (
                       <p className="text-xs text-muted-foreground">
                         <PaywallNetwork network={option.network} />

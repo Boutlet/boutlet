@@ -8,7 +8,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as router from 'react-router';
 import ts from 'typescript';
 
-import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
+import {
+  formatPaywallAmount,
+  paywallInventoryLabel,
+  paywallReaderCopy,
+} from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PostIcon } from '~/components/icons/post-icon';
 import { getTimeAgo } from '~/lib/date';
 import type { OutletProduct } from '~/lib/outlet/outlet.types';
@@ -26,7 +30,11 @@ const dependencies: Record<string, unknown> = {
   '~/components/domain/post/paywall/paywall-structure-artwork': {
     PaywallStructureArtwork: () => <span data-public-geometry />,
   },
-  '~/components/domain/post/paywall/paywall-reader-copy': { formatPaywallAmount },
+  '~/components/domain/post/paywall/paywall-reader-copy': {
+    formatPaywallAmount,
+    paywallInventoryLabel,
+    paywallReaderCopy,
+  },
   '~/lib/posts/paywall-anchor': { getPaywallPostPath },
   './outlet-copy': { outletCopy },
   './outlet-favorite-button': {
@@ -114,6 +122,16 @@ test('one product card links its entire body to the exact paid section and shows
   assert.match(html, /<time dateTime="2026-11-11T00:00:00.000Z"/);
   assert.doesNotMatch(html, /<details|Explore section|Purchase now/);
   assert.equal((html.match(/<a\b/g) || []).length, 2);
+});
+
+test('limited stock distinguishes seats on hold from confirmed sellout', () => {
+  const product = fixture();
+  product.section.inventory = { maxSupply: 3, available: 0, sold: 2 };
+  assert.match(render(product), /Limited to 3.*All units currently reserved/);
+  product.section.inventory.sold = 3;
+  assert.match(render(product), /Limited to 3.*Sold out/);
+  product.section.canRead = true;
+  assert.doesNotMatch(render(product), /Sold out/);
 });
 
 test('favorite controls are outside both card links and keep the exact paid-section target', () => {

@@ -290,7 +290,9 @@ export const findPostDetails = async ({
   );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
   const lockedPaywallsByKey =
-    buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[postId] ?? {};
+    (await buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any, prisma))[
+      postId
+    ] ?? {};
 
   const curationSummaries = await readPostCurationSummaries([postId]);
   return sanitizeNsfwPayload({

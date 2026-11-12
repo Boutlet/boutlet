@@ -90,6 +90,7 @@ model PostPaywallPurchase {
 
   // 릴레이션
   postPaywallAccesses PostPaywallAccess[]
+  reservation         PostPaywallReservation?
 
   @@unique([payerAddress, nonce])
   @@index([userId, createdAt])

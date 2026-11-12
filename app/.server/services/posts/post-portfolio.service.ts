@@ -226,7 +226,9 @@ export const findPostPortfolioDetails = async ({
   );
   const paywallsByKey = filteredPost ? buildPaywallsByKey(filteredPost as any) : {};
   const lockedPaywallsByKey =
-    buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any)[post.id] ?? {};
+    (await buildLockedPaywallsByPostIdFromPaywalls(lockedPaywalls as any, prisma))[
+      post.id
+    ] ?? {};
 
   return sanitizeNsfwPayload({
     post: filteredPost,

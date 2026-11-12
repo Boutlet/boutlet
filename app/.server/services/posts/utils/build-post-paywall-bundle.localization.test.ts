@@ -115,7 +115,7 @@ test('legacy accessible rows without localization maps remain supported', () => 
   assert.deepEqual(bundle.legacy.structure, row.structure);
 });
 
-test('reader paywall bundles project current public text and exclude translation job state and locked content', () => {
+test('reader paywall bundles project current public text and exclude translation job state and locked content', async () => {
   const original = fixture();
   original.lang = 'KO';
   const [free, , paid] = original.paywalls!;
@@ -137,7 +137,7 @@ test('reader paywall bundles project current public text and exclude translation
   }
   const accessible = filterAccessiblePaywallsForPost(original);
   const unlocked = buildPaywallsByKey(accessible);
-  const locked = buildLockedPaywallsByPostIdFromPaywalls([
+  const locked = await buildLockedPaywallsByPostIdFromPaywalls([
     { ...paid, post: { lang: 'KO' } },
   ]);
   const publicI18n = { title: { en: 'Paid section', ja: '有料区間' } };

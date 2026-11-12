@@ -2,7 +2,11 @@ import { BookOpen, Check, LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
-import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
+import {
+  formatPaywallAmount,
+  paywallInventoryLabel,
+  paywallReaderCopy,
+} from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
 import { PostIcon } from '~/components/icons';
 import { getTimeAgo } from '~/lib/date';
@@ -57,6 +61,11 @@ export function OutletCard({
   const title = section.title || product.post?.title || copy.sectionFallback;
   const sourceLabel = product.post?.title?.trim() || product.post?.previewText?.trim();
   const unavailable = section.status === 'unavailable';
+  const inventory =
+    section.status === 'selling' && !section.canRead && section.inventory
+      ? section.inventory
+      : null;
+  const inventoryCopy = inventory ? paywallReaderCopy(language) : undefined;
   const category = product.post?.categories
     .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
     ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
@@ -94,6 +103,17 @@ export function OutletCard({
         {section.description && (
           <p className="line-clamp-1 text-xs leading-4 text-muted-foreground">
             {section.description}
+          </p>
+        )}
+        {inventory && inventoryCopy && (
+          <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            <span>
+              {inventoryCopy.limitedQuantity.replace(
+                '{count}',
+                String(inventory.maxSupply),
+              )}
+            </span>
+            <span>{paywallInventoryLabel(inventoryCopy, inventory)}</span>
           </p>
         )}
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">

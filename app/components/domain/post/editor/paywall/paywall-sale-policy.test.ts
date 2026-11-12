@@ -125,3 +125,30 @@ test('disabled stale schedules and independent delays remain legacy omissions on
     '',
   );
 });
+
+test('quantity limits round-trip independently of the sale deadline', () => {
+  const schedule = { saleEndsAt: null, freeUnlockAfterSale: false };
+  for (const maxSupply of [3, null]) {
+    assert.deepEqual(parsePaywallSalePolicy(JSON.stringify({ ...schedule, maxSupply })), {
+      ...schedule,
+      maxSupply,
+    });
+  }
+  for (const maxSupply of [0, -1, 2.5, 10_001, '3'])
+    assert.throws(() =>
+      parsePaywallSalePolicy(JSON.stringify({ ...schedule, maxSupply })),
+    );
+  assert.deepEqual(
+    parsePaywallSalePolicy(
+      hydratePaywallSalePolicy({
+        saleEndsAt: null,
+        maxSupply: 3,
+        limitedSaleEnabled: true,
+        freeUnlockEnabled: false,
+        freeUnlockAt: null,
+        freeUnlockDelaySec: null,
+      }),
+    ),
+    { ...schedule, maxSupply: 3 },
+  );
+});

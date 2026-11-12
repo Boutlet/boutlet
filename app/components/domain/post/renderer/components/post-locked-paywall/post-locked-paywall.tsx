@@ -19,6 +19,11 @@ import {
   createPaywallContentActions,
   createPublicPaywallContentActions,
 } from '~/lib/posts/paywall-content';
+import type { PaywallInventory } from '~/lib/posts/paywall-inventory';
+import {
+  type PaywallReservation,
+  paywallReservationTerminal,
+} from '~/lib/posts/paywall-reservation';
 import { getPaywallSaleState } from '~/lib/posts/paywall-sale-status';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -67,9 +72,20 @@ function PaywallPurchaseSession({
 }) {
   const client = useQueryClient();
   const copy = usePaywallReaderCopy();
-  const { status, paymentPaywallContent, reloadPaywallContent } = useX402BoutletPayment({
-    viewerId,
-  });
+  const {
+    status,
+    paymentPaywallContent,
+    reloadPaywallContent,
+    checkPaywallReservation,
+    cancelPaywallReservation,
+  } = useX402BoutletPayment({ viewerId });
+  const limited = lockedPaywall.limitedSaleEnabled && lockedPaywall.maxSupply != null;
+  const [inventory, setInventory] = useState<PaywallInventory | null>();
+  const [reservation, setReservation] = useState<PaywallReservation | null>(null);
+  const [reservationSeconds, setReservationSeconds] = useState<number | null>(null);
+  const [checkingInventory, setCheckingInventory] = useState(false);
+  const inventoryRequest = useRef(0);
+  const submittedReservationId = useRef<string | null>(null);
   const saleState = usePaywallSaleState(lockedPaywall);
   const [serverClosed, setServerClosed] = useState(false);
   const [publicRefreshing, setPublicRefreshing] = useState(false);
@@ -101,6 +117,107 @@ function PaywallPurchaseSession({
   const thumbnailUrl =
     image.sources.find((source) => source.width >= 720)?.url ?? image.fullscreenUrl;
   const target = { postId: lockedPaywall.postId, key: lockedPaywall.key };
+  const applyReservation = useCallback(
+    (state: Awaited<ReturnType<typeof checkPaywallReservation>>) => {
+      if (!mounted.current) return;
+      inventoryRequest.current++;
+      if (state.inventory !== undefined) setInventory(state.inventory);
+      const current = state.reservation;
+      if (current?.status === 'SETTLING') submittedReservationId.current = current.id;
+      if (
+        submittedReservationId.current &&
+        (!current ||
+          (current.id === submittedReservationId.current && current.status === 'HELD'))
+      )
+        return;
+      if (current?.status !== 'SETTLING') submittedReservationId.current = null;
+      setReservation(current);
+      setReservationSeconds(
+        current?.status === 'HELD'
+          ? Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000))
+          : null,
+      );
+    },
+    [],
+  );
+  const refreshInventory = useCallback(async () => {
+    if (!limited || !viewerId) return;
+    const sequence = ++inventoryRequest.current;
+    const state = await checkPaywallReservation({
+      postId: lockedPaywall.postId,
+      key: lockedPaywall.key,
+    }).catch(() => null);
+    if (!state || !mounted.current || sequence !== inventoryRequest.current) return;
+    applyReservation(state);
+    if (!inFlight.current && state.reservation?.status === 'SETTLING') {
+      setRecovery('pending');
+      setStage('recovery');
+    } else if (!inFlight.current && state.reservation?.status === 'COMPLETED') {
+      setRecovery('content');
+      setStage('recovery');
+    }
+  }, [
+    applyReservation,
+    checkPaywallReservation,
+    limited,
+    viewerId,
+    lockedPaywall.postId,
+    lockedPaywall.key,
+  ]);
+
+  useEffect(() => {
+    if (!limited || !viewerId) return;
+    const refresh = () => {
+      if (!inFlight.current) void refreshInventory();
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [limited, viewerId, refreshInventory]);
+
+  useEffect(() => {
+    if (reservation?.status !== 'HELD') return;
+    let expiryChecked = false;
+    const tick = () => {
+      const remaining = Math.max(
+        0,
+        Math.ceil((reservation.deadline - Date.now()) / 1000),
+      );
+      setReservationSeconds(remaining);
+      if (!remaining && !expiryChecked) {
+        expiryChecked = true;
+        void refreshInventory();
+      }
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    return () => clearInterval(timer);
+  }, [reservation, refreshInventory]);
+
+  async function cancelReservation() {
+    if (reservation?.status !== 'HELD' || checkingInventory) return;
+    const id = reservation.id;
+    setCheckingInventory(true);
+    try {
+      const state = await cancelPaywallReservation(target, id);
+      if (!mounted.current) return;
+      applyReservation(state);
+      if (state.reservation?.status === 'SETTLING') {
+        setRecovery('pending');
+        if (!inFlight.current) setStage('recovery');
+      } else if (state.reservation?.status === 'COMPLETED') {
+        setRecovery('content');
+        if (!inFlight.current) setStage('recovery');
+      } else if (paywallReservationTerminal(state.reservation?.status)) {
+        setError(copy.reservationCancelled);
+        if (!inFlight.current) setStage('options');
+      }
+    } catch {
+      if (mounted.current) setError(copy.retryFailed);
+    } finally {
+      if (mounted.current) setCheckingInventory(false);
+    }
+  }
 
   const refreshPublic = useCallback((): Promise<boolean> => {
     if (!lockedPaywall.freeUnlockEnabled || !lockedPaywall.freeUnlockAt)
@@ -167,22 +284,25 @@ function PaywallPurchaseSession({
     };
   }, [saleState.state, refreshPublic]);
 
-  async function unlock(
-    data: Awaited<ReturnType<typeof reloadPaywallContent>>,
-    actions: ReturnType<typeof createPaywallContentActions>,
-  ) {
-    if (!actions.isCurrent()) return;
-    // The immediate bundle opens the section; canonical detail refresh supplies
-    // complete translation/media data. A failed refresh must never re-lock it.
-    const merged = await actions.merge(data);
-    if (merged) {
-      // Publish confirmed content immediately. Translation/media refresh is
-      // supplemental and must not delay opening or turn success into recovery.
-      void actions.refresh().catch(() => {});
-      return;
-    }
-    if (!(await actions.refresh())) throw new Error('paywall-content-unavailable');
-  }
+  const unlock = useCallback(
+    async (
+      data: Awaited<ReturnType<typeof reloadPaywallContent>>,
+      actions: ReturnType<typeof createPaywallContentActions>,
+    ) => {
+      if (!actions.isCurrent()) return;
+      // The immediate bundle opens the section; canonical detail refresh supplies
+      // complete translation/media data. A failed refresh must never re-lock it.
+      const merged = await actions.merge(data);
+      if (merged) {
+        // Publish confirmed content immediately. Translation/media refresh is
+        // supplemental and must not delay opening or turn success into recovery.
+        void actions.refresh().catch(() => {});
+        return;
+      }
+      if (!(await actions.refresh())) throw new Error('paywall-content-unavailable');
+    },
+    [],
+  );
 
   async function pay() {
     const currentSale = getPaywallSaleState(lockedPaywall);
@@ -193,13 +313,19 @@ function PaywallPurchaseSession({
     if (!viewerId) return onLogin();
     if (inFlight.current || !selectedOption) return;
     inFlight.current = true;
+    inventoryRequest.current++;
     const actions = createPaywallContentActions(client, { viewerId, language }, target);
     pendingActions.current = actions;
     setError(undefined);
     setStage('loading');
     let confirmed = false;
     try {
-      const data = await paymentPaywallContent({ ...target, option: selectedOption });
+      const data = await paymentPaywallContent({
+        ...target,
+        option: selectedOption,
+        limited,
+        onReservation: applyReservation,
+      });
       confirmed = true;
       await unlock(data, actions);
     } catch (cause) {
@@ -216,13 +342,20 @@ function PaywallPurchaseSession({
         setStage('recovery');
       } else {
         setStage('options');
+        const reason = cause instanceof PaywallPaymentRejectedError ? cause.reason : '';
+        if (limited) void refreshInventory();
+        const paymentErrors: Record<string, string> = {
+          PAYWALL_SOLD_OUT: copy.inventorySoldOut,
+          PAYWALL_RESERVED: copy.inventoryReserved,
+          PAYWALL_RESERVATION_EXPIRED: copy.reservationExpired,
+          PAYWALL_RESERVATION_CANCELED: copy.reservationCancelled,
+          'Payment challenge has expired': copy.reservationExpired,
+          'Payment authorization has expired': copy.reservationExpired,
+          facilitator_unavailable: copy.serviceUnavailable,
+        };
         setError(
-          cause instanceof PaywallPaymentRejectedError &&
-            cause.reason === 'facilitator_unavailable'
-            ? copy.serviceUnavailable
-            : isWalletRequestCancelled(cause)
-              ? copy.cancelled
-              : copy.failed,
+          paymentErrors[reason] ??
+            (isWalletRequestCancelled(cause) ? copy.cancelled : copy.failed),
         );
       }
     } finally {
@@ -230,27 +363,105 @@ function PaywallPurchaseSession({
     }
   }
 
-  async function retry() {
-    if (!viewerId || inFlight.current) return;
-    const actions =
-      pendingActions.current ??
-      createPaywallContentActions(client, { viewerId, language }, target);
-    if (!actions.isCurrent()) return;
-    inFlight.current = true;
-    setRetrying(true);
-    setError(undefined);
-    try {
-      // Read-only recovery: this path never requests a wallet signature or pays.
-      const data = await reloadPaywallContent(target);
-      if (mounted.current && actions.isCurrent()) setRecovery('content');
-      await unlock(data, actions);
-    } catch {
-      if (mounted.current && actions.isCurrent()) setError(copy.retryFailed);
-    } finally {
-      inFlight.current = false;
-      if (mounted.current) setRetrying(false);
-    }
-  }
+  const retry = useCallback(
+    async (automatic = false): Promise<boolean> => {
+      if (!viewerId || inFlight.current) return false;
+      const target = { postId: lockedPaywall.postId, key: lockedPaywall.key };
+      const actions =
+        pendingActions.current ??
+        createPaywallContentActions(client, { viewerId, language }, target);
+      if (!actions.isCurrent()) return true;
+      inFlight.current = true;
+      if (!automatic) {
+        setRetrying(true);
+        setError(undefined);
+      }
+      try {
+        // Read-only recovery: this path never requests a wallet signature or pays.
+        const data = await reloadPaywallContent(target);
+        if (mounted.current && actions.isCurrent()) setRecovery('content');
+        await unlock(data, actions);
+        return true;
+      } catch {
+        if (!mounted.current || !actions.isCurrent()) return true;
+        const state =
+          limited && recovery === 'pending'
+            ? await checkPaywallReservation(target, reservation?.id).catch(() => null)
+            : null;
+        if (!mounted.current || !actions.isCurrent()) return true;
+        if (state) applyReservation(state);
+        if (state && paywallReservationTerminal(state.reservation?.status)) {
+          setStage('options');
+          setError(
+            state.reservation?.status === 'EXPIRED'
+              ? copy.reservationExpired
+              : copy.failed,
+          );
+          return true;
+        }
+        if (!automatic) setError(copy.retryFailed);
+        return false;
+      } finally {
+        inFlight.current = false;
+        if (!automatic && mounted.current) setRetrying(false);
+      }
+    },
+    [
+      applyReservation,
+      checkPaywallReservation,
+      client,
+      copy.failed,
+      copy.reservationExpired,
+      copy.retryFailed,
+      language,
+      limited,
+      lockedPaywall.key,
+      lockedPaywall.postId,
+      recovery,
+      reloadPaywallContent,
+      reservation?.id,
+      unlock,
+      viewerId,
+    ],
+  );
+
+  useEffect(() => {
+    if (
+      !limited ||
+      !viewerId ||
+      stage !== 'recovery' ||
+      (recovery !== 'pending' && reservation?.status !== 'COMPLETED')
+    )
+      return;
+    const delays = [0, 2_000, 5_000, 15_000, 30_000, 60_000];
+    let attempt = 0;
+    let active = true;
+    let running = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const run = async () => {
+      if (!active || running || document.visibilityState !== 'visible') return;
+      running = true;
+      const done = await retry(true);
+      running = false;
+      if (active && !done && attempt < delays.length)
+        timer = setTimeout(() => void run(), delays[attempt++]);
+    };
+    const resume = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (timer) clearTimeout(timer);
+      attempt = 0;
+      void run();
+    };
+    void run();
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('focus', resume);
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', resume);
+      window.removeEventListener('focus', resume);
+    };
+  }, [limited, recovery, reservation?.status, retry, stage, viewerId]);
 
   return (
     <PaywallPurchaseCard
@@ -260,6 +471,21 @@ function PaywallPurchaseSession({
       structurePreview={lockedPaywall.preview}
       sale={lockedPaywall}
       saleEnded={serverClosed}
+      inventory={inventory === undefined ? lockedPaywall.inventory : inventory}
+      maxSupply={limited ? lockedPaywall.maxSupply : null}
+      reservationSeconds={reservationSeconds}
+      onCancelReservation={
+        reservation?.status === 'HELD' ? () => void cancelReservation() : undefined
+      }
+      checkingInventory={checkingInventory}
+      onCheckInventory={() => {
+        if (!viewerId) return onLogin();
+        if (checkingInventory) return;
+        setCheckingInventory(true);
+        void refreshInventory().finally(() => {
+          if (mounted.current) setCheckingInventory(false);
+        });
+      }}
       onRefresh={() => void refreshPublic()}
       refreshing={publicRefreshing}
       options={options}

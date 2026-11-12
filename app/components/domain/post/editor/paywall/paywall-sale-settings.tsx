@@ -10,6 +10,7 @@ import {
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { DateTimePicker } from '~/components/ui/primitives/date-picker';
 import { Field, FieldLabel } from '~/components/ui/primitives/field';
+import { Input } from '~/components/ui/primitives/input';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiLanguage } from '~/lib/i18n';
 
@@ -19,6 +20,8 @@ export type PaywallSaleSettingsValue = {
   enabled: boolean;
   saleEndsAt: string;
   freeUnlockAfterSale: boolean;
+  quantityLimited?: boolean;
+  maxSupplyInput?: string;
 };
 
 /** One item in the shared settings Accordion. All fields belong to the local form;
@@ -29,17 +32,21 @@ export function PaywallSaleSettings({
   onChange,
   disabled,
   published,
+  limitedSalesEnabled = false,
 }: {
   value: PaywallSaleSettingsValue;
   onChange: (value: PaywallSaleSettingsValue) => void;
   disabled?: boolean;
   published: boolean;
+  limitedSalesEnabled?: boolean;
 }) {
   const copy = usePaywallCopy();
   const language = useUiLanguage();
   const dates = useClientDateTime(language);
   const id = useId();
   const locked = disabled || published;
+  const quantityLocked = locked || !limitedSalesEnabled;
+  const showQuantity = limitedSalesEnabled || value.quantityLimited;
   const summary = value.enabled
     ? value.saleEndsAt
       ? (value.freeUnlockAfterSale ? copy.saleSummaryFree : copy.saleSummaryEnds).replace(
@@ -57,6 +64,11 @@ export function PaywallSaleSettings({
             {summary && (
               <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
                 {summary}
+              </span>
+            )}
+            {value.quantityLimited && value.maxSupplyInput && (
+              <span className="block text-xs font-normal text-muted-foreground">
+                {copy.saleQuantitySummary.replace('{count}', value.maxSupplyInput)}
               </span>
             )}
           </span>
@@ -112,6 +124,41 @@ export function PaywallSaleSettings({
                 : copy.salePaidOnlyHint}
             </p>
           </div>
+          {showQuantity && (
+            <div className="space-y-3 border-t border-border-subtle pt-4">
+              <Field disabled={quantityLocked}>
+                <FieldLabel className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 font-medium">
+                  <Checkbox
+                    id={`${id}-limited`}
+                    checked={value.quantityLimited === true}
+                    disabled={quantityLocked}
+                    onCheckedChange={(quantityLimited) =>
+                      onChange({ ...value, quantityLimited })
+                    }
+                  />
+                  <span>{copy.saleQuantityEnabled}</span>
+                </FieldLabel>
+              </Field>
+              {value.quantityLimited && (
+                <Field disabled={quantityLocked}>
+                  <FieldLabel htmlFor={`${id}-max-supply`}>
+                    {copy.saleQuantity}
+                  </FieldLabel>
+                  <Input
+                    id={`${id}-max-supply`}
+                    inputMode="numeric"
+                    value={value.maxSupplyInput ?? ''}
+                    disabled={quantityLocked}
+                    onValueChange={(maxSupplyInput) =>
+                      onChange({ ...value, maxSupplyInput })
+                    }
+                    maxLength={5}
+                  />
+                  <p className="text-xs text-muted-foreground">{copy.saleQuantityHint}</p>
+                </Field>
+              )}
+            </div>
+          )}
           {published && (
             <p className="text-xs text-muted-foreground">{copy.saleFrozen}</p>
           )}

@@ -25,6 +25,7 @@ import {
   createPaywallContentActions,
   createPublicPaywallContentActions,
 } from '~/lib/posts/paywall-content';
+import { paywallReservationTerminal } from '~/lib/posts/paywall-reservation';
 import { getPaywallSaleState } from '~/lib/posts/paywall-sale-status';
 import { postDetailKey, toPostDetailPage } from '~/lib/posts/post-detail';
 
@@ -159,6 +160,7 @@ function harness(
       if (id === '~/components/domain/post/paywall/use-paywall-sale-state')
         return { usePaywallSaleState: getPaywallSaleState };
       if (id === '~/lib/posts/paywall-sale-status') return { getPaywallSaleState };
+      if (id === '~/lib/posts/paywall-reservation') return { paywallReservationTerminal };
       if (id === '~/components/domain/post/paywall/paywall-reader-copy')
         return { usePaywallReaderCopy: () => copy };
       if (id === '~/hooks/use-root-loader-data')

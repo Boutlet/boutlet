@@ -67,10 +67,11 @@ model PostPaywall {
   extra Json? @db.JsonB
 
   // 릴레이션
-  options   PostPaywallOption[]
-  purchases PostPaywallPurchase[]
-  accesses  PostPaywallAccess[]
-  favorites PostPaywallFavorite[]
+  options      PostPaywallOption[]
+  purchases    PostPaywallPurchase[]
+  accesses     PostPaywallAccess[]
+  reservations PostPaywallReservation[]
+  favorites    PostPaywallFavorite[]
 
   @@unique([postId, key])
   @@index([postId, status])

@@ -36,7 +36,11 @@ import {
   validatePaywallPrice,
 } from './paywall-document';
 import { PaywallOverlay } from './paywall-overlay';
-import { parsePaywallSalePolicy, settingsSalePolicyJson } from './paywall-sale-policy';
+import {
+  isPaywallQuantity,
+  parsePaywallSalePolicy,
+  settingsSalePolicyJson,
+} from './paywall-sale-policy';
 import {
   PaywallSaleSettings,
   type PaywallSaleSettingsValue,
@@ -110,6 +114,8 @@ export function PaywallSettings({
     enabled: Boolean(initialSale.policy?.saleEndsAt),
     saleEndsAt: initialSale.policy?.saleEndsAt ?? '',
     freeUnlockAfterSale: initialSale.policy?.freeUnlockAfterSale ?? false,
+    quantityLimited: initialSale.policy?.maxSupply != null,
+    maxSupplyInput: initialSale.policy?.maxSupply?.toString() ?? '',
   }));
   const [saleChanged, setSaleChanged] = useState(false);
   const currencies = capabilities?.currencies ?? [];
@@ -174,12 +180,27 @@ export function PaywallSettings({
       }
     }
     let salePolicyJson: string;
+    const quantity = Number(sale.maxSupplyInput);
+    if (
+      !published &&
+      capabilities?.limitedSalesEnabled &&
+      sale.quantityLimited &&
+      (!/^\d+$/.test(sale.maxSupplyInput ?? '') || !isPaywallQuantity(quantity))
+    ) {
+      setError(copy.saleQuantityInvalid);
+      return;
+    }
     try {
       salePolicyJson = settingsSalePolicyJson({
         initial: initialValue ? (initialValue.salePolicyJson ?? '') : undefined,
         changed: saleChanged,
         published,
         ...sale,
+        maxSupply: capabilities?.limitedSalesEnabled
+          ? sale.quantityLimited
+            ? quantity
+            : null
+          : undefined,
       });
     } catch {
       setError(copy.saleInvalid);
@@ -514,6 +535,7 @@ export function PaywallSettings({
             <PaywallSaleSettings
               value={sale}
               published={published}
+              limitedSalesEnabled={capabilities?.limitedSalesEnabled}
               disabled={locked || initialSale.invalid}
               onChange={(value) => {
                 setSale(value);

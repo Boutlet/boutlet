@@ -20,6 +20,7 @@ export type PaywallCurrency = {
 export type PaywallCapabilities = {
   currencies: PaywallCurrency[];
   maxOptions: number;
+  limitedSalesEnabled?: boolean;
   revenuePolicy?: CurationRevenuePolicy | null;
 };
 
@@ -70,6 +71,7 @@ export function parsePaywallCapabilities(value: unknown): PaywallCapabilities {
   return {
     currencies,
     maxOptions: Number(value.maxOptions),
+    ...(value.limitedSalesEnabled === true && { limitedSalesEnabled: true }),
     revenuePolicy: isCurrentCurationRevenuePolicy(value.revenuePolicy)
       ? value.revenuePolicy
       : null,

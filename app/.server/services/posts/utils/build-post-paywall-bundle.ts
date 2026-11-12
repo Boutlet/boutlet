@@ -1,3 +1,5 @@
+import { Prisma, type PrismaClient } from '@prisma/client';
+
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
 import {
   type PaywallPublicI18n,
@@ -9,6 +11,7 @@ import type {
   LockedPaywall,
   LockedPaywallOption,
 } from '~/lib/api/posts/types/post.types';
+import type { PaywallInventory } from '~/lib/posts/paywall-inventory';
 
 import { atomicAmountToString } from './atomic-amount-to-string';
 import { collectFileIdsFromStructure } from './collect-file-ids';
@@ -342,17 +345,33 @@ export function buildLockedPaywallsByPostId(params: {
   );
 }
 
-export function buildLockedPaywallsByPostIdFromPaywalls(
+export async function buildLockedPaywallsByPostIdFromPaywalls(
   paywalls: Array<NonNullable<PostWithPaywalls['paywalls']>[number]>,
-): Record<string, Record<string, LockedPaywall>> {
+  reader?: Pick<PrismaClient, '$queryRaw'>,
+): Promise<Record<string, Record<string, LockedPaywall>>> {
   const lockedPaywallsByPostId: Record<string, Record<string, LockedPaywall>> = {};
+  const ids = paywalls
+    .filter((paywall) => paywall.limitedSaleEnabled && paywall.maxSupply != null)
+    .map((paywall) => paywall.id);
+  const inventory = new Map<string, PaywallInventory>();
+  if (reader && ids.length) {
+    const rows = await reader.$queryRaw<(PaywallInventory & { paywallId: string })[]>(
+      Prisma.sql`SELECT "paywallId", "maxSupply", sold, available
+        FROM post_paywall_inventory WHERE "paywallId" IN (${Prisma.join(ids)})`,
+    );
+    for (const { paywallId, ...counts } of rows) inventory.set(paywallId, counts);
+  }
 
   for (const paywall of paywalls) {
     if (!lockedPaywallsByPostId[paywall.postId]) {
       lockedPaywallsByPostId[paywall.postId] = {};
     }
 
-    lockedPaywallsByPostId[paywall.postId][paywall.key] = toLockedPaywall(paywall);
+    const counts = inventory.get(paywall.id);
+    lockedPaywallsByPostId[paywall.postId][paywall.key] = {
+      ...toLockedPaywall(paywall),
+      ...(counts && { inventory: counts }),
+    };
   }
 
   return lockedPaywallsByPostId;

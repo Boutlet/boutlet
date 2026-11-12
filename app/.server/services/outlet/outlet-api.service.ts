@@ -14,6 +14,7 @@ import type {
   OutletSection,
 } from '~/lib/outlet/outlet.types';
 import { outletQueryParams } from '~/lib/outlet/outlet-query';
+import { parsePaywallInventory } from '~/lib/posts/paywall-inventory';
 
 export const OUTLET_HEADERS = {
   'Cache-Control': 'private, no-store',
@@ -199,6 +200,9 @@ export function parseOutletListing(
         tokenSymbol: text(section.tokenSymbol, 32),
         network: text(section.network, 64),
         saleEndsAt: date(section.saleEndsAt),
+        ...(section.inventory !== undefined && {
+          inventory: unavailable ? null : parsePaywallInventory(section.inventory),
+        }),
         isPurchased: section.isPurchased,
         canRead: !unavailable && section.canRead,
         purchasedAt: date(section.purchasedAt),

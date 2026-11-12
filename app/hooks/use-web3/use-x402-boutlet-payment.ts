@@ -16,6 +16,12 @@ import type { LockedPaywallOption } from '~/lib/api/posts/types/post.types';
 import { safeFetch, withTimeoutSignal } from '~/lib/fetch';
 import { useUiTranslation } from '~/lib/i18n';
 import { getListSession } from '~/lib/lists/list-session';
+import {
+  parsePaywallReservationResponse,
+  paywallContentPath,
+  type PaywallReservation,
+  paywallReservationTerminal,
+} from '~/lib/posts/paywall-reservation';
 import { wagmiConfig } from '~/lib/web3/wagmi';
 
 import type { ProtectedPaywallContentResponse } from './types/protected.types';
@@ -63,7 +69,12 @@ function getCoordinator(client: object) {
 }
 
 type PaywallTarget = { postId: string; key: string };
-type PaymentArgs = PaywallTarget & { option: LockedPaywallOption };
+type ReservationState = ReturnType<typeof parsePaywallReservationResponse>;
+type PaymentArgs = PaywallTarget & {
+  option: LockedPaywallOption;
+  limited?: boolean;
+  onReservation?: (state: ReservationState) => void;
+};
 
 export const useX402BoutletPayment = ({
   viewerId,
@@ -79,6 +90,8 @@ export const useX402BoutletPayment = ({
   const toast = useToast();
   const [status, setStatus] = useState<X402PaymentStatus>('idle');
   const [fetchCount, setFetchCount] = useState(0);
+  const cancelRequested = useRef<string | null>(null);
+  const submittedReservation = useRef<string | null>(null);
 
   useEffect(() => {
     if (
@@ -172,7 +185,7 @@ export const useX402BoutletPayment = ({
       );
       try {
         return await safeFetch<ProtectedPaywallContentResponse, HandledError>(
-          `/api/posts/${encodeURIComponent(postId)}/paywalls/${encodeURIComponent(key)}${accessOnly ? '?accessOnly=true' : ''}`,
+          `${paywallContentPath({ postId, key })}${accessOnly ? '?accessOnly=true' : ''}`,
           {
             method: 'GET',
             cache: 'no-store',
@@ -189,6 +202,64 @@ export const useX402BoutletPayment = ({
       }
     },
     [],
+  );
+
+  const requestReservation = useCallback(
+    async (
+      target: PaywallTarget,
+      options: { method: 'GET' | 'POST' | 'DELETE'; id?: string; optionId?: string },
+    ) => {
+      const base = `${paywallContentPath(target)}/reservations`;
+      const id = options.id && encodeURIComponent(options.id);
+      const timeout = withTimeoutSignal(10_000);
+      try {
+        return await safeFetch<ProtectedPaywallContentResponse, HandledError>(
+          options.method === 'DELETE' ? `${base}/${id}` : id ? `${base}?id=${id}` : base,
+          {
+            method: options.method,
+            cache: 'no-store',
+            signal: timeout.signal,
+            ...(options.optionId && {
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ optionId: options.optionId }),
+            }),
+          },
+        );
+      } finally {
+        timeout.cancel();
+      }
+    },
+    [],
+  );
+
+  const checkPaywallReservation = useCallback(
+    async (target: PaywallTarget, id?: string) => {
+      const { account, assertCurrent } = captureSession();
+      const response = await requestReservation(target, { method: 'GET', id });
+      assertCurrent();
+      if (!response.ok) throw new Error(ui('wallet.paywallAccessUnavailable'));
+      const state = parsePaywallReservationResponse(response.data, response.headers);
+      const coordinator = getCoordinator(client);
+      const key = JSON.stringify([account, target.postId, target.key]);
+      if (state.reservation?.status === 'SETTLING') coordinator.markUnconfirmed(key);
+      if (paywallReservationTerminal(state.reservation?.status))
+        coordinator.confirmNotSettled(key);
+      return state;
+    },
+    [captureSession, client, requestReservation, ui],
+  );
+
+  const cancelPaywallReservation = useCallback(
+    async (target: PaywallTarget, id: string) => {
+      const { assertCurrent } = captureSession();
+      if (submittedReservation.current === id) return checkPaywallReservation(target, id);
+      cancelRequested.current = id;
+      const response = await requestReservation(target, { method: 'DELETE', id });
+      assertCurrent();
+      if (!response.ok) return checkPaywallReservation(target, id);
+      return parsePaywallReservationResponse(response.data, response.headers);
+    },
+    [captureSession, checkPaywallReservation, requestReservation],
   );
 
   /** Access-only recovery: never opens a wallet or signs another payment. */
@@ -253,6 +324,7 @@ export const useX402BoutletPayment = ({
       return coordinator.run(
         operationKey,
         async (publishStatus) => {
+          cancelRequested.current = null;
           const toastId = toast.add({
             title: ui('wallet.paywallCheckingAccess'),
             type: 'loading',
@@ -274,11 +346,103 @@ export const useX402BoutletPayment = ({
               timeout: 0,
             });
           };
+          const payment: { hold: PaywallReservation | null; submitted: boolean } = {
+            hold: null,
+            submitted: false,
+          };
+          let wallet: OperationWallet | undefined;
+          const connectFor = async (network: PaymentRequirements['network']) => {
+            assertCurrent();
+            onStatus('connecting');
+            const connected = await ensureConnection();
+            assertCurrent();
+            const chain = getChainByEip155(network);
+            assertOperationWallet(wagmiConfig, connected);
+            if ((await connected.connector.getChainId()) !== chain.id) {
+              assertCurrent();
+              await requestOperationWallet(
+                wagmiConfig,
+                connected,
+                beginWalletRequest,
+                () =>
+                  switchChainAsync({ chainId: chain.id, connector: connected.connector }),
+              );
+            }
+            assertCurrent();
+            return connected;
+          };
+          const assertHold = () => {
+            const { hold } = payment;
+            if (cancelRequested.current)
+              throw new PaywallPaymentRejectedError(
+                copy.cancelled,
+                'PAYWALL_RESERVATION_CANCELED',
+              );
+            if (hold && Date.now() >= hold.deadline)
+              throw new PaywallPaymentRejectedError(
+                copy.reservationExpired,
+                'PAYWALL_RESERVATION_EXPIRED',
+              );
+          };
           try {
             const result = await runPaywallPayment({
               target: args,
-              request: (signature) =>
-                fetchProtectedPaywallContent({ ...args, signature }),
+              request: async (signature) => {
+                if (!args.limited || signature)
+                  return fetchProtectedPaywallContent({ ...args, signature });
+                const access = await fetchProtectedPaywallContent({
+                  ...args,
+                  accessOnly: true,
+                });
+                if (access.status !== 402) return access;
+                const current = await checkPaywallReservation(args);
+                args.onReservation?.(current);
+                if (current.reservation?.status === 'SETTLING')
+                  throw new PaywallPaymentPendingError(
+                    ui('wallet.paywallPaymentUnconfirmed'),
+                  );
+                if (
+                  current.inventory?.available === 0 &&
+                  current.reservation?.status !== 'HELD'
+                ) {
+                  const soldOut = current.inventory.sold >= current.inventory.maxSupply;
+                  throw new PaywallPaymentRejectedError(
+                    soldOut ? copy.inventorySoldOut : copy.inventoryReserved,
+                    soldOut ? 'PAYWALL_SOLD_OUT' : 'PAYWALL_RESERVED',
+                  );
+                }
+                wallet = await connectFor(
+                  args.option.caip as PaymentRequirements['network'],
+                );
+                assertCurrent();
+                assertHold();
+                const challenge = await requestReservation(args, {
+                  method: 'POST',
+                  optionId: args.option.id,
+                });
+                assertCurrent();
+                const state = parsePaywallReservationResponse(
+                  challenge.data,
+                  challenge.headers,
+                );
+                args.onReservation?.(state);
+                if (
+                  state.reservation?.status === 'SETTLING' ||
+                  (challenge.ok === false &&
+                    challenge.data?.error?.message === 'payment_settlement_pending')
+                ) {
+                  coordinator.markUnconfirmed(confirmationKey);
+                  throw new PaywallPaymentPendingError(
+                    ui('wallet.paywallPaymentUnconfirmed'),
+                  );
+                }
+                if (challenge.status === 402) {
+                  if (state.reservation?.status !== 'HELD')
+                    throw new Error(ui('wallet.paymentDetailsUnavailable'));
+                  payment.hold = state.reservation;
+                }
+                return challenge;
+              },
               checkAccess: () =>
                 fetchProtectedPaywallContent({ ...args, accessOnly: true }),
               assertCurrent,
@@ -286,8 +450,18 @@ export const useX402BoutletPayment = ({
               unavailableMessage: ui('wallet.paywallAccessUnavailable'),
               pendingMessage: ui('wallet.paywallPaymentUnconfirmed'),
               allowPayment: !coordinator.needsConfirmation(confirmationKey),
-              onSettlementRequested: () => coordinator.markUnconfirmed(confirmationKey),
-              onSettlementRejected: () => coordinator.confirmNotSettled(confirmationKey),
+              onSettlementRequested: () => {
+                payment.submitted = true;
+                coordinator.markUnconfirmed(confirmationKey);
+                const { hold } = payment;
+                if (hold) {
+                  submittedReservation.current = hold.id;
+                  args.onReservation?.({ reservation: { ...hold, status: 'SETTLING' } });
+                }
+              },
+              onSettlementRejected: () => {
+                if (!args.limited) coordinator.confirmNotSettled(confirmationKey);
+              },
               sign: async (required) => {
                 const header = required.headers?.get('PAYMENT-REQUIRED');
                 if (!header) throw new Error(ui('wallet.paymentDetailsUnavailable'));
@@ -313,35 +487,36 @@ export const useX402BoutletPayment = ({
                       requirement.payTo?.toLowerCase() === option.payTo?.toLowerCase(),
                   );
                 if (!matched) throw new Error(ui('wallet.paymentOptionUnavailable'));
-
-                assertCurrent();
-                onStatus('connecting');
-                const wallet = await ensureConnection();
-                assertCurrent();
-                const chain = getChainByEip155(matched.network);
-                assertOperationWallet(wagmiConfig, wallet);
-                if ((await wallet.connector.getChainId()) !== chain.id) {
-                  assertCurrent();
-                  await requestOperationWallet(
-                    wagmiConfig,
-                    wallet,
-                    beginWalletRequest,
-                    () =>
-                      switchChainAsync({
-                        chainId: chain.id,
-                        connector: wallet.connector,
-                      }),
-                  );
+                const { hold } = payment;
+                if (hold) {
+                  const expiry = matched.extra?.authorizationExpiresAt;
+                  if (
+                    matched.extra?.checkoutId !== hold.id ||
+                    typeof expiry !== 'string' ||
+                    !/^\d+$/.test(expiry) ||
+                    BigInt(expiry) * 1000n > BigInt(Date.parse(hold.expiresAt))
+                  )
+                    throw new Error(ui('wallet.paymentDetailsUnavailable'));
                 }
+
+                const paymentWallet = wallet ?? (await connectFor(matched.network));
+                assertHold();
+                const chain = getChainByEip155(matched.network);
+                assertOperationWallet(wagmiConfig, paymentWallet, chain.id);
                 assertCurrent();
                 onStatus('signing');
-                const x402 = await createX402Client(matched, wallet, assertCurrent);
+                const x402 = await createX402Client(
+                  matched,
+                  paymentWallet,
+                  assertCurrent,
+                );
                 const payload = await x402.createPaymentPayload({
                   ...paymentRequired,
                   accepts: [matched],
                 });
                 assertCurrent();
-                assertOperationWallet(wagmiConfig, wallet, chain.id);
+                assertHold();
+                assertOperationWallet(wagmiConfig, paymentWallet, chain.id);
                 return encodePaymentSignatureHeader(payload);
               },
             });
@@ -361,32 +536,59 @@ export const useX402BoutletPayment = ({
             });
             return result;
           } catch (error) {
-            if (error instanceof PaywallAccountChangedError) {
+            let failure = error;
+            const { hold, submitted } = payment;
+            if (hold && !(error instanceof PaywallAccountChangedError)) {
+              const state = await (
+                submitted
+                  ? checkPaywallReservation(args, hold.id)
+                  : cancelPaywallReservation(args, hold.id)
+              ).catch(() => null);
+              if (state && (!submitted || state.reservation?.status !== 'HELD'))
+                args.onReservation?.(state);
+              if (submitted) {
+                if (paywallReservationTerminal(state?.reservation?.status)) {
+                  coordinator.confirmNotSettled(confirmationKey);
+                  if (state?.reservation?.status === 'EXPIRED') {
+                    failure = new PaywallPaymentRejectedError(
+                      copy.reservationExpired,
+                      'PAYWALL_RESERVATION_EXPIRED',
+                    );
+                  }
+                } else {
+                  failure = new PaywallPaymentPendingError(
+                    ui('wallet.paywallPaymentUnconfirmed'),
+                    error,
+                  );
+                }
+              }
+            }
+            if (failure instanceof PaywallAccountChangedError) {
               toast.close(toastId);
             } else {
               toast.update(toastId, {
                 title:
-                  error instanceof PaywallPaymentRejectedError &&
-                  error.reason === 'PAYWALL_SALE_ENDED'
+                  failure instanceof PaywallPaymentRejectedError &&
+                  failure.reason === 'PAYWALL_SALE_ENDED'
                     ? copy.saleEnded
-                    : error instanceof PaywallPaymentRejectedError &&
-                        error.reason === 'facilitator_unavailable'
+                    : failure instanceof PaywallPaymentRejectedError &&
+                        failure.reason === 'facilitator_unavailable'
                       ? copy.serviceUnavailable
-                      : error instanceof PaywallPaymentPendingError
+                      : failure instanceof PaywallPaymentPendingError
                         ? ui('wallet.paywallPaymentUnconfirmed')
-                        : isWalletRequestCancelled(error)
+                        : isWalletRequestCancelled(failure)
                           ? ui('wallet.legacyPaymentCancelled')
                           : ui('wallet.legacyPaymentFailed'),
                 type:
-                  error instanceof PaywallPaymentPendingError ||
-                  (error instanceof PaywallPaymentRejectedError &&
-                    error.reason === 'PAYWALL_SALE_ENDED')
+                  failure instanceof PaywallPaymentPendingError ||
+                  (failure instanceof PaywallPaymentRejectedError &&
+                    failure.reason === 'PAYWALL_SALE_ENDED')
                     ? 'info'
                     : 'error',
                 timeout: 5000,
               });
             }
-            throw error;
+            throw failure;
           }
         },
         setStatus,
@@ -395,13 +597,20 @@ export const useX402BoutletPayment = ({
     [
       beginWalletRequest,
       captureSession,
+      cancelPaywallReservation,
+      checkPaywallReservation,
       client,
       createX402Client,
       copy.serviceUnavailable,
       copy.saleEnded,
       copy.contentOpened,
+      copy.cancelled,
+      copy.inventoryReserved,
+      copy.inventorySoldOut,
+      copy.reservationExpired,
       ensureConnection,
       fetchProtectedPaywallContent,
+      requestReservation,
       switchChainAsync,
       toast,
       ui,
@@ -415,6 +624,8 @@ export const useX402BoutletPayment = ({
     ensureWalletConnected,
     fetchProtectedPaywallContent,
     reloadPaywallContent,
+    checkPaywallReservation,
+    cancelPaywallReservation,
     paymentPaywallContent,
   };
 };

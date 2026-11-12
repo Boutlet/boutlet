@@ -264,8 +264,9 @@ export async function hydrateDiscoveryRows(
   const codeHtmlsByPostId = Object.fromEntries(codeHtmlEntries);
 
   const paywallsByPostId = buildPaywallsByPostId(filteredItems as any);
-  const lockedPaywallsByPostId = buildLockedPaywallsByPostIdFromPaywalls(
+  const lockedPaywallsByPostId = await buildLockedPaywallsByPostIdFromPaywalls(
     lockedPaywalls as any,
+    prisma,
   );
 
   return sanitizeNsfwPayload({

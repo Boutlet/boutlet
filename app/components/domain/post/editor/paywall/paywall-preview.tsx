@@ -142,6 +142,7 @@ export function PaywallPreview({
             thumbnailUrl={thumbnailUrl}
             structurePreview={structurePreview}
             sale={sale}
+            maxSupply={salePolicy?.maxSupply}
             options={options}
             optionId={optionId}
             onOptionChange={setOptionId}

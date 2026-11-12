@@ -3,7 +3,14 @@ import { readUtcDateTime } from '~/components/ui/primitives/date-picker/date-pic
 export type PaywallEditorSalePolicy = {
   saleEndsAt: string | null;
   freeUnlockAfterSale: boolean;
+  maxSupply?: number | null;
 };
+
+export function isPaywallQuantity(value: unknown): value is number {
+  return (
+    typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10_000
+  );
+}
 
 /** Empty is deliberately different from explicit unlimited: older saved policies
  * must survive an editor round-trip until the author changes these controls. */
@@ -21,7 +28,10 @@ export function parsePaywallSalePolicy(
       fields.saleEndsAt === null ||
       (typeof fields.saleEndsAt === 'string' && readUtcDateTime(fields.saleEndsAt))
     ) ||
-    (fields.freeUnlockAfterSale && fields.saleEndsAt === null)
+    (fields.freeUnlockAfterSale && fields.saleEndsAt === null) ||
+    (fields.maxSupply !== undefined &&
+      fields.maxSupply !== null &&
+      !isPaywallQuantity(fields.maxSupply))
   )
     throw new Error('paywall:invalid-sale-policy');
   return {
@@ -30,6 +40,9 @@ export function parsePaywallSalePolicy(
         ? null
         : new Date(fields.saleEndsAt as string).toISOString(),
     freeUnlockAfterSale: fields.freeUnlockAfterSale,
+    ...(fields.maxSupply !== undefined && {
+      maxSupply: fields.maxSupply as number | null,
+    }),
   };
 }
 
@@ -43,6 +56,8 @@ export function hydratePaywallSalePolicy(paywall: {
   freeUnlockEnabled: boolean;
   freeUnlockAt: string | null;
   freeUnlockDelaySec: number | null;
+  limitedSaleEnabled?: boolean;
+  maxSupply?: number | null;
 }): string {
   const at = paywall.saleEndsAt;
   if (at && !readUtcDateTime(at)) return '';
@@ -60,6 +75,9 @@ export function hydratePaywallSalePolicy(paywall: {
   return JSON.stringify({
     saleEndsAt: at ? new Date(at).toISOString() : null,
     freeUnlockAfterSale: paywall.freeUnlockEnabled && sameInstant,
+    ...(paywall.limitedSaleEnabled && isPaywallQuantity(paywall.maxSupply)
+      ? { maxSupply: paywall.maxSupply }
+      : {}),
   } satisfies PaywallEditorSalePolicy);
 }
 
@@ -72,6 +90,7 @@ export function settingsSalePolicyJson({
   enabled,
   saleEndsAt,
   freeUnlockAfterSale,
+  maxSupply,
 }: {
   initial?: string;
   changed: boolean;
@@ -79,11 +98,13 @@ export function settingsSalePolicyJson({
   enabled: boolean;
   saleEndsAt: string;
   freeUnlockAfterSale: boolean;
+  maxSupply?: number | null;
 }): string {
   if (published || (!changed && initial !== undefined)) return initial ?? '';
   const raw = JSON.stringify({
     saleEndsAt: enabled ? saleEndsAt : null,
     freeUnlockAfterSale: enabled && freeUnlockAfterSale,
+    maxSupply,
   });
   return paywallSalePolicySignature(raw);
 }
