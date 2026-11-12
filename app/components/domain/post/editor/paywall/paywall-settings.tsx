@@ -1,6 +1,7 @@
-import { CheckIcon, ImagePlusIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { CheckIcon, ImagePlusIcon } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 
+import { Network } from '~/common/network';
 import {
   Accordion,
   AccordionContent,
@@ -111,6 +112,11 @@ export function PaywallSettings({
     freeUnlockAfterSale: initialSale.policy?.freeUnlockAfterSale ?? false,
   }));
   const [saleChanged, setSaleChanged] = useState(false);
+  const currencies = capabilities?.currencies ?? [];
+  const boutCurrency = currencies.find(
+    (currency) =>
+      currency.network === Network.GIWA_SEPOLIA && currency.tokenSymbol === 'BOUT',
+  );
   const [options, setOptions] = useState<PaywallPaymentOption[]>(() => {
     if (initialValue) {
       try {
@@ -119,50 +125,29 @@ export function PaywallSettings({
         return [];
       }
     }
-    return [
-      createPaywallOption(
-        capabilities?.currencies[0] ?? { network: '', tokenSymbol: '' },
-      ),
-    ];
+    return [createPaywallOption(boutCurrency ?? { network: '', tokenSymbol: '' })];
   });
   const [confirmUnwrap, setConfirmUnwrap] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const currencies = capabilities?.currencies ?? [];
   const values = options.map((option) =>
-    !option.network && !option.token && !initialValue && currencies[0]
-      ? { ...option, network: currencies[0].network, token: currencies[0].tokenSymbol }
+    !initialValue && boutCurrency
+      ? { ...option, network: boutCurrency.network, token: boutCurrency.tokenSymbol }
       : option,
   );
   const invalidExisting = Boolean(initialValue && !options.length);
   const unsupported = Boolean(
-    initialValue &&
-    capabilities &&
-    values.some(
-      (option) => !currencies.some((currency) => currency.id === currencyId(option)),
-    ),
+    initialValue && (values.length !== 1 || currencyId(values[0]) !== boutCurrency?.id),
   );
-  // If a historical rail disappears, do not normalize it away or rewrite its
-  // serialized fields when the author is only updating the public introduction.
-  const preservePayment =
-    (published && !paymentEditable) ||
-    unsupported ||
-    Boolean(initialValue && !capabilities);
+  // Preserve the saved terms of sections configured before the BOUT-only editor.
+  const frozenPayment = published && !paymentEditable;
+  const preservePayment = frozenPayment || unsupported;
   const locked = Boolean(disabled || pending);
-  const paymentLocked = locked || preservePayment || !capabilities;
+  const paymentLocked = locked || preservePayment || !boutCurrency;
   const thumbnail = parsePaywallThumbnail(thumbnailJson);
   const thumbnailUrl =
     thumbnail.url ||
     thumbnailChoices.find((choice) => choice.fileId === thumbnail.fileId)?.url;
-  const nextCurrency = currencies.find(
-    (currency) =>
-      !values.some((option) => currency.id === currencyId(option)) &&
-      (!values[0]?.network || currency.network === values[0].network),
-  );
-  const updateOption = (index: number, patch: Partial<PaywallPaymentOption>) =>
-    setOptions(
-      values.map((option, i) => (i === index ? { ...option, ...patch } : option)),
-    );
 
   const apply = async () => {
     setError(null);
@@ -175,26 +160,14 @@ export function PaywallSettings({
       return;
     }
     if (!preservePayment) {
-      if (!capabilities?.currencies.length || !values.length) {
+      if (!boutCurrency) {
         setError(copy.noCurrencies);
         return;
       }
-      if (new Set(values.map((option) => option.network)).size !== 1) {
-        setError(copy.invalidNetwork);
-        return;
-      }
       if (
-        values.length > capabilities.maxOptions ||
-        new Set(values.map(currencyId)).size !== values.length ||
-        values.some((option) => {
-          const currency = currencies.find(
-            (currency) => currency.id === currencyId(option),
-          );
-          return (
-            !currency ||
-            !validatePaywallPrice(option.price.trim(), currency.tokenDecimals)
-          );
-        })
+        values.length !== 1 ||
+        currencyId(values[0]) !== boutCurrency.id ||
+        !validatePaywallPrice(values[0].price, boutCurrency.tokenDecimals)
       ) {
         setError(copy.invalidPrice);
         return;
@@ -282,7 +255,7 @@ export function PaywallSettings({
       </Button>
       <Button
         loading={pending}
-        disabled={disabled || invalidExisting || (!initialValue && !capabilities)}
+        disabled={disabled || invalidExisting || (!initialValue && !boutCurrency)}
         onClick={() => void apply()}
       >
         {initialValue ? copy.apply : copy.create}
@@ -299,7 +272,7 @@ export function PaywallSettings({
       description={
         confirmUnwrap
           ? copy.unwrapDescription
-          : published
+          : published || unsupported
             ? copy.publishedIntro
             : copy.intro
       }
@@ -319,17 +292,20 @@ export function PaywallSettings({
               <p className="mt-1 text-muted-foreground">{copy.reservePolicy}</p>
             </div>
           )}
-          {published && (
+          {published && (frozenPayment || !unsupported) && (
             <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
               {paymentEditable ? copy.revisable : copy.frozen}
             </p>
           )}
-          {unsupported && !published && (
+          {unsupported && !invalidExisting && !frozenPayment && capabilities && (
             <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
               {copy.unavailable}
             </p>
           )}
-          {(loading || capabilityError || (!capabilities && !loading)) && (
+          {(loading ||
+            capabilityError ||
+            !capabilities ||
+            (!initialValue && !boutCurrency)) && (
             <div className="space-y-2 text-sm text-muted-foreground" role="status">
               <p>{loading ? copy.loading : capabilityError || copy.noCurrencies}</p>
               {!loading && onRetry && (
@@ -352,23 +328,18 @@ export function PaywallSettings({
               const currency = currencies.find(
                 (currency) => currency.id === currencyId(option),
               );
-              const available = currencies.filter(
-                (candidate) =>
-                  (candidate.id === currencyId(option) ||
-                    !values.some((value) => currencyId(value) === candidate.id)) &&
-                  (values.length < 2 ||
-                    candidate.network === values.find((_, i) => i !== index)?.network),
-              );
-              const items = available.map((item) => ({
+              const items = currencies.map((item) => ({
                 value: item.id,
                 label: item.tokenSymbol,
                 secondaryLabel: item.networkLabel,
+                disabled: item.id !== boutCurrency?.id,
               }));
               if (!items.some((item) => item.value === currencyId(option)))
                 items.unshift({
                   value: currencyId(option),
                   label: option.token,
                   secondaryLabel: option.network,
+                  disabled: true,
                 });
               return (
                 <div
@@ -376,30 +347,10 @@ export function PaywallSettings({
                   className="space-y-3 rounded-xl border border-border-subtle p-3 t:p-4"
                   data-paywall-option={option.id}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-muted-foreground">
-                      {copy.method}
-                      {values.length > 1 ? ` ${index + 1}` : ''}
-                    </span>
-                    {!preservePayment && values.length > 1 && (
-                      <Button
-                        appearance="ghost"
-                        tone="neutral"
-                        size="xs"
-                        iconOnly
-                        aria-label={`${copy.removeMethod} ${index + 1}`}
-                        disabled={paymentLocked}
-                        onClick={() => {
-                          const remaining = values.filter((_, i) => i !== index);
-                          if (!remaining.some((value) => value.isDefault === 'true'))
-                            remaining[0] = { ...remaining[0], isDefault: 'true' };
-                          setOptions(remaining);
-                        }}
-                      >
-                        <Trash2Icon aria-hidden="true" className="size-4" />
-                      </Button>
-                    )}
-                  </div>
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {copy.method}
+                    {values.length > 1 ? ` ${index + 1}` : ''}
+                  </p>
                   <div className="grid grid-cols-1 gap-3 t:grid-cols-[1fr_1fr]">
                     <div className="min-w-0 space-y-1.5">
                       <label
@@ -413,14 +364,6 @@ export function PaywallSettings({
                         items={items}
                         labelId={`${id}-currency-${index}`}
                         disabled={paymentLocked}
-                        onChange={(value) => {
-                          const selected = currencies.find((item) => item.id === value);
-                          if (selected)
-                            updateOption(index, {
-                              network: selected.network,
-                              token: selected.tokenSymbol,
-                            });
-                        }}
                       />
                     </div>
                     <div className="min-w-0 space-y-1.5">
@@ -439,7 +382,9 @@ export function PaywallSettings({
                           disabled={locked}
                           placeholder="0.00"
                           className="pr-20 text-lg font-semibold tabular-nums"
-                          onValueChange={(value) => updateOption(index, { price: value })}
+                          onValueChange={(price) => {
+                            if (!paymentLocked) setOptions([{ ...option, price }]);
+                          }}
                         />
                         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
                           {option.token}
@@ -455,53 +400,16 @@ export function PaywallSettings({
                       )}
                     </p>
                   )}
-                  {values.length > 1 && (
-                    <Button
-                      appearance="ghost"
-                      tone={option.isDefault === 'true' ? 'brand' : 'neutral'}
-                      size="xs"
-                      disabled={paymentLocked}
-                      aria-pressed={option.isDefault === 'true'}
-                      onClick={() =>
-                        setOptions(
-                          values.map((value, i) => ({
-                            ...value,
-                            isDefault: i === index ? 'true' : 'false',
-                          })),
-                        )
-                      }
-                    >
-                      {option.isDefault === 'true' && (
-                        <CheckIcon aria-hidden="true" className="size-3.5" />
-                      )}
-                      {option.isDefault === 'true'
-                        ? copy.defaultMethod
-                        : copy.makeDefault}
-                    </Button>
+                  {values.length > 1 && option.isDefault === 'true' && (
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CheckIcon aria-hidden="true" className="size-3.5" />
+                      {copy.defaultMethod}
+                    </p>
                   )}
                 </div>
               );
             })}
           </div>
-          {!preservePayment &&
-            nextCurrency &&
-            values.length < (capabilities?.maxOptions ?? 3) && (
-              <Button
-                appearance="outline"
-                tone="neutral"
-                size="sm"
-                disabled={paymentLocked}
-                onClick={() =>
-                  setOptions([
-                    ...values,
-                    { ...createPaywallOption(nextCurrency), isDefault: 'false' },
-                  ])
-                }
-              >
-                <PlusIcon aria-hidden="true" className="size-4" />
-                {copy.addMethod}
-              </Button>
-            )}
           <Accordion multiple>
             <AccordionItem value="section-info" className="data-open:bg-transparent">
               <AccordionHeader>
@@ -640,23 +548,14 @@ export function PaywallSelect({
   items,
   labelId,
   disabled,
-  onChange,
 }: {
   value: string;
-  items: { value: string; label: string; secondaryLabel?: string }[];
+  items: { value: string; label: string; secondaryLabel?: string; disabled?: boolean }[];
   labelId: string;
   disabled?: boolean;
-  onChange: (value: string) => void;
 }) {
   return (
-    <Select<string>
-      value={value}
-      items={items}
-      disabled={disabled}
-      onValueChange={(value) => {
-        if (value !== null) onChange(value);
-      }}
-    >
+    <Select<string> value={value} items={items} disabled={disabled}>
       <SelectTrigger aria-labelledby={labelId} className="w-full min-w-0">
         <SelectValue>
           {() => {
@@ -670,7 +569,7 @@ export function PaywallSelect({
           <SelectPopup>
             <SelectList>
               {items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
+                <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
                   <SelectItemText className="w-full">
                     <PaywallSelectLabel item={item} />
                   </SelectItemText>

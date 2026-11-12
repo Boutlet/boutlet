@@ -16,7 +16,7 @@ const ko = {
   expand: '내용 펼치기',
   create: '유료 구간 추가',
   edit: '유료 구간 설정',
-  intro: '독자가 선택할 결제 자산과 가격을 정해 주세요.',
+  intro: 'GIWA Sepolia BOUT으로 받을 구간 가격을 정해 주세요.',
   revenuePolicy:
     '구매 금액의 90%는 크리에이터, 7%는 큐레이터 수익 풀, 3%는 플랫폼에 배분됩니다.',
   reservePolicy:
@@ -24,16 +24,12 @@ const ko = {
   publishedIntro: '유료 구간 정보와 유료 본문은 계속 수정할 수 있어요.',
   frozen:
     '게시된 글의 가격·결제 자산·판매 기간은 바꿀 수 없으며, 유료 구간을 추가하거나 삭제할 수 없어요.',
-  revisable:
-    '결제 자산과 가격을 바꿀 수 있어요. 기존 구매 내역은 이전 옵션으로 보존되며, 유료 구간과 판매 기간은 유지됩니다.',
+  revisable: 'BOUT 가격을 바꿀 수 있어요. 기존 구매 내역에는 구매 당시 가격이 기록돼요.',
   currencies: '결제 자산',
   price: '구간 가격',
   method: '결제 수단',
-  addMethod: '다른 결제 자산 추가',
-  removeMethod: '결제 수단 삭제',
   chooseOne: '독자는 아래 결제 수단 중 하나를 선택해 구매해요.',
   defaultMethod: '기본 결제 수단',
-  makeDefault: '기본으로 표시',
   network: '네트워크',
   testnet: '테스트 네트워크',
   decimalHint: '소수점 {decimals}자리까지 입력할 수 있어요.',
@@ -108,7 +104,7 @@ const en: PaywallCopy = {
   expand: 'Expand content',
   create: 'Add paid section',
   edit: 'Paid section settings',
-  intro: 'Choose the assets and prices readers can pay with.',
+  intro: 'Set the section price in BOUT on GIWA Sepolia.',
   revenuePolicy:
     'Each purchase sends 90% to the creator, 7% to the curator reward pool, and 3% to the platform.',
   reservePolicy:
@@ -117,15 +113,12 @@ const en: PaywallCopy = {
   frozen:
     'After publishing, prices, assets and sale policies are fixed. Paid sections cannot be added or removed.',
   revisable:
-    'You can revise payment assets and prices. Earlier purchases keep their original option; paid sections and sale periods stay fixed.',
+    'You can change the BOUT price. Previous purchases keep their original price.',
   currencies: 'Payment asset',
   price: 'Section price',
   method: 'Payment method',
-  addMethod: 'Add another asset',
-  removeMethod: 'Remove payment method',
   chooseOne: 'Readers choose one of these payment methods to purchase.',
   defaultMethod: 'Default payment method',
-  makeDefault: 'Show by default',
   network: 'Network',
   testnet: 'Test network',
   decimalHint: 'Up to {decimals} decimal places.',
@@ -199,7 +192,7 @@ const ja: PaywallCopy = {
   expand: '本文を開く',
   create: '有料セクションを追加',
   edit: '有料セクションの設定',
-  intro: '読者が選べる決済資産と価格を設定してください。',
+  intro: 'GIWA SepoliaのBOUTでセクションの価格を設定してください。',
   revenuePolicy:
     '購入額の90%はクリエイター、7%はキュレーター報酬プール、3%はプラットフォームに分配されます。',
   reservePolicy:
@@ -207,16 +200,12 @@ const ja: PaywallCopy = {
   publishedIntro: '有料セクション情報と有料本文は引き続き編集できます。',
   frozen:
     '公開後は価格・決済資産・販売期間を変更できません。有料セクションの追加・削除もできません。',
-  revisable:
-    '決済資産と価格を変更できます。既存の購入には元の設定が保持され、有料セクションと販売期間は固定されます。',
+  revisable: 'BOUTの価格を変更できます。購入済みの取引には購入時の価格が記録されます。',
   currencies: '決済資産',
   price: 'セクション価格',
   method: '決済方法',
-  addMethod: '別の決済資産を追加',
-  removeMethod: '決済方法を削除',
   chooseOne: '読者はいずれかの決済方法を選んで購入します。',
   defaultMethod: 'デフォルトの決済方法',
-  makeDefault: '最初に表示',
   network: 'ネットワーク',
   testnet: 'テストネットワーク',
   decimalHint: '小数点以下{decimals}桁まで入力できます。',
