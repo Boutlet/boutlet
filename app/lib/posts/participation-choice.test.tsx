@@ -182,7 +182,9 @@ test('no-choice guide and badges retain the original UI, while required choice g
         snapshotAt={POST_STORY_SNAPSHOT_AT}
       />,
     );
-  assert.equal(guide({ ...context, choice: null }), guide(context));
+  const plain = guide(context);
+  assert.equal(guide({ ...context, choice: null }), plain);
+  assert.match(plain, /aria-label="참여부터 보상까지"/);
   assert.equal(render(<ParticipationChoiceBadge language="ko" />), '');
   const choice = participationChoice({
     targetId: context.topic.id,
@@ -190,6 +192,9 @@ test('no-choice guide and badges retain the original UI, while required choice g
   });
   const html = guide({ ...context, choice });
   assert.match(html, /data-slot="participation-choice"/);
+  assert.doesNotMatch(html, /aria-label="참여부터 보상까지"/);
+  assert.ok(html.includes(context.rewardInfo!.budget.displayMaxAward));
+  assert.ok(html.includes(context.rewardInfo!.budget.displayBudget));
   assert.match(html, /aria-disabled="true"/);
   assert.match(html, /선택만으로 참여가 완료되지는/);
   const chosen = guide({

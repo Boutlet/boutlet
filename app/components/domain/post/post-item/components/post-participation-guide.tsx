@@ -154,27 +154,32 @@ export function PostParticipationGuide({
           <RewardSubmissionClosedNotice />
         ) : state === 'open' && reward.bounty ? (
           <>
-            <ol
-              className="flex flex-col gap-4 t:flex-row t:gap-5"
-              aria-label={ui('posts.participationGuideSteps')}
-            >
-              {steps.map(([title, description], index) => (
-                <li key={title} className="flex min-w-0 flex-1 gap-3 t:flex-col t:gap-2">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
+            {!choice && (
+              <ol
+                className="flex flex-col gap-4 t:flex-row t:gap-5"
+                aria-label={ui('posts.participationGuideSteps')}
+              >
+                {steps.map(([title, description], index) => (
+                  <li
+                    key={title}
+                    className="flex min-w-0 flex-1 gap-3 t:flex-col t:gap-2"
                   >
-                    {index + 1}
-                  </span>
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">{ui(title)}</p>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {ui(description)}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+                    <span
+                      aria-hidden="true"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-semibold text-brand-text"
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">{ui(title)}</p>
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        {ui(description)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
             <dl
               className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-neutral-soft/40 p-4 dark:bg-neutral-soft"
               data-slot="participation-guide-reward"
