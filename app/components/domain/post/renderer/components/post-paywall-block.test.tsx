@@ -141,7 +141,7 @@ test('measurement and preview opt-out render authorized content without interact
   }
 });
 
-test('locked content keeps the existing checkout and passes its props unchanged', () => {
+test('locked content forwards its article or feed presentation to checkout', () => {
   const lockedPaywall = { key: gate.key, options: [] } as unknown as LockedPaywall;
   const filesById = {};
   for (const presentation of ['article', 'feed'] as const) {
@@ -155,6 +155,7 @@ test('locked content keeps the existing checkout and passes its props unchanged'
     assert.deepEqual(lockedProps, {
       lockedPaywall,
       filesById,
+      presentation,
       className: 'locked-custom',
     });
     assert.match(markup, /data-locked-checkout/);
@@ -297,6 +298,7 @@ test('locked reader cards use the document locale and restore authored text for 
     assert.deepEqual(lockedProps, {
       lockedPaywall: { ...lockedPaywall, title },
       filesById: undefined,
+      presentation: 'article',
       className: undefined,
     });
   }

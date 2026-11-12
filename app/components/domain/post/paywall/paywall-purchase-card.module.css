@@ -4,7 +4,8 @@
 
 .frame {
   --paywall-cover-height: 7rem;
-  height: calc(var(--paywall-cover-height) + 16.5rem);
+  --paywall-details-height: 16.5rem;
+  height: calc(var(--paywall-cover-height) + var(--paywall-details-height));
 }
 
 /* Reserve space from the configured cover, including while loading or failed. */
@@ -199,6 +200,45 @@
   width: 100%;
   margin: auto;
   padding: 0.25rem 0;
+}
+
+@container paywall-purchase (width < 35rem) {
+  .compactPreview {
+    height: auto;
+  }
+
+  .compactPreview .panel[data-view='preview'] {
+    height: auto;
+    grid-template-rows: var(--paywall-cover-height) auto;
+  }
+
+  .compactPreview .content {
+    height: auto;
+    min-height: var(--paywall-details-height);
+  }
+
+  .compactPreview .header {
+    margin-bottom: 0.375rem;
+  }
+
+  .compactPreview .helpTrigger {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .compactPreview .scroll {
+    flex: 1 0 auto;
+    overflow: clip;
+  }
+
+  .compactPreview .scroll[data-has-description='true'] > .title,
+  .compactPreview .scroll > p {
+    -webkit-line-clamp: 1;
+  }
+
+  .compactPreview .scroll > p {
+    margin-top: 0.25rem;
+  }
 }
 
 /* Container width, not viewport width: a desktop Masonry card stays narrow. */

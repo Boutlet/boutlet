@@ -96,7 +96,7 @@ function PurchaseHelp({
         appearance="ghost"
         tone="neutral"
         size="sm"
-        className="size-10 text-muted-foreground"
+        className={cn(styles.helpTrigger, 'size-10 text-muted-foreground')}
         aria-label={copy.help}
         onClick={(event) => event.stopPropagation()}
       >
@@ -263,10 +263,9 @@ function PaywallArtwork({
   );
 }
 
-/** Shared reader/editor presentation. Frame size follows the card's container and
- * configured cover, never the checkout stage or image load result. Payment and
- * access checks remain in the controller; footer actions stay outside scrollable
- * content so long titles, available assets, and errors cannot hide the CTA. */
+/** Shared reader/editor presentation. Reserve space for the configured cover
+ * and keep footer actions outside scrollable content. Narrow feed previews can
+ * grow to fit their summary and sale notices without an inner scroll area. */
 export function PaywallPurchaseCard({
   title,
   description,
@@ -295,6 +294,7 @@ export function PaywallPurchaseCard({
   retrying = false,
   signedIn = true,
   preview = false,
+  presentation,
   className,
 }: {
   title?: string | null;
@@ -324,6 +324,7 @@ export function PaywallPurchaseCard({
   retrying?: boolean;
   signedIn?: boolean;
   preview?: boolean;
+  presentation?: 'article' | 'feed';
   className?: string;
 }) {
   const copy = usePaywallReaderCopy();
@@ -338,6 +339,7 @@ export function PaywallPurchaseCard({
     options.find((item) => item.isDefault) ??
     options[0];
   const visibleTitle = title?.trim() || copy.title;
+  const visibleDescription = description?.trim();
   const busy =
     stage === 'connecting' ||
     stage === 'signing' ||
@@ -454,6 +456,7 @@ export function PaywallPurchaseCard({
         className={cn(
           styles.frame,
           'bg-card overflow-hidden rounded-2xl border border-border',
+          presentation === 'feed' && view === 'preview' && styles.compactPreview,
         )}
         data-thumbnail={Boolean(thumbnailUrl)}
       >
@@ -475,9 +478,9 @@ export function PaywallPurchaseCard({
               <p className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere">
                 {visibleTitle}
               </p>
-              {description?.trim() && (
+              {visibleDescription && (
                 <p className="mt-1.5 line-clamp-2 text-xs leading-5 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                  {description.trim()}
+                  {visibleDescription}
                 </p>
               )}
             </div>
@@ -603,7 +606,10 @@ export function PaywallPurchaseCard({
                 </>
               ) : view === 'preview' ? (
                 <>
-                  <div className={styles.scroll}>
+                  <div
+                    className={styles.scroll}
+                    data-has-description={Boolean(visibleDescription)}
+                  >
                     <h3
                       className={cn(
                         styles.title,
@@ -612,9 +618,9 @@ export function PaywallPurchaseCard({
                     >
                       {visibleTitle}
                     </h3>
-                    {description?.trim() && (
+                    {visibleDescription && (
                       <p className="mt-2 line-clamp-2 text-sm leading-5 wrap-anywhere whitespace-pre-wrap text-muted-foreground">
-                        {description.trim()}
+                        {visibleDescription}
                       </p>
                     )}
                   </div>

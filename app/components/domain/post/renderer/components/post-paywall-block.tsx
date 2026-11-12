@@ -77,6 +77,7 @@ export function PostPaywallBlock({
     <PostLockedPaywall
       lockedPaywall={localizedPublicText(lockedPaywall!, locale)}
       filesById={filesById}
+      presentation={presentation}
       className={className}
     />
   );

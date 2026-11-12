@@ -33,6 +33,7 @@ import { resolvePostImage } from '../../utils/post-media';
 interface Props {
   lockedPaywall: LockedPaywall;
   filesById?: RenderFilesById;
+  presentation?: 'article' | 'feed';
   className?: string;
 }
 
@@ -59,6 +60,7 @@ export function PostLockedPaywall(props: Props) {
 function PaywallPurchaseSession({
   lockedPaywall,
   filesById = {},
+  presentation,
   className,
   viewerId,
   language,
@@ -516,6 +518,7 @@ function PaywallPurchaseSession({
       }}
       onPay={() => void pay()}
       onRetry={() => void retry()}
+      presentation={presentation}
       className={className}
     />
   );
