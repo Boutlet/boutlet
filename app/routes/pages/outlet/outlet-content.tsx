@@ -1,5 +1,5 @@
 import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
 import { HeartIcon } from '~/components/icons';
@@ -17,9 +17,124 @@ import type { OutletFilters, OutletLoaderData } from '~/lib/outlet/outlet.types'
 import { outletQueryParams } from '~/lib/outlet/outlet-query';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
-import { outletCopy } from './outlet-copy';
+import { type OutletCopy, outletCopy } from './outlet-copy';
 import { OutletProductList } from './outlet-product-list';
 import { OutletTopicFilter } from './outlet-topic-filter';
+
+function OutletSearch({
+  pathname,
+  filters,
+  copy,
+  loading,
+  onRemoveTopic,
+  onReset,
+}: {
+  pathname: string;
+  filters: OutletFilters;
+  copy: OutletCopy;
+  loading: boolean;
+  onRemoveTopic: () => void;
+  onReset: () => void;
+}) {
+  const [value, setValue] = useState(filters.q);
+  const inputRef = useRef<HTMLInputElement>(null);
+  return (
+    <div className="space-y-4">
+      <Form
+        method="get"
+        action={pathname}
+        preventScrollReset
+        role="search"
+        className="flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 shadow-xs transition-shadow focus-within:ring-2 focus-within:ring-brand-ring t:px-4"
+      >
+        {Array.from(outletQueryParams(filters))
+          .filter(([key]) => key !== 'q')
+          .map(([key, value]) => (
+            <input key={key} type="hidden" name={key} value={value} />
+          ))}
+        {filters.category !== 'all' ? (
+          <Button
+            type="button"
+            appearance="soft"
+            tone="neutral"
+            size="sm"
+            disabled={loading}
+            aria-label={copy.removeTopic.replace('{topic}', copy[filters.category])}
+            onClick={onRemoveTopic}
+            className="h-8 max-w-[40%] shrink-0 rounded-md px-2 text-xs"
+          >
+            <span className="truncate">{copy[filters.category]}</span>
+            <X className="size-3.5 shrink-0" aria-hidden="true" strokeWidth={1.75} />
+          </Button>
+        ) : (
+          <ShoppingBag
+            className="size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+        )}
+        <Input
+          ref={inputRef}
+          type="search"
+          name="q"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          maxLength={120}
+          aria-label={copy.search}
+          placeholder={copy.search}
+          className="h-12 min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {value.length > 0 && (
+          <Button
+            type="button"
+            appearance="ghost"
+            tone="neutral"
+            size="sm"
+            iconOnly
+            aria-label={copy.clearSearchText}
+            className="shrink-0 text-muted-foreground"
+            onClick={() => {
+              setValue('');
+              inputRef.current?.focus();
+            }}
+          >
+            <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          </Button>
+        )}
+        <Button
+          type="submit"
+          iconOnly
+          aria-label={copy.searchButton}
+          appearance="ghost"
+          tone="neutral"
+          size="sm"
+          disabled={loading}
+          className="size-9 shrink-0"
+        >
+          <Search className="size-5" aria-hidden="true" />
+        </Button>
+      </Form>
+      {filters.q && (
+        <div className="flex flex-wrap items-center gap-2 px-1 text-sm text-muted-foreground">
+          <p className="min-w-0 wrap-anywhere" role="status">
+            <span className="font-medium text-foreground">“{filters.q}”</span>{' '}
+            {copy.searchResults}
+          </p>
+          <Button
+            type="button"
+            appearance="ghost"
+            tone="neutral"
+            size="sm"
+            className="shrink-0"
+            onClick={onReset}
+          >
+            <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            {copy.resetSearch}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function OutletContent({
   data,
@@ -53,61 +168,15 @@ export function OutletContent({
         {copy.testnet}
       </p>
       {showControls && (
-        <Form
-          method="get"
-          action={location.pathname}
-          preventScrollReset
-          role="search"
-          className="flex min-h-14 items-center gap-2 rounded-xl border border-border-strong bg-surface px-3 shadow-xs transition-shadow focus-within:ring-2 focus-within:ring-brand-ring t:px-4"
-        >
-          {Array.from(outletQueryParams(filters))
-            .filter(([key]) => key !== 'q')
-            .map(([key, value]) => (
-              <input key={key} type="hidden" name={key} value={value} />
-            ))}
-          {filters.category !== 'all' ? (
-            <Button
-              type="button"
-              appearance="soft"
-              tone="neutral"
-              size="sm"
-              disabled={loading}
-              aria-label={copy.removeTopic.replace('{topic}', copy[filters.category])}
-              onClick={() => change({ category: 'all' })}
-              className="h-8 max-w-[40%] shrink-0 rounded-md px-2 text-xs"
-            >
-              <span className="truncate">{copy[filters.category]}</span>
-              <X className="size-3.5 shrink-0" aria-hidden="true" />
-            </Button>
-          ) : (
-            <ShoppingBag
-              className="size-5 shrink-0 text-muted-foreground"
-              aria-hidden="true"
-            />
-          )}
-          <Input
-            key={filters.q}
-            type="search"
-            name="q"
-            defaultValue={filters.q}
-            maxLength={120}
-            aria-label={copy.search}
-            placeholder={copy.search}
-            className="h-12 min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 text-sm shadow-none focus-visible:ring-0"
-          />
-          <Button
-            type="submit"
-            iconOnly
-            aria-label={copy.searchButton}
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            disabled={loading}
-            className="size-9 shrink-0"
-          >
-            <Search className="size-5" aria-hidden="true" />
-          </Button>
-        </Form>
+        <OutletSearch
+          key={JSON.stringify([location.key, filters.q])}
+          pathname={location.pathname}
+          filters={filters}
+          copy={copy}
+          loading={loading}
+          onRemoveTopic={() => change({ category: 'all' })}
+          onReset={() => change({ q: '' })}
+        />
       )}
       <Tabs value={view} appearance="underline" tone="neutral" size="lg">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">

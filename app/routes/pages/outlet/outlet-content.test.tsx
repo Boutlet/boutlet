@@ -157,6 +157,10 @@ test('integrated search and filters keep the selected filters without resubmitti
   assert.ok(form);
   assert.match(form, /method="get"/);
   assert.match(form, /action="\/outlet"/);
+  assert.match(form, /aria-label="검색어 지우기"/);
+  const afterForm = html.slice(html.indexOf('</form>') + '</form>'.length);
+  assert.match(afterForm, /role="status"><span[^>]*>“research”<\/span> 검색 결과<\/p>/);
+  assert.match(afterForm, /초기화<\/span><\/button>/);
   for (const [name, value] of [
     ['category', 'crypto'],
     ['sort', 'price-asc'],
@@ -170,6 +174,14 @@ test('integrated search and filters keep the selected filters without resubmitti
   assert.match(html, /랭킹 순/);
   assert.match(html, /판매량 순/);
   assert.match(html, /data-product-list/);
+});
+
+test('Outlet shows search results and reset only for an applied keyword', () => {
+  const data = fixture();
+  data.filters.q = '';
+  const html = render(data);
+  assert.match(html, /role="search"/);
+  assert.doesNotMatch(html, /검색 결과|검색어 지우기/);
 });
 
 test('anonymous library retains the selected library tab and shows login without purchase filters', () => {
