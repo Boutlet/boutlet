@@ -21,14 +21,16 @@ before(async () => {
  CREATE TABLE bouts ("rootPostId" varchar, "publicationOrigin" varchar);
  CREATE TABLE missions ("postId" varchar, "publicationOrigin" varchar);`);
   for (const [id, role, topic, asset, pub, score, cohort, author] of [
-    ['one', 'POST', 'crypto', 'BTC', true, 10, 0, 'a'],
-    ['two', 'SIGNAL', 'ai', 'AAPL', true, 6, 0, 'b'],
-    ['private', 'POST', 'crypto', 'BTC', false, 99, 0, 'member'],
-    ['bout-old', 'BOUT', 'crypto', 'BTC', true, 100, 1, 'a'],
-    ['mission-new', 'MISSION', 'crypto', 'BTC', true, 1, 2, 'c'],
+    ['one', 'POST', ['crypto'], 'BTC', true, 10, 0, 'a'],
+    ['two', 'SIGNAL', ['ai'], 'AAPL', true, 6, 0, 'b'],
+    ['stocks', 'POST', ['finance'], 'AAPL', true, 5, 0, 'c'],
+    ['both', 'POST', ['crypto', 'finance'], 'ETH', true, 4, 0, 'd'],
+    ['private', 'POST', ['crypto'], 'BTC', false, 99, 0, 'member'],
+    ['bout-old', 'BOUT', ['crypto'], 'BTC', true, 100, 1, 'a'],
+    ['mission-new', 'MISSION', ['crypto'], 'BTC', true, 1, 2, 'c'],
   ]) {
     await db.query(
-      `INSERT INTO post_discovery_index ("postId","authorId","boutId","missionId","publishedAt","isEligible","isPublic",role,"channelId","topicKeys","relatedAssets","reactionCount","recruitmentOpen","hasBounty","searchText","recommendedScore","popularScore","recruitmentScore","recruitmentCohort") VALUES ($1,$2,NULL,NULL,NOW(),true,$3,$4,NULL,ARRAY[$5]::varchar[],ARRAY[$6]::varchar[],1,true,true,'literal btc%_ token', $7,$7,$7,$8)`,
+      `INSERT INTO post_discovery_index ("postId","authorId","boutId","missionId","publishedAt","isEligible","isPublic",role,"channelId","topicKeys","relatedAssets","reactionCount","recruitmentOpen","hasBounty","searchText","recommendedScore","popularScore","recruitmentScore","recruitmentCohort") VALUES ($1,$2,NULL,NULL,NOW(),true,$3,$4,NULL,$5::varchar[],ARRAY[$6]::varchar[],1,true,true,'literal btc%_ token', $7,$7,$7,$8)`,
       [id, author, pub, role, topic, asset, score, cohort],
     );
   }
@@ -52,6 +54,15 @@ test('real PostgreSQL-compatible topic/assets operators and mixed roles execute'
     rows.map((row) => row.postId),
     ['one'],
   );
+});
+test('Explore browse and keyword search return each matching crypto or finance post once', async () => {
+  for (const args of [
+    { surface: 'explore', type: 'stories', topic: 'crypto-economy' },
+    { surface: 'search', type: 'stories', topic: 'crypto-economy', keyword: 'btc%_' },
+  ] as const) {
+    const rows = await read(args);
+    assert.deepEqual(rows.map((row) => row.postId).sort(), ['both', 'one', 'stocks']);
+  }
 });
 test('public candidates omit private posts; authorized private pool includes them', async () => {
   assert.ok(!(await read({ surface: 'home' })).some((row) => row.postId === 'private'));

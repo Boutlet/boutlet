@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 
 import type { DiscoveryPostsArgs } from './discovery.types';
-import { DISCOVERY_TOPIC_DEFINITIONS } from './discovery-topics';
+import { DISCOVERY_TOPIC_DEFINITIONS, discoveryTopicKeys } from './discovery-topics';
 
 type Classification = {
   categories: string[];
@@ -53,11 +53,10 @@ export async function filterCurrentDiscoveryClassification(
   args: DiscoveryPostsArgs,
   reader: Pick<PrismaClient, 'post'>,
 ): Promise<string[]> {
+  const requiredTopics = discoveryTopicKeys(args.topic);
   if (
     !ids.length ||
-    ((!args.topic || args.topic === 'all') &&
-      !args.relatedAssets?.length &&
-      !args.hasAssets)
+    (!requiredTopics.length && !args.relatedAssets?.length && !args.hasAssets)
   )
     return ids;
   const rows = await reader.post.findMany({
@@ -85,12 +84,10 @@ export async function filterCurrentDiscoveryClassification(
           ? [row.signal.mission?.post, row.signal.bout.rootPost]
           : [row.mission?.bout.rootPost]
       ).filter((value): value is Classification => !!value);
-      if (
-        args.topic &&
-        args.topic !== 'all' &&
-        !currentDiscoveryTopics(row, parents).has(args.topic)
-      )
-        return false;
+      if (requiredTopics.length) {
+        const topics = currentDiscoveryTopics(row, parents);
+        if (!requiredTopics.some((topic) => topics.has(topic))) return false;
+      }
       const assets = new Set(
         [row, ...parents].flatMap((item) =>
           item.relatedAssets.map((value) => value.trim().toUpperCase()),

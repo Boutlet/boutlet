@@ -22,16 +22,18 @@ import {
 } from '~/components/ui/primitives/popover';
 import { MediaQuery } from '~/hooks/use-media-query';
 import { useNativeMobileOverlayGate } from '~/hooks/use-native-mobile-overlay-gate';
-import { EXPLORE_CATEGORIES } from '~/lib/explore/explore.types';
 import { useUiTranslation } from '~/lib/i18n';
 import {
   DEFAULT_DISCOVERY_SELECTION,
+  DISCOVERY_TOPIC_OPTIONS,
   type DiscoveryFeedSelection,
+  type DiscoveryTopicOption,
 } from '~/lib/posts/discovery-posts';
 
 type Props = {
   selection: DiscoveryFeedSelection;
   mode?: 'all' | 'post-type';
+  topicOptions?: readonly DiscoveryTopicOption[];
   onChange: (patch: Partial<DiscoveryFeedSelection>) => void;
 };
 
@@ -43,7 +45,9 @@ const subscribeMobile = (listener: () => void) => {
 const mobileSnapshot = () => window.matchMedia(MediaQuery.MOBILE).matches;
 const serverSnapshot = () => false;
 
-function useFilterOptions() {
+function useFilterOptions(
+  topicOptions: readonly DiscoveryTopicOption[] = DISCOVERY_TOPIC_OPTIONS,
+) {
   const ui = useUiTranslation();
   return {
     types: [
@@ -64,7 +68,7 @@ function useFilterOptions() {
         icon: SignalIcon,
       },
     ] as const,
-    topics: EXPLORE_CATEGORIES.map(({ value, label }) => ({
+    topics: topicOptions.map(({ value, label }) => ({
       value,
       label: ui(label),
     })),
@@ -87,7 +91,12 @@ function filterCount(selection: DiscoveryFeedSelection, mode: Props['mode']) {
   );
 }
 
-export function DiscoveryFeedFilters({ selection, onChange, mode = 'all' }: Props) {
+export function DiscoveryFeedFilters({
+  selection,
+  onChange,
+  mode = 'all',
+  topicOptions,
+}: Props) {
   const ui = useUiTranslation();
   const [open, setOpen] = useState(false);
   const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, serverSnapshot);
@@ -129,7 +138,12 @@ export function DiscoveryFeedFilters({ selection, onChange, mode = 'all' }: Prop
     </Button>
   );
   const body = (
-    <DiscoveryFilterChoices selection={selection} mode={mode} onChange={onChange} />
+    <DiscoveryFilterChoices
+      selection={selection}
+      mode={mode}
+      onChange={onChange}
+      topicOptions={topicOptions}
+    />
   );
   const closeIcon = <XIcon className="size-4" aria-hidden="true" />;
 
@@ -213,9 +227,14 @@ export function DiscoveryFeedFilters({ selection, onChange, mode = 'all' }: Prop
   );
 }
 
-function DiscoveryFilterChoices({ selection, onChange, mode = 'all' }: Props) {
+function DiscoveryFilterChoices({
+  selection,
+  onChange,
+  mode = 'all',
+  topicOptions,
+}: Props) {
   const ui = useUiTranslation();
-  const { types, topics, conditions } = useFilterOptions();
+  const { types, topics, conditions } = useFilterOptions(topicOptions);
   return (
     <div className="space-y-6">
       <fieldset className="min-w-0">
@@ -331,9 +350,14 @@ function DiscoveryFilterChoices({ selection, onChange, mode = 'all' }: Props) {
   );
 }
 
-export function DiscoveryFeedFilterSummary({ selection, onChange, mode = 'all' }: Props) {
+export function DiscoveryFeedFilterSummary({
+  selection,
+  onChange,
+  mode = 'all',
+  topicOptions,
+}: Props) {
   const ui = useUiTranslation();
-  const { types, topics, conditions } = useFilterOptions();
+  const { types, topics, conditions } = useFilterOptions(topicOptions);
   const active: {
     key: keyof DiscoveryFeedSelection;
     label: string;

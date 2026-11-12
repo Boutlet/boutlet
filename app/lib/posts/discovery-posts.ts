@@ -2,7 +2,21 @@ import type { PostListFilters } from './post-list';
 
 export type DiscoverySort = 'recommended' | 'latest' | 'popular';
 export type DiscoveryType = 'all' | 'post' | 'stories' | 'recruitment' | 'signal';
-export type DiscoveryTopic = 'all' | 'crypto' | 'finance' | 'ai' | 'society';
+export type DiscoveryTopic =
+  | 'all'
+  | 'crypto'
+  | 'finance'
+  | 'crypto-economy'
+  | 'ai'
+  | 'society';
+export type DiscoveryTopicOption = { value: DiscoveryTopic; label: string };
+export const DISCOVERY_TOPIC_OPTIONS = [
+  { value: 'all', label: 'explore.all_934dd' },
+  { value: 'crypto', label: 'explore.topicCrypto' },
+  { value: 'finance', label: 'explore.topicFinance' },
+  { value: 'ai', label: 'explore.topicAi' },
+  { value: 'society', label: 'explore.topicSociety' },
+] as const satisfies readonly DiscoveryTopicOption[];
 export type DiscoveryPostFilters = {
   surface: 'home' | 'explore' | 'search' | 'channel' | 'sidebar';
   sort?: DiscoverySort;

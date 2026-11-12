@@ -18,13 +18,15 @@ import {
 } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
 import useRootLoaderData from '~/hooks/use-root-loader-data';
-import type { ExploreCategory } from '~/lib/explore/explore.types';
-import { getExploreParams } from '~/lib/explore/explore-filters';
+import { EXPLORE_CATEGORIES, type ExploreCategory } from '~/lib/explore/explore.types';
+import {
+  getExploreParams,
+  getExploreSearchSelection,
+} from '~/lib/explore/explore-filters';
 import { useUiTranslation } from '~/lib/i18n';
 import { createUiTranslator, uiLanguage } from '~/lib/i18n/translate';
 import {
   type DiscoveryFeedSelection,
-  getDiscoverySelection,
   updateDiscoveryParams,
 } from '~/lib/posts/discovery-posts';
 import type { HomeFeedSort } from '~/lib/posts/home-posts.types';
@@ -107,13 +109,16 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
     if (value) params.set('q', value);
     setSearchParams(params);
   };
+  const selection = getExploreSearchSelection(activeSearchParams);
   const changeSelection = (patch: Partial<DiscoveryFeedSelection>) => {
-    setSearchParams(updateDiscoveryParams(activeSearchParams, patch), {
-      preventScrollReset: true,
-    });
+    setSearchParams(
+      updateDiscoveryParams(activeSearchParams, { topic: selection.topic, ...patch }),
+      {
+        preventScrollReset: true,
+      },
+    );
   };
   const changeSort = (sort: HomeFeedSort) => changeSelection({ sort });
-  const selection = getDiscoverySelection(activeSearchParams);
   const showSearch = pendingSearch ? !!pendingSearch.query : loaderData.mode === 'search';
   const sort =
     pendingSearch?.sort ??
@@ -193,6 +198,7 @@ export default function ExplorePage({ loaderData }: Route.ComponentProps) {
             sort={sort}
             onSortChange={changeSort}
             selection={selection}
+            filterTopics={EXPLORE_CATEGORIES}
             onSelectionChange={changeSelection}
           />
           {loading || loaderData.mode !== 'search' ? (

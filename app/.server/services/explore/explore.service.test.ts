@@ -40,7 +40,7 @@ describe('Explore browse feed', () => {
     const wait = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const resultPromise = loadExploreData(args({ category: 'crypto' }), {
+    const resultPromise = loadExploreData(args({ category: 'crypto-economy' }), {
       loadDiscoveryPage: async ({ scope: actualScope, request }) => {
         assert.strictEqual(actualScope, scope);
         requests.push(request);
@@ -53,8 +53,8 @@ describe('Explore browse feed', () => {
     });
     await new Promise<void>((resolve) => setImmediate(resolve));
     assert.deepEqual(requests, [
-      { category: 'crypto', section: 'issues' },
-      { category: 'crypto', section: 'participation' },
+      { category: 'crypto-economy', section: 'issues' },
+      { category: 'crypto-economy', section: 'participation' },
     ]);
     release();
     const result = await resultPromise;
@@ -100,7 +100,7 @@ describe('Explore browse feed', () => {
 
   it('represents genuinely empty topic results without an error or unrestricted fallback', async () => {
     const requests: ExplorePostsRequest[] = [];
-    const result = await loadExploreData(args({ category: 'finance' }), {
+    const result = await loadExploreData(args({ category: 'crypto-economy' }), {
       loadDiscoveryPage: async ({ request }) => {
         requests.push(request);
         return { ...page('empty'), items: [] };
@@ -110,7 +110,7 @@ describe('Explore browse feed', () => {
     });
     assert(result.mode === 'browse');
     assert.equal(requests.length, 2);
-    assert(requests.every(({ category }) => category === 'finance'));
+    assert(requests.every(({ category }) => category === 'crypto-economy'));
     assert.deepEqual(result.issues?.items, []);
     assert.deepEqual(result.participation?.items, []);
     assert.equal(result.issuesError || result.participationError, false);

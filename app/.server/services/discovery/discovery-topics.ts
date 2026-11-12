@@ -1,3 +1,11 @@
+import type { DiscoveryTopic } from '~/lib/posts/discovery-posts';
+
+export function discoveryTopicKeys(topic: DiscoveryTopic = 'all'): readonly string[] {
+  if (topic === 'all') return [];
+  if (topic === 'crypto-economy') return ['crypto', 'finance'];
+  return [topic];
+}
+
 // Version 1 topic aliases. Keep the discovery API topic keys stable across deployments.
 export const DISCOVERY_TOPIC_DEFINITIONS = {
   crypto: {

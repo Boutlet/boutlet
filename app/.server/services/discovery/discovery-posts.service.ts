@@ -85,7 +85,10 @@ function validate(args: DiscoveryPostsArgs) {
     (args.sort && !['recommended', 'latest', 'popular'].includes(args.sort)) ||
     (args.type &&
       !['all', 'post', 'stories', 'recruitment', 'signal'].includes(args.type)) ||
-    (args.topic && !['all', 'crypto', 'finance', 'ai', 'society'].includes(args.topic)) ||
+    (args.topic &&
+      !['all', 'crypto', 'finance', 'crypto-economy', 'ai', 'society'].includes(
+        args.topic,
+      )) ||
     (args.keyword && args.keyword.length > 200) ||
     (args.limit !== undefined &&
       (!Number.isInteger(args.limit) ||

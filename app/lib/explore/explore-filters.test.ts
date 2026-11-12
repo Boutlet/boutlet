@@ -7,13 +7,14 @@ import {
   EXPLORE_TOPIC_DEFINITIONS,
   exploreSearchFilter,
   getExploreParams,
+  getExploreSearchSelection,
 } from './explore-filters';
 
 describe('Explore topic selection', () => {
-  it('keeps the approved order, supports previous trading URLs and normalizes unknown values', () => {
+  it('lists the combined category in order and normalizes legacy and unknown URLs', () => {
     assert.deepEqual(
       EXPLORE_CATEGORIES.map(({ value }) => value),
-      ['all', 'crypto', 'finance', 'ai', 'society'],
+      ['all', 'crypto-economy', 'ai', 'society'],
     );
     for (const category of ['', 'constructor', 'AI', 'other']) {
       assert.equal(getExploreParams(new URLSearchParams({ category })).category, 'all');
@@ -24,10 +25,12 @@ describe('Explore topic selection', () => {
         value,
       );
     }
-    assert.equal(
-      getExploreParams(new URLSearchParams('category=trading')).category,
-      'crypto',
-    );
+    for (const category of ['crypto', 'finance', 'trading']) {
+      assert.equal(
+        getExploreParams(new URLSearchParams({ category })).category,
+        'crypto-economy',
+      );
+    }
   });
 
   it('provides classification aliases for every non-all topic', () => {
@@ -36,11 +39,13 @@ describe('Explore topic selection', () => {
       assert.ok(EXPLORE_TOPIC_DEFINITIONS[value].categories.length);
       assert.ok(EXPLORE_TOPIC_DEFINITIONS[value].tags.length);
     }
-    assert.ok(EXPLORE_TOPIC_DEFINITIONS.crypto.categories.includes('cryptocurrency'));
+    const combined = EXPLORE_TOPIC_DEFINITIONS['crypto-economy'];
+    assert.ok(combined.categories.includes('cryptocurrency'));
+    assert.ok(combined.categories.includes('stock-market'));
+    assert.ok(combined.tags.includes('주식'));
     assert.ok(
       EXPLORE_TOPIC_DEFINITIONS.ai.categories.includes('artificial-intelligence'),
     );
-    assert.ok(EXPLORE_TOPIC_DEFINITIONS.finance.categories.includes('stock-market'));
     assert.ok(EXPLORE_TOPIC_DEFINITIONS.society.categories.includes('culture'));
   });
 
@@ -62,6 +67,23 @@ describe('Explore topic selection', () => {
 });
 
 describe('Explore search filters', () => {
+  it('normalizes legacy and combined topics without dropping the selected search filters', () => {
+    for (const topic of ['crypto', 'finance', 'trading', 'crypto-economy']) {
+      assert.deepEqual(
+        getExploreSearchSelection(
+          new URLSearchParams({ topic, sort: 'latest', type: 'post' }),
+        ),
+        {
+          topic: 'crypto-economy',
+          sort: 'latest',
+          type: 'post',
+          openOnly: false,
+          rewardOnly: false,
+        },
+      );
+    }
+  });
+
   it('parses the home feed sort and defaults unsupported values to recommended', () => {
     assert.equal(getExploreParams(new URLSearchParams('sort=latest')).sort, 'latest');
     assert.equal(getExploreParams(new URLSearchParams('sort=popular')).sort, 'popular');

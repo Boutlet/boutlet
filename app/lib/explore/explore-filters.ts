@@ -2,11 +2,16 @@ import {
   DEFAULT_DISCOVERY_SELECTION,
   discoveryFeedFilter,
   type DiscoveryFeedSelection,
+  getDiscoverySelection,
 } from '~/lib/posts/discovery-posts';
 import { getHomeFeedSort, type HomeFeedSort } from '~/lib/posts/home-posts.types';
 import type { PostListFilters } from '~/lib/posts/post-list';
 
-import { EXPLORE_CATEGORIES, type ExploreCategory } from './explore.types';
+import {
+  EXPLORE_CATEGORIES,
+  type ExploreCategory,
+  type ExplorePostsRequest,
+} from './explore.types';
 
 export const EXPLORE_QUERY_MAX_LENGTH = 120;
 export const EXPLORE_ISSUES_LIMIT = 20;
@@ -15,7 +20,7 @@ export const EXPLORE_AUTO_LOAD_LIMIT = 100;
 
 /** Classification aliases are shared by both discovery lists.
  * Channel fallback is reserved for posts the Worker has not classified yet. */
-export const EXPLORE_TOPIC_DEFINITIONS = {
+const topicDefinitions = {
   crypto: {
     categories: [
       'cryptocurrency',
@@ -148,8 +153,20 @@ export const EXPLORE_TOPIC_DEFINITIONS = {
     ],
     channelSlugs: ['why-trending'],
   },
-} as const satisfies Record<
-  Exclude<ExploreCategory, 'all'>,
+} as const;
+
+export const EXPLORE_TOPIC_DEFINITIONS = {
+  ...topicDefinitions,
+  'crypto-economy': {
+    categories: [
+      ...topicDefinitions.crypto.categories,
+      ...topicDefinitions.finance.categories,
+    ],
+    tags: [...topicDefinitions.crypto.tags, ...topicDefinitions.finance.tags],
+    channelSlugs: topicDefinitions.crypto.channelSlugs,
+  },
+} satisfies Record<
+  Exclude<ExplorePostsRequest['category'], 'all'>,
   {
     categories: readonly string[];
     tags: readonly string[];
@@ -157,15 +174,27 @@ export const EXPLORE_TOPIC_DEFINITIONS = {
   }
 >;
 
-export function getExploreParams(searchParams: URLSearchParams) {
-  // Preserve old shared Explore URLs after replacing the trading category.
+function getExploreCategory(searchParams: URLSearchParams): ExploreCategory {
   const value = searchParams.get('topic') ?? searchParams.get('category');
-  const categoryValue = value === 'trading' ? 'crypto' : value;
-  const category: ExploreCategory =
-    EXPLORE_CATEGORIES.find(({ value }) => value === categoryValue)?.value ?? 'all';
+  if (value === 'crypto' || value === 'finance' || value === 'trading')
+    return 'crypto-economy';
+  return EXPLORE_CATEGORIES.find((category) => category.value === value)?.value ?? 'all';
+}
+
+export function getExploreParams(searchParams: URLSearchParams) {
+  const category = getExploreCategory(searchParams);
   const query = (searchParams.get('q') ?? '').trim().slice(0, EXPLORE_QUERY_MAX_LENGTH);
   const sort = getHomeFeedSort(searchParams.get('sort'));
   return { category, query, sort };
+}
+
+export function getExploreSearchSelection(
+  searchParams: URLSearchParams,
+): DiscoveryFeedSelection {
+  return {
+    ...getDiscoverySelection(searchParams),
+    topic: getExploreCategory(searchParams),
+  };
 }
 
 /** Search uses the same sort/type/topic policy as the home feed. */

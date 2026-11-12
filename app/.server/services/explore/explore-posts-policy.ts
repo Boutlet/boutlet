@@ -1,10 +1,10 @@
 import type { Prisma } from '@prisma/client';
 
 import { parseCursor } from '~/.server/db/prisma/search/cursor';
-import type {
-  ExploreCategory,
-  ExplorePostsRequest,
-  ExploreSection,
+import {
+  EXPLORE_CATEGORIES,
+  type ExplorePostsRequest,
+  type ExploreSection,
 } from '~/lib/explore/explore.types';
 import { EXPLORE_TOPIC_DEFINITIONS } from '~/lib/explore/explore-filters';
 
@@ -22,7 +22,7 @@ const unclassified: Prisma.PostWhereInput = {
 
 /** Topics constrain the database query before ranking/pagination, never the returned slice. */
 export function exploreTopicWhere(
-  category: ExploreCategory,
+  category: ExplorePostsRequest['category'],
   userId: string | undefined,
   now: Date,
   section: ExploreSection = 'issues',
@@ -185,7 +185,9 @@ export function parseExplorePostsQuery(
   const category = params.get('category') ?? 'all';
   const section = params.get('section') ?? 'issues';
   if (
-    !['all', 'crypto', 'finance', 'ai', 'society'].includes(category) ||
+    (category !== 'crypto' &&
+      category !== 'finance' &&
+      !EXPLORE_CATEGORIES.some(({ value }) => value === category)) ||
     !['issues', 'participation'].includes(section)
   )
     return null;

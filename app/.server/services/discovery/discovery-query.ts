@@ -11,6 +11,7 @@ import {
   HOME_WEEKLY_DECAY,
 } from './discovery-home-score';
 import { isRecruitmentMixFeed } from './discovery-recruitment-mix';
+import { discoveryTopicKeys } from './discovery-topics';
 
 /** Pure SQL contract mirrored to the Worker for shared, scheduled public prewarming. */
 export function buildDiscoveryCandidateSql(
@@ -39,8 +40,11 @@ export function buildDiscoveryCandidateSql(
     signal: ['SIGNAL'],
   }[filters.type];
   clauses.push(Prisma.sql`d.role = ANY(${roles}::text[])`);
-  if (filters.topic !== 'all')
-    clauses.push(Prisma.sql`d."topicKeys" @> ARRAY[${filters.topic}]::varchar[]`);
+  const topicKeys = discoveryTopicKeys(filters.topic);
+  if (topicKeys.length > 1)
+    clauses.push(Prisma.sql`d."topicKeys" && ${topicKeys}::varchar[]`);
+  else if (topicKeys.length)
+    clauses.push(Prisma.sql`d."topicKeys" @> ARRAY[${topicKeys[0]}]::varchar[]`);
   if (filters.channelId) clauses.push(Prisma.sql`d."channelId" = ${filters.channelId}`);
   const slugs = [
     ...filters.channelSlugs,

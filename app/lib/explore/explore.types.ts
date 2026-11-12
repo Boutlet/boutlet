@@ -8,8 +8,7 @@ import type { PostListFilters } from '~/lib/posts/post-list';
 
 export const EXPLORE_CATEGORIES = [
   { value: 'all', label: 'explore.all_934dd' },
-  { value: 'crypto', label: 'explore.topicCrypto' },
-  { value: 'finance', label: 'explore.topicFinance' },
+  { value: 'crypto-economy', label: 'explore.topicCryptoEconomy' },
   { value: 'ai', label: 'explore.topicAi' },
   { value: 'society', label: 'explore.topicSociety' },
 ] as const;
@@ -17,7 +16,7 @@ export const EXPLORE_CATEGORIES = [
 export type ExploreCategory = (typeof EXPLORE_CATEGORIES)[number]['value'];
 export type ExploreSection = 'issues' | 'participation';
 export type ExplorePostsRequest = {
-  category: ExploreCategory;
+  category: ExploreCategory | 'crypto' | 'finance';
   section: ExploreSection;
 };
 export type ExplorePostsResponse = {

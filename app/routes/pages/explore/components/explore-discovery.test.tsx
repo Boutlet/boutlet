@@ -7,7 +7,12 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
+import { EXPLORE_CATEGORIES } from '~/lib/explore/explore.types';
+import { createUiTranslator } from '~/lib/i18n/translate';
+
 const requirePackage = createRequire(import.meta.url);
+const koreanUi = createUiTranslator('ko');
+const categoryLabels = new Set<string>(EXPLORE_CATEGORIES.map(({ label }) => label));
 class ScopeError extends Error {}
 const scope = { viewerId: null, language: 'ja' };
 const emptyPage = {
@@ -63,8 +68,10 @@ function fixture({
       useEffect: () => {},
     },
     '~/lib/i18n': {
-      useUiTranslation: () => (key: string, values?: Record<string, unknown>) =>
-        values ? `${key}:${Object.values(values).join(',')}` : key,
+      useUiTranslation: () => (key: string, values?: Record<string, unknown>) => {
+        if (categoryLabels.has(key)) return koreanUi(key);
+        return values ? `${key}:${Object.values(values).join(',')}` : key;
+      },
     },
     '~/lib/explore/use-explore-posts': {
       useExplorePosts: (
@@ -83,12 +90,7 @@ function fixture({
         };
       },
     },
-    '~/lib/explore/explore.types': {
-      EXPLORE_CATEGORIES: ['all', 'crypto', 'finance', 'ai', 'society'].map((value) => ({
-        value,
-        label: `topic-${value}`,
-      })),
-    },
+    '~/lib/explore/explore.types': { EXPLORE_CATEGORIES },
     '@tanstack/react-query': { useQueryClient: () => ({}), hashKey: JSON.stringify },
     '~/lib/explore/explore-posts-cache': {
       explorePostsKey: (scope: unknown, request: unknown) => ['explore', scope, request],
@@ -242,7 +244,7 @@ function fixture({
       renderToStaticMarkup(
         <issues.ExploreIssues
           scope={scope}
-          category="crypto"
+          category="crypto-economy"
           page={page}
           reload={() => {}}
           emptyMessage="empty-issues"
@@ -253,7 +255,7 @@ function fixture({
       renderToStaticMarkup(
         <recruitment.ExploreRecruitments
           scope={scope}
-          category="crypto"
+          category="crypto-economy"
           query={{
             data: { pages: [initialPage] },
             fetchNextPage: () => {},
@@ -270,7 +272,7 @@ function fixture({
           data={{
             mode: 'browse',
             scope,
-            category: 'crypto',
+            category: 'crypto-economy',
             issues: page,
             participation: page,
             issuesError: false,
@@ -351,7 +353,20 @@ it('uses real BUI tabs in narrow content and shows only the selected panel', () 
   assert.doesNotMatch(html, /翻訳されたテーマ/);
   assert.deepEqual(
     test.calls.map((call: any) => call.request),
-    [{ section: 'participation', category: 'crypto' }],
+    [{ section: 'participation', category: 'crypto-economy' }],
+  );
+});
+
+it('shows four Explore topics in the requested Korean order', () => {
+  const html = fixture().overview();
+  const categoryGroup = html.match(
+    /<div[^>]*role="group"[^>]*aria-label="explore\.exploreCategories_7a09c"[^>]*>(.*?)<\/div>/,
+  )?.[1];
+  assert.ok(categoryGroup);
+  const labels = [...categoryGroup.matchAll(/<button[^>]*>([^<]+)<\/button>/g)];
+  assert.deepEqual(
+    labels.map((match) => match[1]),
+    ['전체', '크립토·경제', 'AI·테크', '사회·문화'],
   );
 });
 
@@ -513,17 +528,17 @@ it('isolates issue and participation preloading by section, category, and viewer
   const test = fixture();
   test.issues();
   test.recruitment();
-  test.issues({ category: 'finance' });
+  test.issues({ category: 'ai' });
   test.issues({ scope: { viewerId: 'other', language: 'ja' } });
   assert.equal(new Set(test.continuationScopes).size, 4);
   assert.deepEqual(JSON.parse(test.continuationScopes[0]), [
     'explore',
     scope,
-    { section: 'issues', category: 'crypto' },
+    { section: 'issues', category: 'crypto-economy' },
   ]);
   assert.deepEqual(JSON.parse(test.continuationScopes[1]), [
     'explore',
     scope,
-    { section: 'participation', category: 'crypto' },
+    { section: 'participation', category: 'crypto-economy' },
   ]);
 });

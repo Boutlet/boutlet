@@ -12,14 +12,17 @@ import {
 import { loadDiscoveryFeedPage } from '~/.server/services/posts/discovery-feed.service';
 import { PRIVATE_LIST_HEADERS } from '~/.server/services/posts/home-posts.dto';
 import { getHomePostsScope } from '~/.server/services/posts/home-posts.service';
-import { getExploreParams } from '~/lib/explore/explore-filters';
-import { getDiscoverySelection } from '~/lib/posts/discovery-posts';
+import {
+  getExploreParams,
+  getExploreSearchSelection,
+} from '~/lib/explore/explore-filters';
 
 export const exploreLoader = withControllerErrorLog(
   { kind: 'loader', operation: 'exploreLoader' },
   async ({ request, context }: LoaderFunctionArgs) => {
     const scope = await getHomePostsScope(getRequestContext(context));
-    const { category, query, sort } = getExploreParams(new URL(request.url).searchParams);
+    const params = new URL(request.url).searchParams;
+    const { category, query, sort } = getExploreParams(params);
     // Independent of search/category; do not delay the main Explore feed.
     const authors = createStreamedList({
       signal: request.signal,
@@ -38,7 +41,7 @@ export const exploreLoader = withControllerErrorLog(
         category,
         query,
         sort,
-        selection: getDiscoverySelection(new URL(request.url).searchParams),
+        selection: getExploreSearchSelection(params),
         signal: request.signal,
       },
       {

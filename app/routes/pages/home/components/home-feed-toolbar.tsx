@@ -10,7 +10,11 @@ import { Button } from '~/components/ui/primitives/button';
 import { useDesktopQuery } from '~/hooks/use-media-query';
 import { useScrollRevealToolbar } from '~/hooks/use-scroll-reveal-toolbar';
 import { useUiTranslation } from '~/lib/i18n';
-import type { DiscoveryFeedSelection, DiscoverySort } from '~/lib/posts/discovery-posts';
+import type {
+  DiscoveryFeedSelection,
+  DiscoverySort,
+  DiscoveryTopicOption,
+} from '~/lib/posts/discovery-posts';
 
 import {
   DiscoveryFeedFilters,
@@ -27,6 +31,7 @@ type HomeFeedToolbarProps = {
   onSortChange?: (sort: DiscoverySort) => void;
   selection?: DiscoveryFeedSelection;
   filterMode?: 'all' | 'post-type';
+  filterTopics?: readonly DiscoveryTopicOption[];
   onSelectionChange?: (patch: Partial<DiscoveryFeedSelection>) => void;
 };
 
@@ -38,6 +43,7 @@ export function HomeFeedToolbar({
   onSortChange,
   selection,
   filterMode = 'all',
+  filterTopics,
   onSelectionChange,
 }: HomeFeedToolbarProps) {
   const ui = useUiTranslation();
@@ -107,6 +113,7 @@ export function HomeFeedToolbar({
                   selection={selection}
                   onChange={onSelectionChange}
                   mode={filterMode}
+                  topicOptions={filterTopics}
                 />
               )}
             </div>
@@ -122,6 +129,7 @@ export function HomeFeedToolbar({
             selection={selection}
             onChange={onSelectionChange}
             mode={filterMode}
+            topicOptions={filterTopics}
           />
         )}
       </div>

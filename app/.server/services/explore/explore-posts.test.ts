@@ -298,6 +298,17 @@ describe('Explore classification topic predicates', () => {
     assert.deepEqual(exploreTopicWhere('all', 'viewer', now), {});
   });
 
+  it('includes crypto and stock classifications in the combined category', () => {
+    const topic = exploreTopicWhere('crypto-economy', 'viewer', now);
+    assert.equal(matches(post({ categories: ['cryptocurrency'] }), topic), true);
+    assert.equal(matches(post({ categories: ['stock-market'] }), topic), true);
+    assert.equal(matches(post({ tags: ['#주식'] }), topic), true);
+    assert.equal(
+      matches(post({ categories: ['artificial-intelligence'] }), topic),
+      false,
+    );
+  });
+
   it('only uses curated-channel fallback for entirely unclassified posts', () => {
     const topic = exploreTopicWhere('crypto', 'viewer', now);
     const channel = { slug: definition.channelSlugs[0] };
@@ -444,7 +455,14 @@ describe('Explore classification topic predicates', () => {
 describe('Explore endpoint request validation', () => {
   const cursor = toCursor({ id: 'next-post', publishedAt: past, createdAt: past });
   it('accepts valid categories and bounded opaque cursors; discovery validates their scope', () => {
-    for (const category of ['all', 'crypto', 'finance', 'ai', 'society'])
+    for (const category of [
+      'all',
+      'crypto-economy',
+      'crypto',
+      'finance',
+      'ai',
+      'society',
+    ])
       assert.deepEqual(
         parseExplorePostsQuery(
           new URLSearchParams({ category, section: 'participation', cursor }),
@@ -570,7 +588,7 @@ describe('Explore discovery post pages', () => {
       assert.equal(args.surface, 'explore');
       assert.equal(args.type, 'recruitment');
       assert.equal(args.sort, 'recommended');
-      assert.equal(args.topic, 'crypto');
+      assert.equal(args.topic, 'crypto-economy');
       assert.equal(args.openOnly, true);
       assert.equal(args.limit, 20);
       assert.equal(args.cursor, 'snapshot-recruitment-page');
@@ -579,7 +597,7 @@ describe('Explore discovery post pages', () => {
     });
     const result = await load({
       scope,
-      request: { category: 'crypto', section: 'participation' },
+      request: { category: 'crypto-economy', section: 'participation' },
       cursor: 'snapshot-recruitment-page',
       signal: new AbortController().signal,
     });
@@ -707,7 +725,7 @@ describe('Explore resource scope isolation', () => {
   it('returns scoped private/no-store pages varying by language and cookie', async () => {
     const f = controller();
     const response = await f.load(
-      'category=crypto&section=participation',
+      'category=crypto-economy&section=participation',
       JSON.stringify(scope),
     );
     assert.equal(response.status, 200);
@@ -715,7 +733,7 @@ describe('Explore resource scope isolation', () => {
     assert.equal(response.headers.get('Vary'), 'Cookie, Accept-Language');
     assert.deepEqual(await response.json(), {
       scope,
-      request: { category: 'crypto', section: 'participation' },
+      request: { category: 'crypto-economy', section: 'participation' },
       page: page(),
     });
     assert.equal(f.calls.length, 1);

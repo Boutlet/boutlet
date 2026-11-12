@@ -1,7 +1,8 @@
 /** Server-owned discovery contract. Legacy profile/bookmark/connection feeds are unchanged. */
+import type { DiscoveryTopic } from '~/lib/posts/discovery-posts';
+
 export type DiscoverySort = 'recommended' | 'latest' | 'popular';
 export type DiscoveryType = 'all' | 'post' | 'stories' | 'recruitment' | 'signal';
-export type DiscoveryTopic = 'all' | 'crypto' | 'finance' | 'ai' | 'society';
 export interface DiscoveryPostsArgs {
   surface: 'home' | 'explore' | 'search' | 'channel' | 'sidebar';
   sort?: DiscoverySort;
