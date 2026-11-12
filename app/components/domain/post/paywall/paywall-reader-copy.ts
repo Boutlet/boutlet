@@ -24,6 +24,8 @@ const ko = {
     '한정 판매 구간은 계정당 1개만 구매할 수 있어요. 남은 수량은 다른 사용자가 결제 중인 수량을 제외한 현재 구매 가능한 수량이에요.',
   inventoryAvailable: '구매 가능 {count}개',
   inventoryReserved: '전량 예약 중',
+  inventoryReservedHint:
+    '다른 사용자가 남은 수량을 모두 예약했어요. 잠시 후 수량을 다시 확인해 주세요.',
   inventorySoldOut: '품절',
   checkInventory: '수량 다시 확인',
   reservationTime: '선점 남은 시간',
@@ -93,6 +95,8 @@ const en: Copy = {
     'Limited sections can be purchased once per account. Remaining quantities exclude units reserved by other buyers during checkout.',
   inventoryAvailable: '{count} available',
   inventoryReserved: 'All units currently reserved',
+  inventoryReservedHint:
+    'Other buyers have reserved all remaining units. Check availability again in a moment.',
   inventorySoldOut: 'Sold out',
   checkInventory: 'Check availability',
   reservationTime: 'Time left to pay',
@@ -160,6 +164,8 @@ const ja: Copy = {
     '数量限定のセクションは、1アカウントにつき1点まで購入できます。残数は、他の方が決済中の分を除いた、現在購入可能な数量です。',
   inventoryAvailable: '購入可能：{count}点',
   inventoryReserved: '全数予約中',
+  inventoryReservedHint:
+    '他のユーザーが残りの購入枠をすべて予約しています。少し時間をおいて、残数を確認してください。',
   inventorySoldOut: '売り切れ',
   checkInventory: '残数を確認',
   reservationTime: '予約の残り時間',

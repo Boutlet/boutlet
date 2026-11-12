@@ -35,6 +35,8 @@ const target = { postId: 'post', key: 'paid' };
 const scope = { viewerId: 'reader', language: 'ko' };
 const option = { id: 'asset', isActive: true, isDefault: true } as LockedPaywallOption;
 const locked = { ...target, id: 'wall', options: [option] } as LockedPaywall;
+const inventoryReservedHint =
+  'Other buyers have reserved all remaining units. Check availability again in a moment.';
 const paywall = {
   ...target,
   id: 'wall',
@@ -62,6 +64,7 @@ function harness(
     cached = true,
     viewerId = scope.viewerId as string | null,
     unmountOnUnlock = true,
+    lockedPaywall = locked,
   } = {},
 ) {
   const client = new QueryClient();
@@ -73,7 +76,7 @@ function harness(
     client.setQueryData(key, {
       pages: [
         toPostDetailPage(
-          { post: { id: target.postId }, lockedPaywallsByKey: { paid: locked } },
+          { post: { id: target.postId }, lockedPaywallsByKey: { paid: lockedPaywall } },
           target.postId,
         ),
       ],
@@ -96,6 +99,7 @@ function harness(
   const copy = {
     cancelled: 'cancelled',
     failed: 'failed',
+    inventoryReservedHint,
     retryFailed: 'retryFailed',
     serviceUnavailable: 'serviceUnavailable',
   };
@@ -139,6 +143,7 @@ function harness(
   runInNewContext(source + '\nexports.TestSession = PaywallPurchaseSession;', {
     exports,
     Error,
+    window: new EventTarget(),
     require(id: string) {
       if (id === 'react') return hooks;
       if (id === 'react/jsx-runtime')
@@ -183,6 +188,7 @@ function harness(
               calls.reload++;
               return reload.promise;
             },
+            checkPaywallReservation: async () => ({ reservation: null }),
           }),
         };
       if (id === '~/lib/posts/paywall-content')
@@ -202,7 +208,7 @@ function harness(
     index = 0;
     effectIndex = 0;
     tree = exports.TestSession({
-      lockedPaywall: locked,
+      lockedPaywall,
       filesById: {},
       viewerId,
       language: 'ko',
@@ -375,5 +381,20 @@ test('verification service failure returns to checkout with a distinct retryable
   await setImmediate();
   assert.equal(h.render().stage, 'options');
   assert.equal(h.props().error, 'serviceUnavailable');
+  assert.equal(h.calls.reload, 0);
+});
+
+test('a competing reservation returns to checkout with the availability message', async (t) => {
+  const h = harness(t, {
+    lockedPaywall: { ...locked, limitedSaleEnabled: true, maxSupply: 2 },
+  });
+  h.props().onPay();
+  h.payment.reject(
+    new PaywallPaymentRejectedError('Unavailable', 'PAYWALL_RESERVED', 409),
+  );
+  await setImmediate();
+  assert.equal(h.render().stage, 'options');
+  assert.equal(h.props().error, inventoryReservedHint);
+  assert.equal(h.props().optionId, 'asset');
   assert.equal(h.calls.reload, 0);
 });

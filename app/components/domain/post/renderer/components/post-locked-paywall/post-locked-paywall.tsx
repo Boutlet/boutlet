@@ -348,7 +348,7 @@ function PaywallPurchaseSession({
         if (limited) void refreshInventory();
         const paymentErrors: Record<string, string> = {
           PAYWALL_SOLD_OUT: copy.inventorySoldOut,
-          PAYWALL_RESERVED: copy.inventoryReserved,
+          PAYWALL_RESERVED: copy.inventoryReservedHint,
           PAYWALL_RESERVATION_EXPIRED: copy.reservationExpired,
           PAYWALL_RESERVATION_CANCELED: copy.reservationCancelled,
           'Payment challenge has expired': copy.reservationExpired,

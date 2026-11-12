@@ -407,7 +407,7 @@ export const useX402BoutletPayment = ({
                 ) {
                   const soldOut = current.inventory.sold >= current.inventory.maxSupply;
                   throw new PaywallPaymentRejectedError(
-                    soldOut ? copy.inventorySoldOut : copy.inventoryReserved,
+                    soldOut ? copy.inventorySoldOut : copy.inventoryReservedHint,
                     soldOut ? 'PAYWALL_SOLD_OUT' : 'PAYWALL_RESERVED',
                   );
                 }
@@ -566,25 +566,24 @@ export const useX402BoutletPayment = ({
             if (failure instanceof PaywallAccountChangedError) {
               toast.close(toastId);
             } else {
+              const reason =
+                failure instanceof PaywallPaymentRejectedError ? failure.reason : '';
+              const rejectionMessages: Record<string, string> = {
+                PAYWALL_SALE_ENDED: copy.saleEnded,
+                PAYWALL_RESERVED: copy.inventoryReservedHint,
+                PAYWALL_SOLD_OUT: copy.inventorySoldOut,
+                facilitator_unavailable: copy.serviceUnavailable,
+              };
+              const pending = failure instanceof PaywallPaymentPendingError;
               toast.update(toastId, {
                 title:
-                  failure instanceof PaywallPaymentRejectedError &&
-                  failure.reason === 'PAYWALL_SALE_ENDED'
-                    ? copy.saleEnded
-                    : failure instanceof PaywallPaymentRejectedError &&
-                        failure.reason === 'facilitator_unavailable'
-                      ? copy.serviceUnavailable
-                      : failure instanceof PaywallPaymentPendingError
-                        ? ui('wallet.paywallPaymentUnconfirmed')
-                        : isWalletRequestCancelled(failure)
-                          ? ui('wallet.legacyPaymentCancelled')
-                          : ui('wallet.legacyPaymentFailed'),
-                type:
-                  failure instanceof PaywallPaymentPendingError ||
-                  (failure instanceof PaywallPaymentRejectedError &&
-                    failure.reason === 'PAYWALL_SALE_ENDED')
-                    ? 'info'
-                    : 'error',
+                  rejectionMessages[reason] ??
+                  (pending
+                    ? ui('wallet.paywallPaymentUnconfirmed')
+                    : isWalletRequestCancelled(failure)
+                      ? ui('wallet.legacyPaymentCancelled')
+                      : ui('wallet.legacyPaymentFailed')),
+                type: pending || reason === 'PAYWALL_SALE_ENDED' ? 'info' : 'error',
                 timeout: 5000,
               });
             }
@@ -605,7 +604,7 @@ export const useX402BoutletPayment = ({
       copy.saleEnded,
       copy.contentOpened,
       copy.cancelled,
-      copy.inventoryReserved,
+      copy.inventoryReservedHint,
       copy.inventorySoldOut,
       copy.reservationExpired,
       ensureConnection,

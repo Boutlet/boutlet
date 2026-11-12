@@ -26,6 +26,8 @@ const router = `0x${'33'.repeat(20)}`;
 const signature = `0x${'44'.repeat(65)}`;
 const settlementNonce = `0x${'77'.repeat(32)}`;
 const blockTimestamp = 1800000000n;
+const inventoryReservedHint =
+  'Other buyers have reserved all remaining units. Check availability again in a moment.';
 const option = {
   id: 'option-1',
   isActive: true,
@@ -236,6 +238,8 @@ function fixture(
             saleEnded: 'Sales have ended',
             contentOpened: 'Content opened',
             cancelled: 'Cancelled',
+            inventoryReservedHint,
+            inventorySoldOut: 'Sold out',
             reservationExpired: 'Reservation expired',
           }),
         };
@@ -391,7 +395,13 @@ test('BOUT checkout challenge signs a V2 router nonce bound to the shared checko
   assert.equal(h.calls.typedData[0].domain.verifyingContract, token);
 });
 
-function limitedCheckout(t: TestContext, failure?: 'sign' | 'submit') {
+function limitedCheckout(
+  t: TestContext,
+  {
+    failure,
+    existingHold = false,
+  }: { failure?: 'sign' | 'submit'; existingHold?: boolean } = {},
+) {
   const reservation = {
     id: 'reservation-1',
     expiresAt: new Date(Number(blockTimestamp + 180n) * 1000).toISOString(),
@@ -437,7 +447,11 @@ function limitedCheckout(t: TestContext, failure?: 'sign' | 'submit') {
           serverNow,
         });
       if (url.endsWith('/reservations'))
-        return Response.json({ reservation: null, serverNow });
+        return Response.json({
+          reservation: existingHold ? reservation : null,
+          inventory: { maxSupply: 1, sold: 0, available: existingHold ? 0 : 1 },
+          serverNow,
+        });
       if (url.includes('/reservations?id='))
         return Response.json({ reservation, serverNow });
       if (url.endsWith('?accessOnly=true'))
@@ -481,8 +495,16 @@ test('limited checkout holds after wallet setup and submits one signature for th
   assert.equal(h.calls.requests.filter((request) => request.signature).length, 1);
 });
 
+test('an existing viewer hold can pay when the last unit is reserved', async (t) => {
+  const { h, args, states } = limitedCheckout(t, { existingHold: true });
+  assert.deepEqual(await h.hook.paymentPaywallContent(args), content);
+  assert.deepEqual(states, ['HELD', 'HELD', 'SETTLING']);
+  assert.equal(h.calls.signed, 1);
+  assert.equal(h.calls.toast.at(-1)?.type, 'success');
+});
+
 test('wallet cancellation releases a limited hold before a signature is submitted', async (t) => {
-  const { h, args, requests, states } = limitedCheckout(t, 'sign');
+  const { h, args, requests, states } = limitedCheckout(t, { failure: 'sign' });
   await assert.rejects(h.hook.paymentPaywallContent(args), /User rejected/);
   assert.match(requests.at(-1) ?? '', /^DELETE .*\/reservations\/reservation-1$/);
   assert.deepEqual(states, ['HELD', 'CANCELED']);
@@ -490,7 +512,7 @@ test('wallet cancellation releases a limited hold before a signature is submitte
 });
 
 test('a submitted signature never releases a hold even when a read still reports HELD', async (t) => {
-  const { h, args, requests, states } = limitedCheckout(t, 'submit');
+  const { h, args, requests, states } = limitedCheckout(t, { failure: 'submit' });
   await assert.rejects(
     h.hook.paymentPaywallContent(args),
     paymentUtils.PaywallPaymentPendingError,
@@ -498,6 +520,75 @@ test('a submitted signature never releases a hold even when a read still reports
   assert.match(requests.at(-1) ?? '', /^GET .*\/reservations\?id=reservation-1$/);
   assert.ok(requests.every((request) => !request.startsWith('DELETE')));
   assert.deepEqual(states, ['HELD', 'SETTLING']);
+});
+
+for (const [sold, reason, title] of [
+  [1, 'PAYWALL_RESERVED', inventoryReservedHint],
+  [2, 'PAYWALL_SOLD_OUT', 'Sold out'],
+] as const) {
+  test(`limited checkout reports ${reason} before opening a wallet`, async (t) => {
+    const path = reservations.paywallContentPath(target);
+    const h = fixture(t, {
+      response: (url) =>
+        url === `${path}/reservations`
+          ? Response.json({
+              reservation: null,
+              inventory: { maxSupply: 2, sold, available: 0 },
+            })
+          : Response.json(
+              { error: { message: '402 Payment Required' } },
+              { status: 402 },
+            ),
+    });
+    await assert.rejects(
+      h.hook.paymentPaywallContent({ ...target, option, limited: true }),
+      (error) =>
+        error instanceof paymentUtils.PaywallPaymentRejectedError &&
+        error.reason === reason,
+    );
+    assert.deepEqual(
+      h.calls.requests.map(({ url }) => url),
+      [`${path}?accessOnly=true`, `${path}/reservations`],
+    );
+    assert.equal(h.calls.connected, 0);
+    assert.equal(h.calls.signed, 0);
+    assert.equal(h.calls.toast.at(-1)?.title, title);
+  });
+}
+
+test('a competing hold created after the inventory check gives the reservation message without signing', async (t) => {
+  const path = reservations.paywallContentPath(target);
+  const requests: string[] = [];
+  const h = fixture(t, {
+    response(url, _payment, init) {
+      requests.push(`${init?.method} ${url}`);
+      if (init?.method === 'POST')
+        return Response.json({ error: { message: 'PAYWALL_RESERVED' } }, { status: 409 });
+      if (url === `${path}/reservations`)
+        return Response.json({
+          reservation: null,
+          inventory: { maxSupply: 2, sold: 1, available: 1 },
+        });
+      return Response.json(
+        { error: { message: '402 Payment Required' } },
+        { status: 402 },
+      );
+    },
+  });
+  await assert.rejects(
+    h.hook.paymentPaywallContent({ ...target, option, limited: true }),
+    (error) =>
+      error instanceof paymentUtils.PaywallPaymentRejectedError &&
+      error.reason === 'PAYWALL_RESERVED' &&
+      error.status === 409,
+  );
+  assert.deepEqual(requests, [
+    `GET ${path}?accessOnly=true`,
+    `GET ${path}/reservations`,
+    `POST ${path}/reservations`,
+  ]);
+  assert.equal(h.calls.signed, 0);
+  assert.equal(h.calls.toast.at(-1)?.title, inventoryReservedHint);
 });
 
 test('existing access returns immediately without decoding or wallet prompts', async (t) => {
