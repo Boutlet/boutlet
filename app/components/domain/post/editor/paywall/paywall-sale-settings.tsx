@@ -161,7 +161,11 @@ export function PaywallLimitedSaleSettings({
                 checked={value.quantityLimited === true}
                 disabled={locked}
                 onCheckedChange={(quantityLimited) =>
-                  onChange({ ...value, quantityLimited })
+                  onChange({
+                    ...value,
+                    quantityLimited,
+                    maxSupply: quantityLimited ? (value.maxSupply ?? 1) : value.maxSupply,
+                  })
                 }
               />
               <span>{copy.saleQuantityEnabled}</span>
@@ -171,6 +175,7 @@ export function PaywallLimitedSaleSettings({
             <Field disabled={locked}>
               <FieldLabel>{copy.saleQuantity}</FieldLabel>
               <NumberField
+                className="max-w-48"
                 value={value.maxSupply ?? null}
                 min={1}
                 max={MAX_PAYWALL_SUPPLY}

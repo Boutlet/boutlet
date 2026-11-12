@@ -1,4 +1,5 @@
 import { type ReactNode, useSyncExternalStore } from 'react';
+import { cn } from 'tailwind-variants';
 
 import {
   Dialog,
@@ -67,7 +68,12 @@ export function PaywallOverlay({
             <DrawerTitle>{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
-          <DrawerBody className="min-h-0 overflow-y-auto overscroll-contain">
+          <DrawerBody
+            className={cn(
+              'min-h-0 overflow-y-auto overscroll-contain',
+              responsiveDrawer && 'scroll-stable',
+            )}
+          >
             {children}
           </DrawerBody>
           {footer && (
