@@ -27,7 +27,8 @@ const ko = {
   close: '닫기',
   asset: '결제 자산',
   total: '최종 결제 금액',
-  walletHint: '다음 단계에서 지갑을 연결하고 결제를 승인해요.',
+  walletHint:
+    '지갑을 연결하고 서명으로 결제를 승인해요. 네트워크 수수료(가스비)는 Boutlet이 부담하므로 별도의 ETH가 필요하지 않아요.',
   networkHint: '선택한 네트워크의 자산으로 결제돼요.',
   pay: '{amount} {symbol} 결제',
   previewPay: '구매 후 화면 보기',
@@ -81,7 +82,8 @@ const en: Copy = {
   close: 'Close',
   asset: 'Payment asset',
   total: 'Total payment',
-  walletHint: 'Connect your wallet and approve the payment in the next step.',
+  walletHint:
+    'Connect your wallet and sign to approve the payment. Boutlet covers the network fee, so you don’t need extra ETH for gas.',
   networkHint: 'Payment uses the asset on the selected network.',
   pay: 'Pay {amount} {symbol}',
   previewPay: 'Preview unlocked content',
@@ -134,7 +136,8 @@ const ja: Copy = {
   close: '閉じる',
   asset: '決済資産',
   total: 'お支払い合計',
-  walletHint: '次にウォレットを接続して決済を承認します。',
+  walletHint:
+    'ウォレットを接続し、署名して支払いを承認します。ネットワーク手数料（ガス代）はBoutletが負担するため、ガス代用のETHを別途用意する必要はありません。',
   networkHint: '選択したネットワークの資産で決済されます。',
   pay: '{amount} {symbol}を支払う',
   previewPay: '購入後の表示を確認',
