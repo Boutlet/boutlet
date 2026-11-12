@@ -42,6 +42,7 @@ import {
   settingsSalePolicyJson,
 } from './paywall-sale-policy';
 import {
+  PaywallLimitedSaleSettings,
   PaywallSaleSettings,
   type PaywallSaleSettingsValue,
 } from './paywall-sale-settings';
@@ -62,7 +63,6 @@ export type PaywallSettingsProps = {
   initialValue: PaywallSettingsValue | null;
   capabilities: PaywallCapabilities | null;
   published: boolean;
-  paymentEditable?: boolean;
   disabled?: boolean;
   loading?: boolean;
   capabilityError?: string | null;
@@ -84,7 +84,6 @@ export function PaywallSettings({
   initialValue,
   capabilities,
   published,
-  paymentEditable = false,
   disabled,
   loading,
   capabilityError,
@@ -115,9 +114,13 @@ export function PaywallSettings({
     saleEndsAt: initialSale.policy?.saleEndsAt ?? '',
     freeUnlockAfterSale: initialSale.policy?.freeUnlockAfterSale ?? false,
     quantityLimited: initialSale.policy?.maxSupply != null,
-    maxSupplyInput: initialSale.policy?.maxSupply?.toString() ?? '',
+    maxSupply: initialSale.policy?.maxSupply ?? null,
   }));
   const [saleChanged, setSaleChanged] = useState(false);
+  const changeSale = (value: PaywallSaleSettingsValue) => {
+    setSale(value);
+    setSaleChanged(true);
+  };
   const currencies = capabilities?.currencies ?? [];
   const boutCurrency = currencies.find(
     (currency) =>
@@ -146,16 +149,17 @@ export function PaywallSettings({
     initialValue && (values.length !== 1 || currencyId(values[0]) !== boutCurrency?.id),
   );
   // Preserve the saved terms of sections configured before the BOUT-only editor.
-  const frozenPayment = published && !paymentEditable;
-  const preservePayment = frozenPayment || unsupported;
+  const preservePayment = published || unsupported;
   const locked = Boolean(disabled || pending);
-  const paymentLocked = locked || preservePayment || !boutCurrency;
+  const settingsLocked = locked || published;
+  const paymentLocked = settingsLocked || preservePayment || !boutCurrency;
   const thumbnail = parsePaywallThumbnail(thumbnailJson);
   const thumbnailUrl =
     thumbnail.url ||
     thumbnailChoices.find((choice) => choice.fileId === thumbnail.fileId)?.url;
 
   const apply = async () => {
+    if (settingsLocked) return;
     setError(null);
     if (initialSale.invalid) {
       setError(copy.saleInvalid);
@@ -180,12 +184,11 @@ export function PaywallSettings({
       }
     }
     let salePolicyJson: string;
-    const quantity = Number(sale.maxSupplyInput);
     if (
       !published &&
       capabilities?.limitedSalesEnabled &&
       sale.quantityLimited &&
-      (!/^\d+$/.test(sale.maxSupplyInput ?? '') || !isPaywallQuantity(quantity))
+      !isPaywallQuantity(sale.maxSupply)
     ) {
       setError(copy.saleQuantityInvalid);
       return;
@@ -198,7 +201,7 @@ export function PaywallSettings({
         ...sale,
         maxSupply: capabilities?.limitedSalesEnabled
           ? sale.quantityLimited
-            ? quantity
+            ? sale.maxSupply
             : null
           : undefined,
       });
@@ -250,7 +253,12 @@ export function PaywallSettings({
       setPending(false);
     }
   };
-  const footer = confirmUnwrap ? (
+  const unwrapping = !published && confirmUnwrap;
+  const footer = published ? (
+    <Button appearance="outline" tone="neutral" onClick={() => onOpenChange(false)}>
+      {copy.close}
+    </Button>
+  ) : unwrapping ? (
     <>
       <Button
         appearance="outline"
@@ -289,17 +297,13 @@ export function PaywallSettings({
       onOpenChange={(value) => {
         if (!pending) onOpenChange(value);
       }}
-      title={confirmUnwrap ? copy.unwrapTitle : initialValue ? copy.edit : copy.create}
+      title={unwrapping ? copy.unwrapTitle : initialValue ? copy.edit : copy.create}
       description={
-        confirmUnwrap
-          ? copy.unwrapDescription
-          : published || unsupported
-            ? copy.publishedIntro
-            : copy.intro
+        unwrapping ? copy.unwrapDescription : published ? copy.publishedIntro : copy.intro
       }
       footer={footer}
     >
-      {confirmUnwrap ? (
+      {unwrapping ? (
         error && (
           <p role="alert" className="text-sm text-danger-text">
             {error}
@@ -313,29 +317,25 @@ export function PaywallSettings({
               <p className="mt-1 text-muted-foreground">{copy.reservePolicy}</p>
             </div>
           )}
-          {published && (frozenPayment || !unsupported) && (
-            <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
-              {paymentEditable ? copy.revisable : copy.frozen}
-            </p>
-          )}
-          {unsupported && !invalidExisting && !frozenPayment && capabilities && (
+          {unsupported && !invalidExisting && !published && capabilities && (
             <p className="rounded-lg bg-neutral-soft p-3 text-xs leading-relaxed text-muted-foreground">
               {copy.unavailable}
             </p>
           )}
-          {(loading ||
-            capabilityError ||
-            !capabilities ||
-            (!initialValue && !boutCurrency)) && (
-            <div className="space-y-2 text-sm text-muted-foreground" role="status">
-              <p>{loading ? copy.loading : capabilityError || copy.noCurrencies}</p>
-              {!loading && onRetry && (
-                <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
-                  {copy.retry}
-                </Button>
-              )}
-            </div>
-          )}
+          {!published &&
+            (loading ||
+              capabilityError ||
+              !capabilities ||
+              (!initialValue && !boutCurrency)) && (
+              <div className="space-y-2 text-sm text-muted-foreground" role="status">
+                <p>{loading ? copy.loading : capabilityError || copy.noCurrencies}</p>
+                {!loading && onRetry && (
+                  <Button appearance="outline" tone="neutral" size="sm" onClick={onRetry}>
+                    {copy.retry}
+                  </Button>
+                )}
+              </div>
+            )}
           {invalidExisting && (
             <p role="alert" className="text-sm text-danger-text">
               {copy.invalidOptions}
@@ -400,7 +400,7 @@ export function PaywallSettings({
                           inputMode="decimal"
                           value={option.price}
                           readOnly={paymentLocked}
-                          disabled={locked}
+                          disabled={settingsLocked}
                           placeholder="0.00"
                           className="pr-20 text-lg font-semibold tabular-nums"
                           onValueChange={(price) => {
@@ -449,7 +449,8 @@ export function PaywallSettings({
                       value={title}
                       maxLength={120}
                       placeholder={copy.titlePlaceholder}
-                      disabled={locked}
+                      readOnly={published}
+                      disabled={settingsLocked}
                       onValueChange={setTitle}
                     />
                   </div>
@@ -463,7 +464,8 @@ export function PaywallSettings({
                       maxLength={500}
                       rows={3}
                       placeholder={copy.descriptionPlaceholder}
-                      disabled={locked}
+                      readOnly={published}
+                      disabled={settingsLocked}
                       onValueChange={setDescription}
                       className="text-base t:text-sm"
                     />
@@ -478,7 +480,7 @@ export function PaywallSettings({
                       />
                     )}
                     <div className="flex flex-wrap gap-2">
-                      {onUploadThumbnail && (
+                      {!published && onUploadThumbnail && (
                         <>
                           <input
                             ref={inputFile}
@@ -515,7 +517,7 @@ export function PaywallSettings({
                           </Button>
                         </>
                       )}
-                      {thumbnailJson && (
+                      {!published && thumbnailJson && (
                         <Button
                           appearance="ghost"
                           tone="neutral"
@@ -532,15 +534,18 @@ export function PaywallSettings({
                 </AccordionContent>
               </AccordionPanel>
             </AccordionItem>
+            <PaywallLimitedSaleSettings
+              value={sale}
+              published={published}
+              available={capabilities?.limitedSalesEnabled === true}
+              disabled={locked || initialSale.invalid}
+              onChange={changeSale}
+            />
             <PaywallSaleSettings
               value={sale}
               published={published}
-              limitedSalesEnabled={capabilities?.limitedSalesEnabled}
               disabled={locked || initialSale.invalid}
-              onChange={(value) => {
-                setSale(value);
-                setSaleChanged(true);
-              }}
+              onChange={changeSale}
             />
           </Accordion>
           {error && (

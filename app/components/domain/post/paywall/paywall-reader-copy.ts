@@ -18,6 +18,10 @@ const ko = {
   unavailable: '현재 구매 가능한 결제 수단이 없어요.',
   saleDeadline: '판매 마감',
   limitedQuantity: '{count}개 한정',
+  inventoryRemaining: '{count}개 남음',
+  reservationHeld: '내 수량 1개 확보',
+  limitedPurchaseHint:
+    '한정 판매 구간은 계정당 1개만 구매할 수 있어요. 남은 수량은 다른 사용자가 결제 중인 수량을 제외한 현재 구매 가능한 수량이에요.',
   inventoryAvailable: '구매 가능 {count}개',
   inventoryReserved: '전량 예약 중',
   inventorySoldOut: '품절',
@@ -83,6 +87,10 @@ const en: Copy = {
   unavailable: 'No payment method is currently available.',
   saleDeadline: 'Sales end',
   limitedQuantity: 'Limited to {count}',
+  inventoryRemaining: '{count} remaining',
+  reservationHeld: '1 reserved for you',
+  limitedPurchaseHint:
+    'Limited sections can be purchased once per account. Remaining quantities exclude units reserved by other buyers during checkout.',
   inventoryAvailable: '{count} available',
   inventoryReserved: 'All units currently reserved',
   inventorySoldOut: 'Sold out',
@@ -146,6 +154,10 @@ const ja: Copy = {
   unavailable: '現在利用できる決済方法がありません。',
   saleDeadline: '販売終了',
   limitedQuantity: '{count}点限定',
+  inventoryRemaining: '残り{count}点',
+  reservationHeld: 'あなたの分を1点確保',
+  limitedPurchaseHint:
+    '数量限定のセクションは、1アカウントにつき1点まで購入できます。残数は、他の方が決済中の分を除いた、現在購入可能な数量です。',
   inventoryAvailable: '購入可能：{count}点',
   inventoryReserved: '全数予約中',
   inventorySoldOut: '売り切れ',

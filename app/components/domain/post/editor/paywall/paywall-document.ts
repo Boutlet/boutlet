@@ -123,21 +123,18 @@ export function createPaywallOption(
 }
 
 export type PaywallDocumentSnapshot = {
-  paywalls: Map<string, { blockId?: string; optionsJson: string; salePolicy: string }>;
+  paywalls: Map<
+    string,
+    Pick<
+      PaywallEditorValue,
+      'optionsJson' | 'title' | 'description' | 'thumbnailJson'
+    > & {
+      salePolicy: string;
+    }
+  >;
   /** Blocks retain their scope when dragged or outdented; this prevents silent disclosure. */
   scopeByBlockId: Map<string, string | null>;
 };
-
-export function hasRevisablePaywallOptions(
-  paywallsByKey:
-    | Record<string, { options: Array<{ isActive: boolean; routerVersion?: number }> }>
-    | null
-    | undefined,
-) {
-  return Object.values(paywallsByKey ?? {}).some((paywall) =>
-    paywall.options.some((option) => option.isActive && option.routerVersion === 2),
-  );
-}
 
 export function collectPaywallDocument(
   blocks: readonly PaywallBlockLike[],
@@ -179,7 +176,14 @@ export function collectPaywallDocument(
         } catch {
           throw new PaywallDocumentError('invalid-sale-policy');
         }
-        paywalls.set(key, { blockId: block.id, optionsJson, salePolicy });
+        const { title, description, thumbnailJson } = block.props ?? {};
+        paywalls.set(key, {
+          optionsJson,
+          salePolicy,
+          title: typeof title === 'string' ? title : '',
+          description: typeof description === 'string' ? description : '',
+          thumbnailJson: typeof thumbnailJson === 'string' ? thumbnailJson : '',
+        });
         visit(block.children ?? [], key, depth + 1);
       } else visit(block.children ?? [], parentKey, depth + 1);
     }
@@ -200,7 +204,6 @@ export function getPaywallTransitionError(
   options: {
     published: boolean;
     enabled: boolean;
-    paymentEditable?: boolean;
     unwrappedKeys?: readonly string[];
     history?: boolean;
   },
@@ -209,21 +212,25 @@ export function getPaywallTransitionError(
     const previous = collectPaywallDocument(before);
     const next = collectPaywallDocument(after);
     if (options.published || !options.enabled) {
-      const paymentEditable =
-        options.published && options.enabled && options.paymentEditable;
       if (
         previous.paywalls.size !== next.paywalls.size ||
-        [...previous.paywalls].some(
-          ([key, value]) =>
-            (!paymentEditable &&
-              next.paywalls.get(key)?.optionsJson !== value.optionsJson) ||
-            next.paywalls.get(key)?.salePolicy !== value.salePolicy,
-        )
+        [...previous.paywalls].some(([key, value]) => {
+          const updated = next.paywalls.get(key);
+          return (
+            !updated ||
+            updated.optionsJson !== value.optionsJson ||
+            updated.salePolicy !== value.salePolicy ||
+            (options.published &&
+              (updated.title !== value.title ||
+                updated.description !== value.description ||
+                updated.thumbnailJson !== value.thumbnailJson))
+          );
+        })
       )
         return options.published ? 'published-payment' : 'paywall-unavailable';
     }
     // Undo/redo may restore an already-authorized unwrap or wrap in a draft. It
-    // never bypasses the published key/options checks or shape validation above.
+    // never bypasses the published settings checks or shape validation above.
     if (!options.published && options.history) return null;
     // A cross-boundary selection can remove the wrapper and merge its text into
     // a public paragraph with a different ID. Require the explicit confirmed

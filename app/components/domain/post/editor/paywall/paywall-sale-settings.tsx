@@ -9,44 +9,46 @@ import {
 } from '~/components/ui/primitives/accordion';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { DateTimePicker } from '~/components/ui/primitives/date-picker';
-import { Field, FieldLabel } from '~/components/ui/primitives/field';
-import { Input } from '~/components/ui/primitives/input';
+import { Field, FieldDescription, FieldLabel } from '~/components/ui/primitives/field';
+import {
+  NumberField,
+  NumberFieldDecrement,
+  NumberFieldGroup,
+  NumberFieldIncrement,
+  NumberFieldInput,
+} from '~/components/ui/primitives/number-field';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { useUiLanguage } from '~/lib/i18n';
 
 import { usePaywallCopy } from './paywall-copy';
+import { isPaywallQuantity, MAX_PAYWALL_SUPPLY } from './paywall-sale-policy';
 
 export type PaywallSaleSettingsValue = {
   enabled: boolean;
   saleEndsAt: string;
   freeUnlockAfterSale: boolean;
   quantityLimited?: boolean;
-  maxSupplyInput?: string;
+  maxSupply?: number | null;
 };
 
-/** One item in the shared settings Accordion. All fields belong to the local form;
- * neither expanding this panel
- * nor changing a clock writes to the document until the author applies it. */
+type PaywallSaleSettingsProps = {
+  value: PaywallSaleSettingsValue;
+  onChange: (value: PaywallSaleSettingsValue) => void;
+  disabled?: boolean;
+  published: boolean;
+};
+
 export function PaywallSaleSettings({
   value,
   onChange,
   disabled,
   published,
-  limitedSalesEnabled = false,
-}: {
-  value: PaywallSaleSettingsValue;
-  onChange: (value: PaywallSaleSettingsValue) => void;
-  disabled?: boolean;
-  published: boolean;
-  limitedSalesEnabled?: boolean;
-}) {
+}: PaywallSaleSettingsProps) {
   const copy = usePaywallCopy();
   const language = useUiLanguage();
   const dates = useClientDateTime(language);
   const id = useId();
   const locked = disabled || published;
-  const quantityLocked = locked || !limitedSalesEnabled;
-  const showQuantity = limitedSalesEnabled || value.quantityLimited;
   const summary = value.enabled
     ? value.saleEndsAt
       ? (value.freeUnlockAfterSale ? copy.saleSummaryFree : copy.saleSummaryEnds).replace(
@@ -64,11 +66,6 @@ export function PaywallSaleSettings({
             {summary && (
               <span className="block text-xs font-normal wrap-anywhere text-muted-foreground">
                 {summary}
-              </span>
-            )}
-            {value.quantityLimited && value.maxSupplyInput && (
-              <span className="block text-xs font-normal text-muted-foreground">
-                {copy.saleQuantitySummary.replace('{count}', value.maxSupplyInput)}
               </span>
             )}
           </span>
@@ -124,43 +121,77 @@ export function PaywallSaleSettings({
                 : copy.salePaidOnlyHint}
             </p>
           </div>
-          {showQuantity && (
-            <div className="space-y-3 border-t border-border-subtle pt-4">
-              <Field disabled={quantityLocked}>
-                <FieldLabel className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 font-medium">
-                  <Checkbox
-                    id={`${id}-limited`}
-                    checked={value.quantityLimited === true}
-                    disabled={quantityLocked}
-                    onCheckedChange={(quantityLimited) =>
-                      onChange({ ...value, quantityLimited })
-                    }
-                  />
-                  <span>{copy.saleQuantityEnabled}</span>
-                </FieldLabel>
-              </Field>
-              {value.quantityLimited && (
-                <Field disabled={quantityLocked}>
-                  <FieldLabel htmlFor={`${id}-max-supply`}>
-                    {copy.saleQuantity}
-                  </FieldLabel>
-                  <Input
-                    id={`${id}-max-supply`}
-                    inputMode="numeric"
-                    value={value.maxSupplyInput ?? ''}
-                    disabled={quantityLocked}
-                    onValueChange={(maxSupplyInput) =>
-                      onChange({ ...value, maxSupplyInput })
-                    }
-                    maxLength={5}
-                  />
-                  <p className="text-xs text-muted-foreground">{copy.saleQuantityHint}</p>
-                </Field>
-              )}
-            </div>
+        </AccordionContent>
+      </AccordionPanel>
+    </AccordionItem>
+  );
+}
+
+export function PaywallLimitedSaleSettings({
+  value,
+  onChange,
+  disabled,
+  published,
+  available,
+}: PaywallSaleSettingsProps & { available: boolean }) {
+  const copy = usePaywallCopy();
+  const id = useId();
+  const locked = disabled || published || !available;
+
+  return (
+    <AccordionItem value="limited-sale" className="data-open:bg-transparent">
+      <AccordionHeader>
+        <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+          <span className="min-w-0 space-y-1">
+            <span className="block">{copy.limitedSale}</span>
+            {value.quantityLimited && isPaywallQuantity(value.maxSupply) && (
+              <span className="block text-xs font-normal text-muted-foreground">
+                {copy.saleQuantitySummary.replace('{count}', String(value.maxSupply))}
+              </span>
+            )}
+          </span>
+        </AccordionTrigger>
+      </AccordionHeader>
+      <AccordionPanel keepMounted>
+        <AccordionContent className="space-y-3 pt-2 text-foreground">
+          <Field disabled={locked}>
+            <FieldLabel className="flex cursor-pointer items-start gap-2.5 text-sm leading-5 font-medium">
+              <Checkbox
+                id={`${id}-limited`}
+                checked={value.quantityLimited === true}
+                disabled={locked}
+                onCheckedChange={(quantityLimited) =>
+                  onChange({ ...value, quantityLimited })
+                }
+              />
+              <span>{copy.saleQuantityEnabled}</span>
+            </FieldLabel>
+          </Field>
+          {value.quantityLimited && (
+            <Field disabled={locked}>
+              <FieldLabel>{copy.saleQuantity}</FieldLabel>
+              <NumberField
+                value={value.maxSupply ?? null}
+                min={1}
+                max={MAX_PAYWALL_SUPPLY}
+                step={1}
+                smallStep={1}
+                allowOutOfRange
+                disabled={locked}
+                required
+                onValueChange={(maxSupply) => onChange({ ...value, maxSupply })}
+              >
+                <NumberFieldGroup>
+                  <NumberFieldDecrement />
+                  <NumberFieldInput inputMode="numeric" />
+                  <NumberFieldIncrement />
+                </NumberFieldGroup>
+              </NumberField>
+              <FieldDescription>{copy.saleQuantityHint}</FieldDescription>
+            </Field>
           )}
-          {published && (
-            <p className="text-xs text-muted-foreground">{copy.saleFrozen}</p>
+          {!available && !published && (
+            <p className="text-xs text-muted-foreground">{copy.limitedSaleUnavailable}</p>
           )}
         </AccordionContent>
       </AccordionPanel>

@@ -21,10 +21,9 @@ const ko = {
     '구매 금액의 90%는 크리에이터, 7%는 큐레이터 수익 풀, 3%는 플랫폼에 배분됩니다.',
   reservePolicy:
     '활성 스테이크가 없을 때의 7% 수익은 준비금으로 쌓이고, 스테이크가 활성화된 시간으로 7일에 걸쳐 배분됩니다.',
-  publishedIntro: '유료 구간 정보와 유료 본문은 계속 수정할 수 있어요.',
-  frozen:
-    '게시된 글의 가격·결제 자산·판매 기간은 바꿀 수 없으며, 유료 구간을 추가하거나 삭제할 수 없어요.',
-  revisable: 'BOUT 가격을 바꿀 수 있어요. 기존 구매 내역에는 구매 당시 가격이 기록돼요.',
+  publishedIntro:
+    '게시 후에는 유료 구간 설정이 고정돼요. 유료 본문은 계속 편집할 수 있어요.',
+  frozen: '게시 후에는 유료 구간을 추가·삭제하거나 설정을 변경할 수 없어요.',
   currencies: '결제 자산',
   price: '구간 가격',
   method: '결제 수단',
@@ -50,8 +49,9 @@ const ko = {
   saleFreeHint: '판매가 끝나면 누구나 이 구간을 읽을 수 있어요.',
   salePaidOnlyHint:
     '판매가 끝나도 기존 구매자는 계속 읽을 수 있어요. 새 구매는 할 수 없어요.',
-  saleFrozen: '게시 후에는 판매 기간과 무료 공개 설정을 바꿀 수 없어요.',
-  saleQuantityEnabled: '판매 수량 제한',
+  limitedSale: '한정 판매',
+  limitedSaleUnavailable: '현재 한정 판매를 설정할 수 없어요.',
+  saleQuantityEnabled: '한정 판매로 설정',
   saleQuantity: '최대 판매 수량',
   saleQuantityHint: '계정당 1개를 구매할 수 있어요. 게시 후에는 수량을 바꿀 수 없어요.',
   saleQuantitySummary: '{count}개 한정',
@@ -114,11 +114,10 @@ const en: PaywallCopy = {
     'Each purchase sends 90% to the creator, 7% to the curator reward pool, and 3% to the platform.',
   reservePolicy:
     'With no active stake, the 7% is reserved and released over seven days of active staking.',
-  publishedIntro: 'You can still edit the public introduction and paid content.',
+  publishedIntro:
+    'Paid section settings are fixed after publishing. You can still edit the paid content.',
   frozen:
-    'After publishing, prices, assets and sale policies are fixed. Paid sections cannot be added or removed.',
-  revisable:
-    'You can change the BOUT price. Previous purchases keep their original price.',
+    'After publishing, you cannot add paid sections, remove them, or change their settings.',
   currencies: 'Payment asset',
   price: 'Section price',
   method: 'Payment method',
@@ -145,7 +144,8 @@ const en: PaywallCopy = {
   saleFreeHint: 'Everyone can read this section after the sale ends.',
   salePaidOnlyHint:
     'Existing buyers can keep reading after the sale ends. New purchases will close.',
-  saleFrozen: 'The sale deadline and free-release policy cannot change after publishing.',
+  limitedSale: 'Limited sale',
+  limitedSaleUnavailable: 'Limited sales are currently unavailable.',
   saleQuantityEnabled: 'Limit the number of sales',
   saleQuantity: 'Maximum sales',
   saleQuantityHint: 'One purchase per account. The limit is fixed after publishing.',
@@ -207,10 +207,9 @@ const ja: PaywallCopy = {
     '購入額の90%はクリエイター、7%はキュレーター報酬プール、3%はプラットフォームに分配されます。',
   reservePolicy:
     '有効なステークがない間の7%は積み立てられ、ステークが有効な時間で7日かけて分配されます。',
-  publishedIntro: '有料セクション情報と有料本文は引き続き編集できます。',
-  frozen:
-    '公開後は価格・決済資産・販売期間を変更できません。有料セクションの追加・削除もできません。',
-  revisable: 'BOUTの価格を変更できます。購入済みの取引には購入時の価格が記録されます。',
+  publishedIntro:
+    '公開後は有料セクションの設定が固定されます。有料本文は引き続き編集できます。',
+  frozen: '公開後は有料セクションの追加・削除や設定の変更はできません。',
   currencies: '決済資産',
   price: 'セクション価格',
   method: '決済方法',
@@ -234,7 +233,8 @@ const ja: PaywallCopy = {
   saleFreeAfter: '販売終了後に無料公開',
   saleFreeHint: '販売終了後は誰でもこのセクションを読めます。',
   salePaidOnlyHint: '販売終了後も購入者は引き続き読めます。新たな購入はできません。',
-  saleFrozen: '公開後は販売期間と無料公開の設定を変更できません。',
+  limitedSale: '数量限定販売',
+  limitedSaleUnavailable: '現在、数量限定販売は設定できません。',
   saleQuantityEnabled: '販売数を制限する',
   saleQuantity: '販売上限数',
   saleQuantityHint:

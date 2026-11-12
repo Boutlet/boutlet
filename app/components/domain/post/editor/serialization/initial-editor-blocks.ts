@@ -462,16 +462,18 @@ function convertBlock(
             thumbnailJson: thumbnailJson(paywall.thumbnailFileId, initial),
             salePolicyJson: hydratePaywallSalePolicy(paywall),
             optionsJson: JSON.stringify(
-              paywall.options.map((option) => ({
-                id: option.id,
-                optionLabel: option.label ?? '',
-                network: option.network,
-                token: option.tokenSymbol,
-                price: option.priceDisplay,
-                payTo: option.payTo,
-                settlementMethod: option.settlementMethod ?? 'x402',
-                isDefault: option.isDefault ? 'true' : 'false',
-              })),
+              paywall.options
+                .filter((option) => option.isActive !== false)
+                .map((option) => ({
+                  id: option.id,
+                  optionLabel: option.label ?? '',
+                  network: option.network,
+                  token: option.tokenSymbol,
+                  price: option.priceDisplay,
+                  payTo: option.payTo,
+                  settlementMethod: option.settlementMethod ?? 'x402',
+                  isDefault: option.isDefault ? 'true' : 'false',
+                })),
             ),
           },
           children: paywall.structure.blocks.flatMap((child) =>

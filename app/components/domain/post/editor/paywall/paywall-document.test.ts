@@ -14,7 +14,6 @@ import {
   createPaywallOption,
   getPaywallInsertionTarget,
   getPaywallTransitionError,
-  hasRevisablePaywallOptions,
   insertPaywallGroup,
   parsePaywallOptions,
   PAYWALL_EXPLICIT_UNWRAP_META,
@@ -121,31 +120,26 @@ test('only root paywalls with unique identities and one settlement network can b
   assert.throws(() => assertPaywallDocument([paid(), second]), /mixed-network/);
 });
 
-test('published key/payment topology is fixed but metadata and body remain editable', () => {
+test('published sections reject settings changes and allow editing paid body blocks', () => {
   const before = [paid()];
-  const metadata = [
-    { ...paid(), props: { ...value, title: 'New public title', thumbnailJson: '' } },
-  ];
   const body = [{ ...paid(), children: [{ id: 'new-private', type: 'paragraph' }] }];
-  const changedPrice = [
-    {
-      ...paid(),
-      props: { ...value, optionsJson: JSON.stringify([{ ...option, price: '3' }]) },
-    },
-  ];
   const policy = { published: true, enabled: true };
-  assert.equal(getPaywallTransitionError(before, metadata, policy), null);
   assert.equal(getPaywallTransitionError(before, body, policy), null);
-  assert.equal(
-    getPaywallTransitionError(before, changedPrice, { ...policy, paymentEditable: true }),
-    null,
-  );
-  for (const after of [[], [paid(), paid('new')]])
+  for (const settings of [
+    { title: 'New public title' },
+    { description: 'New public introduction' },
+    { thumbnailJson: '' },
+    { optionsJson: JSON.stringify([{ ...option, price: '3' }]) },
+    { salePolicyJson: '{"saleEndsAt":null,"freeUnlockAfterSale":false,"maxSupply":3}' },
+  ]) {
+    const after = [{ ...paid(), props: { ...value, ...settings } }];
+    assert.equal(getPaywallTransitionError(before, after, policy), 'published-payment');
     assert.equal(
-      getPaywallTransitionError(before, after, { ...policy, paymentEditable: true }),
-      'published-payment',
+      getPaywallTransitionError(before, after, { ...policy, published: false }),
+      null,
     );
-  for (const after of [[], [paid(), paid('new')], changedPrice])
+  }
+  for (const after of [[], [paid(), paid('new')]])
     assert.equal(getPaywallTransitionError(before, after, policy), 'published-payment');
   assert.equal(
     getPaywallTransitionError(before, [], { ...policy, history: true }),
@@ -154,28 +148,6 @@ test('published key/payment topology is fixed but metadata and body remain edita
   assert.equal(
     getPaywallTransitionError([], before, { published: false, enabled: false }),
     'paywall-unavailable',
-  );
-});
-
-test('only an active V3 option enables published payment revisions', () => {
-  assert.equal(hasRevisablePaywallOptions(null), false);
-  assert.equal(
-    hasRevisablePaywallOptions({
-      paid: { options: [{ isActive: true, routerVersion: 1 }] },
-    }),
-    false,
-  );
-  assert.equal(
-    hasRevisablePaywallOptions({
-      paid: { options: [{ isActive: false, routerVersion: 2 }] },
-    }),
-    false,
-  );
-  assert.equal(
-    hasRevisablePaywallOptions({
-      paid: { options: [{ isActive: true, routerVersion: 2 }] },
-    }),
-    true,
   );
 });
 
@@ -194,13 +166,6 @@ test('sale policy survives editor serialization and published transactions canno
     if (block.type !== 'paywall') assert.fail('The paid section was lost');
     assert.equal(block.props.salePolicyJson, salePolicyJson);
     const before = editor.document;
-    const metadata = [
-      { ...original, props: { ...original.props, title: 'Updated title' } },
-    ];
-    assert.equal(
-      getPaywallTransitionError(before, metadata, { published: true, enabled: true }),
-      null,
-    );
     for (const salePolicy of [
       '',
       JSON.stringify({ saleEndsAt: null, freeUnlockAfterSale: false }),
@@ -343,7 +308,7 @@ test('empty insertion remains outside an existing paid group and refuses stale s
   }
 });
 
-test('real ProseMirror guard rejects keyboard-equivalent deletion and allows metadata transactions', () => {
+test('the ProseMirror guard rejects deleting a published section and changing its settings', () => {
   const editor = BlockNoteEditor.create({
     schema: createPostEditorSchema(),
     initialContent: [
@@ -378,8 +343,7 @@ test('real ProseMirror guard rejects keyboard-equivalent deletion and allows met
       title: 'Edited',
     });
     state = state.applyTransaction(metadataTransaction).state;
-    assert.equal(paywallBlocksFromProseMirror(state.doc)[1].props!.title, 'Edited');
-    const beforePolicy = state.doc.toJSON();
+    assert.deepEqual(state.doc.toJSON(), before);
     const policyTransaction = state.tr.setNodeMarkup(paidPos + 1, undefined, {
       ...state.doc.nodeAt(paidPos + 1)!.attrs,
       salePolicyJson: JSON.stringify({
@@ -388,7 +352,7 @@ test('real ProseMirror guard rejects keyboard-equivalent deletion and allows met
       }),
     });
     state = state.applyTransaction(policyTransaction).state;
-    assert.deepEqual(state.doc.toJSON(), beforePolicy);
+    assert.deepEqual(state.doc.toJSON(), before);
   } finally {
     editor._tiptapEditor.destroy();
   }

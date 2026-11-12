@@ -80,10 +80,12 @@ const handleAction = (action?: () => void) => (event: MouseEvent) => {
 function PurchaseHelp({
   preview,
   multiple,
+  limited,
   availability,
 }: {
   preview: boolean;
   multiple: boolean;
+  limited: boolean;
   availability?: 'ended' | 'public';
 }) {
   const copy = usePaywallReaderCopy();
@@ -106,7 +108,11 @@ function PurchaseHelp({
         arrow={null}
         positionerProps={{
           collisionPadding: 12,
-          collisionAvoidance: { side: 'flip', align: 'shift', fallbackAxisSide: 'end' },
+          collisionAvoidance: {
+            side: 'flip',
+            align: 'shift',
+            fallbackAxisSide: 'end',
+          },
         }}
         className="w-72 max-w-[calc(100vw-1.5rem)] gap-3 p-4"
         onClick={(event) => event.stopPropagation()}
@@ -129,6 +135,11 @@ function PurchaseHelp({
               {multiple && `${copy.otherOptions} `}
               {copy.networkHint}
             </p>
+            {limited && (
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                {copy.limitedPurchaseHint}
+              </p>
+            )}
           </>
         )}
       </PopoverContent>
@@ -182,7 +193,10 @@ function PaymentAsset({
           onValueChange={(value) => {
             if (value) onChange(value);
           }}
-          items={options.map((item) => ({ value: item.id, label: item.tokenSymbol }))}
+          items={options.map((item) => ({
+            value: item.id,
+            label: item.tokenSymbol,
+          }))}
         >
           <SelectTrigger
             aria-labelledby={id}
@@ -349,7 +363,10 @@ export function PaywallPurchaseCard({
     const animation = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       ? panel.current?.animate?.(
           [
-            { opacity: 0, transform: `translateX(${view === 'preview' ? -36 : 36}px)` },
+            {
+              opacity: 0,
+              transform: `translateX(${view === 'preview' ? -36 : 36}px)`,
+            },
             { opacity: 1, transform: 'translateX(0)' },
           ],
           { duration: 200, easing: 'cubic-bezier(0.22,1,0.36,1)' },
@@ -386,6 +403,41 @@ export function PaywallPurchaseCard({
       ? `${Math.floor(reservationSeconds / 60)}:${String(reservationSeconds % 60).padStart(2, '0')}`
       : null;
   const quantity = inventory?.maxSupply ?? maxSupply;
+  const inventorySummary = quantity ? (
+    <div className={styles.inventory} data-slot="paywall-inventory" role="status">
+      <span className="text-xs text-muted-foreground">
+        {copy.limitedQuantity.replace('{count}', String(quantity))}
+      </span>
+      {(inventory || ownsReservation) && (
+        <span
+          className={cn(
+            'text-xs font-medium',
+            ownsReservation || stock === 'available'
+              ? 'text-brand-text'
+              : 'text-muted-foreground',
+          )}
+        >
+          {ownsReservation
+            ? copy.reservationHeld
+            : stock === 'available'
+              ? copy.inventoryRemaining.replace('{count}', String(inventory.available))
+              : paywallInventoryLabel(copy, inventory)}
+        </span>
+      )}
+    </div>
+  ) : null;
+  const previewPrice = (
+    <div className={styles.previewPrice}>
+      <PaywallPrice option={option} />
+      {option ? (
+        <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
+          <PaywallNetwork network={option.network} />
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
+      )}
+    </div>
+  );
 
   return (
     <section
@@ -469,6 +521,7 @@ export function PaywallPurchaseCard({
                   <PurchaseHelp
                     preview={preview}
                     multiple={options.length > 1}
+                    limited={Boolean(quantity)}
                     availability={
                       view === 'ended' || view === 'public' ? view : undefined
                     }
@@ -485,12 +538,6 @@ export function PaywallPurchaseCard({
                     </time>
                   </p>
                 )}
-              {quantity && (view === 'preview' || view === 'options') ? (
-                <p className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted px-2.5 py-2 text-xs font-medium text-muted-foreground">
-                  <span>{copy.limitedQuantity.replace('{count}', String(quantity))}</span>
-                  {inventory && <span>{paywallInventoryLabel(copy, inventory)}</span>}
-                </p>
-              ) : null}
               {reservationTime &&
                 !preview &&
                 (view === 'progress' || view === 'options' || view === 'preview') && (
@@ -573,19 +620,16 @@ export function PaywallPurchaseCard({
                   </div>
                   <div
                     className={cn(styles.previewFooter, 'border-t border-border-subtle')}
+                    data-limited={quantity ? true : undefined}
                   >
-                    <div className={styles.previewPrice}>
-                      <PaywallPrice option={option} />
-                      {option ? (
-                        <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
-                          <PaywallNetwork network={option.network} />
-                        </p>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          {copy.unavailable}
-                        </p>
-                      )}
-                    </div>
+                    {inventorySummary ? (
+                      <div className={styles.previewSummary}>
+                        {previewPrice}
+                        {inventorySummary}
+                      </div>
+                    ) : (
+                      previewPrice
+                    )}
                     <Button
                       ref={action}
                       size="md"
@@ -641,12 +685,21 @@ export function PaywallPurchaseCard({
                   <div
                     className={cn(styles.checkoutFooter, 'border-t border-border-subtle')}
                   >
-                    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <span className="text-xs font-medium text-muted-foreground">
-                        {copy.total}
-                      </span>
-                      <PaywallPrice option={option} />
-                    </div>
+                    {inventorySummary ? (
+                      <div className={cn(styles.previewSummary, 'mb-3')}>
+                        <div className={styles.previewPrice}>
+                          <PaywallPrice option={option} />
+                        </div>
+                        {inventorySummary}
+                      </div>
+                    ) : (
+                      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <span className="text-xs font-medium text-muted-foreground">
+                          {copy.total}
+                        </span>
+                        <PaywallPrice option={option} />
+                      </div>
+                    )}
                     <Button
                       ref={action}
                       size="md"

@@ -6,9 +6,14 @@ export type PaywallEditorSalePolicy = {
   maxSupply?: number | null;
 };
 
+export const MAX_PAYWALL_SUPPLY = 10_000;
+
 export function isPaywallQuantity(value: unknown): value is number {
   return (
-    typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10_000
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value <= MAX_PAYWALL_SUPPLY
   );
 }
 
