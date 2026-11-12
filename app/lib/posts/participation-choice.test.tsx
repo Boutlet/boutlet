@@ -185,6 +185,10 @@ test('no-choice guide and badges retain the original UI, while required choice g
   const plain = guide(context);
   assert.equal(guide({ ...context, choice: null }), plain);
   assert.match(plain, /aria-label="참여부터 보상까지"/);
+  assert.match(
+    plain,
+    /이 주제에 대한 의견을 남겨주세요[.] 참여글은 이 주제에 연결되는 하나의 포스트예요[.]/,
+  );
   assert.equal(render(<ParticipationChoiceBadge language="ko" />), '');
   const choice = participationChoice({
     targetId: context.topic.id,
@@ -196,7 +200,22 @@ test('no-choice guide and badges retain the original UI, while required choice g
   assert.ok(html.includes(context.rewardInfo!.budget.displayMaxAward));
   assert.ok(html.includes(context.rewardInfo!.budget.displayBudget));
   assert.match(html, /aria-disabled="true"/);
-  assert.match(html, /선택만으로 참여가 완료되지는/);
+  assert.match(
+    html,
+    /아래 선택지 중 하나를 고르고, 이 주제에 대한 의견을 참여글로 남겨주세요[.]/,
+  );
+  assert.match(
+    html,
+    /선택과 함께 참여글을 게시하면, 검토 결과에 따라 보상을 받을 수 있어요[.]/,
+  );
+  for (const inactive of [
+    { ...context, round: { ...context.round!, status: 'REVIEWING' as const } },
+    { ...context, round: null, bountyBudget: null, rewardInfo: null },
+  ]) {
+    const inactiveHtml = guide({ ...inactive, choice });
+    assert.match(inactiveHtml, /선택한 내용은 참여글과 함께 기록돼요[.]/);
+    assert.doesNotMatch(inactiveHtml, /검토 결과에 따라 보상을 받을 수 있어요/);
+  }
   const chosen = guide({
     ...context,
     choice: { ...choice, selectedOptionId: 'option-b' },

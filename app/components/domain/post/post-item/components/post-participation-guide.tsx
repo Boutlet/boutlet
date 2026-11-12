@@ -130,7 +130,11 @@ export function PostParticipationGuide({
             {ui('posts.participationGuideTitle')}
           </h2>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            {ui('posts.participationGuideDescription')}
+            {ui(
+              choice
+                ? 'posts.choiceParticipationDescription'
+                : 'posts.participationGuideDescription',
+            )}
           </p>
         </div>
         {choice && (
@@ -143,7 +147,7 @@ export function PostParticipationGuide({
               }
             />
             <p className="text-xs leading-relaxed text-muted-foreground">
-              {ui('posts.choiceNotSubmitted')}
+              {ui(state === 'open' ? 'posts.choiceRewardHint' : 'posts.choiceRecorded')}
             </p>
             {choice.resolution && (
               <ParticipationChoiceResult choice={choice} language={language} />
