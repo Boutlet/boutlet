@@ -2,6 +2,7 @@
 @import './components/styles/tokens.css';
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant compact-sidebar (@media (max-height: 56rem));
 
 /* Quiet feed playback must not flash browser-owned overlays on every loop.
    A deliberate controls reveal removes this marker; native fullscreen and other

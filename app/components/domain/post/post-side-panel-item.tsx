@@ -48,7 +48,7 @@ export function PostSidePanelItem({
           ...resources.paywallsByPostId[post.id],
         },
       })}
-      className="group flex min-w-0 items-center gap-3 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group flex min-w-0 items-center gap-3 rounded-lg py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring compact-sidebar:py-1"
     >
       <div className="min-w-0 flex-1">
         <p

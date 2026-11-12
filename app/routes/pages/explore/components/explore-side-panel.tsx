@@ -62,7 +62,7 @@ function ExploreSidePanelContent({
   const ui = useUiTranslation();
   if (!authors?.items.length && !topics.length) return null;
   return (
-    <div className="space-y-10 pt-12">
+    <div className="space-y-8 compact-sidebar:space-y-5">
       <SidePanelAuthorsSection
         title={ui('explore.authorsToWatch_603f8')}
         scope={scope}

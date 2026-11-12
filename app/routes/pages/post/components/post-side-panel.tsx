@@ -90,7 +90,7 @@ export function PostSidePanel({
     role === 'MISSION' ? ui('posts.sidePanelReferencePosts') : undefined;
   return (
     <PageSidePanel>
-      <div className="space-y-10 pt-12">
+      <div className="space-y-8 compact-sidebar:space-y-5">
         <PostTableOfContents
           post={post}
           language={

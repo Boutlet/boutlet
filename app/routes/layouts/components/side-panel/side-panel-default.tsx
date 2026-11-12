@@ -21,7 +21,7 @@ export function SidePanelDefault() {
   if (!hasRecruitments && !hasIssues) return null;
 
   return (
-    <div className="space-y-10 pt-12">
+    <div className="space-y-8 compact-sidebar:space-y-5">
       <SidePanelRecruitments page={data.recruitments} scope={scope} />
       <SidePanelIssues page={data.stories} scope={scope} />
     </div>

@@ -57,7 +57,7 @@ test('section titles remain readable with an accessible loading status', () => {
   assert.match(html, /aria-hidden="true"/);
 });
 
-test('a complete panel keeps the loaded content top offset but not its full row count', () => {
+test('a complete panel announces one loading status and limits placeholder rows', () => {
   const html = renderToStaticMarkup(
     <UiLocaleProvider language="ko">
       <SidePanelSkeleton
@@ -68,7 +68,6 @@ test('a complete panel keeps the loaded content top offset but not its full row 
       />
     </UiLocaleProvider>,
   );
-  assert.match(html, /space-y-10 pt-12/);
   assert.equal((html.match(/role="status"/g) ?? []).length, 1);
   assert.equal(placeholders(html), 13);
 });

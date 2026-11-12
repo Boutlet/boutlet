@@ -27,12 +27,15 @@ export function SidePanelRecruitments({
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
-      <h2 id={headingId} className="mb-4 text-sm font-semibold">
+      <h2 id={headingId} className="mb-4 text-sm font-semibold compact-sidebar:mb-3">
         {ui('shell.sidebarJoinNow')}
       </h2>
       <ul>
         {posts.map((post) => (
-          <li key={post.id} className="min-w-0 py-2.5 first:pt-0 last:pb-0">
+          <li
+            key={post.id}
+            className="min-w-0 py-2.5 first:pt-0 last:pb-0 compact-sidebar:py-1"
+          >
             <RecruitmentItem post={post} page={page} language={scope.language} />
           </li>
         ))}
@@ -64,7 +67,7 @@ function RecruitmentItem({
       })}
       className="group block min-w-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <div className="mb-2">
+      <div className="mb-2 compact-sidebar:mb-1.5">
         <PostBoutBadges context={post.boutContext} snapshotAt={page.fetchedAt} />
       </div>
       <div className="min-w-0">
@@ -72,7 +75,7 @@ function RecruitmentItem({
           {title}
         </p>
         {post.publishedAt && (
-          <p className="mt-1.5 text-xs leading-4 text-muted-foreground">
+          <p className="mt-1.5 text-xs leading-4 text-muted-foreground compact-sidebar:mt-1">
             <time dateTime={post.publishedAt} suppressHydrationWarning>
               {getTimeAgo(post.publishedAt, language)}
             </time>

@@ -22,7 +22,7 @@ export default function SidePanel() {
       <DragScrollY
         key={pathname}
         className="h-full rounded-none"
-        contentClassName="flex min-h-full flex-col p-6"
+        contentClassName="flex min-h-full flex-col px-6 py-6 compact-sidebar:pt-4 compact-sidebar:pb-3"
         viewportLabel={ui('shell.sidePanelScrollArea_b16a8')}
         viewportClassName="overscroll-y-auto data-has-overflow-y:overscroll-y-contain"
         scrollbar="hidden"

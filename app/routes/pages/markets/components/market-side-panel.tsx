@@ -20,7 +20,7 @@ export function MarketSidePanel({ symbol }: { symbol?: string }) {
           ]}
         />
       ) : data ? (
-        <div className="space-y-10 pt-12">
+        <div className="space-y-8 compact-sidebar:space-y-5">
           <SidePanelPostSection
             title={
               symbol

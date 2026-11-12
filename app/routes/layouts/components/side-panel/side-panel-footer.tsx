@@ -15,9 +15,9 @@ export function SidePanelFooter() {
   if (!labels) return null;
 
   return (
-    <footer className="mt-auto shrink-0 pt-10 text-xs leading-5.5 text-muted-foreground">
+    <footer className="mt-auto shrink-0 pt-6 text-xs leading-5.5 text-muted-foreground compact-sidebar:pt-3 compact-sidebar:leading-5">
       <nav aria-label={labels.footer}>
-        <div className="mb-3">
+        <div className="mb-3 compact-sidebar:mb-2">
           <p>{ui('shell.appDownload')}</p>
           <div className="flex flex-wrap items-center gap-x-2">
             <a

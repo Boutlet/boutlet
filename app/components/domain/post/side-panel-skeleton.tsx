@@ -11,7 +11,7 @@ type SectionShape = {
 export function SidePanelSkeleton({ sections }: { sections: readonly SectionShape[] }) {
   const ui = useUiTranslation();
   return (
-    <div className="space-y-10 pt-12" role="status" aria-busy="true">
+    <div className="space-y-8 compact-sidebar:space-y-5" role="status" aria-busy="true">
       <span className="sr-only">{ui('posts.loadingContent_22ed5')}</span>
       {sections.map((section, index) => (
         <SectionSkeletonContent key={index} {...section} />
