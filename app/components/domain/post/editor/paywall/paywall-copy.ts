@@ -16,7 +16,7 @@ const ko = {
   expand: '내용 펼치기',
   create: '유료 구간 추가',
   edit: '유료 구간 설정',
-  intro: 'GIWA Sepolia BOUT으로 받을 구간 가격을 정해 주세요.',
+  intro: '결제 자산, 가격, 유료 구간 정보와 판매 조건을 설정해 주세요.',
   revenuePolicy:
     '구매 금액의 90%는 크리에이터, 7%는 큐레이터 수익 풀, 3%는 플랫폼에 배분됩니다.',
   reservePolicy:
@@ -109,7 +109,7 @@ const en: PaywallCopy = {
   expand: 'Expand content',
   create: 'Add paid section',
   edit: 'Paid section settings',
-  intro: 'Set the section price in BOUT on GIWA Sepolia.',
+  intro: 'Set the payment asset, price, section details, and sale terms.',
   revenuePolicy:
     'Each purchase sends 90% to the creator, 7% to the curator reward pool, and 3% to the platform.',
   reservePolicy:
@@ -202,7 +202,7 @@ const ja: PaywallCopy = {
   expand: '本文を開く',
   create: '有料セクションを追加',
   edit: '有料セクションの設定',
-  intro: 'GIWA SepoliaのBOUTでセクションの価格を設定してください。',
+  intro: '決済資産や価格、セクションの詳細、販売条件を設定してください。',
   revenuePolicy:
     '購入額の90%はクリエイター、7%はキュレーター報酬プール、3%はプラットフォームに分配されます。',
   reservePolicy:

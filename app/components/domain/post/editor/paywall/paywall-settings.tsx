@@ -294,6 +294,7 @@ export function PaywallSettings({
   return (
     <PaywallOverlay
       open={open}
+      responsiveDrawer
       onOpenChange={(value) => {
         if (!pending) onOpenChange(value);
       }}
