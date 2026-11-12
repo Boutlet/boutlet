@@ -42,6 +42,7 @@ import {
 import {
   assertOperationWallet,
   getOperationWalletClient,
+  hasPendingOperationWalletRequest,
   type OperationWallet,
   requestOperationWallet,
 } from './utils/wallet-operation';
@@ -90,8 +91,6 @@ export const useX402BoutletPayment = ({
   const toast = useToast();
   const [status, setStatus] = useState<X402PaymentStatus>('idle');
   const [fetchCount, setFetchCount] = useState(0);
-  const cancelRequested = useRef<string | null>(null);
-  const submittedReservation = useRef<string | null>(null);
 
   useEffect(() => {
     if (
@@ -128,6 +127,7 @@ export const useX402BoutletPayment = ({
       requirement: PaymentRequirements,
       wallet: OperationWallet,
       assertCurrent: () => void,
+      signal?: AbortSignal,
     ) => {
       const chain = getChainByEip155(requirement.network);
       const walletClient = await getOperationWalletClient(wagmiConfig, wallet, chain.id);
@@ -142,8 +142,11 @@ export const useX402BoutletPayment = ({
           return requestOperationWallet(
             wagmiConfig,
             wallet,
-            beginWalletRequest,
-            request,
+            () => beginWalletRequest(signal),
+            () => {
+              assertCurrent();
+              return request();
+            },
             chain.id,
           );
         },
@@ -252,8 +255,6 @@ export const useX402BoutletPayment = ({
   const cancelPaywallReservation = useCallback(
     async (target: PaywallTarget, id: string) => {
       const { assertCurrent } = captureSession();
-      if (submittedReservation.current === id) return checkPaywallReservation(target, id);
-      cancelRequested.current = id;
       const response = await requestReservation(target, { method: 'DELETE', id });
       assertCurrent();
       if (!response.ok) return checkPaywallReservation(target, id);
@@ -324,7 +325,6 @@ export const useX402BoutletPayment = ({
       return coordinator.run(
         operationKey,
         async (publishStatus) => {
-          cancelRequested.current = null;
           const toastId = toast.add({
             title: ui('wallet.paywallCheckingAccess'),
             type: 'loading',
@@ -353,6 +353,11 @@ export const useX402BoutletPayment = ({
           let wallet: OperationWallet | undefined;
           const connectFor = async (network: PaymentRequirements['network']) => {
             assertCurrent();
+            if (hasPendingOperationWalletRequest(wagmiConfig))
+              throw new PaywallPaymentRejectedError(
+                ui('wallet.requestPending'),
+                'PAYWALL_WALLET_REQUEST_PENDING',
+              );
             onStatus('connecting');
             const connected = await ensureConnection();
             assertCurrent();
@@ -371,18 +376,14 @@ export const useX402BoutletPayment = ({
             assertCurrent();
             return connected;
           };
+          const reservationExpired = () =>
+            new PaywallPaymentRejectedError(
+              copy.reservationExpired,
+              'PAYWALL_RESERVATION_EXPIRED',
+            );
           const assertHold = () => {
-            const { hold } = payment;
-            if (cancelRequested.current)
-              throw new PaywallPaymentRejectedError(
-                copy.cancelled,
-                'PAYWALL_RESERVATION_CANCELED',
-              );
-            if (hold && Date.now() >= hold.deadline)
-              throw new PaywallPaymentRejectedError(
-                copy.reservationExpired,
-                'PAYWALL_RESERVATION_EXPIRED',
-              );
+            if (payment.hold && Date.now() >= payment.hold.deadline)
+              throw reservationExpired();
           };
           try {
             const result = await runPaywallPayment({
@@ -451,13 +452,12 @@ export const useX402BoutletPayment = ({
               pendingMessage: ui('wallet.paywallPaymentUnconfirmed'),
               allowPayment: !coordinator.needsConfirmation(confirmationKey),
               onSettlementRequested: () => {
+                assertHold();
                 payment.submitted = true;
                 coordinator.markUnconfirmed(confirmationKey);
                 const { hold } = payment;
-                if (hold) {
-                  submittedReservation.current = hold.id;
+                if (hold)
                   args.onReservation?.({ reservation: { ...hold, status: 'SETTLING' } });
-                }
               },
               onSettlementRejected: () => {
                 if (!args.limited) coordinator.confirmNotSettled(confirmationKey);
@@ -505,19 +505,50 @@ export const useX402BoutletPayment = ({
                 assertOperationWallet(wagmiConfig, paymentWallet, chain.id);
                 assertCurrent();
                 onStatus('signing');
-                const x402 = await createX402Client(
-                  matched,
-                  paymentWallet,
-                  assertCurrent,
-                );
-                const payload = await x402.createPaymentPayload({
-                  ...paymentRequired,
-                  accepts: [matched],
+                const signPayment = async (signal?: AbortSignal) => {
+                  const assertSigningAllowed = () => {
+                    assertCurrent();
+                    if (signal?.aborted) throw reservationExpired();
+                    assertHold();
+                  };
+                  const x402 = await createX402Client(
+                    matched,
+                    paymentWallet,
+                    assertSigningAllowed,
+                    signal,
+                  );
+                  const payload = await x402.createPaymentPayload({
+                    ...paymentRequired,
+                    accepts: [matched],
+                  });
+                  assertSigningAllowed();
+                  assertOperationWallet(wagmiConfig, paymentWallet, chain.id);
+                  return encodePaymentSignatureHeader(payload);
+                };
+                if (!hold) return signPayment();
+
+                const signing = new AbortController();
+                let timer: ReturnType<typeof setTimeout> | undefined;
+                const expired = new Promise<never>((_, reject) => {
+                  timer = setTimeout(
+                    () => {
+                      signing.abort();
+                      try {
+                        assertCurrent();
+                        reject(reservationExpired());
+                      } catch (error) {
+                        reject(error);
+                      }
+                    },
+                    Math.max(0, hold.deadline - Date.now()),
+                  );
                 });
-                assertCurrent();
-                assertHold();
-                assertOperationWallet(wagmiConfig, paymentWallet, chain.id);
-                return encodePaymentSignatureHeader(payload);
+                try {
+                  // The wallet RPC may outlive checkout. Its result can only prepare a payload.
+                  return await Promise.race([signPayment(signing.signal), expired]);
+                } finally {
+                  clearTimeout(timer);
+                }
               },
             });
             assertCurrent();
@@ -538,7 +569,18 @@ export const useX402BoutletPayment = ({
           } catch (error) {
             let failure = error;
             const { hold, submitted } = payment;
-            if (hold && !(error instanceof PaywallAccountChangedError)) {
+            if (
+              hold &&
+              !submitted &&
+              !(error instanceof PaywallAccountChangedError) &&
+              (Date.now() >= hold.deadline ||
+                (error instanceof PaywallPaymentRejectedError &&
+                  error.reason === 'PAYWALL_RESERVATION_EXPIRED'))
+            ) {
+              // Server inventory already excludes expired holds. Return without waiting on it.
+              args.onReservation?.({ reservation: { ...hold, status: 'EXPIRED' } });
+              failure = reservationExpired();
+            } else if (hold && !(error instanceof PaywallAccountChangedError)) {
               const state = await (
                 submitted
                   ? checkPaywallReservation(args, hold.id)
@@ -550,10 +592,7 @@ export const useX402BoutletPayment = ({
                 if (paywallReservationTerminal(state?.reservation?.status)) {
                   coordinator.confirmNotSettled(confirmationKey);
                   if (state?.reservation?.status === 'EXPIRED') {
-                    failure = new PaywallPaymentRejectedError(
-                      copy.reservationExpired,
-                      'PAYWALL_RESERVATION_EXPIRED',
-                    );
+                    failure = reservationExpired();
                   }
                 } else {
                   failure = new PaywallPaymentPendingError(
@@ -572,6 +611,8 @@ export const useX402BoutletPayment = ({
                 PAYWALL_SALE_ENDED: copy.saleEnded,
                 PAYWALL_RESERVED: copy.inventoryReservedHint,
                 PAYWALL_SOLD_OUT: copy.inventorySoldOut,
+                PAYWALL_RESERVATION_EXPIRED: copy.reservationExpired,
+                PAYWALL_WALLET_REQUEST_PENDING: ui('wallet.requestPending'),
                 facilitator_unavailable: copy.serviceUnavailable,
               };
               const pending = failure instanceof PaywallPaymentPendingError;
@@ -603,7 +644,6 @@ export const useX402BoutletPayment = ({
       copy.serviceUnavailable,
       copy.saleEnded,
       copy.contentOpened,
-      copy.cancelled,
       copy.inventoryReservedHint,
       copy.inventorySoldOut,
       copy.reservationExpired,
@@ -624,7 +664,6 @@ export const useX402BoutletPayment = ({
     fetchProtectedPaywallContent,
     reloadPaywallContent,
     checkPaywallReservation,
-    cancelPaywallReservation,
     paymentPaywallContent,
   };
 };

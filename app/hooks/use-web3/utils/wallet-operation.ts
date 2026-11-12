@@ -40,6 +40,10 @@ export async function getOperationWalletClient(
 
 const outstanding = new WeakMap<Config, Promise<unknown>>();
 
+export function hasPendingOperationWalletRequest(config: Config) {
+  return outstanding.has(config);
+}
+
 /** A wallet RPC cannot be cancelled. Keep its lock until the wallet actually settles. */
 export function requestOperationWallet<T>(
   config: Config,
@@ -48,7 +52,7 @@ export function requestOperationWallet<T>(
   request: () => Promise<T>,
   chainId?: number,
 ): Promise<T> {
-  if (outstanding.has(config)) {
+  if (hasPendingOperationWalletRequest(config)) {
     return Promise.reject(
       new Error(
         'A wallet request is already pending. Confirm or reject it in your wallet.',

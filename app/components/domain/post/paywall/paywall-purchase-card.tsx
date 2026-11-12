@@ -276,7 +276,6 @@ export function PaywallPurchaseCard({
   inventory,
   maxSupply,
   reservationSeconds,
-  onCancelReservation,
   onCheckInventory,
   checkingInventory = false,
   onRefresh,
@@ -306,7 +305,6 @@ export function PaywallPurchaseCard({
   inventory?: PaywallInventory | null;
   maxSupply?: number | null;
   reservationSeconds?: number | null;
-  onCancelReservation?: () => void;
   onCheckInventory?: () => void;
   checkingInventory?: boolean;
   onRefresh?: () => void;
@@ -400,11 +398,11 @@ export function PaywallPurchaseCard({
   const ownsReservation = reservationSeconds != null && reservationSeconds > 0;
   const reserved = stock === 'reserved' && !ownsReservation;
   const soldOut = stock === 'soldOut' && !ownsReservation;
+  const quantity = inventory?.maxSupply ?? maxSupply;
   const reservationTime =
-    reservationSeconds != null
+    stage === 'signing' && !preview && quantity && ownsReservation
       ? `${Math.floor(reservationSeconds / 60)}:${String(reservationSeconds % 60).padStart(2, '0')}`
       : null;
-  const quantity = inventory?.maxSupply ?? maxSupply;
   const inventorySummary = quantity ? (
     <div className={styles.inventory} data-slot="paywall-inventory" role="status">
       <span className="text-xs text-muted-foreground">
@@ -540,28 +538,6 @@ export function PaywallPurchaseCard({
                       {dates.format(sale.saleEndsAt)}
                     </time>
                   </p>
-                )}
-              {reservationTime &&
-                !preview &&
-                (view === 'progress' || view === 'options' || view === 'preview') && (
-                  <div className="mb-2 flex shrink-0 items-center justify-between gap-2 rounded-lg bg-brand-soft/40 px-2.5 text-xs text-brand-text">
-                    <span className="py-2">
-                      {copy.reservationTime}{' '}
-                      <span role="timer" className="font-semibold tabular-nums">
-                        {reservationTime}
-                      </span>
-                    </span>
-                    {onCancelReservation && (
-                      <Button
-                        size="sm"
-                        appearance="ghost"
-                        loading={checkingInventory}
-                        onClick={handleAction(onCancelReservation)}
-                      >
-                        {copy.reservationCancel}
-                      </Button>
-                    )}
-                  </div>
                 )}
               {view === 'ended' || view === 'public' ? (
                 <>
@@ -744,9 +720,33 @@ export function PaywallPurchaseCard({
                   className={cn(styles.scroll, 'flex text-center')}
                 >
                   <div className={styles.progress}>
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text">
-                      <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
-                    </span>
+                    <div className={styles.progressRow}>
+                      {reservationTime && (
+                        <div
+                          className="min-w-0 text-left text-xs leading-3 text-brand-text"
+                          title={copy.reservationTime}
+                        >
+                          <span aria-hidden="true" className="line-clamp-2 wrap-anywhere">
+                            {copy.reservationTime}
+                          </span>
+                          <span
+                            role="timer"
+                            aria-label={copy.reservationTime}
+                            className="mt-0.5 block font-semibold tabular-nums"
+                          >
+                            {reservationTime}
+                          </span>
+                        </div>
+                      )}
+                      <span
+                        className={cn(
+                          styles.progressSpinner,
+                          'flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text',
+                        )}
+                      >
+                        <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
+                      </span>
+                    </div>
                     <PaywallPrice option={option} />
                     <h3
                       ref={statusHeading}

@@ -5,7 +5,7 @@ import type { Connector } from 'wagmi';
 export type ExternalWalletConnection = { address: Address; connector: Connector };
 export type ExternalWalletActions = {
   ensureConnection: () => Promise<ExternalWalletConnection>;
-  beginWalletRequest: () => () => void;
+  beginWalletRequest: (signal?: AbortSignal) => () => void;
 };
 export const ExternalWalletContext = createContext<ExternalWalletActions | null>(null);
 export function useExternalWallet(): ExternalWalletActions {

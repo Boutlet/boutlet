@@ -205,43 +205,50 @@ export function ExternalWalletProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', resume);
     };
   }, [current]);
-  const beginWalletRequest = useCallback(() => {
-    const connection = current();
-    if (connection?.connector.id !== 'walletConnect') return () => {};
-    if (pendingRequests.current.size) throw new Error(ui('wallet.requestPending'));
-    const token = Symbol('wallet-request');
-    pendingRequests.current.add(token);
-    setHandoffError(false);
-    setShowRequest(true);
-    setRequestCount((count) => count + 1);
-    request.current = null;
-    let disposed = false;
-    let detach = () => {};
-    // Attach before the SDK publishes the signing/transaction request. Use its actual request id.
-    void connection.connector
-      .getProvider()
-      .then((provider: EthereumProvider) => {
+  const beginWalletRequest = useCallback(
+    (signal?: AbortSignal) => {
+      const connection = current();
+      if (connection?.connector.id !== 'walletConnect') return () => {};
+      if (pendingRequests.current.size) throw new Error(ui('wallet.requestPending'));
+      const token = Symbol('wallet-request');
+      pendingRequests.current.add(token);
+      setHandoffError(false);
+      setShowRequest(!signal?.aborted);
+      setRequestCount((count) => count + 1);
+      request.current = null;
+      // Keep the wallet request active until the connector responds.
+      const dismiss = () => setShowRequest(false);
+      signal?.addEventListener('abort', dismiss, { once: true });
+      let disposed = false;
+      let detach = () => {};
+      // Attach before the SDK publishes the signing/transaction request. Use its actual request id.
+      void connection.connector
+        .getProvider()
+        .then((provider: EthereumProvider) => {
+          if (disposed) return;
+          const client = provider?.signer?.client;
+          if (!client) return;
+          const sent = (event: { id: number; topic: string }) => {
+            if (event.topic === provider.session?.topic)
+              request.current = { id: event.id, topic: event.topic };
+          };
+          client.on('session_request_sent', sent);
+          detach = () => client.off('session_request_sent', sent);
+        })
+        .catch(() => {});
+      const cleanup = () => {
         if (disposed) return;
-        const client = provider?.signer?.client;
-        if (!client) return;
-        const sent = (event: { id: number; topic: string }) => {
-          if (event.topic === provider.session?.topic)
-            request.current = { id: event.id, topic: event.topic };
-        };
-        client.on('session_request_sent', sent);
-        detach = () => client.off('session_request_sent', sent);
-      })
-      .catch(() => {});
-    const cleanup = () => {
-      if (disposed) return;
-      disposed = true;
-      detach();
-      pendingRequests.current.delete(token);
-      setRequestCount((count) => Math.max(0, count - 1));
-    };
-    stopRequests.current = cleanup;
-    return cleanup;
-  }, [current, ui]);
+        disposed = true;
+        signal?.removeEventListener('abort', dismiss);
+        detach();
+        pendingRequests.current.delete(token);
+        setRequestCount((count) => Math.max(0, count - 1));
+      };
+      stopRequests.current = cleanup;
+      return cleanup;
+    },
+    [current, ui],
+  );
   const actions = useMemo(
     () => ({ ensureConnection, beginWalletRequest }),
     [ensureConnection, beginWalletRequest],

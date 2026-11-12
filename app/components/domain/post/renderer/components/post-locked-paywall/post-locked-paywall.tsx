@@ -74,13 +74,8 @@ function PaywallPurchaseSession({
 }) {
   const client = useQueryClient();
   const copy = usePaywallReaderCopy();
-  const {
-    status,
-    paymentPaywallContent,
-    reloadPaywallContent,
-    checkPaywallReservation,
-    cancelPaywallReservation,
-  } = useX402BoutletPayment({ viewerId });
+  const { status, paymentPaywallContent, reloadPaywallContent, checkPaywallReservation } =
+    useX402BoutletPayment({ viewerId });
   const limited = lockedPaywall.limitedSaleEnabled && lockedPaywall.maxSupply != null;
   const [inventory, setInventory] = useState<PaywallInventory | null>();
   const [reservation, setReservation] = useState<PaywallReservation | null>(null);
@@ -188,38 +183,13 @@ function PaywallPurchaseSession({
       setReservationSeconds(remaining);
       if (!remaining && !expiryChecked) {
         expiryChecked = true;
-        void refreshInventory();
+        if (!inFlight.current) void refreshInventory();
       }
     };
     const timer = setInterval(tick, 1000);
     tick();
     return () => clearInterval(timer);
   }, [reservation, refreshInventory]);
-
-  async function cancelReservation() {
-    if (reservation?.status !== 'HELD' || checkingInventory) return;
-    const id = reservation.id;
-    setCheckingInventory(true);
-    try {
-      const state = await cancelPaywallReservation(target, id);
-      if (!mounted.current) return;
-      applyReservation(state);
-      if (state.reservation?.status === 'SETTLING') {
-        setRecovery('pending');
-        if (!inFlight.current) setStage('recovery');
-      } else if (state.reservation?.status === 'COMPLETED') {
-        setRecovery('content');
-        if (!inFlight.current) setStage('recovery');
-      } else if (paywallReservationTerminal(state.reservation?.status)) {
-        setError(copy.reservationCancelled);
-        if (!inFlight.current) setStage('options');
-      }
-    } catch {
-      if (mounted.current) setError(copy.retryFailed);
-    } finally {
-      if (mounted.current) setCheckingInventory(false);
-    }
-  }
 
   const refreshPublic = useCallback((): Promise<boolean> => {
     if (!lockedPaywall.freeUnlockEnabled || !lockedPaywall.freeUnlockAt)
@@ -351,6 +321,8 @@ function PaywallPurchaseSession({
           PAYWALL_RESERVED: copy.inventoryReservedHint,
           PAYWALL_RESERVATION_EXPIRED: copy.reservationExpired,
           PAYWALL_RESERVATION_CANCELED: copy.reservationCancelled,
+          PAYWALL_WALLET_REQUEST_PENDING:
+            cause instanceof PaywallPaymentRejectedError ? cause.message : copy.failed,
           'Payment challenge has expired': copy.reservationExpired,
           'Payment authorization has expired': copy.reservationExpired,
           facilitator_unavailable: copy.serviceUnavailable,
@@ -476,9 +448,6 @@ function PaywallPurchaseSession({
       inventory={inventory === undefined ? lockedPaywall.inventory : inventory}
       maxSupply={limited ? lockedPaywall.maxSupply : null}
       reservationSeconds={reservationSeconds}
-      onCancelReservation={
-        reservation?.status === 'HELD' ? () => void cancelReservation() : undefined
-      }
       checkingInventory={checkingInventory}
       onCheckInventory={() => {
         if (!viewerId) return onLogin();

@@ -75,6 +75,11 @@ const content = {
   },
 };
 
+type CheckoutTimers = {
+  setTimeout: (callback: () => void, delay: number) => number;
+  clearTimeout: (timer: number) => void;
+};
+
 /** Exercise the production hook, real HTTP header codecs, x402 client registry,
  * safeFetch and payment coordinator. Only React/browser hooks and external
  * wallet/RPC operations are replaced; no real payment or chain call is possible. */
@@ -83,7 +88,8 @@ function fixture(
   options: {
     existingAccess?: boolean;
     header?: string | null;
-    afterSign?: () => void;
+    afterSign?: () => void | Promise<void>;
+    timers?: CheckoutTimers;
     response?: (
       url: string,
       signature: string | null,
@@ -123,6 +129,7 @@ function fixture(
     connector: { uid: 'wallet-1', getChainId: async () => chainId },
   };
   const config = {};
+  let walletRequestPending = false;
   const assertWallet = (_config: unknown, actual: unknown, requiredChain?: number) => {
     assert.equal(actual, wallet);
     if (requiredChain !== undefined) assert.equal(chainId, requiredChain);
@@ -131,7 +138,7 @@ function fixture(
     async signTypedData(args: unknown) {
       calls.typedData.push(args);
       calls.signed++;
-      options.afterSign?.();
+      await options.afterSign?.();
       return signature;
     },
   };
@@ -189,9 +196,13 @@ function fixture(
   ).outputText;
   runInNewContext(source, {
     exports,
+    AbortController,
+    Date,
     Error,
     WeakMap,
     JSON,
+    setTimeout: options.timers?.setTimeout ?? setTimeout,
+    clearTimeout: options.timers?.clearTimeout ?? clearTimeout,
     require(id: string) {
       if (id === 'react') return react;
       if (id === '@tanstack/react-query') return { useQueryClient: () => client };
@@ -286,6 +297,7 @@ function fixture(
       if (id === './utils/wallet-operation')
         return {
           assertOperationWallet: assertWallet,
+          hasPendingOperationWalletRequest: () => walletRequestPending,
           getOperationWalletClient: async (
             _config: unknown,
             current: unknown,
@@ -302,7 +314,12 @@ function fixture(
             requiredChain?: number,
           ) => {
             assertWallet(_config, current, requiredChain);
-            return task();
+            walletRequestPending = true;
+            try {
+              return await task();
+            } finally {
+              walletRequestPending = false;
+            }
           },
         };
       throw new Error('Unexpected hook import: ' + id);
@@ -398,9 +415,16 @@ test('BOUT checkout challenge signs a V2 router nonce bound to the shared checko
 function limitedCheckout(
   t: TestContext,
   {
+    afterSign,
     failure,
     existingHold = false,
-  }: { failure?: 'sign' | 'submit'; existingHold?: boolean } = {},
+    timers,
+  }: {
+    afterSign?: () => void | Promise<void>;
+    failure?: 'sign' | 'submit';
+    existingHold?: boolean;
+    timers?: CheckoutTimers;
+  } = {},
 ) {
   const reservation = {
     id: 'reservation-1',
@@ -426,9 +450,11 @@ function limitedCheckout(
   const requests: string[] = [];
   const states: string[] = [];
   const h = fixture(t, {
+    timers,
     afterSign: () => {
       if (failure === 'sign')
         throw Object.assign(new Error('User rejected'), { code: 4001 });
+      return afterSign?.();
     },
     response(url, payment, init) {
       requests.push(`${init?.method} ${url}`);
@@ -509,6 +535,71 @@ test('wallet cancellation releases a limited hold before a signature is submitte
   assert.match(requests.at(-1) ?? '', /^DELETE .*\/reservations\/reservation-1$/);
   assert.deepEqual(states, ['HELD', 'CANCELED']);
   assert.equal(h.calls.requests.filter((request) => request.signature).length, 0);
+});
+
+test('an expired hold ends checkout while the wallet is open and discards late approval', async (t) => {
+  const start = Number(blockTimestamp) * 1000;
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  let approveSignature!: () => void;
+  const approval = new Promise<void>((resolve) => {
+    approveSignature = resolve;
+  });
+  let onSignatureRequested!: () => void;
+  const signatureRequested = new Promise<void>((resolve) => {
+    onSignatureRequested = resolve;
+  });
+  let expiry: { run: () => void; delay: number } | undefined;
+  const { h, args, states, requests } = limitedCheckout(t, {
+    afterSign: () => {
+      onSignatureRequested();
+      return approval;
+    },
+    timers: {
+      setTimeout(run, delay) {
+        expiry = { run, delay };
+        return 1;
+      },
+      clearTimeout() {
+        expiry = undefined;
+      },
+    },
+  });
+
+  const outcome = h.hook.paymentPaywallContent(args).catch((error: unknown) => error);
+  await Promise.race([
+    signatureRequested,
+    outcome.then((result: unknown) => assert.fail(`Checkout finished early: ${result}`)),
+  ]);
+  assert.ok(expiry);
+  assert.equal(expiry.delay, 180_000);
+  t.mock.timers.setTime(start + 179_999);
+  assert.equal(h.calls.statuses.at(-1), 'signing');
+  t.mock.timers.setTime(start + 180_000);
+  expiry.run();
+  const error = await Promise.race([
+    outcome,
+    new Promise<void>((resolve) => setImmediate(resolve)),
+  ]);
+  assert.ok(error instanceof paymentUtils.PaywallPaymentRejectedError);
+  assert.equal(error.reason, 'PAYWALL_RESERVATION_EXPIRED');
+  assert.equal(h.calls.statuses.at(-1), 'idle');
+  assert.deepEqual(states, ['HELD', 'EXPIRED']);
+  assert.equal(h.calls.toast.at(-1)?.title, 'Reservation expired');
+  assert.ok(requests.every((request) => !request.startsWith('DELETE')));
+
+  await assert.rejects(
+    h.hook.paymentPaywallContent(args),
+    (failure) =>
+      failure instanceof paymentUtils.PaywallPaymentRejectedError &&
+      failure.reason === 'PAYWALL_WALLET_REQUEST_PENDING',
+  );
+  assert.equal(requests.filter((request) => request.startsWith('POST')).length, 1);
+
+  approveSignature();
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(h.calls.requests.filter((request) => request.signature).length, 0);
+  assert.equal(h.calls.statuses.includes('settle'), false);
+  assert.deepEqual(states, ['HELD', 'EXPIRED']);
 });
 
 test('a submitted signature never releases a hold even when a read still reports HELD', async (t) => {

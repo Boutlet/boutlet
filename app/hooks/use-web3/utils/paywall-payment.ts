@@ -254,8 +254,8 @@ export async function runPaywallPayment({
 
   const signature = await sign(initial);
   assertCurrent();
-  onStatus('settle');
   onSettlementRequested();
+  onStatus('settle');
   try {
     const paid = await request(signature);
     assertCurrent();
