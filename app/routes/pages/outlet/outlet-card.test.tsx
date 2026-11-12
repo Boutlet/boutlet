@@ -10,7 +10,6 @@ import ts from 'typescript';
 
 import {
   formatPaywallAmount,
-  paywallInventoryLabel,
   paywallReaderCopy,
 } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PostIcon } from '~/components/icons/post-icon';
@@ -32,7 +31,6 @@ const dependencies: Record<string, unknown> = {
   },
   '~/components/domain/post/paywall/paywall-reader-copy': {
     formatPaywallAmount,
-    paywallInventoryLabel,
     paywallReaderCopy,
   },
   '~/lib/posts/paywall-anchor': { getPaywallPostPath },
@@ -124,14 +122,18 @@ test('one product card links its entire body to the exact paid section and shows
   assert.equal((html.match(/<a\b/g) || []).length, 2);
 });
 
-test('limited stock distinguishes seats on hold from confirmed sellout', () => {
+test('limited stock shows only the number currently available for purchase', () => {
   const product = fixture();
-  product.section.inventory = { maxSupply: 3, available: 0, sold: 2 };
-  assert.match(render(product), /Limited to 3.*All units currently reserved/);
-  product.section.inventory.sold = 3;
-  assert.match(render(product), /Limited to 3.*Sold out/);
+  product.section.inventory = { maxSupply: 3, available: 1, sold: 1 };
+  assert.match(render(product, false, 'ko'), /구매 가능 1개/);
+  assert.doesNotMatch(render(product, false, 'ko'), /3개 한정/);
+  for (const sold of [2, 3]) {
+    product.section.inventory = { maxSupply: 3, available: 0, sold };
+    assert.match(render(product), /0 available/);
+    assert.doesNotMatch(render(product), /All units currently reserved|Sold out/);
+  }
   product.section.canRead = true;
-  assert.doesNotMatch(render(product), /Sold out/);
+  assert.doesNotMatch(render(product), /0 available/);
 });
 
 test('favorite controls are outside both card links and keep the exact paid-section target', () => {

@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 
 import {
   formatPaywallAmount,
-  paywallInventoryLabel,
   paywallReaderCopy,
 } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
@@ -65,7 +64,6 @@ export function OutletCard({
     section.status === 'selling' && !section.canRead && section.inventory
       ? section.inventory
       : null;
-  const inventoryCopy = inventory ? paywallReaderCopy(language) : undefined;
   const category = product.post?.categories
     .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
     ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
@@ -105,27 +103,25 @@ export function OutletCard({
             {section.description}
           </p>
         )}
-        {inventory && inventoryCopy && (
-          <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-            <span>
-              {inventoryCopy.limitedQuantity.replace(
-                '{count}',
-                String(inventory.maxSupply),
-              )}
-            </span>
-            <span>{paywallInventoryLabel(inventoryCopy, inventory)}</span>
-          </p>
-        )}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           {section.priceDisplay !== null && (
-            <p className="text-lg font-bold tracking-tight tabular-nums">
+            <p className="min-w-0 text-lg font-bold tracking-tight wrap-anywhere tabular-nums">
               {formatPaywallAmount(section.priceDisplay)}{' '}
               <span className="text-xs font-medium tracking-normal text-muted-foreground">
                 {section.tokenSymbol}
               </span>
             </p>
           )}
-          <SectionState section={section} copy={copy} />
+          {inventory ? (
+            <p className="ml-auto max-w-[55%] min-w-0 text-right text-xs leading-4 wrap-anywhere text-muted-foreground">
+              {paywallReaderCopy(language).inventoryAvailable.replace(
+                '{count}',
+                String(inventory.available),
+              )}
+            </p>
+          ) : (
+            <SectionState section={section} copy={copy} />
+          )}
         </div>
         {unavailable ? (
           <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
