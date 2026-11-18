@@ -6,6 +6,7 @@ import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
 import { uiText } from '~/lib/i18n';
+import { normalizePaidServiceReference } from '~/lib/paid-services/paths';
 
 import { parseCarouselItems } from '../media/image-carousel-editor-utils';
 import { assertPaywallDocument } from '../paywall/paywall-document';
@@ -52,6 +53,8 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(
           uiText('editor.finishUploadingOrRemoveTheEmptyImageAndVideoBlocks_9c040'),
         );
+      if (block.type === 'paidService' && !normalizePaidServiceReference(block.props))
+        throw new Error('Select an approved service');
       if (block.type === 'cryptoTicker' && !normalizeCryptoTickerIdentity(block.props))
         throw new Error(uiText('cryptoTicker.selectRequired'));
       if (block.type === 'notionEmbed' && !parseNotionUrl(block.props.url))

@@ -2,6 +2,7 @@ import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
+import { ServiceEntry } from '~/components/domain/paid-services/service-entry';
 import { HeartIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
@@ -178,6 +179,7 @@ export function OutletContent({
           onReset={() => change({ q: '' })}
         />
       )}
+      <ServiceEntry />
       <Tabs value={view} appearance="underline" tone="neutral" size="lg">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">
           <TabsList

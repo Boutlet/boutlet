@@ -1,0 +1,703 @@
+// Paid service domain. Independent from existing Paywall ledgers.
+// Enum-like strings and accounting checks are enforced by the SQL migration.
+
+model ServiceProduct {
+  id                  String                    @id @default(cuid()) @db.VarChar(32)
+  sellerId            String                    @db.VarChar(32)
+  seller              User                      @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  slug                String                    @db.VarChar(100)
+  status              String                    @default("DRAFT") @db.VarChar(64)
+  visibility          String                    @default("PUBLIC") @db.VarChar(64)
+  embedPolicy         String                    @default("OWNER_ONLY") @db.VarChar(64)
+  currentVersionId    String?                   @db.VarChar(32)
+  currentVersion      ServiceVersion?           @relation("ServiceCurrentVersion", fields: [currentVersionId], references: [id], onDelete: Restrict)
+  trialPolicy         Json                      @default("{}") @db.JsonB
+  trialPolicyRevision Int                       @default(0)
+  updatedAt           DateTime                  @default(now()) @db.Timestamptz(6)
+  createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
+  revenueAnchorPostId String?                   @db.VarChar(32)
+  revenueAnchorPost   Post?                     @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  embedPermissions    ServiceEmbedPermission[]
+  providerBindings    ServiceProviderBinding[]
+  versions            ServiceVersion[]          @relation("ServiceVersions")
+  orders              ServiceOrder[]
+  entitlements        ServiceEntitlement[]
+  runs                ServiceRun[]
+  trialQuotas         ServiceTrialQuota[]
+  auditEvents         ServiceAuditEvent[]
+  accessPermissions   ServiceAccessPermission[]
+
+  @@unique([slug], map: "service_products_u0")
+  @@index([sellerId, status], map: "service_products_i0")
+  @@index([visibility, status], map: "service_products_i1")
+  @@map("service_products")
+}
+
+model ServiceEmbedPermission {
+  id            String         @id @default(cuid()) @db.VarChar(32)
+  serviceId     String         @db.VarChar(32)
+  service       ServiceProduct @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  granteeUserId String         @db.VarChar(32)
+  grantee       User           @relation(fields: [granteeUserId], references: [id], onDelete: Restrict)
+  capability    String         @default("EMBED") @db.VarChar(64)
+  revokedAt     DateTime?      @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@unique([serviceId, granteeUserId, capability], map: "service_embed_permissions_u0")
+  @@map("service_embed_permissions")
+}
+
+model ServiceProviderIdentity {
+  id               String                   @id @default(cuid()) @db.VarChar(32)
+  sellerId         String                   @db.VarChar(32)
+  seller           User                     @relation(fields: [sellerId], references: [id], onDelete: Restrict)
+  status           String                   @default("ACTIVE") @db.VarChar(64)
+  verificationKeys Json                     @default("{}") @db.JsonB
+  approvedAt       DateTime?                @db.Timestamptz(6)
+  createdAt        DateTime                 @default(now()) @db.Timestamptz(6)
+  bindings         ServiceProviderBinding[]
+
+  @@index([sellerId, status], map: "service_provider_identities_i0")
+  @@map("service_provider_identities")
+}
+
+model ServiceProviderBinding {
+  id                    String                  @id @default(cuid()) @db.VarChar(32)
+  serviceId             String                  @db.VarChar(32)
+  service               ServiceProduct          @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  revision              Int                     @default(0)
+  configuration         Json                    @default("{}") @db.JsonB
+  configurationHash     String                  @db.Char(64)
+  credentialReference   String                  @db.VarChar(255)
+  approvedAt            DateTime?               @db.Timestamptz(6)
+  revokedAt             DateTime?               @db.Timestamptz(6)
+  createdAt             DateTime                @default(now()) @db.Timestamptz(6)
+  providerIntegrationId String                  @db.VarChar(32)
+  providerIdentity      ServiceProviderIdentity @relation(fields: [providerIntegrationId], references: [id], onDelete: Restrict)
+  versions              ServiceVersion[]
+  runs                  ServiceRun[]
+
+  @@unique([serviceId, revision], map: "service_provider_bindings_u0")
+  @@map("service_provider_bindings")
+}
+
+model ServiceVersion {
+  id                  String                 @id @default(cuid()) @db.VarChar(32)
+  serviceId           String                 @db.VarChar(32)
+  service             ServiceProduct         @relation("ServiceVersions", fields: [serviceId], references: [id], onDelete: Restrict)
+  version             Int                    @default(0)
+  providerBindingId   String                 @db.VarChar(32)
+  providerBinding     ServiceProviderBinding @relation(fields: [providerBindingId], references: [id], onDelete: Restrict)
+  titleI18n           Json                   @default("{}") @db.JsonB
+  descriptionI18n     Json                   @default("{}") @db.JsonB
+  inputSchema         Json                   @default("{}") @db.JsonB
+  outputProfile       String                 @db.VarChar(80)
+  executionPolicy     Json                   @default("{}") @db.JsonB
+  retentionPolicy     Json                   @default("{}") @db.JsonB
+  termsHash           String                 @db.Char(64)
+  publishedAt         DateTime?              @db.Timestamptz(6)
+  createdAt           DateTime               @default(now()) @db.Timestamptz(6)
+  approvedAt          DateTime?              @db.Timestamptz(6)
+  reviewStatus        String                 @default("DRAFT") @db.VarChar(64)
+  sellerAddress       String                 @db.VarChar(120)
+  revenueAnchorPostId String?                @db.VarChar(32)
+  revenueAnchorPost   Post?                  @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  settlementPolicy    Json                   @default("{}") @db.JsonB
+  currentForServices  ServiceProduct[]       @relation("ServiceCurrentVersion")
+  plans               ServicePlan[]
+  orders              ServiceOrder[]
+  entitlements        ServiceEntitlement[]
+  runs                ServiceRun[]
+
+  @@unique([serviceId, version], map: "service_versions_u0")
+  @@index([serviceId, publishedAt], map: "service_versions_i0")
+  @@map("service_versions")
+}
+
+model ServicePlan {
+  id                  String         @id @default(cuid()) @db.VarChar(32)
+  serviceVersionId    String         @db.VarChar(32)
+  serviceVersion      ServiceVersion @relation(fields: [serviceVersionId], references: [id], onDelete: Restrict)
+  kind                String         @default("PER_RUN") @db.VarChar(64)
+  chainId             Int            @default(0)
+  tokenAddress        String         @db.VarChar(120)
+  tokenDecimals       Int            @default(0) @db.SmallInt
+  priceAtomic         Decimal        @default(0) @db.Decimal(78, 0)
+  includedUnits       BigInt         @default(0)
+  unit                String         @db.VarChar(30)
+  validForSeconds     Int?
+  dailyUnitLimit      BigInt?
+  maxConcurrentRuns   Int            @default(0)
+  feePolicy           Json           @default("{}") @db.JsonB
+  enabled             Boolean        @default(false)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(6)
+  refundWindowSeconds Int            @default(604800)
+  orders              ServiceOrder[]
+
+  @@index([serviceVersionId, enabled], map: "service_plans_i0")
+  @@map("service_plans")
+}
+
+model ServiceOrder {
+  chainTransactions         ServiceChainTransaction[]
+  id                        String                    @id @default(cuid()) @db.VarChar(32)
+  userId                    String                    @db.VarChar(32)
+  user                      User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  serviceId                 String                    @db.VarChar(32)
+  service                   ServiceProduct            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceVersionId          String                    @db.VarChar(32)
+  serviceVersion            ServiceVersion            @relation(fields: [serviceVersionId], references: [id], onDelete: Restrict)
+  planId                    String                    @db.VarChar(32)
+  plan                      ServicePlan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  idempotencyKey            String                    @db.VarChar(128)
+  requestHash               String                    @db.Char(64)
+  status                    String                    @default("OPEN") @db.VarChar(64)
+  termsSnapshot             Json                      @default("{}") @db.JsonB
+  termsHash                 String                    @db.Char(64)
+  priceAtomic               Decimal                   @default(0) @db.Decimal(78, 0)
+  chainId                   Int                       @default(0)
+  tokenAddress              String                    @db.VarChar(120)
+  escrowAddress             String                    @db.VarChar(120)
+  orderId32                 String                    @db.Char(66)
+  payerAddress              String?                   @db.VarChar(120)
+  fundedAt                  DateTime?                 @db.Timestamptz(6)
+  lockVersion               Int                       @default(0)
+  createdAt                 DateTime                  @default(now()) @db.Timestamptz(6)
+  revenuePolicySnapshot     Json                      @default("{}") @db.JsonB
+  sellerAddress             String                    @db.VarChar(120)
+  treasuryAddress           String                    @db.VarChar(120)
+  revenueAnchorPostId       String                    @db.VarChar(32)
+  revenueAnchorPost         Post                      @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  revenueAnchorPostId32     String                    @db.Char(66)
+  revenueRouterAddress      String                    @db.VarChar(120)
+  curationVaultAddress      String                    @db.VarChar(120)
+  refundWindowSeconds       Int                       @default(0)
+  releaseSafetyDelaySeconds Int                       @default(0)
+  retentionPolicySnapshot   Json                      @default("{}") @db.JsonB
+  paymentAttempts           ServicePaymentAttempt[]
+  entitlement               ServiceEntitlement?
+  fundAccount               ServiceFundAccount?
+  fundOperations            ServiceFundOperation[]
+  auditEvents               ServiceAuditEvent[]
+  disputes                  ServiceDisputeCase[]
+  fundSlices                ServiceFundSlice[]
+
+  @@unique([userId, idempotencyKey], map: "service_orders_u0")
+  @@unique([chainId, escrowAddress, orderId32], map: "service_orders_u1")
+  @@index([userId, createdAt], map: "service_orders_i0")
+  @@index([status, createdAt], map: "service_orders_i1")
+  @@map("service_orders")
+}
+
+model ServicePaymentAttempt {
+  challengeJson        Json         @default("{}") @db.JsonB
+  id                   String       @id @default(cuid()) @db.VarChar(32)
+  orderId              String       @db.VarChar(32)
+  order                ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  status               String       @default("CREATED") @db.VarChar(64)
+  chainId              Int          @default(0)
+  tokenAddress         String       @db.VarChar(120)
+  payerAddress         String       @db.VarChar(120)
+  authorizationNonce   String       @db.Char(66)
+  signatureCiphertext  Bytes?       @db.ByteA
+  txHash               String?      @db.VarChar(120)
+  validBefore          DateTime     @db.Timestamptz(6)
+  confirmedBlockNumber BigInt?
+  confirmedBlockHash   String?      @db.VarChar(120)
+  failureCode          String?      @db.VarChar(80)
+  createdAt            DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@unique([chainId, tokenAddress, payerAddress, authorizationNonce], map: "service_payment_attempts_u0")
+  @@index([orderId, status], map: "service_payment_attempts_i0")
+  @@index([status, validBefore], map: "service_payment_attempts_i1")
+  @@map("service_payment_attempts")
+}
+
+model ServiceEntitlement {
+  id                String                    @id @default(cuid()) @db.VarChar(32)
+  userId            String                    @db.VarChar(32)
+  user              User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  serviceId         String                    @db.VarChar(32)
+  service           ServiceProduct            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceVersionId  String                    @db.VarChar(32)
+  serviceVersion    ServiceVersion            @relation(fields: [serviceVersionId], references: [id], onDelete: Restrict)
+  orderId           String                    @db.VarChar(32)
+  order             ServiceOrder              @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  grantKey          String                    @db.VarChar(150)
+  grantedUnits      BigInt                    @default(0)
+  reservedUnits     BigInt                    @default(0)
+  consumedUnits     BigInt                    @default(0)
+  revokedUnits      BigInt                    @default(0)
+  status            String                    @default("ACTIVE") @db.VarChar(64)
+  validUntil        DateTime?                 @db.Timestamptz(6)
+  lockVersion       Int                       @default(0)
+  createdAt         DateTime                  @default(now()) @db.Timestamptz(6)
+  runs              ServiceRun[]
+  usageReservations ServiceUsageReservation[]
+  usageLedgers      ServiceUsageLedger[]
+
+  @@unique([orderId], map: "service_entitlements_u0")
+  @@unique([grantKey], map: "service_entitlements_u1")
+  @@index([userId, serviceId, status], map: "service_entitlements_i0")
+  @@index([validUntil], map: "service_entitlements_i1")
+  @@map("service_entitlements")
+}
+
+model ServiceRun {
+  id                                    String                       @id @default(cuid()) @db.VarChar(32)
+  userId                                String                       @db.VarChar(32)
+  user                                  User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  serviceId                             String                       @db.VarChar(32)
+  service                               ServiceProduct               @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  serviceVersionId                      String                       @db.VarChar(32)
+  serviceVersion                        ServiceVersion               @relation(fields: [serviceVersionId], references: [id], onDelete: Restrict)
+  providerBindingId                     String                       @db.VarChar(32)
+  providerBinding                       ServiceProviderBinding       @relation(fields: [providerBindingId], references: [id], onDelete: Restrict)
+  entitlementId                         String?                      @db.VarChar(32)
+  entitlement                           ServiceEntitlement?          @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  source                                String                       @default("PAID") @db.VarChar(64)
+  idempotencyKey                        String                       @db.VarChar(128)
+  inputHash                             String                       @db.Char(64)
+  inputCiphertextRef                    String                       @db.VarChar(512)
+  status                                String                       @default("RESERVED") @db.VarChar(64)
+  providerRevision                      BigInt                       @default(0)
+  providerJobId                         String?                      @db.VarChar(128)
+  deadlineAt                            DateTime                     @db.Timestamptz(6)
+  reconcileUntil                        DateTime                     @db.Timestamptz(6)
+  leaseToken                            String?                      @db.VarChar(64)
+  leaseUntil                            DateTime?                    @db.Timestamptz(6)
+  stateVersion                          Int                          @default(0)
+  failureCode                           String?                      @db.VarChar(80)
+  compensationCaseId                    String?                      @db.VarChar(32)
+  compensationCase                      ServiceDisputeCase?          @relation("ServiceRunCompensation", fields: [compensationCaseId], references: [id], onDelete: Restrict)
+  finishedAt                            DateTime?                    @db.Timestamptz(6)
+  createdAt                             DateTime                     @default(now()) @db.Timestamptz(6)
+  locale                                String                       @default("en") @db.VarChar(64)
+  admissionFingerprint                  String                       @db.Char(64)
+  executionRequestSnapshotCiphertextRef String                       @db.Text
+  trialPolicyRevision                   Int?
+  trialPolicySnapshot                   Json?                        @db.JsonB
+  retentionPolicySnapshot               Json                         @default("{}") @db.JsonB
+  usageReservation                      ServiceUsageReservation?
+  usageLedgers                          ServiceUsageLedger[]
+  trialReservations                     ServiceTrialReservation[]
+  result                                ServiceResult?
+  artifacts                             ServiceArtifact[]
+  uploadGrants                          ServiceUploadGrant[]
+  fundOperations                        ServiceFundOperation[]
+  auditEvents                           ServiceAuditEvent[]
+  budgetEntries                         ServiceResourceBudgetEntry[]
+  disputes                              ServiceDisputeCase[]         @relation("ServiceRunDisputes")
+  fundSlices                            ServiceFundSlice[]
+
+  @@unique([userId, idempotencyKey], map: "service_runs_u0")
+  @@index([status, leaseUntil], map: "service_runs_i0")
+  @@index([userId, createdAt], map: "service_runs_i1")
+  @@index([serviceId, status], map: "service_runs_i2")
+  @@map("service_runs")
+}
+
+model ServiceUsageReservation {
+  id            String             @id @default(cuid()) @db.VarChar(32)
+  runId         String             @db.VarChar(32)
+  run           ServiceRun         @relation(fields: [runId], references: [id], onDelete: Restrict)
+  entitlementId String             @db.VarChar(32)
+  entitlement   ServiceEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  units         BigInt             @default(0)
+  status        String             @default("HELD") @db.VarChar(64)
+  version       Int                @default(0)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@unique([runId], map: "service_usage_reservations_u0")
+  @@index([entitlementId, status], map: "service_usage_reservations_i0")
+  @@map("service_usage_reservations")
+}
+
+model ServiceUsageLedger {
+  id            String             @id @default(cuid()) @db.VarChar(32)
+  entitlementId String             @db.VarChar(32)
+  entitlement   ServiceEntitlement @relation(fields: [entitlementId], references: [id], onDelete: Restrict)
+  runId         String?            @db.VarChar(32)
+  run           ServiceRun?        @relation(fields: [runId], references: [id], onDelete: Restrict)
+  eventKey      String             @db.VarChar(180)
+  kind          String             @default("GRANT") @db.VarChar(64)
+  units         BigInt             @default(0)
+  reason        String             @db.VarChar(160)
+  actorType     String             @default("SYSTEM") @db.VarChar(64)
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+
+  @@unique([eventKey], map: "service_usage_ledgers_u0")
+  @@index([entitlementId, createdAt], map: "service_usage_ledgers_i0")
+  @@map("service_usage_ledgers")
+}
+
+model ServiceTrialQuota {
+  id            String                    @id @default(cuid()) @db.VarChar(32)
+  serviceId     String                    @db.VarChar(32)
+  service       ServiceProduct            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  scope         String                    @default("ACCOUNT_LIFETIME") @db.VarChar(64)
+  subjectKey    String                    @db.VarChar(64)
+  dayKey        String                    @db.VarChar(10)
+  limitUnits    BigInt                    @default(0)
+  reservedUnits BigInt                    @default(0)
+  consumedUnits BigInt                    @default(0)
+  lockVersion   Int                       @default(0)
+  createdAt     DateTime                  @default(now()) @db.Timestamptz(6)
+  reservations  ServiceTrialReservation[]
+
+  @@unique([serviceId, scope, subjectKey, dayKey], map: "service_trial_quotas_u0")
+  @@index([serviceId, dayKey], map: "service_trial_quotas_i0")
+  @@map("service_trial_quotas")
+}
+
+model ServiceTrialReservation {
+  id        String            @id @default(cuid()) @db.VarChar(32)
+  runId     String            @db.VarChar(32)
+  run       ServiceRun        @relation(fields: [runId], references: [id], onDelete: Restrict)
+  quotaId   String            @db.VarChar(32)
+  quota     ServiceTrialQuota @relation(fields: [quotaId], references: [id], onDelete: Restrict)
+  units     BigInt            @default(0)
+  status    String            @default("HELD") @db.VarChar(64)
+  createdAt DateTime          @default(now()) @db.Timestamptz(6)
+
+  @@unique([runId, quotaId], map: "service_trial_reservations_u0")
+  @@index([quotaId, status], map: "service_trial_reservations_i0")
+  @@map("service_trial_reservations")
+}
+
+model ServiceResult {
+  id                          String              @id @default(cuid()) @db.VarChar(32)
+  runId                       String              @db.VarChar(32)
+  run                         ServiceRun          @relation(fields: [runId], references: [id], onDelete: Restrict)
+  ownerUserId                 String              @db.VarChar(32)
+  owner                       User                @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  sourceMarkdownObjectKey     String              @db.VarChar(512)
+  normalizedDocumentObjectKey String              @db.VarChar(512)
+  markdownHash                String              @db.Char(64)
+  documentHash                String              @db.Char(64)
+  providerResultHash          String?             @db.Char(64)
+  rendererProfileVersion      String              @db.VarChar(80)
+  policySnapshot              Json                @default("{}") @db.JsonB
+  language                    String              @db.VarChar(16)
+  title                       String              @db.VarChar(300)
+  succeededAt                 DateTime            @db.Timestamptz(6)
+  accessUntil                 DateTime?           @db.Timestamptz(6)
+  retentionUntil              DateTime?           @db.Timestamptz(6)
+  holdCaseId                  String?             @db.VarChar(32)
+  holdCase                    ServiceDisputeCase? @relation(fields: [holdCaseId], references: [id], onDelete: Restrict)
+  deletedAt                   DateTime?           @db.Timestamptz(6)
+  createdAt                   DateTime            @default(now()) @db.Timestamptz(6)
+  artifacts                   ServiceArtifact[]
+
+  @@unique([runId], map: "service_results_u0")
+  @@index([ownerUserId, createdAt], map: "service_results_i0")
+  @@index([retentionUntil], map: "service_results_i1")
+  @@map("service_results")
+}
+
+model ServiceArtifact {
+  id                      String               @id @default(cuid()) @db.VarChar(32)
+  runId                   String               @db.VarChar(32)
+  run                     ServiceRun           @relation(fields: [runId], references: [id], onDelete: Restrict)
+  resultId                String?              @db.VarChar(32)
+  result                  ServiceResult?       @relation(fields: [resultId], references: [id], onDelete: Restrict)
+  kind                    String               @default("IMAGE") @db.VarChar(64)
+  state                   String               @default("DECLARED") @db.VarChar(64)
+  sourceMode              String               @default("PRESIGNED_UPLOAD") @db.VarChar(64)
+  sourceUrlRedacted       String?              @db.Text
+  sourceUrlEncrypted      Bytes?               @db.ByteA
+  sourceUrlHash           String?              @db.Char(64)
+  sourceVersionId         String?              @db.VarChar(255)
+  quarantineKey           String?              @db.VarChar(512)
+  quarantineVersionId     String?              @db.VarChar(255)
+  immutableKey            String?              @db.VarChar(512)
+  immutableVersionId      String?              @db.VarChar(255)
+  sha256                  String?              @db.Char(64)
+  byteSize                BigInt               @default(0)
+  detectedMime            String?              @db.VarChar(100)
+  scanPolicyVersion       String               @db.VarChar(80)
+  scanResult              Json                 @default("{}") @db.JsonB
+  referencedInFinalResult Boolean              @default(false)
+  retentionUntil          DateTime?            @db.Timestamptz(6)
+  createdAt               DateTime             @default(now()) @db.Timestamptz(6)
+  role                    String               @default("image") @db.VarChar(64)
+  uploadGrants            ServiceUploadGrant[]
+
+  @@unique([immutableKey], map: "service_artifacts_u0")
+  @@index([runId, state], map: "service_artifacts_i0")
+  @@index([retentionUntil], map: "service_artifacts_i1")
+  @@map("service_artifacts")
+}
+
+model ServiceUploadGrant {
+  id                 String                       @id @default(cuid()) @db.VarChar(32)
+  runId              String                       @db.VarChar(32)
+  run                ServiceRun                   @relation(fields: [runId], references: [id], onDelete: Restrict)
+  artifactId         String                       @db.VarChar(32)
+  artifact           ServiceArtifact              @relation(fields: [artifactId], references: [id], onDelete: Restrict)
+  grantKey           String                       @db.VarChar(150)
+  status             String                       @default("ISSUED") @db.VarChar(64)
+  expectedSha256     String                       @db.Char(64)
+  expectedMime       String                       @db.VarChar(100)
+  maxBytes           BigInt                       @default(0)
+  quarantineKey      String                       @db.VarChar(512)
+  expiresAt          DateTime                     @db.Timestamptz(6)
+  completedVersionId String?                      @db.VarChar(255)
+  createdAt          DateTime                     @default(now()) @db.Timestamptz(6)
+  budgetEntries      ServiceResourceBudgetEntry[]
+
+  @@unique([grantKey], map: "service_upload_grants_u0")
+  @@unique([quarantineKey], map: "service_upload_grants_u1")
+  @@index([runId, status], map: "service_upload_grants_i0")
+  @@index([expiresAt], map: "service_upload_grants_i1")
+  @@map("service_upload_grants")
+}
+
+model ServiceFundAccount {
+  id                      String       @id @default(cuid()) @db.VarChar(32)
+  orderId                 String       @db.VarChar(32)
+  order                   ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  depositedAtomic         Decimal      @default(0) @db.Decimal(78, 0)
+  reservedForPayoutAtomic Decimal      @default(0) @db.Decimal(78, 0)
+  reservedForRefundAtomic Decimal      @default(0) @db.Decimal(78, 0)
+  paidOutAtomic           Decimal      @default(0) @db.Decimal(78, 0)
+  refundedAtomic          Decimal      @default(0) @db.Decimal(78, 0)
+  lockVersion             Int          @default(0)
+  createdAt               DateTime     @default(now()) @db.Timestamptz(6)
+  sellerPaidAtomic        Decimal      @default(0) @db.Decimal(78, 0)
+  curatorFundedAtomic     Decimal      @default(0) @db.Decimal(78, 0)
+  treasuryPaidAtomic      Decimal      @default(0) @db.Decimal(78, 0)
+
+  @@unique([orderId], map: "service_fund_accounts_u0")
+  @@map("service_fund_accounts")
+}
+
+model ServiceFundOperation {
+  id                      String           @id @default(cuid()) @db.VarChar(32)
+  orderId                 String           @db.VarChar(32)
+  order                   ServiceOrder     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  runId                   String?          @db.VarChar(32)
+  run                     ServiceRun?      @relation(fields: [runId], references: [id], onDelete: Restrict)
+  operationId32           String           @db.Char(66)
+  allocationKey           String           @db.VarChar(180)
+  kind                    String           @default("PAYOUT") @db.VarChar(64)
+  amountAtomic            Decimal          @default(0) @db.Decimal(78, 0)
+  recipientSnapshot       Json             @default("{}") @db.JsonB
+  status                  String           @default("PLANNED") @db.VarChar(64)
+  notBefore               DateTime         @db.Timestamptz(6)
+  disputeHold             Boolean          @default(false)
+  txHash                  String?          @db.VarChar(120)
+  confirmedBlockHash      String?          @db.VarChar(120)
+  createdAt               DateTime         @default(now()) @db.Timestamptz(6)
+  sliceId                 String           @db.VarChar(32)
+  slice                   ServiceFundSlice @relation(fields: [sliceId], references: [id], onDelete: Restrict)
+  expectedSliceStateNonce Decimal          @default(0) @db.Decimal(78, 0)
+  splitSnapshot           Json?            @db.JsonB
+  prepareTxHash           String?          @db.VarChar(120)
+  releasePreparedAt       DateTime?        @db.Timestamptz(6)
+  economicPayloadHash     String           @db.Char(66)
+
+  @@unique([operationId32], map: "service_fund_operations_u0")
+  @@unique([orderId, allocationKey], map: "service_fund_operations_u1")
+  @@index([orderId, status], map: "service_fund_operations_i0")
+  @@index([status, notBefore], map: "service_fund_operations_i1")
+  @@map("service_fund_operations")
+}
+
+model ServiceOutbox {
+  id            String    @id @default(cuid()) @db.VarChar(32)
+  aggregateType String    @db.VarChar(50)
+  aggregateId   String    @db.VarChar(32)
+  eventKey      String    @db.VarChar(180)
+  eventType     String    @db.VarChar(80)
+  payload       Json      @default("{}") @db.JsonB
+  dispatchedAt  DateTime? @db.Timestamptz(6)
+  attempts      Int       @default(0)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([eventKey], map: "service_outboxes_u0")
+  @@index([dispatchedAt, createdAt], map: "service_outboxes_i0")
+  @@map("service_outboxes")
+}
+
+model ServiceEventInbox {
+  id          String    @id @default(cuid()) @db.VarChar(32)
+  source      String    @default("CHAIN") @db.VarChar(64)
+  sourceKey   String    @db.VarChar(255)
+  payloadHash String    @db.Char(64)
+  verifiedAt  DateTime  @db.Timestamptz(6)
+  processedAt DateTime? @db.Timestamptz(6)
+  payload     Json      @default("{}") @db.JsonB
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt   DateTime? @db.Timestamptz(6)
+
+  @@unique([source, sourceKey], map: "service_event_inboxes_u0")
+  @@index([processedAt, createdAt], map: "service_event_inboxes_i0")
+  @@map("service_event_inboxes")
+}
+
+model ServiceAuditEvent {
+  id          String          @id @default(cuid()) @db.VarChar(32)
+  serviceId   String?         @db.VarChar(32)
+  service     ServiceProduct? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  runId       String?         @db.VarChar(32)
+  run         ServiceRun?     @relation(fields: [runId], references: [id], onDelete: Restrict)
+  orderId     String?         @db.VarChar(32)
+  order       ServiceOrder?   @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  actorRef    String          @db.VarChar(64)
+  action      String          @db.VarChar(80)
+  reason      String          @db.Text
+  safeDetails Json            @default("{}") @db.JsonB
+  caseId      String?         @db.VarChar(32)
+  createdAt   DateTime        @default(now()) @db.Timestamptz(6)
+
+  @@index([serviceId, createdAt], map: "service_audit_events_i0")
+  @@index([caseId], map: "service_audit_events_i1")
+  @@map("service_audit_events")
+}
+
+model ServiceAccessPermission {
+  id            String         @id @default(cuid()) @db.VarChar(32)
+  serviceId     String         @db.VarChar(32)
+  service       ServiceProduct @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  granteeUserId String         @db.VarChar(32)
+  grantee       User           @relation(fields: [granteeUserId], references: [id], onDelete: Restrict)
+  capability    String         @default("CONSUME") @db.VarChar(64)
+  revokedAt     DateTime?      @db.Timestamptz(6)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@unique([serviceId, granteeUserId, capability], map: "service_access_permissions_u0")
+  @@map("service_access_permissions")
+}
+
+model ServiceResourceBudget {
+  id            String                       @id @default(cuid()) @db.VarChar(32)
+  scope         String                       @default("GLOBAL") @db.VarChar(64)
+  scopeKey      String                       @db.VarChar(96)
+  metric        String                       @default("ATTEMPTS") @db.VarChar(64)
+  windowKey     String                       @db.VarChar(32)
+  limitUnits    BigInt                       @default(0)
+  reservedUnits BigInt                       @default(0)
+  spentUnits    BigInt                       @default(0)
+  lockVersion   Int                          @default(0)
+  createdAt     DateTime                     @default(now()) @db.Timestamptz(6)
+  lane          String                       @default("ALL") @db.VarChar(64)
+  entries       ServiceResourceBudgetEntry[]
+
+  @@unique([scope, scopeKey, lane, metric, windowKey], map: "service_resource_budgets_u0")
+  @@map("service_resource_budgets")
+}
+
+model ServiceResourceBudgetEntry {
+  id            String                @id @default(cuid()) @db.VarChar(32)
+  budgetId      String                @db.VarChar(32)
+  budget        ServiceResourceBudget @relation(fields: [budgetId], references: [id], onDelete: Restrict)
+  runId         String?               @db.VarChar(32)
+  run           ServiceRun?           @relation(fields: [runId], references: [id], onDelete: Restrict)
+  uploadGrantId String?               @db.VarChar(32)
+  uploadGrant   ServiceUploadGrant?   @relation(fields: [uploadGrantId], references: [id], onDelete: Restrict)
+  eventKey      String                @db.VarChar(160)
+  kind          String                @default("RESERVE") @db.VarChar(64)
+  units         BigInt                @default(0)
+  reason        String                @db.VarChar(160)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(6)
+
+  @@unique([eventKey], map: "service_resource_budget_entries_u0")
+  @@index([budgetId, createdAt], map: "service_resource_budget_entries_i0")
+  @@map("service_resource_budget_entries")
+}
+
+model ServiceDisputeCase {
+  id                    String            @id @default(cuid()) @db.VarChar(32)
+  orderId               String?           @db.VarChar(32)
+  order                 ServiceOrder?     @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  runId                 String?           @db.VarChar(32)
+  run                   ServiceRun?       @relation("ServiceRunDisputes", fields: [runId], references: [id], onDelete: Restrict)
+  openedByUserId        String?           @db.VarChar(32)
+  openedBy              User?             @relation(fields: [openedByUserId], references: [id], onDelete: Restrict)
+  kind                  String            @default("RUN_TIMEOUT") @db.VarChar(64)
+  status                String            @default("OPEN") @db.VarChar(64)
+  resolution            String?           @db.VarChar(64)
+  reason                String            @db.Text
+  resolvedBy            String?           @db.VarChar(96)
+  resolvedAt            DateTime?         @db.Timestamptz(6)
+  createdAt             DateTime          @default(now()) @db.Timestamptz(6)
+  sliceId               String?           @db.VarChar(32)
+  slice                 ServiceFundSlice? @relation(fields: [sliceId], references: [id], onDelete: Restrict)
+  refundRequestedAtomic Decimal?          @db.Decimal(78, 0)
+  refundApprovedAtomic  Decimal?          @db.Decimal(78, 0)
+  receivedAt            DateTime          @default(now()) @db.Timestamptz(6)
+  holdConfirmedAt       DateTime?         @db.Timestamptz(6)
+  idempotencyKey        String?           @db.VarChar(128)
+  requestPayloadHash    String?           @db.Char(71)
+  compensationRuns      ServiceRun[]      @relation("ServiceRunCompensation")
+  heldResults           ServiceResult[]
+
+  @@unique([openedByUserId, orderId, idempotencyKey], map: "service_dispute_cases_u0")
+  @@index([status, createdAt], map: "service_dispute_cases_i0")
+  @@map("service_dispute_cases")
+}
+
+model ServiceFundSlice {
+  id                      String                 @id @default(cuid()) @db.VarChar(32)
+  orderId                 String                 @db.VarChar(32)
+  order                   ServiceOrder           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  runId                   String?                @db.VarChar(32)
+  run                     ServiceRun?            @relation(fields: [runId], references: [id], onDelete: Restrict)
+  sliceId32               String                 @db.Char(66)
+  allocationKey           String                 @db.VarChar(180)
+  allocatedAtomic         Decimal                @default(0) @db.Decimal(78, 0)
+  releasedAtomic          Decimal                @default(0) @db.Decimal(78, 0)
+  refundedAtomic          Decimal                @default(0) @db.Decimal(78, 0)
+  reservedForPayoutAtomic Decimal                @default(0) @db.Decimal(78, 0)
+  reservedForRefundAtomic Decimal                @default(0) @db.Decimal(78, 0)
+  status                  String                 @default("ALLOCATED") @db.VarChar(64)
+  boutletSucceededAt      DateTime?              @db.Timestamptz(6)
+  onchainResultReadyAt    DateTime?              @db.Timestamptz(6)
+  refundRequestUntil      DateTime?              @db.Timestamptz(6)
+  releaseEligibleAt       DateTime?              @db.Timestamptz(6)
+  releasePreparedAt       DateTime?              @db.Timestamptz(6)
+  disputeHold             Boolean                @default(false)
+  chainStateNonce         Decimal                @default(0) @db.Decimal(78, 0)
+  holdStatus              String                 @default("NONE") @db.VarChar(64)
+  holdTxHash              String?                @db.VarChar(120)
+  lockVersion             Int                    @default(0)
+  createdAt               DateTime               @default(now()) @db.Timestamptz(6)
+  fundOperations          ServiceFundOperation[]
+  disputes                ServiceDisputeCase[]
+
+  @@unique([orderId, allocationKey], map: "service_fund_slices_u0")
+  @@unique([orderId, sliceId32], map: "service_fund_slices_u1")
+  @@index([status, releaseEligibleAt], map: "service_fund_slices_i0")
+  @@index([runId], map: "service_fund_slices_i1")
+  @@map("service_fund_slices")
+}
+
+model ServiceChainTransaction {
+  id                       String       @id @db.VarChar(32)
+  orderId                  String       @db.VarChar(32)
+  operationKey             String       @unique @db.VarChar(180)
+  stage                    String       @db.VarChar(20)
+  state                    String       @default("PREPARED") @db.VarChar(20)
+  txHash                   String       @unique @db.VarChar(120)
+  rawTransactionCiphertext Bytes
+  walletAddress            String       @db.VarChar(120)
+  nonce                    BigInt
+  chainId                  Int
+  confirmedBlockNumber     BigInt?
+  confirmedBlockHash       String?      @db.VarChar(120)
+  createdAt                DateTime     @default(now()) @db.Timestamptz(6)
+  order                    ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Restrict)
+
+  @@unique([chainId, walletAddress, nonce])
+  @@index([state, createdAt])
+  @@map("service_chain_transactions")
+}
+
+model ServiceWorkerCheckpoint {
+  id        String   @id @db.VarChar(120)
+  cursor    String   @default("") @db.VarChar(32)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("service_worker_checkpoints")
+}

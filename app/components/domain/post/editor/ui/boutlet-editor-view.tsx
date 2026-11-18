@@ -53,12 +53,17 @@ import { LockIcon } from '~/components/icons/lock-icon';
 import { MarketIcon } from '~/components/icons/market-icon';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
 import { browserUiLanguage, uiText } from '~/lib/i18n';
+import { serviceCopy } from '~/lib/paid-services/copy';
 
 import {
   type PaywallEditorActions,
   usePaywallEditorContext,
 } from '../paywall/paywall-context';
 import { paywallCopy } from '../paywall/paywall-copy';
+import {
+  type PaidServiceEditorActions,
+  usePaidServiceEditor,
+} from '../service/service-context';
 import {
   type CryptoTickerEditorActions,
   useCryptoTickerEditor,
@@ -114,6 +119,7 @@ export function getBoutletSlashMenuItems<
   editor: BlockNoteEditor<B, I, S>,
   paywall?: PaywallEditorActions | null,
   ticker?: CryptoTickerEditorActions | null,
+  service?: PaidServiceEditorActions | null,
 ): DefaultReactSuggestionItem[] {
   const defaults: DefaultReactSuggestionItem[] = getDefaultSlashMenuItems(editor)
     .filter((item) => item.key in slashIcons)
@@ -151,6 +157,14 @@ export function getBoutletSlashMenuItems<
       icon: <MarketIcon className="size-5" />,
       onItemClick: () => ticker.create(),
     });
+  if ('paidService' in editor.schema.blockSpecs && service?.enabled && !service.disabled)
+    defaults.push({
+      title: serviceCopy(browserUiLanguage()).service,
+      group: uiText('editor.paidContent_db984'),
+      aliases: ['service', '유료 서비스', '有料サービス'],
+      icon: <LockIcon className="size-5" />,
+      onItemClick: service.create,
+    });
   if (
     'paywall' in editor.schema.blockSpecs &&
     paywall?.enabled &&
@@ -185,10 +199,14 @@ export function BoutletEditorView<
 }: BoutletEditorViewProps<B, I, S>) {
   const paywall = usePaywallEditorContext();
   const ticker = useCryptoTickerEditor();
+  const service = usePaidServiceEditor();
   const getDefaultItems = useCallback(
     async (query: string) =>
-      filterSuggestionItems(getBoutletSlashMenuItems(editor, paywall, ticker), query),
-    [editor, paywall, ticker],
+      filterSuggestionItems(
+        getBoutletSlashMenuItems(editor, paywall, ticker, service),
+        query,
+      ),
+    [editor, paywall, ticker, service],
   );
   return (
     <TooltipProvider>

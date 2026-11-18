@@ -5,6 +5,7 @@ import { parseNotionUrl } from '~/common/utils/notion-url';
 import { parseThreadsPostUrl } from '~/common/utils/threads-post-url';
 import { parseXPostUrl } from '~/common/utils/x-post-url';
 import { parseYouTubeUrl } from '~/common/utils/youtube-url';
+import { normalizePaidServiceReference } from '~/lib/paid-services/paths';
 
 import { parseCarouselItems } from '../media/image-carousel-editor-utils';
 import type { PostEditorInstance } from '../schema/post-editor-schema';
@@ -20,6 +21,8 @@ export function hasPublishableContent(blocks: PostEditorInstance['document']): b
     }
     if (block.type === 'image') return Boolean(block.props.fileId || block.props.url);
     if (block.type === 'video') return Boolean(block.props.url);
+    if (block.type === 'paidService')
+      return Boolean(normalizePaidServiceReference(block.props));
     if (block.type === 'cryptoTicker')
       return Boolean(normalizeCryptoTickerIdentity(block.props));
     if (block.type === 'notionEmbed') return Boolean(parseNotionUrl(block.props.url));

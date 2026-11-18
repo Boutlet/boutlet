@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import * as React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+import type { ResultDto } from '~/lib/paid-services/types';
+
+import { ServiceResultDocument } from './service-result';
+
+const result = (document?: unknown, markdown?: string): ResultDto => ({
+  id: 'owned-result',
+  runId: 'run',
+  title: 'Private report',
+  language: 'en',
+  document,
+  markdown,
+  accessUntil: null,
+  retentionUntil: null,
+  createdAt: '2026-11-17T00:00:00.000Z',
+});
+test('private results do not eagerly render externally hosted widgets', () => {
+  const markup = renderToStaticMarkup(
+    <ServiceResultDocument
+      onRefresh={() => {}}
+      result={result({
+        version: 1,
+        blocks: [
+          {
+            id: 'p',
+            type: 'paragraph',
+            content: [{ type: 'text', text: 'Owned analysis' }],
+          },
+          {
+            id: 'video',
+            type: 'embed',
+            provider: 'youtube',
+            url: 'https://www.youtube.com/watch?v=video',
+          },
+          { id: 'ticker', type: 'cryptoTicker', symbol: 'BTC', assetSlug: 'bitcoin' },
+        ],
+      })}
+    />,
+  );
+  assert.match(markup, /Owned analysis/);
+  assert.match(markup, /External content loads only/);
+  assert.doesNotMatch(markup, /<iframe|youtube\.com|<script|data-post-view/);
+});
+test('legacy Markdown fallback rejects raw HTML and remote tracking images', () => {
+  const markup = renderToStaticMarkup(
+    <ServiceResultDocument
+      onRefresh={() => {}}
+      result={result(
+        undefined,
+        '# Stored report\n\n<script>alert(1)</script>\n\n![private image](https://seller.example/track.gif)',
+      )}
+    />,
+  );
+  assert.match(markup, /Stored report/);
+  assert.doesNotMatch(markup, /<script|<img|seller\.example/);
+});

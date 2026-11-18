@@ -1,4 +1,5 @@
 import type { InlineNode } from '~/common/types/post-blocks-v1.types';
+import { PaidServiceWidget } from '~/components/domain/paid-services/service-widget';
 import { CryptoTicker } from '~/components/ui/patterns/crypto-ticker';
 import { useUiTranslation } from '~/lib/i18n';
 
@@ -75,6 +76,14 @@ export function PostBlockRenderer({
   });
 
   switch (block.type) {
+    case 'paidService':
+      return (
+        <PaidServiceWidget
+          serviceId={block.serviceId}
+          planId={block.planId}
+          measurement={measurement}
+        />
+      );
     case 'cryptoTicker':
       return (
         <CryptoTicker

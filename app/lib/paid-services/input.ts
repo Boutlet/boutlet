@@ -1,0 +1,83 @@
+export type ServiceField = {
+  type: 'string' | 'number' | 'integer' | 'boolean';
+  title?: string;
+  description?: string;
+  enum?: string[];
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+};
+export function serviceInputFields(schema: Record<string, unknown>) {
+  if (
+    schema.type !== 'object' ||
+    !schema.properties ||
+    typeof schema.properties !== 'object' ||
+    Array.isArray(schema.properties)
+  )
+    throw new Error('Unsupported input schema');
+  const entries = Object.entries(schema.properties as Record<string, unknown>);
+  if (entries.length > 32) throw new Error('Too many fields');
+  return entries.map(([name, value]) => {
+    if (
+      !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ||
+      !value ||
+      typeof value !== 'object' ||
+      Array.isArray(value)
+    )
+      throw new Error('Invalid input field');
+    const field = value as ServiceField;
+    if (!['string', 'number', 'integer', 'boolean'].includes(field.type))
+      throw new Error('Unsupported input field');
+    if (
+      field.enum &&
+      (!Array.isArray(field.enum) ||
+        field.enum.length > 100 ||
+        field.enum.some((v) => typeof v !== 'string'))
+    )
+      throw new Error('Invalid enum');
+    return {
+      name,
+      field,
+      required: Array.isArray(schema.required) && schema.required.includes(name),
+    };
+  });
+}
+export function buildServiceInput(
+  schema: Record<string, unknown>,
+  values: Record<string, string | boolean>,
+): Record<string, unknown> {
+  const input: Record<string, unknown> = {};
+  for (const { name, field, required } of serviceInputFields(schema)) {
+    const value = values[name];
+    if (field.type === 'boolean') {
+      if (typeof value === 'boolean') input[name] = value;
+      else if (required) input[name] = false;
+      continue;
+    }
+    if (typeof value !== 'string' || !value.trim()) {
+      if (required) throw new Error('Required');
+      continue;
+    }
+    if (field.type === 'string') {
+      if (
+        value.length > (field.maxLength ?? 16000) ||
+        value.length < (field.minLength ?? 0) ||
+        (field.enum && !field.enum.includes(value))
+      )
+        throw new Error('Invalid string');
+      input[name] = value;
+    } else {
+      const number = Number(value);
+      if (
+        !Number.isFinite(number) ||
+        (field.type === 'integer' && !Number.isSafeInteger(number)) ||
+        number < (field.minimum ?? -Infinity) ||
+        number > (field.maximum ?? Infinity)
+      )
+        throw new Error('Invalid number');
+      input[name] = number;
+    }
+  }
+  return input;
+}

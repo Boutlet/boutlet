@@ -18,6 +18,7 @@ import type {
   DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
 import { uiText } from '~/lib/i18n';
+import { normalizePaidServiceReference } from '~/lib/paid-services/paths';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
 import { resolvePostImage } from '../../renderer/utils/post-media';
@@ -217,6 +218,12 @@ function convertBlock(
 ): HydratedBlock[] {
   const id = block.id;
   switch (block.type) {
+    case 'paidService': {
+      const props = normalizePaidServiceReference(block);
+      return props
+        ? [{ id, type: 'paidService', props }]
+        : unsupportedDetail('paidService');
+    }
     case 'cryptoTicker': {
       const props = normalizeCryptoTickerIdentity(block);
       if (!props) return unsupportedDetail('cryptoTicker');
