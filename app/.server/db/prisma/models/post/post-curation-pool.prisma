@@ -1,20 +1,20 @@
 enum PostCurationPoolStatus {
-  UNREGISTERED // 유료 포스트의 오프체인 풀. 첫 stake 전에는 온체인 postId가 없음
+  UNREGISTERED // 아직 첫 스테이크가 확정되지 않은 풀. 그 전에도 정산 준비금이 쌓일 수 있다.
   PENDING // 첫 stake 트랜잭션이 관측됐지만 confirmation 대기 중
   REGISTERED // PostRegistered 이벤트가 confirmation을 통과함
   STALE // reorg 또는 저장된 계약 구성과 온체인 상태가 어긋남
 }
 
-/// 유료 포스트의 오프체인 큐레이션 풀 및 온체인 인덱싱 상태.
-/// 게시 시에는 UNREGISTERED로 생성하고, 첫 CurationVault.stake()가 postId 등록과
-/// stake를 원자적으로 수행한다. 온체인 미등록 상태여도 RevenueRouter 결제는 가능하다.
+/// 유료 포스트 또는 유료 서비스의 큐레이션 풀 및 온체인 인덱싱 상태.
+/// 포스트 게시 또는 서비스 최초 승인 시 생성하고, 첫 스테이크 확정 시 등록 상태를 갱신한다.
 model PostCurationPool {
   id String @id @default(cuid()) @db.VarChar(32)
 
-  // 포스트당 풀 하나 (트랙 A 설계: paywall 여러 개가 postId 풀 하나로 합산)
-  // Post.settlementCaip(GIWA) 와 이 풀의 caip 가 일치해야 한다.
-  postId String @unique @db.VarChar(32)
-  post   Post   @relation(fields: [postId], references: [id], onDelete: Restrict)
+  // 한 풀은 하나의 포스트 또는 하나의 서비스에 귀속된다.
+  postId    String?         @unique @db.VarChar(32)
+  post      Post?           @relation(fields: [postId], references: [id], onDelete: Restrict)
+  serviceId String?         @unique @db.VarChar(32)
+  service   ServiceProduct? @relation(fields: [serviceId], references: [id], onDelete: Restrict)
 
   // ── 체인 문맥 — 이 풀이 존재하는 체인/컨트랙트 (재배포·멀티체인 대비) ──
   network          String  @db.VarChar(64) // 네트워크 아이디 (예: ethereum, base)
@@ -35,7 +35,7 @@ model PostCurationPool {
   tokenDecimals      Int    @default(6)
 
   // ── 온체인 식별자/파라미터 스냅샷 — 불변 감사 기록 ──────────────────
-  postId32       String @db.VarChar(66) // keccak256(bytes(postId)), settle/stake 와 동일 규칙
+  postId32       String @db.VarChar(66) // 스테이크와 정산이 공유하는 온체인 키. 서비스 키는 포스트와 구분해 생성한다.
   creatorAddress String @db.VarChar(120) // 첫 stake 및 RevenueRouter.settle에 사용하는 검증된 크리에이터 지갑
 
   // ── 최초 stake / 온체인 등록 ─────────────────────────────────────────

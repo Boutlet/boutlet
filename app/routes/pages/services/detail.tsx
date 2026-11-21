@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  data as routeData,
   Link,
   type LoaderFunctionArgs,
   useLoaderData,
@@ -8,7 +9,9 @@ import {
 } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
+import { loadVerifiedServiceWallets } from '~/.server/services/paid-services/registration-choices.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { ServiceCuration } from '~/components/domain/paid-services/service-curation';
 import { ServiceInput } from '~/components/domain/paid-services/service-input';
 import {
   privateServiceMeta,
@@ -30,7 +33,15 @@ import type {
   RunDto,
   ServiceDto,
 } from '~/lib/paid-services/types';
-export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'detail');
+export async function loader(args: LoaderFunctionArgs) {
+  const result = await servicePageLoader(args, 'detail');
+  const service = result.data.payload as ServiceDto;
+  const wallets =
+    result.data.viewerId && service.curationPoolAvailable
+      ? await loadVerifiedServiceWallets(result.data.viewerId)
+      : [];
+  return routeData({ ...result.data, wallets }, { headers: SERVICE_PRIVATE_HEADERS });
+}
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
@@ -44,6 +55,7 @@ function ServiceDetailContent() {
   const [error, setError] = useState('');
   const [entitlements, setEntitlements] = useState<EntitlementDto[]>([]);
   const [searchParams] = useSearchParams();
+  const entitlementId = searchParams.get('entitlementId');
   const [planId, setPlanId] = useState(
     service.plans.find((plan) => plan.enabled && plan.id === searchParams.get('plan'))
       ?.id ??
@@ -55,15 +67,19 @@ function ServiceDetailContent() {
     if (!data.viewerId) return;
     const controller = new AbortController();
     void serviceRequest<{ items: EntitlementDto[] }>('service-entitlements', {
-      query: new URLSearchParams({ serviceId: service.id }),
+      query: new URLSearchParams({
+        serviceId: service.id,
+        ...(entitlementId ? { entitlementId } : {}),
+      }),
       signal: controller.signal,
     })
       .then((result) => setEntitlements(result.items))
       .catch(() => {});
     return () => controller.abort();
-  }, [data.viewerId, service.id]);
+  }, [data.viewerId, service.id, entitlementId]);
   const owned = entitlements.find(
     (item) =>
+      (!entitlementId || item.id === entitlementId) &&
       item.serviceId === service.id &&
       item.serviceVersionId === service.versionId &&
       item.status === 'ACTIVE' &&
@@ -181,7 +197,7 @@ function ServiceDetailContent() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              void run(owned ? 'PAID' : 'TRIAL');
+              if (owned || !entitlementId) void run(owned ? 'PAID' : 'TRIAL');
             }}
             className="space-y-5 rounded-2xl border border-border-subtle p-5"
           >
@@ -221,6 +237,9 @@ function ServiceDetailContent() {
       <Link className="text-brand-text" to="/services/results">
         {copy.history} →
       </Link>
+      {service.curationPoolAvailable && (
+        <ServiceCuration serviceId={service.id} wallets={data.wallets} />
+      )}
     </ServiceShell>
   );
 }

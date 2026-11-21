@@ -18,6 +18,7 @@ import {
   createStakeAuthorization,
   reportCurationStakeTransaction,
 } from '~/lib/api/curation/curation.api';
+import { curationStorageId, type CurationTarget } from '~/lib/api/curation/target';
 import type {
   PostCurationDetails,
   StakeAuthorizationResult,
@@ -223,16 +224,17 @@ export function useCurationStake() {
 
   const stake = useCallback(
     async ({
-      postId,
+      target,
       details,
       amountAtomic: amountAtomicInput,
       stakeTokenAddress: selectedStakeTokenAddress,
     }: {
-      postId: string;
+      target: CurationTarget;
       details: PostCurationDetails;
       amountAtomic: string;
       stakeTokenAddress?: Address;
     }): Promise<Hex> => {
+      const postId = curationStorageId(target);
       if (
         submissionLock.current ||
         isPending ||
@@ -281,7 +283,7 @@ export function useCurationStake() {
           onchain.pool.stakeTokenAddress.toLowerCase() !== stakeTokenAddress.toLowerCase()
         ) {
           throw new Error(
-            'Another curator locked this post to a different stake token. Refresh and try again.',
+            'Another curator locked this pool to a different stake token. Refresh and try again.',
           );
         }
 
@@ -333,7 +335,7 @@ export function useCurationStake() {
         stakeAttemptRef.current = stakeAttempt;
         storeStakeAttempt(stakeAttempt);
 
-        const authorizationResponse = await createStakeAuthorization(postId, {
+        const authorizationResponse = await createStakeAuthorization(target, {
           accountId: details.account.id,
           amountAtomic: amountAtomicInput,
           ...(context.contractVersion >= 3 ? { stakeTokenAddress } : {}),
@@ -511,7 +513,7 @@ export function useCurationStake() {
         }
 
         if (context.contractVersion >= 3) {
-          // Another curator may lock the post to the other stake asset while this wallet signs.
+          // Another curator may lock the pool to the other stake asset while this wallet signs.
           const latest = await readCurationOnchainState(publicClient, details, {
             stakeTokenAddress,
           });
@@ -521,7 +523,7 @@ export function useCurationStake() {
               stakeTokenAddress.toLowerCase()
           ) {
             throw new Error(
-              'Another curator locked this post to a different stake token. Refresh and try again.',
+              'Another curator locked this pool to a different stake token. Refresh and try again.',
             );
           }
         }
@@ -556,7 +558,7 @@ export function useCurationStake() {
           authorizationId: authorization.authorizationId,
         });
         setStep('reporting');
-        const reportResponse = await reportCurationStakeTransaction(postId, {
+        const reportResponse = await reportCurationStakeTransaction(target, {
           accountId: details.account.id,
           txHash,
           authorizationId: authorization.authorizationId,

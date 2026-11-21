@@ -4,6 +4,7 @@ import { usePublicClient, useSendTransaction, useSwitchChain } from 'wagmi';
 import { giwaSepolia } from 'wagmi/chains';
 
 import { reportCurationTransaction } from '~/lib/api/curation/curation.api';
+import { curationStorageId, type CurationTarget } from '~/lib/api/curation/target';
 import type {
   CurationActionPrepareResult,
   PostCurationDetails,
@@ -167,16 +168,17 @@ export function useCurationAction() {
 
   const execute = useCallback(
     async ({
-      postId,
+      target,
       details,
       operation: requestedOperation,
       rewardTokenAddress,
     }: {
-      postId: string;
+      target: CurationTarget;
       details: PostCurationDetails;
       operation: CurationPositionOperation;
       rewardTokenAddress?: Address;
     }): Promise<CurationActionSubmission> => {
+      const postId = curationStorageId(target);
       if (
         submissionLock.current ||
         isPending ||
@@ -330,7 +332,7 @@ export function useCurationAction() {
           action,
         });
         setStep('reporting');
-        const reportResponse = await reportCurationTransaction(postId, {
+        const reportResponse = await reportCurationTransaction(target, {
           accountId: details.account.id,
           action,
           txHash,

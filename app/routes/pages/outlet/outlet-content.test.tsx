@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as router from 'react-router';
 import ts from 'typescript';
 
+import { ServiceWorkspaceNav } from '~/components/domain/paid-services/workspace-nav';
 import * as button from '~/components/ui/primitives/button';
 import * as checkbox from '~/components/ui/primitives/checkbox';
 import * as input from '~/components/ui/primitives/input';
@@ -28,6 +29,7 @@ const dependencies: Record<string, unknown> = {
   react: React,
   'lucide-react': icons,
   'react-router': router,
+  '~/components/domain/paid-services/workspace-nav': { ServiceWorkspaceNav },
   '~/components/icons': {
     HeartIcon: (props: React.SVGProps<SVGSVGElement>) => (
       <svg {...props} data-heart-icon />

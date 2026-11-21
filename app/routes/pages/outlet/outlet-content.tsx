@@ -1,16 +1,8 @@
-import {
-  Check,
-  Files,
-  FlaskConical,
-  ReceiptText,
-  Search,
-  ShoppingBag,
-  Store,
-  X,
-} from 'lucide-react';
+import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
+import { ServiceWorkspaceNav } from '~/components/domain/paid-services/workspace-nav';
 import { HeartIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
@@ -196,30 +188,7 @@ export function OutletContent({
         {copy.testnet}
       </p>
       {data.scope.servicesEnabled && (
-        <nav
-          className="flex flex-wrap items-center gap-x-2 gap-y-1"
-          aria-label={copy.serviceTools}
-        >
-          {[
-            { to: '/services/orders', label: copy.serviceOrders, Icon: ReceiptText },
-            { to: '/services/results', label: copy.myResults, Icon: Files },
-            { to: '/services/seller', label: copy.sellerCenter, Icon: Store },
-          ].map(({ to, label, Icon }) => (
-            <Button
-              key={to}
-              size="sm"
-              appearance="ghost"
-              tone="neutral"
-              className="gap-1.5 px-2"
-              nativeButton={!signedIn}
-              render={signedIn ? <Link to={to} /> : undefined}
-              onClick={signedIn ? undefined : () => openLoginDialog()}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </Button>
-          ))}
-        </nav>
+        <ServiceWorkspaceNav copy={copy} signedIn={signedIn} />
       )}
       {showControls && (
         <OutletSearch

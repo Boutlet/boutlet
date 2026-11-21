@@ -45,7 +45,7 @@ const en = {
   status: 'Status',
   price: 'Price (BOUT)',
   revenuePolicy:
-    'After the refund window, settlement follows the existing split: 90% to the seller, 7% to the curator revenue pool, and 3% to Boutlet.',
+    'After the refund window, settlement follows a 90/7/3 split. The seller receives 90%, the service’s curation pool receives 7%, and Boutlet receives 3%.',
   provider: 'Seller API',
   executeUrl: 'Execution endpoint (HTTPS)',
   statusUrl: 'Status endpoint (use {runId})',
@@ -96,6 +96,11 @@ const en = {
   newVersion: 'Create version',
   edit: 'Edit',
   service: 'Paid service',
+  curation: 'Service curation',
+  myStakes: 'My revenue-sharing stakes',
+  stakePost: 'Post',
+  emptyStakes: 'No confirmed revenue-sharing stakes yet.',
+  moreStakes: 'More positions',
   order: 'Order',
   active: 'Available uses',
 };
@@ -146,7 +151,7 @@ const ko: Copy = {
   status: '상태',
   price: '가격 (BOUT)',
   revenuePolicy:
-    '환불 신청 기간이 지나면 기존 정책에 따라 판매자 90%, 큐레이터 수익 풀 7%, Boutlet 3%로 정산돼요.',
+    '환불 신청 기간이 지나면 판매자 90%, 서비스 전용 큐레이션 풀 7%, Boutlet 3%로 정산돼요.',
   provider: '판매자 API',
   executeUrl: '실행 엔드포인트 (HTTPS)',
   statusUrl: '상태 조회 엔드포인트 ({runId} 사용)',
@@ -196,6 +201,11 @@ const ko: Copy = {
   newVersion: '버전 만들기',
   edit: '수정',
   service: '유료 서비스',
+  curation: '서비스 큐레이션',
+  myStakes: '내 수익형 큐레이션',
+  stakePost: '포스트',
+  emptyStakes: '확정된 수익형 스테이크가 아직 없어요.',
+  moreStakes: '더 보기',
   order: '주문',
   active: '사용 가능한 이용권',
 };
@@ -245,7 +255,7 @@ const ja: Copy = {
   status: '状態',
   price: '価格 (BOUT)',
   revenuePolicy:
-    '返金申請期間の終了後、既存の方針に従い販売者90%、キュレーター収益プール7%、Boutlet3%で精算されます。',
+    '返金申請期間の終了後、販売者90%、サービス専用キュレーションプール7%、Boutlet3%で精算されます。',
   provider: '販売者API',
   executeUrl: '実行エンドポイント (HTTPS)',
   statusUrl: '状態取得エンドポイント ({runId}を使用)',
@@ -296,6 +306,11 @@ const ja: Copy = {
   newVersion: 'バージョンを作成',
   edit: '編集',
   service: '有料サービス',
+  curation: 'サービスのキュレーション',
+  myStakes: '自分の収益分配ステーク',
+  stakePost: '投稿',
+  emptyStakes: '確定済みの収益分配ステークはまだありません。',
+  moreStakes: 'さらに表示',
   order: '注文',
   active: '利用可能な利用権',
 };

@@ -1,17 +1,21 @@
+import { ArrowRight, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { formatUnits } from 'viem';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { BuyerBack, BuyerTime } from '~/components/domain/paid-services/buyer-history';
 import {
   privateServiceMeta,
   ServiceError,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
+import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { useServicePayment } from '~/hooks/use-web3/use-service-payment';
+import { buyerCopy, canRequestRefund, orderLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { OrderDto } from '~/lib/paid-services/types';
@@ -22,19 +26,17 @@ export const handle = { suppressAnalytics: true };
 function ServiceOrderPageContent() {
   const data = useLoaderData<typeof loader>();
   const copy = serviceCopy(data.language);
+  const buyer = buyerCopy(data.language);
   const [order, setOrder] = useState(data.payload as OrderDto);
   const [error, setError] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const payment = useServicePayment();
-  const canRefund =
-    order.status === 'FUNDED' &&
-    (!order.escrow ||
-      (BigInt(order.escrow.releasedAtomic) === 0n &&
-        BigInt(order.escrow.refundedAtomic) === 0n &&
-        (!order.escrow.refundRequestUntil ||
-          Date.parse(order.escrow.refundRequestUntil) > Date.now())));
+  const canRefund = canRequestRefund(order);
+  const results = order.results ?? [];
+  const serviceName =
+    serviceText(order.serviceTitle ?? {}, data.language) || copy.service;
   useEffect(() => {
     if (order.entitlementId || !['PAYMENT_PENDING', 'OPEN'].includes(order.status))
       return;
@@ -54,7 +56,9 @@ function ServiceOrderPageContent() {
   async function pay() {
     setError(false);
     try {
-      setOrder(await payment.pay(order));
+      const updated = await payment.pay(order);
+      setOrder((current) => ({ ...current, ...updated }));
+      await refresh();
     } catch {
       setError(true);
     }
@@ -63,6 +67,7 @@ function ServiceOrderPageContent() {
   async function refresh() {
     try {
       setOrder(await serviceRequest<OrderDto>(`service-orders/${order.id}`));
+      setError(false);
     } catch {
       setError(true);
     }
@@ -83,82 +88,125 @@ function ServiceOrderPageContent() {
     }
   }
   return (
-    <ServiceShell title={copy.checkout}>
+    <ServiceShell>
+      <BuyerBack to="/services/orders" label={buyer.orders} />
+      <header>
+        <p className="mb-2 text-sm text-muted-foreground">{copy.details}</p>
+        <h1 className="text-2xl font-bold">{serviceName}</h1>
+      </header>
       {error && <ServiceError message={copy.failed} />}
-      <p className="text-2xl font-semibold">
-        {formatUnits(BigInt(order.priceAtomic), 18)} BOUT
-      </p>
-      <p>
-        {copy.status}: {order.status}
-      </p>
-      <p className="text-sm text-muted-foreground">{copy.escrow}</p>
-      {order.entitlementId && order.status === 'FUNDED' ? (
-        <Button
-          nativeButton={false}
-          render={
-            <Link
-              to={`/services/${order.serviceId}?versionId=${order.serviceVersionId}`}
+      <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7">
+        <p className="text-sm font-semibold text-brand-text">
+          {orderLabel(order, data.language)}
+        </p>
+        <p className="mt-2 text-3xl font-bold tabular-nums">
+          {formatUnits(BigInt(order.priceAtomic), 18)} BOUT
+        </p>
+        <dl className="my-5 grid gap-3 border-y border-border-subtle py-5 text-sm [&_dd]:break-all [&_dt]:text-muted-foreground [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-x-4">
+          <div>
+            <dt>{buyer.orderNumber}</dt>
+            <dd>{order.id}</dd>
+          </div>
+          <div>
+            <dt>{buyer.orderedAt}</dt>
+            <dd>
+              <BuyerTime value={order.createdAt} language={data.language} precise />
+            </dd>
+          </div>
+          <div>
+            <dt>{buyer.network}</dt>
+            <dd>{order.chainId === 91342 ? 'GIWA Sepolia' : `Chain ${order.chainId}`}</dd>
+          </div>
+          {order.escrow?.refundRequestUntil && (
+            <div>
+              <dt>{copy.refundUntil}</dt>
+              <dd>
+                <BuyerTime
+                  value={order.escrow.refundRequestUntil}
+                  language={data.language}
+                  precise
+                />
+              </dd>
+            </div>
+          )}
+        </dl>
+        {order.status === 'OPEN' && (
+          <p className="mb-3 text-sm text-muted-foreground">{copy.escrow}</p>
+        )}
+        {order.status === 'PAYMENT_PENDING' && (
+          <p className="mb-3 text-sm text-muted-foreground">{copy.pending}</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {results.map((result) => (
+            <Button
+              key={result.id}
+              appearance="outline"
+              nativeButton={false}
+              render={<Link to={`/services/results/${result.id}`} />}
+            >
+              <FileText className="size-4" aria-hidden="true" />
+              {results.length === 1 ? buyer.readResult : result.title || buyer.readResult}
+            </Button>
+          ))}
+          {order.entitlementAvailable &&
+            order.entitlementId &&
+            order.status === 'FUNDED' && (
+              <Button
+                nativeButton={false}
+                render={
+                  <Link
+                    to={`/services/${order.serviceId}?${new URLSearchParams({ versionId: order.serviceVersionId, entitlementId: order.entitlementId })}`}
+                  />
+                }
+              >
+                {copy.run}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+            )}
+          {order.status === 'OPEN' && (
+            <Button
+              disabled={!data.features.checkout || payment.status !== 'idle'}
+              onClick={() => void pay()}
+            >
+              {payment.status === 'signing'
+                ? copy.sign
+                : payment.status === 'pending'
+                  ? copy.pending
+                  : copy.buy}
+            </Button>
+          )}
+          <Button appearance="outline" onClick={() => void refresh()}>
+            {copy.retry}
+          </Button>
+        </div>
+      </section>
+      {canRefund && !message && (
+        <details className="rounded-2xl border border-border-subtle bg-surface p-5">
+          <summary className="cursor-pointer font-semibold">{copy.refund}</summary>
+          <div className="mt-4 space-y-3">
+            <p className="text-sm text-muted-foreground">{copy.refundWindow}</p>
+            <TextArea
+              aria-label={copy.refundReason}
+              placeholder={copy.refundReason}
+              maxLength={1000}
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
             />
-          }
-        >
-          {copy.run}
-        </Button>
-      ) : order.status === 'OPEN' ? (
-        <Button
-          disabled={!data.features.checkout || payment.status !== 'idle'}
-          onClick={() => void pay()}
-        >
-          {payment.status === 'signing'
-            ? copy.sign
-            : payment.status === 'pending'
-              ? copy.pending
-              : copy.buy}
-        </Button>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          {order.status === 'PAYMENT_PENDING' ? copy.pending : order.status}
+            <Button
+              disabled={busy || reason.trim().length < 3}
+              appearance="outline"
+              onClick={() => void refund()}
+            >
+              {copy.refund}
+            </Button>
+          </div>
+        </details>
+      )}
+      {message && (
+        <p role="status" className="rounded-xl bg-brand-soft p-4 text-sm text-brand-text">
+          {message}
         </p>
       )}
-      <Button appearance="outline" onClick={() => void refresh()}>
-        {copy.retry}
-      </Button>
-      <section className="space-y-3 border-t border-border-subtle pt-5">
-        <h2 className="font-semibold">{copy.refund}</h2>
-        <p className="text-sm text-muted-foreground">{copy.refundWindow}</p>
-        {order.escrow && (
-          <p className="text-sm">
-            {copy.fundsState}: {order.escrow.status} · {order.escrow.holdStatus}
-          </p>
-        )}
-        {order.escrow?.refundRequestUntil && (
-          <p className="text-sm">
-            {copy.refundUntil}:{' '}
-            <time dateTime={order.escrow.refundRequestUntil}>
-              {new Intl.DateTimeFormat(data.language, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-                timeZone: 'UTC',
-              }).format(new Date(order.escrow.refundRequestUntil))}{' '}
-              UTC
-            </time>
-          </p>
-        )}
-        <TextArea
-          aria-label={copy.refundReason}
-          placeholder={copy.refundReason}
-          maxLength={1000}
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
-        <Button
-          disabled={busy || reason.trim().length < 3 || !canRefund}
-          appearance="outline"
-          onClick={() => void refund()}
-        >
-          {copy.refund}
-        </Button>
-        {message && <p role="status">{message}</p>}
-      </section>
     </ServiceShell>
   );
 }
@@ -166,18 +214,7 @@ export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-
 
 export default function ServiceOrderPage() {
   const data = useLoaderData<typeof loader>();
-  const identity = data.payload as {
-    id?: string;
-    versionId?: string;
-    service?: { id: string; versionId: string };
-  };
   return (
-    <ServiceOrderPageContent
-      key={
-        identity.service
-          ? `${identity.service.id}:${identity.service.versionId}`
-          : `${identity.id}:${identity.versionId ?? ''}`
-      }
-    />
+    <ServiceOrderPageContent key={`${data.viewerId}:${(data.payload as OrderDto).id}`} />
   );
 }

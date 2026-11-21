@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { type Address, formatUnits } from 'viem';
 
 import { curationCopy } from '~/components/domain/post/curation/curation-copy';
@@ -31,7 +31,7 @@ import { useUiLanguage } from '~/lib/i18n';
 import { parseSupportAmount } from '~/lib/web3/support-curation';
 import { terminalSupportOperation } from '~/lib/web3/support-curation-submission';
 
-import { PostCurationPanel } from '../components/post-curation-panel';
+import { RevenueCurationPanel } from '../components/post-curation-panel';
 
 export const handle = { ...pageSeoRouteHandle, sidePanel: 'none' };
 const short = (address: string) => `${address.slice(0, 8)}…${address.slice(-6)}`;
@@ -55,6 +55,8 @@ function txUrl(chainId: number, hash: string) {
 }
 export default function PostCurationPage() {
   const { postId = '' } = useParams();
+  const [params] = useSearchParams();
+  const requestedWallet = params.get('wallet')?.toLowerCase();
   const root = useRootLoaderData();
   const language = useUiLanguage();
   const copy = curationCopy(language);
@@ -86,8 +88,14 @@ export default function PostCurationPage() {
   }, [reload, userId]);
   useEffect(() => {
     if (!overview?.support.accounts.some((account) => account.id === accountId))
-      setAccountId(overview?.support.accounts[0]?.id ?? '');
-  }, [overview, accountId]);
+      setAccountId(
+        overview?.support.accounts.find(
+          (item) => item.address.toLowerCase() === requestedWallet,
+        )?.id ??
+          overview?.support.accounts[0]?.id ??
+          '',
+      );
+  }, [overview, accountId, requestedWallet]);
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void reload();
@@ -266,9 +274,9 @@ export default function PostCurationPage() {
               {copy.revenueHint} {copy.revenuePolicy}
             </p>
             {overview.revenue.available || overview.revenue.hasPositions ? (
-              <PostCurationPanel
+              <RevenueCurationPanel
                 key={accountId}
-                postId={postId}
+                target={postId}
                 accountId={accountId || undefined}
                 onBusyChange={setRevenueBusy}
               />

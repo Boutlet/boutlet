@@ -3,12 +3,15 @@ import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { BuyerBack } from '~/components/domain/paid-services/buyer-history';
 import {
   privateServiceMeta,
   ServiceError,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
+import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
+import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { RunDto } from '~/lib/paid-services/types';
@@ -26,6 +29,7 @@ const terminal = new Set([
 function ServiceRunPageContent() {
   const data = useLoaderData<typeof loader>();
   const copy = serviceCopy(data.language);
+  const buyer = buyerCopy(data.language);
   const [run, setRun] = useState(data.payload as RunDto);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -75,10 +79,14 @@ function ServiceRunPageContent() {
     }
   }
   return (
-    <ServiceShell title={copy.results}>
+    <ServiceShell>
+      <BuyerBack to="/services/results" label={buyer.history} />
+      <h1 className="text-2xl font-semibold">
+        {serviceText(run.serviceTitle ?? {}, data.language) || copy.results}
+      </h1>
       {error && <ServiceError message={copy.failed} />}
       <p className="text-sm text-muted-foreground">
-        {copy.status}: {run.status}
+        {copy.status}: {runLabel(run.status, data.language)}
       </p>
       {run.resultId ? (
         <Button
@@ -90,7 +98,16 @@ function ServiceRunPageContent() {
       ) : (
         <p>{terminal.has(run.status) ? copy.failed : copy.processing}</p>
       )}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
+        {run.source === 'PAID' && run.orderId && (
+          <Button
+            appearance="outline"
+            nativeButton={false}
+            render={<Link to={`/services/orders/${run.orderId}`} />}
+          >
+            {buyer.relatedOrder}
+          </Button>
+        )}
         <Button appearance="outline" onClick={() => void refresh()}>
           {copy.retry}
         </Button>

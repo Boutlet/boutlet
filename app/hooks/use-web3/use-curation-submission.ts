@@ -7,6 +7,7 @@ import {
   reportCurationStakeTransaction,
   reportCurationTransaction,
 } from '~/lib/api/curation/curation.api';
+import { curationStorageId, type CurationTarget } from '~/lib/api/curation/target';
 import {
   captureCurationTransaction,
   clearCurationSubmission,
@@ -20,10 +21,11 @@ import {
 
 /** Retry only reporting/chain reads. This monitor never signs or resubmits a transaction. */
 export function useCurationSubmission(
-  postId: string,
+  target: CurationTarget,
   accountId: string | undefined,
   onConfirmed: (succeeded: boolean) => void,
 ) {
+  const postId = curationStorageId(target);
   const client = usePublicClient({ chainId: giwaSepolia.id });
   const [pending, setPending] = useState<CurationSubmission | null>(null);
   useEffect(() => {
@@ -149,12 +151,12 @@ export function useCurationSubmission(
         const report = await (async () => {
           try {
             return current.action === 'STAKE'
-              ? await reportCurationStakeTransaction(postId, {
+              ? await reportCurationStakeTransaction(target, {
                   accountId,
                   txHash: current.txHash,
                   authorizationId: current.authorizationId!,
                 })
-              : await reportCurationTransaction(postId, {
+              : await reportCurationTransaction(target, {
                   accountId,
                   action: current.action,
                   txHash: current.txHash,
@@ -190,7 +192,7 @@ export function useCurationSubmission(
       window.removeEventListener(CURATION_SUBMISSION_EVENT, changed);
       window.clearInterval(timer);
     };
-  }, [postId, accountId, client, onConfirmed]);
+  }, [target, postId, accountId, client, onConfirmed]);
   useEffect(() => {
     if (!pending || !accountId || !client || pending.chainId !== giwaSepolia.id) return;
     let disposed = false;

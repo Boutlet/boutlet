@@ -21,10 +21,12 @@ import { useCurationAction } from '~/hooks/use-web3/use-curation-action';
 import { useCurationOnchainState } from '~/hooks/use-web3/use-curation-onchain-state';
 import { useCurationStake } from '~/hooks/use-web3/use-curation-stake';
 import { useCurationSubmission } from '~/hooks/use-web3/use-curation-submission';
-import { postCurationDetails } from '~/lib/api/curation/curation.api';
+import { curationDetails } from '~/lib/api/curation/curation.api';
+import { curationStorageId, type CurationTarget } from '~/lib/api/curation/target';
 import type { PostCurationDetails } from '~/lib/api/curation/types/curation.types';
 import { isCurrentCurationRevenuePolicy } from '~/lib/curation-revenue-policy';
 import { useUiLanguage } from '~/lib/i18n';
+import { serviceCopy } from '~/lib/paid-services/copy';
 import { curationWeightShare, publicCurationRewardRows } from '~/lib/web3/curation';
 import { parseSupportAmount } from '~/lib/web3/support-curation';
 
@@ -70,7 +72,7 @@ const COPY = {
     stakeToken: 'Stake token',
     choose: 'Choose a token',
     locked: 'Stake token locked by the first confirmed stake',
-    race: 'The first confirmed stake chooses the token for this post. Another curator may finish first.',
+    race: 'The first confirmed stake chooses the token for this pool. Another curator may finish first.',
     amount: 'Amount',
     stake: 'Stake',
     rewards: 'Your claimable rewards',
@@ -115,7 +117,7 @@ const COPY = {
     stakeToken: '스테이크 토큰',
     choose: '토큰 선택',
     locked: '첫 번째 확정 스테이크로 토큰이 고정되었습니다',
-    race: '첫 번째 확정 스테이크가 이 포스트의 토큰을 결정합니다. 다른 큐레이터가 먼저 확정할 수 있습니다.',
+    race: '첫 번째 확정 스테이크가 이 풀의 토큰을 결정합니다. 다른 큐레이터가 먼저 확정할 수 있습니다.',
     amount: '수량',
     stake: '스테이크',
     rewards: '내 청구 가능 수익',
@@ -176,17 +178,18 @@ const COPY = {
   },
 } as const;
 
-export function PostCurationPanel({
-  postId,
+export function RevenueCurationPanel({
+  target,
   accountId,
   entryEnabled = true,
   onBusyChange,
 }: {
-  postId: string;
+  target: CurationTarget;
   accountId?: string;
   entryEnabled?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
+  const postId = curationStorageId(target);
   const language = useUiLanguage();
   const copy = COPY[language === 'ko' || language === 'ja' ? language : 'en'];
   const [details, setDetails] = useState<PostCurationDetails | null>(null);
@@ -205,12 +208,12 @@ export function PostCurationPanel({
   const reload = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const result = await postCurationDetails(postId, { accountId });
+    const result = await curationDetails(target, { accountId });
     if (result.ok === false)
       setError(result.data?.error?.message ?? 'Curation is unavailable');
     else setDetails(result.data);
     setLoading(false);
-  }, [postId, accountId]);
+  }, [target, accountId]);
 
   useEffect(() => {
     void reload();
@@ -289,7 +292,7 @@ export function PostCurationPanel({
     [reload, onchain.refetch, language],
   );
   const pendingSubmission = useCurationSubmission(
-    postId,
+    target,
     details?.account?.id,
     confirmed,
   );
@@ -308,7 +311,7 @@ export function PostCurationPanel({
       }
       setMessage(null);
       await stake.stake({
-        postId,
+        target,
         details,
         amountAtomic: atomic.toString(),
         stakeTokenAddress: effectiveToken as Address,
@@ -330,7 +333,7 @@ export function PostCurationPanel({
     if (!details || !details.account || !onchain.state) return;
     try {
       setMessage(null);
-      await action.execute({ postId, details, operation, rewardTokenAddress });
+      await action.execute({ target, details, operation, rewardTokenAddress });
       setMessage(copy.submitted);
       void reload();
       void onchain.refetch();
@@ -388,7 +391,11 @@ export function PostCurationPanel({
       {details && policyAvailable && (
         <div className="mt-4 grid gap-3 border-t border-border-subtle pt-4">
           <h3 className="font-medium">{copy.poolRewards}</h3>
-          <p className="text-muted-foreground">{copy.policy}</p>
+          <p className="text-muted-foreground">
+            {typeof target === 'string'
+              ? copy.policy
+              : serviceCopy(language).revenuePolicy}
+          </p>
           <p className="text-xs text-muted-foreground">{copy.reservePolicy}</p>
           {publicRewardRows.length === 0 && (
             <p className="text-muted-foreground">

@@ -5,7 +5,9 @@ import type { HandledError } from '~/common/types/common.types';
 import { safeFetch } from '~/lib/fetch';
 import { formatQuery } from '~/lib/utils';
 
+import { curationApiPath, type CurationTarget } from './target';
 import type {
+  CurationPositionListItem,
   CurationPositionOrder,
   CurationPositionsResult,
   CurationTransactionAction,
@@ -14,13 +16,13 @@ import type {
   StakeAuthorizationResult,
 } from './types/curation.types';
 
-export function postCurationDetails(
-  postId: string,
+export function curationDetails(
+  target: CurationTarget,
   options?: { accountId?: string; signal?: AbortSignal },
 ) {
   const query = formatQuery({ accountId: options?.accountId });
   return safeFetch<PostCurationDetails, HandledError>(
-    `/api/posts/${postId}/curation${query ? `?${query}` : ''}`,
+    `${curationApiPath(target)}${query ? `?${query}` : ''}`,
     {
       method: 'GET',
       credentials: 'include',
@@ -30,7 +32,7 @@ export function postCurationDetails(
 }
 
 export function postCurationPositions(
-  postId: string,
+  target: CurationTarget,
   args?: {
     status?: PostCurationPositionStatus;
     orderBy?: CurationPositionOrder;
@@ -46,7 +48,7 @@ export function postCurationPositions(
     cursor: args?.cursor ?? undefined,
   });
   return safeFetch<CurationPositionsResult, HandledError>(
-    `/api/posts/${postId}/curation/positions${query ? `?${query}` : ''}`,
+    `${curationApiPath(target)}/positions${query ? `?${query}` : ''}`,
     {
       method: 'GET',
       credentials: 'include',
@@ -56,7 +58,7 @@ export function postCurationPositions(
 }
 
 export function createStakeAuthorization(
-  postId: string,
+  target: CurationTarget,
   input: {
     accountId: string;
     amountAtomic: string;
@@ -65,7 +67,7 @@ export function createStakeAuthorization(
   },
 ) {
   return safeFetch<StakeAuthorizationResult, HandledError>(
-    `/api/posts/${postId}/curation/stake-authorizations`,
+    `${curationApiPath(target)}/stake-authorizations`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -76,14 +78,14 @@ export function createStakeAuthorization(
 }
 
 export function reportCurationStakeTransaction(
-  postId: string,
+  target: CurationTarget,
   input: {
     accountId: string;
     txHash: Hex;
     authorizationId: string;
   },
 ) {
-  return reportCurationTransaction(postId, {
+  return reportCurationTransaction(target, {
     accountId: input.accountId,
     action: 'STAKE',
     txHash: input.txHash,
@@ -92,7 +94,7 @@ export function reportCurationStakeTransaction(
 }
 
 export function reportCurationTransaction(
-  postId: string,
+  target: CurationTarget,
   input: {
     accountId: string;
     action: CurationTransactionAction;
@@ -101,7 +103,7 @@ export function reportCurationTransaction(
   },
 ) {
   return safeFetch<CurationTransactionResult, HandledError>(
-    `/api/posts/${postId}/curation/transactions`,
+    `${curationApiPath(target)}/transactions`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -109,4 +111,23 @@ export function reportCurationTransaction(
       body: JSON.stringify(input),
     },
   );
+}
+
+export function myCurationPositions(cursor: string | null, signal: AbortSignal) {
+  const query = formatQuery({ limit: 12, cursor: cursor ?? undefined });
+  return safeFetch<
+    {
+      items: Array<
+        Pick<CurationPositionListItem, 'id' | 'curatorAddress' | 'status'> & {
+          pool: { serviceId: string | null; postId: string | null };
+        }
+      >;
+      cursor: string | null;
+    },
+    HandledError
+  >(`/api/posts/curation/positions?${query}`, {
+    credentials: 'include',
+    cache: 'no-store',
+    signal,
+  });
 }

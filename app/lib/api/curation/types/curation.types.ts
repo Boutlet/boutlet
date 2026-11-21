@@ -49,7 +49,8 @@ export type CurationRewardPool = {
 
 export type CurationPoolProjection = {
   id: string;
-  postId: string;
+  postId: string | null;
+  serviceId?: string | null;
   status: PostCurationPoolStatus;
   network: string;
   caip: string;
@@ -115,11 +116,12 @@ export type PostCurationDetails = {
   rewardAssets?: CurationRewardAsset[];
   revenuePolicy?: CurationRevenuePolicy | null;
   rewardPools?: CurationRewardPool[];
-  post: {
+  post?: {
     id: string;
     status: string;
     accessMode: string;
-  };
+  } | null;
+  service?: { id: string; status: string; accessMode: string };
   network: {
     network: string;
     caip: string;

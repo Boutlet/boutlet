@@ -17,6 +17,7 @@ model ServiceProduct {
   createdAt           DateTime                  @default(now()) @db.Timestamptz(6)
   revenueAnchorPostId String?                   @db.VarChar(32)
   revenueAnchorPost   Post?                     @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  curationPool        PostCurationPool?
   embedPermissions    ServiceEmbedPermission[]
   providerBindings    ServiceProviderBinding[]
   versions            ServiceVersion[]          @relation("ServiceVersions")
@@ -167,8 +168,8 @@ model ServiceOrder {
   revenuePolicySnapshot     Json                      @default("{}") @db.JsonB
   sellerAddress             String                    @db.VarChar(120)
   treasuryAddress           String                    @db.VarChar(120)
-  revenueAnchorPostId       String                    @db.VarChar(32)
-  revenueAnchorPost         Post                      @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  revenueAnchorPostId       String?                   @db.VarChar(32)
+  revenueAnchorPost         Post?                     @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
   revenueAnchorPostId32     String                    @db.Char(66)
   revenueRouterAddress      String                    @db.VarChar(120)
   curationVaultAddress      String                    @db.VarChar(120)

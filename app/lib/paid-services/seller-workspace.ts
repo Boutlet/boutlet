@@ -1,0 +1,121 @@
+import type { ServiceDto } from './types';
+
+export interface SellerServiceVersion {
+  id: string;
+  version: number;
+  reviewStatus: string;
+  sellerAddress: string;
+  providerBinding: Record<string, unknown>;
+  settlementPolicy?: Pick<ServiceDto, 'visibility' | 'embedPolicy'> & {
+    trialPolicy?: ServiceDto['trial'];
+  };
+}
+export interface SellerServiceDetail {
+  service: ServiceDto;
+  versions: SellerServiceVersion[];
+}
+
+const en = {
+  register: 'Register a service',
+  intro: 'Manage your services and track their review status.',
+  services: 'My services',
+  prepare: 'Before you register',
+  wallet: 'Verified payout wallet',
+  walletHint: 'Select a verified personal wallet to receive your share of each sale.',
+  api: 'Buyer form and seller API',
+  apiHint:
+    'Prepare the buyer inputs and the HTTPS endpoints that run your service and return results.',
+  first: 'Register your first service',
+  firstHint:
+    'Add the service details and price, then connect your API to request a review.',
+  noMatches: 'No services with this status.',
+  all: 'All',
+  more: 'Next page',
+  firstPage: 'First page',
+  statuses: {
+    DRAFT: 'Draft',
+    IN_REVIEW: 'In review',
+    APPROVED: 'Approved',
+    REJECTED: 'Changes requested',
+    PAUSED: 'Paused',
+    RETIRED: 'Retired',
+  },
+  listing: 'Sale settings',
+  review: 'Version history',
+  price: 'Price per run',
+  slug: 'Service identifier',
+  edit: 'Edit draft',
+  submitted: 'Review requested.',
+  reviewHint: 'The team will review the service details and API integration.',
+  registrationIntro:
+    'Set up your service and connect the API that processes buyer requests.',
+};
+const ja: typeof en = {
+  register: 'サービスを登録',
+  intro: '出品したサービスと審査状況を確認できます。',
+  services: '出品サービス',
+  prepare: '登録前の準備',
+  wallet: '売上を受け取るウォレット',
+  walletHint: '本人確認済みの個人ウォレットを売上の受取先に指定します。',
+  api: '入力フォームと出品者 API',
+  apiHint:
+    '購入者から受け取る入力項目と、実行や結果の取得に使う HTTPS エンドポイントを用意します。',
+  first: '最初のサービスを登録しましょう',
+  firstHint: 'サービスの紹介と価格を入力し、API を接続すると審査を申請できます。',
+  noMatches: 'この状態のサービスはありません。',
+  all: 'すべて',
+  more: '次のページ',
+  firstPage: '最初のページ',
+  statuses: {
+    DRAFT: '下書き',
+    IN_REVIEW: '審査中',
+    APPROVED: '承認済み',
+    REJECTED: '要修正',
+    PAUSED: '一時停止',
+    RETIRED: '提供終了',
+  },
+  listing: '販売設定',
+  review: 'バージョンと審査',
+  price: '1回の利用料金',
+  slug: 'サービス識別子',
+  edit: '下書きを編集',
+  submitted: '審査を申請しました。',
+  reviewHint: '運営チームがサービスの内容と API 連携を確認します。',
+  registrationIntro:
+    '販売するサービスを設定し、購入者の入力を処理する API を接続します。',
+};
+const ko: typeof en = {
+  register: '내 서비스 등록',
+  intro: '등록한 서비스와 검토 상태를 확인하세요.',
+  services: '내 서비스',
+  prepare: '등록 전 준비',
+  wallet: '정산 받을 지갑',
+  walletHint: '판매 대금을 받을 본인 인증된 개인 지갑을 선택하세요.',
+  api: '입력 양식과 판매자 API',
+  apiHint:
+    '구매자에게 받을 입력 항목과 서비스 실행 및 결과 조회에 사용할 HTTPS 주소를 준비하세요.',
+  first: '첫 서비스를 등록해 보세요',
+  firstHint: '서비스 소개와 가격을 작성하고 API를 연결하면 검토를 요청할 수 있어요.',
+  noMatches: '이 상태의 서비스가 아직 없어요.',
+  all: '전체',
+  more: '다음 페이지',
+  firstPage: '첫 페이지',
+  statuses: {
+    DRAFT: '초안',
+    IN_REVIEW: '검토 중',
+    APPROVED: '승인됨',
+    REJECTED: '수정 요청',
+    PAUSED: '판매 중지',
+    RETIRED: '판매 종료',
+  },
+  listing: '판매 설정',
+  review: '버전과 검토',
+  price: '1회 이용 가격',
+  slug: '서비스 식별자',
+  edit: '초안 수정',
+  submitted: '검토를 요청했어요.',
+  reviewHint: '운영팀이 서비스 정보와 API 연동을 검토하고 있어요.',
+  registrationIntro: '판매할 서비스를 구성하고 구매자의 입력을 처리할 API를 연결하세요.',
+};
+export const sellerWorkspaceCopy = (language: string) =>
+  language === 'ko' ? ko : language === 'ja' ? ja : en;
