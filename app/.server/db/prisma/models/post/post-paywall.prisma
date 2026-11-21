@@ -48,10 +48,10 @@ model PostPaywall {
   saleEndsAt         DateTime? @db.Timestamptz // 판매 종료 시점 (판매 마감 또는 선착순 마감)
   reserveSeconds     Int? // 판매 종료 후에도 구매 가능하도록 하는 유예 시간 (초 단위)
 
-  // 예약 무료 공개 (POST scope 프리미엄 등)
+  // 예약 무료 공개 (POST: 게시 후 지연 / BLOCK: 선택한 판매 마감 시각)
   freeUnlockEnabled  Boolean   @default(false)
-  freeUnlockDelaySec Int? // publish 시점 기준 지연 (초). draft 에서만 설정
-  freeUnlockAt       DateTime? @db.Timestamptz // publish 시 publishedAt + delay 로 확정
+  freeUnlockDelaySec Int? // POST: publish 시점 기준 지연 (초). BLOCK 판매 마감형은 null
+  freeUnlockAt       DateTime? @db.Timestamptz // POST: publish 시 publishedAt + delay / BLOCK: saleEndsAt
 
   // 상태
   status PostPaywallStatus @default(ACTIVE)
