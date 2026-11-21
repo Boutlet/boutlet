@@ -11,7 +11,11 @@ import { Button } from '~/components/ui/primitives/button';
 import { useInfiniteListSentinel } from '~/hooks/use-infinite-list-sentinel';
 import { useListScrollRestoration } from '~/hooks/use-list-scroll-restoration';
 import { LIST_SCROLL_SNAPSHOT_TTL } from '~/lib/lists/list-scroll-snapshot';
-import type { OutletListing, OutletLoaderData } from '~/lib/outlet/outlet.types';
+import {
+  type OutletListing,
+  type OutletLoaderData,
+  outletProductKey,
+} from '~/lib/outlet/outlet.types';
 import {
   outletInfiniteOptions,
   outletNextCursor,
@@ -113,7 +117,7 @@ export function OutletProductList({
     scopeKey: hashKey([data.scope.viewerId, data.scope.language]),
     ready: !needsLoaderSync,
     itemCount: items.length,
-    dataRevision: items.map((item) => item.id).join(','),
+    dataRevision: items.map(outletProductKey).join(','),
     viewKey: 'product-grid',
   });
   // Keep the scrollport height during a focus refresh while stale access data
@@ -137,8 +141,11 @@ export function OutletProductList({
     query.error instanceof OutletResourceError &&
     [400, 401, 409, 410].includes(query.error.status);
   const base = favorites ? '/outlet/favorites' : library ? '/outlet/library' : '/outlet';
-  const unfilteredFavorites =
-    favorites && !data.filters.q && data.filters.category === 'all';
+  const unfiltered =
+    !data.filters.q &&
+    data.filters.category === 'all' &&
+    (data.filters.type ?? 'all') === 'all';
+  const unfilteredFavorites = favorites && unfiltered;
   const resetPath = `${base}?${outletQueryParams(data.filters)}`;
   return (
     <div
@@ -150,7 +157,7 @@ export function OutletProductList({
         <div className="grid grid-cols-1 items-stretch gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3 @min-[1000px]:grid-cols-4 @min-[1280px]:gap-4">
           {items.map((product) => (
             <OutletCard
-              key={product.id}
+              key={outletProductKey(product)}
               product={product}
               language={data.scope.language}
               library={library}
@@ -162,7 +169,7 @@ export function OutletProductList({
         !next && (
           <div className="space-y-4 rounded-2xl border border-border-subtle px-5 py-16 text-center">
             <p className="text-sm text-muted-foreground">
-              {!data.filters.q && data.filters.category === 'all'
+              {unfiltered
                 ? favorites
                   ? copy.emptyFavorites
                   : library

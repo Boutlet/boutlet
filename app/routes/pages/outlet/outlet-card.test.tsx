@@ -14,7 +14,14 @@ import {
 } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PostIcon } from '~/components/icons/post-icon';
 import { getTimeAgo } from '~/lib/date';
-import type { OutletProduct } from '~/lib/outlet/outlet.types';
+import {
+  type OutletProduct,
+  outletProductKey,
+  type OutletSectionProduct,
+  type OutletServiceProduct,
+} from '~/lib/outlet/outlet.types';
+import { serviceCopy } from '~/lib/paid-services/copy';
+import { paidServicePath } from '~/lib/paid-services/paths';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
 import type * as CardModule from './outlet-card';
@@ -26,6 +33,9 @@ const dependencies: Record<string, unknown> = {
   'react-router': router,
   '~/components/icons': { PostIcon },
   '~/lib/date': { getTimeAgo },
+  '~/lib/outlet/outlet.types': { outletProductKey },
+  '~/lib/paid-services/copy': { serviceCopy },
+  '~/lib/paid-services/paths': { paidServicePath },
   '~/components/domain/post/paywall/paywall-structure-artwork': {
     PaywallStructureArtwork: () => <span data-public-geometry />,
   },
@@ -65,7 +75,7 @@ new Function('require', 'module', 'exports', compiled.outputText)(
   module.exports,
 );
 const { OutletCard } = module.exports;
-function fixture(): OutletProduct {
+function fixture(): OutletSectionProduct {
   return {
     id: 's1',
     salesCount: 3,
@@ -113,7 +123,7 @@ function render(
 test('one product card links its entire body to the exact paid section and shows price before author', () => {
   const html = render(fixture());
   assert.equal((html.match(/<article/g) || []).length, 1);
-  assert.match(html, /data-list-item-id="s1"/);
+  assert.match(html, /data-list-item-id="section:s1"/);
   assert.match(html, /href="\/posts\/p1#paywall-notes"/);
   assert.match(html, /12\.345678/);
   assert.ok(html.indexOf('12.345678') < html.indexOf('Writer'));
@@ -209,4 +219,51 @@ test('a source post without a title uses its public preview without a redundant 
   assert.equal((html.match(/<a\b/g) || []).length, 2);
   assert.match(html, /Public source introduction/);
   assert.doesNotMatch(html, /Original post/);
+});
+
+test('type badge is above the title and outside the thumbnail, with the topic beside it', () => {
+  const html = render(fixture());
+  assert.match(html, /Paid section<\/span><span>Crypto<\/span><\/div><h2/);
+  assert.doesNotMatch(html, /absolute top-2.5 left-3/);
+});
+
+test('service card opens its displayed plan and keeps private order access for a retired service', () => {
+  const product: OutletServiceProduct = {
+    id: 's1',
+    kind: 'service',
+    author: null,
+    publishedAt: null,
+    salesCount: 2,
+    rankingCount: 1,
+    service: {
+      id: 's1',
+      versionId: 'v1',
+      planId: 'plan-a',
+      title: 'Research service',
+      description: 'A custom report',
+      priceDisplay: '2.00',
+      priceAtomic: '2000000000000000000',
+      tokenSymbol: 'BOUT',
+      available: true,
+      isPurchased: true,
+      canUse: true,
+      orderId: 'order-1',
+    },
+  };
+  const html = render(product);
+  assert.match(html, /data-list-item-id="service:s1"/);
+  assert.match(html, /href="\/services\/s1\?plan=plan-a"/);
+  assert.match(html, /Paid service<\/span><\/div><h2/);
+  assert.match(html, /BOUT \/ One use/);
+  assert.match(html, /Ready to use/);
+  assert.doesNotMatch(html, /href="\/posts\/|Paid section|Original post/);
+  assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
+  product.service.available = false;
+  product.service.canUse = false;
+  product.service.title = null;
+  product.service.description = null;
+  product.service.priceDisplay = null;
+  assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
+  product.service.orderId = null;
+  assert.doesNotMatch(render(product, true), /href=/);
 });

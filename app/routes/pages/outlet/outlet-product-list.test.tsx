@@ -9,7 +9,11 @@ import * as router from 'react-router';
 
 import * as button from '~/components/ui/primitives/button';
 import { LIST_SCROLL_SNAPSHOT_TTL } from '~/lib/lists/list-scroll-snapshot';
-import type { OutletLoaderData, OutletProduct } from '~/lib/outlet/outlet.types';
+import {
+  type OutletLoaderData,
+  type OutletProduct,
+  outletProductKey,
+} from '~/lib/outlet/outlet.types';
 import * as outletList from '~/lib/outlet/outlet-list';
 import { outletQueryParams } from '~/lib/outlet/outlet-query';
 
@@ -32,6 +36,7 @@ const { OutletProductList } = loadModule<typeof import('./outlet-product-list')>
     },
     '~/lib/lists/list-scroll-snapshot': { LIST_SCROLL_SNAPSHOT_TTL },
     '~/lib/outlet/outlet-list': outletList,
+    '~/lib/outlet/outlet.types': { outletProductKey },
     '~/lib/outlet/outlet-query': { outletQueryParams },
     './outlet-copy': { outletCopy },
     './outlet-card': {
@@ -86,7 +91,11 @@ test('empty favorites invite browsing the catalog in every supported language', 
 });
 
 test('filtered empty favorites clear filters within the same private view', () => {
-  for (const filters of [{ q: 'missing' }, { category: 'crypto' as const }]) {
+  for (const filters of [
+    { q: 'missing' },
+    { category: 'crypto' as const },
+    { type: 'service' as const },
+  ]) {
     const data = fixture();
     data.filters = { ...data.filters, ...filters };
     const { html } = render(data);

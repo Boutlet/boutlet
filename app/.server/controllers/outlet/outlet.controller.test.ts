@@ -10,7 +10,7 @@ import { resolveOutletLocaleRoute } from '~/lib/outlet/outlet-route';
 
 import { loadModule } from '../../../../tests/helpers/load-module';
 
-function fixture(viewerId: string | null = 'viewer', language = 'ko') {
+function fixture(viewerId: string | null = 'viewer', language = 'ko', catalog = true) {
   const calls: any[] = [];
   const mutations: any[] = [];
   const api = loadModule<typeof import('./outlet.controller')>(
@@ -44,11 +44,16 @@ function fixture(viewerId: string | null = 'viewer', language = 'ko') {
         setOutletFavorite: async (args: any) => {
           mutations.push(args);
           return {
-            paywallId: args.paywallId,
+            ...(args.serviceId
+              ? { serviceId: args.serviceId }
+              : { paywallId: args.paywallId }),
             isFavorite: args.isFavorite,
             viewerId: args.viewerId,
           };
         },
+      },
+      '~/.server/services/paid-services/service-features.server': {
+        serviceFeatures: () => ({ catalog, checkout: false }),
       },
       '~/lib/outlet/outlet-query': { readOutletFilters },
       '~/lib/outlet/outlet-route': { resolveOutletLocaleRoute },
@@ -136,7 +141,11 @@ it('resources retain the list language and return private noindex JSON without r
     assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
     assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
     const payload = await response.json();
-    assert.deepEqual(payload.scope, { viewerId: 'viewer', language: 'ja' });
+    assert.deepEqual(payload.scope, {
+      viewerId: 'viewer',
+      language: 'ja',
+      servicesEnabled: true,
+    });
     assert.equal(f.calls.at(-1).language, 'ja');
   }
   assert.equal(f.calls[0].cursor, 'next');
@@ -362,4 +371,27 @@ it('requires an exact JSON favorite command and rejects invalid or oversized bod
     (e) => e instanceof Response && e.status === 415,
   );
   assert.equal(f.mutations.length, 0);
+});
+
+it('accepts exactly one typed favorite and gates service writes with catalog availability', async () => {
+  const path = '/resources/outlet/favorites';
+  const body = { serviceId: 'service-one', isFavorite: true };
+  const request = favoriteRequest({ body: JSON.stringify(body) });
+  const f = fixture();
+  const response = await f.api.outletFavoritesResourceAction(f.args(path, request));
+  assert.deepEqual(await response.json(), { ...body, viewerId: 'viewer' });
+  const disabled = fixture('viewer', 'ko', false);
+  await assert.rejects(
+    disabled.api.outletFavoritesResourceAction(disabled.args(path, request)),
+    (err) => err instanceof Response && err.status === 404,
+  );
+  await assert.rejects(
+    f.api.outletFavoritesResourceAction(
+      f.args(
+        path,
+        favoriteRequest({ body: JSON.stringify({ ...body, paywallId: 'other' }) }),
+      ),
+    ),
+    (err) => err instanceof Response && err.status === 400,
+  );
 });

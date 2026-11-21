@@ -8,7 +8,7 @@ import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
 import { outletCopy } from './outlet-copy';
 
-/** Sits beside the card link so saving never opens the paid section. */
+/** Sits beside the card link so saving never opens the product. */
 export function OutletFavoriteButton({
   product,
   viewerId,
@@ -21,10 +21,17 @@ export function OutletFavoriteButton({
   const copy = outletCopy(language);
   const { isFavorite, pending, toggle, error } = useOutletFavorite(product, viewerId);
   const errorId = useId();
-  const title = product.section.title || product.post?.title || copy.sectionFallback;
+  const title =
+    product.kind === 'service'
+      ? product.service.title || copy.paidService
+      : product.section.title || product.post?.title || copy.sectionFallback;
   const label = `${isFavorite ? copy.removeFavorite : copy.addFavorite}: ${title}`;
   // Unavailable saved items can still be removed from the viewer's list.
-  const disabled = product.section.status === 'unavailable' && !isFavorite;
+  const unavailable =
+    product.kind === 'service'
+      ? !product.service.available
+      : product.section.status === 'unavailable';
+  const disabled = unavailable && !isFavorite;
   return (
     <>
       <Button

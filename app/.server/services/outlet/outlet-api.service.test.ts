@@ -76,6 +76,7 @@ it('forwards only the signed session and resolved language and keeps the localiz
   assert.equal(new Headers(options.headers).get('Accept-Language'), 'ja');
   assert.equal(options.redirect, 'error');
   assert.equal(options.cache, 'no-store');
+  assert.ok(listing.items[0].kind !== 'service');
   assert.equal(listing.items[0].post?.title, '公開記事');
   assert.equal(listing.items[0].section.title, '有料セクション');
   assert.equal(listing.items[0].section.description, description);
@@ -137,7 +138,9 @@ it('rejects viewer mismatches and unsafe upstream origins', () => {
 it('strips all unavailable metadata and never allows unsafe image schemes', () => {
   const result = payload();
   result.items[0].post = null;
-  const section = parseOutletListing(result, 'viewer').items[0].section;
+  const item = parseOutletListing(result, 'viewer').items[0];
+  assert.ok(item.kind !== 'service');
+  const { section } = item;
   assert.equal(section.title, null);
   assert.equal(section.description, null);
   assert.equal(section.preview, null);
@@ -184,12 +187,15 @@ it('only projects validated post localization summaries and keeps missing summar
     },
   });
   const result = parseOutletListing(input, 'viewer');
+  assert.ok(result.items[0].kind !== 'service');
   assert.deepEqual(result.items[0].post?.localization, {
     sourceLocale: 'ko',
     availableLocales: ['ko', 'en'],
   });
   assert.ok(!JSON.stringify(result).includes('PRIVATE BODY'));
-  assert.deepEqual(parseOutletListing(payload(), 'viewer').items[0].post?.localization, {
+  const original = parseOutletListing(payload(), 'viewer').items[0];
+  assert.ok(original.kind !== 'service');
+  assert.deepEqual(original.post?.localization, {
     sourceLocale: 'ko',
     availableLocales: ['ko'],
   });
@@ -209,6 +215,7 @@ it('requires one product identity per paid section and validates aggregate count
     assert.throws(() => parseOutletListing(invalid, 'viewer'));
   }
   const result = parseOutletListing(payload(), 'viewer').items[0];
+  assert.ok(result.kind !== 'service');
   assert.equal(result.id, result.section.id);
   assert.equal(result.salesCount, 2);
   assert.equal(result.rankingCount, 1);
@@ -402,5 +409,97 @@ it('keeps favorite failures private and does not leak upstream response bodies',
       e instanceof Response &&
       e.status === 503 &&
       e.headers.get('X-Robots-Tag') === 'noindex, nofollow',
+  );
+});
+
+it('opts in to mixed pages and includes only public service metadata and viewer access', async (t) => {
+  const service = {
+    id: 'service-one',
+    title: 'Report',
+    description: 'Market data',
+    versionId: 'v1',
+    planId: 'plan',
+    priceDisplay: '1',
+    priceAtomic: '1000000000000000000',
+    tokenSymbol: 'BOUT',
+    available: true,
+    canUse: false,
+    isPurchased: true,
+    orderId: 'order-1',
+    providerUrl: 'PRIVATE',
+  };
+  const product = {
+    kind: 'service',
+    id: service.id,
+    service,
+    salesCount: 1,
+    rankingCount: 1,
+    author: null,
+  };
+  const input = {
+    viewerId: 'viewer',
+    items: [payload().items[0], product],
+    cursor: null,
+  };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(input));
+  const args = {
+    viewerId: 'viewer',
+    request: new Request('https://boutlet.test/outlet', {
+      headers: { Cookie: 'user=signed' },
+    }),
+    filters,
+    library: false,
+    language: 'en' as const,
+    servicesEnabled: true,
+  };
+  const listing = await loadOutletListing(args);
+  assert.equal(
+    new URL(String(fetch.mock.calls[0].arguments[0])).searchParams.get('type'),
+    'all',
+  );
+  assert.deepEqual(
+    listing.items.map((p) => p.kind),
+    ['section', 'service'],
+  );
+  assert.ok(listing.items[1].kind === 'service');
+  assert.equal(listing.items[1].service.planId, 'plan');
+  assert.equal(listing.items[1].service.canUse, false);
+  assert.ok(!JSON.stringify(listing).includes('PRIVATE'));
+  service.available = false;
+  const hidden = parseOutletListing(input, 'viewer').items[1];
+  assert.ok(hidden.kind === 'service');
+  assert.equal(hidden.service.title, null);
+  assert.equal(hidden.service.priceDisplay, '1');
+  assert.equal(hidden.service.tokenSymbol, 'BOUT');
+  assert.equal(hidden.service.orderId, 'order-1');
+  assert.throws(() => parseOutletListing({ ...input, viewerId: null }, null));
+  assert.deepEqual(
+    await loadOutletListing({
+      ...args,
+      filters: { ...filters, type: 'service' },
+      servicesEnabled: false,
+    }),
+    { items: [], cursor: null },
+  );
+  assert.equal(fetch.mock.calls.length, 1);
+});
+
+it('writes service favorites to the typed upstream route and checks the response identity', async (t) => {
+  const { paywallId, ...args } = favoriteArgs();
+  const confirmed = {
+    serviceId: paywallId,
+    viewerId: args.viewerId,
+    isFavorite: args.isFavorite,
+  };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(confirmed));
+  assert.deepEqual(await setOutletFavorite({ ...args, serviceId: paywallId }), confirmed);
+  assert.equal(
+    new URL(String(fetch.mock.calls[0].arguments[0])).pathname,
+    '/api/outlet/favorites/service/paywall-one',
+  );
+  fetch.mock.mockImplementation(async () => Response.json(favoritePayload()));
+  await assert.rejects(
+    setOutletFavorite({ ...args, serviceId: paywallId }),
+    (err) => err instanceof Response && err.status === 502,
   );
 });

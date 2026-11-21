@@ -24,11 +24,16 @@ export default function OutletLayout() {
     filters: loaded?.filters ?? {
       q: '',
       category: 'all',
+      type: 'all',
       sort: library || favorites ? 'latest' : 'rank',
       maxPrice: '',
       hideOwned: false,
     },
-    scope: { viewerId: root?.user?.id ?? null, language: root?.lang ?? 'en' },
+    scope: {
+      ...loaded?.scope,
+      viewerId: root?.user?.id ?? null,
+      language: root?.lang ?? 'en',
+    },
   };
 
   return (

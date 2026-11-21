@@ -6,12 +6,13 @@ import { outletQueryParams, readOutletFilters } from './outlet-query';
 it('round trips filters while resetting the old page for a new search', () => {
   const filters = readOutletFilters(
     new URLSearchParams(
-      'q=%20research%20&category=crypto&sort=price-asc&maxPrice=12.05&hideOwned=1&cursor=old',
+      'type=service&q=%20research%20&category=crypto&sort=price-asc&maxPrice=12.05&hideOwned=1&cursor=old',
     ),
   );
   const params = outletQueryParams(filters);
   assert.equal(params.has('cursor'), false);
   assert.equal(params.get('q'), 'research');
+  assert.equal(params.get('type'), 'service');
   assert.equal(params.get('maxPrice'), '12.05');
   assert.deepEqual(readOutletFilters(params), filters);
 });
@@ -22,6 +23,7 @@ it('rejects malformed prices, oversized queries and unsupported filters before f
     'maxPrice=1e3',
     'category=private',
     'sort=random',
+    'type=hidden',
     'hideOwned=maybe',
     `q=${'a'.repeat(121)}`,
   ])

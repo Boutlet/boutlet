@@ -15,7 +15,7 @@ import { OutletResourceError } from './outlet-list';
 export function useOutletFavorite(product: OutletProduct, viewerId?: string | null) {
   const client = useQueryClient();
   const generation = getListSession(client).generation;
-  const key = outletFavoriteKey(viewerId ?? null, product.id, generation);
+  const key = outletFavoriteKey(viewerId ?? null, product.id, generation, product.kind);
   const initial = Boolean(viewerId && product.isFavorite);
   const { data: state } = useQuery<OutletFavoriteState>({
     queryKey: key,
@@ -25,7 +25,7 @@ export function useOutletFavorite(product: OutletProduct, viewerId?: string | nu
     gcTime: 30 * 60 * 1000,
   });
   useLayoutEffect(() => {
-    const key = outletFavoriteKey(viewerId ?? null, product.id, generation);
+    const key = outletFavoriteKey(viewerId ?? null, product.id, generation, product.kind);
     const current = client.getQueryData<OutletFavoriteState>(key);
     if (!current?.pending)
       client.setQueryData(key, {
@@ -40,7 +40,7 @@ export function useOutletFavorite(product: OutletProduct, viewerId?: string | nu
       return;
     }
     try {
-      await saveOutletFavorite(client, viewerId, product.id, initial);
+      await saveOutletFavorite(client, viewerId, product.id, initial, product.kind);
     } catch (error) {
       if (error instanceof OutletResourceError && error.status === 401) openLoginDialog();
     }

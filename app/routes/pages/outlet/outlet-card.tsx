@@ -1,4 +1,4 @@
-import { BookOpen, Check, LockKeyhole } from 'lucide-react';
+import { Blocks, BookOpen, Check, LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -9,44 +9,73 @@ import {
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
 import { PostIcon } from '~/components/icons';
 import { getTimeAgo } from '~/lib/date';
-import type { OutletProduct, OutletSection } from '~/lib/outlet/outlet.types';
+import {
+  type OutletProduct,
+  outletProductKey,
+  type OutletSection,
+} from '~/lib/outlet/outlet.types';
+import { serviceCopy } from '~/lib/paid-services/copy';
+import { paidServicePath } from '~/lib/paid-services/paths';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
 import { type OutletCopy, outletCopy } from './outlet-copy';
 import { OutletFavoriteButton } from './outlet-favorite-button';
 
-export function outletSectionHref(
-  product: OutletProduct,
-  section: OutletSection = product.section,
-  language?: string,
-) {
-  return product.post?.id && section.key && section.status !== 'unavailable'
-    ? getPaywallPostPath({
-        postId: product.post.id,
-        paywallKey: section.key,
-        language,
-        localization: product.post.localization,
-      })
-    : null;
+function productHref(product: OutletProduct, language: string, library: boolean) {
+  if (product.kind === 'service') {
+    const { available, id, planId, orderId } = product.service;
+    if (orderId && (library || !available))
+      return `/services/orders/${encodeURIComponent(orderId)}`;
+    return available ? paidServicePath({ serviceId: id, planId }) : null;
+  }
+  if (!product.post || !product.section.key || product.section.status === 'unavailable')
+    return null;
+  return getPaywallPostPath({
+    postId: product.post.id,
+    paywallKey: product.section.key,
+    language,
+    localization: product.post.localization,
+  });
 }
 
-function SectionState({ section, copy }: { section: OutletSection; copy: OutletCopy }) {
-  if (section.isPurchased)
+function SectionState({
+  section,
+  language,
+  copy,
+}: {
+  section: OutletSection;
+  language: string;
+  copy: OutletCopy;
+}) {
+  if (section.status === 'selling' && !section.canRead && section.inventory)
     return (
-      <span className="inline-flex items-center gap-1 text-xs text-brand-text">
-        <Check className="size-3" aria-hidden="true" />
-        {copy.purchased}
+      <span className="ml-auto text-right text-xs text-muted-foreground">
+        {paywallReaderCopy(language).inventoryAvailable.replace(
+          '{count}',
+          String(section.inventory.available),
+        )}
       </span>
     );
+  if (section.isPurchased) return <PurchasedBadge copy={copy} />;
   if (section.canRead)
     return <span className="text-xs text-brand-text">{copy.readable}</span>;
   return null;
 }
 
-/** One card is one public product preview. Opening it reuses the source paywall. */
+function PurchasedBadge({ copy }: { copy: OutletCopy }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-brand-text">
+      <Check className="size-3" aria-hidden="true" />
+      {copy.purchased}
+    </span>
+  );
+}
+
+/** Section and service offers share a card but open their own purchase or access flow. */
 export function OutletCard({
   product,
   language,
+  library = false,
   viewerId,
 }: {
   product: OutletProduct;
@@ -55,25 +84,30 @@ export function OutletCard({
   viewerId?: string | null;
 }) {
   const copy = outletCopy(language);
-  const section = product.section;
-  const href = outletSectionHref(product, section, language);
-  const title = section.title || product.post?.title || copy.sectionFallback;
-  const sourceLabel = product.post?.title?.trim() || product.post?.previewText?.trim();
-  const unavailable = section.status === 'unavailable';
-  const inventory =
-    section.status === 'selling' && !section.canRead && section.inventory
-      ? section.inventory
-      : null;
-  const category = product.post?.categories
+  const section = product.kind === 'service' ? null : product.section;
+  const service = product.kind === 'service' ? product.service : null;
+  const post = product.kind === 'service' ? null : product.post;
+  const offer = product.kind === 'service' ? product.service : product.section;
+  const unavailable = service ? !service.available : section?.status === 'unavailable';
+  const href = productHref(product, language, library);
+  const title =
+    offer.title || post?.title || (service ? copy.paidService : copy.sectionFallback);
+  const sourceLabel = post?.title?.trim() || post?.previewText?.trim();
+  const category = post?.categories
     .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
     ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
+  const TypeIcon = service ? Blocks : LockKeyhole;
+  const typeLabel = service ? copy.paidService : copy.paidSection;
+  const unit = service ? ` / ${serviceCopy(language).perRun}` : '';
+  const price =
+    offer.priceDisplay == null ? null : formatPaywallAmount(offer.priceDisplay);
   const content: ReactNode = (
     <>
       <div
         className="relative flex aspect-[2.6] max-h-36 shrink-0 items-center justify-center overflow-hidden bg-neutral-soft/60 text-muted-foreground"
         aria-hidden="true"
       >
-        {section.thumbnailUrl && !unavailable ? (
+        {section?.thumbnailUrl && !unavailable ? (
           <img
             src={section.thumbnailUrl}
             alt=""
@@ -81,55 +115,54 @@ export function OutletCard({
             decoding="async"
             className="size-full object-cover"
           />
-        ) : section.preview?.items.length && !unavailable ? (
+        ) : section?.preview?.items.length && !unavailable ? (
           <PaywallStructureArtwork preview={section.preview} />
+        ) : service ? (
+          <Blocks className="size-12 opacity-30" strokeWidth={1} />
         ) : (
           <BookOpen className="size-12 opacity-30" strokeWidth={1} />
         )}
-        <span className="absolute top-2.5 left-3 inline-flex items-center gap-1 rounded-md bg-surface/80 px-1.5 py-1 text-[10px] text-muted-foreground">
-          <LockKeyhole className="size-3" />
-          {copy.paidSection}
-        </span>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
-        <p className="text-[11px] text-muted-foreground">
-          {category ? copy[category] : copy.paidSection}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1 rounded-md bg-neutral-soft px-1.5 py-0.5">
+            <TypeIcon className="size-3" aria-hidden="true" />
+            {typeLabel}
+          </span>
+          {category && <span>{copy[category]}</span>}
+        </div>
         <h2 className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere">
           {title}
         </h2>
-        {section.description && (
+        {offer.description && (
           <p className="line-clamp-1 text-xs leading-4 text-muted-foreground">
-            {section.description}
+            {offer.description}
           </p>
         )}
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          {section.priceDisplay !== null && (
+          {price !== null && (
             <p className="min-w-0 text-lg font-bold tracking-tight wrap-anywhere tabular-nums">
-              {formatPaywallAmount(section.priceDisplay)}{' '}
+              {price}{' '}
               <span className="text-xs font-medium tracking-normal text-muted-foreground">
-                {section.tokenSymbol}
+                {offer.tokenSymbol}
+                {unit}
               </span>
             </p>
           )}
-          {inventory ? (
-            <p className="ml-auto max-w-[55%] min-w-0 text-right text-xs leading-4 wrap-anywhere text-muted-foreground">
-              {paywallReaderCopy(language).inventoryAvailable.replace(
-                '{count}',
-                String(inventory.available),
-              )}
-            </p>
-          ) : (
-            <SectionState section={section} copy={copy} />
-          )}
+          {section && <SectionState section={section} language={language} copy={copy} />}
+          {service?.canUse ? (
+            <span className="text-xs text-brand-text">{copy.serviceUsable}</span>
+          ) : service?.isPurchased ? (
+            <PurchasedBadge copy={copy} />
+          ) : null}
         </div>
         {unavailable ? (
           <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
-        ) : section.isPurchased && !section.canRead ? (
+        ) : section?.isPurchased && !section.canRead ? (
           <p className="text-xs text-muted-foreground">{copy.noAccess}</p>
-        ) : section.status === 'ended' ? (
+        ) : section?.status === 'ended' ? (
           <p className="text-xs text-muted-foreground">{copy.ended}</p>
-        ) : section.status === 'public' ? (
+        ) : section?.status === 'public' ? (
           <p className="text-xs text-muted-foreground">{copy.public}</p>
         ) : null}
         {product.author && (
@@ -165,14 +198,14 @@ export function OutletCard({
   );
   return (
     <article
-      data-list-item-id={product.id}
+      data-list-item-id={outletProductKey(product)}
       className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface"
     >
       {href ? (
         <Link
           to={href}
           className="flex flex-1 flex-col rounded-t-xl outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-brand-ring"
-          aria-label={`${title}${section.priceDisplay !== null ? ` · ${formatPaywallAmount(section.priceDisplay)} ${section.tokenSymbol}` : ''}`}
+          aria-label={`${typeLabel} · ${title}${price !== null ? ` · ${price} ${offer.tokenSymbol}${unit}` : ''}`}
         >
           {content}
         </Link>

@@ -12,7 +12,7 @@ import {
   requestOutletFavorite,
   saveOutletFavorite,
 } from './outlet-favorite';
-import { outletInfiniteOptions, requestOutletPage } from './outlet-list';
+import { outletInfiniteOptions, outletProducts, requestOutletPage } from './outlet-list';
 import { readOutletFilters } from './outlet-query';
 
 const product = (id: string): OutletProduct =>
@@ -203,6 +203,31 @@ test('response after account change cannot write favorite state or list membersh
       client.getQueryData(outletFavoriteKey('user', 'one', 0)),
       beforeSwitch,
     );
+  } finally {
+    client.clear();
+  }
+});
+
+test('service and section with the same id paginate and save independently', async (t) => {
+  const client = new QueryClient();
+  const service = { ...product('one'), kind: 'service' } as OutletProduct;
+  const listing = { items: [service, product('one')], cursor: null };
+  assert.equal(outletProducts([listing, listing]).length, 2);
+  const saved = outletInfiniteOptions({ ...fixture(), listing }, false, null, true);
+  const response = { serviceId: 'one', viewerId: 'user', isFavorite: false };
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(response));
+  try {
+    client.setQueryData(saved.queryKey, saved.initialData);
+    await saveOutletFavorite(client, 'user', 'one', true, 'service');
+    const options = fetch.mock.calls[0].arguments[1] as RequestInit;
+    assert.deepEqual(JSON.parse(String(options.body)), {
+      serviceId: 'one',
+      isFavorite: false,
+    });
+    const items = client.getQueryData<{ pages: OutletListing[] }>(saved.queryKey)!
+      .pages[0].items;
+    assert.deepEqual(items, [product('one')]);
+    assert.equal(client.getQueryData(outletFavoriteKey('user', 'one', 0)), undefined);
   } finally {
     client.clear();
   }

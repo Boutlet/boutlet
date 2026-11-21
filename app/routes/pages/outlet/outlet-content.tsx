@@ -1,8 +1,16 @@
-import { Check, FlaskConical, Search, ShoppingBag, X } from 'lucide-react';
+import {
+  Check,
+  Files,
+  FlaskConical,
+  ReceiptText,
+  Search,
+  ShoppingBag,
+  Store,
+  X,
+} from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Form, Link, useLocation, useSearchParams } from 'react-router';
 
-import { ServiceEntry } from '~/components/domain/paid-services/service-entry';
 import { HeartIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { Checkbox } from '~/components/ui/primitives/checkbox';
@@ -27,14 +35,14 @@ function OutletSearch({
   filters,
   copy,
   loading,
-  onRemoveTopic,
+  chips,
   onReset,
 }: {
   pathname: string;
   filters: OutletFilters;
   copy: OutletCopy;
   loading: boolean;
-  onRemoveTopic: () => void;
+  chips: { label: string; remove: () => void }[];
   onReset: () => void;
 }) {
   const [value, setValue] = useState(filters.q);
@@ -53,20 +61,25 @@ function OutletSearch({
           .map(([key, value]) => (
             <input key={key} type="hidden" name={key} value={value} />
           ))}
-        {filters.category !== 'all' ? (
-          <Button
-            type="button"
-            appearance="soft"
-            tone="neutral"
-            size="sm"
-            disabled={loading}
-            aria-label={copy.removeTopic.replace('{topic}', copy[filters.category])}
-            onClick={onRemoveTopic}
-            className="h-8 max-w-[40%] shrink-0 rounded-md px-2 text-xs"
-          >
-            <span className="truncate">{copy[filters.category]}</span>
-            <X className="size-3.5 shrink-0" aria-hidden="true" strokeWidth={1.75} />
-          </Button>
+        {chips.length ? (
+          <div className="flex max-w-[50%] flex-wrap items-center gap-1 py-1">
+            {chips.map(({ label, remove }) => (
+              <Button
+                key={label}
+                type="button"
+                appearance="soft"
+                tone="neutral"
+                size="sm"
+                disabled={loading}
+                aria-label={copy.removeTopic.replace('{topic}', label)}
+                onClick={remove}
+                className="h-8 max-w-full min-w-0 rounded-md px-2 text-xs"
+              >
+                <span className="truncate">{label}</span>
+                <X className="size-3.5 shrink-0" aria-hidden="true" strokeWidth={1.75} />
+              </Button>
+            ))}
+          </div>
         ) : (
           <ShoppingBag
             className="size-5 shrink-0 text-muted-foreground"
@@ -159,6 +172,20 @@ export function OutletContent({
     setParams(outletQueryParams({ ...filters, ...patch }), { preventScrollReset: true });
   const showControls = !(library || favorites) || signedIn;
   const view = favorites ? 'favorites' : library ? 'library' : 'all';
+  const type = filters.type ?? 'all';
+  const chips = [];
+  if (data.scope.servicesEnabled && type !== 'all') {
+    chips.push({
+      label: type === 'section' ? copy.paidSection : copy.paidService,
+      remove: () => change({ type: 'all' }),
+    });
+  }
+  if (filters.category !== 'all') {
+    chips.push({
+      label: copy[filters.category],
+      remove: () => change({ category: 'all' }),
+    });
+  }
   return (
     <div className="space-y-6">
       <h1 className="sr-only">
@@ -168,6 +195,32 @@ export function OutletContent({
         <FlaskConical className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         {copy.testnet}
       </p>
+      {data.scope.servicesEnabled && (
+        <nav
+          className="flex flex-wrap items-center gap-x-2 gap-y-1"
+          aria-label={copy.serviceTools}
+        >
+          {[
+            { to: '/services/orders', label: copy.serviceOrders, Icon: ReceiptText },
+            { to: '/services/results', label: copy.myResults, Icon: Files },
+            { to: '/services/seller', label: copy.sellerCenter, Icon: Store },
+          ].map(({ to, label, Icon }) => (
+            <Button
+              key={to}
+              size="sm"
+              appearance="ghost"
+              tone="neutral"
+              className="gap-1.5 px-2"
+              nativeButton={!signedIn}
+              render={signedIn ? <Link to={to} /> : undefined}
+              onClick={signedIn ? undefined : () => openLoginDialog()}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </Button>
+          ))}
+        </nav>
+      )}
       {showControls && (
         <OutletSearch
           key={JSON.stringify([location.key, filters.q])}
@@ -175,11 +228,10 @@ export function OutletContent({
           filters={filters}
           copy={copy}
           loading={loading}
-          onRemoveTopic={() => change({ category: 'all' })}
+          chips={chips}
           onReset={() => change({ q: '' })}
         />
       )}
-      <ServiceEntry />
       <Tabs value={view} appearance="underline" tone="neutral" size="lg">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle">
           <TabsList
@@ -209,9 +261,11 @@ export function OutletContent({
             <div className="flex gap-2 pb-2">
               <OutletTopicFilter
                 category={filters.category}
+                type={type}
+                servicesEnabled={Boolean(data.scope.servicesEnabled)}
                 language={data.scope.language}
                 disabled={loading}
-                onChange={(category) => change({ category })}
+                onChange={change}
               />
             </div>
           )}
@@ -256,6 +310,11 @@ export function OutletResults({
     { value: 'sales', label: copy.sales, hint: copy.salesHint },
     { value: 'latest', label: copy.latest },
   ];
+  const hideOwnedLabels = {
+    all: copy.hideOwnedMixed,
+    section: copy.hideOwned,
+    service: copy.hideUsableServices,
+  };
   return (library || favorites) && !signedIn ? (
     <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
       {favorites ? (
@@ -307,7 +366,11 @@ export function OutletResults({
                 disabled={loading}
                 onCheckedChange={(hideOwned) => change({ hideOwned })}
               />
-              {copy.hideOwned}
+              {
+                hideOwnedLabels[
+                  data.scope.servicesEnabled ? (filters.type ?? 'all') : 'section'
+                ]
+              }
             </label>
           )}
         </div>

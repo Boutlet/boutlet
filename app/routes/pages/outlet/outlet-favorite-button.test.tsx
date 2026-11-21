@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { HeartIcon } from '~/components/icons';
 import { Button, type ButtonProps } from '~/components/ui/primitives/button';
-import type { OutletProduct } from '~/lib/outlet/outlet.types';
+import type { OutletProduct, OutletSectionProduct } from '~/lib/outlet/outlet.types';
 
 import { loadModule } from '../../../../tests/helpers/load-module';
 import { outletCopy } from './outlet-copy';
@@ -40,8 +40,12 @@ const product = {
   id: 'section-a',
   post: { title: 'Original post' },
   section: { id: 'section-a', title: 'Saved section', status: 'selling' },
-} as OutletProduct;
-const render = (viewerId: string | null = 'viewer', item = product, language = 'en') =>
+} as OutletSectionProduct;
+const render = (
+  viewerId: string | null = 'viewer',
+  item: OutletProduct = product,
+  language = 'en',
+) =>
   renderToStaticMarkup(
     <OutletFavoriteButton product={item} viewerId={viewerId} language={language} />,
   );

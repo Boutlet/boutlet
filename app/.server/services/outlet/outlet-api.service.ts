@@ -135,7 +135,11 @@ export function parseOutletListing(
   )
     throw new Error('Invalid Outlet response');
   const items: OutletProduct[] = value.items.map((item) => {
-    if (!record(item) || !record(item.section)) throw new Error('Invalid product');
+    if (
+      !record(item) ||
+      (item.kind !== undefined && item.kind !== 'section' && item.kind !== 'service')
+    )
+      throw new Error('Invalid product');
     // Older Servers omit this field during rolling deployments.
     if (
       (item.isFavorite !== undefined && typeof item.isFavorite !== 'boolean') ||
@@ -171,6 +175,56 @@ export function parseOutletListing(
           avatarUrl: imageUrl(item.author.avatarUrl),
         }
       : null;
+    const common = {
+      id: id(item.id),
+      isFavorite: item.isFavorite === true,
+      salesCount: item.salesCount as number,
+      rankingCount: item.rankingCount as number,
+    };
+    if (item.kind === 'service') {
+      const service = item.service;
+      if (
+        !record(service) ||
+        id(service.id) !== common.id ||
+        typeof service.available !== 'boolean' ||
+        typeof service.canUse !== 'boolean' ||
+        typeof service.isPurchased !== 'boolean' ||
+        (!viewerId && (service.canUse || service.isPurchased || service.orderId != null))
+      )
+        throw new Error('Invalid service');
+      const available = service.available;
+      const showPrice =
+        available ||
+        (viewerId !== null && service.isPurchased && service.orderId != null);
+      const amount = showPrice ? text(service.priceDisplay, 100) : null;
+      const atomic = showPrice ? text(service.priceAtomic, 78) : null;
+      if (
+        (amount !== null && !/^\d+(?:\.\d+)?$/.test(amount)) ||
+        (atomic !== null && !/^\d+$/.test(atomic))
+      )
+        throw new Error('Invalid service price');
+      return {
+        ...common,
+        kind: 'service',
+        author: available ? author : null,
+        publishedAt: available ? date(item.publishedAt) : null,
+        service: {
+          id: common.id,
+          available,
+          title: available ? text(service.title) : null,
+          description: available ? text(service.description, 5000) : null,
+          planId: available && service.planId != null ? id(service.planId) : null,
+          versionId:
+            available && service.versionId != null ? id(service.versionId) : null,
+          priceDisplay: amount,
+          priceAtomic: atomic,
+          tokenSymbol: showPrice ? text(service.tokenSymbol, 32) : null,
+          canUse: service.canUse,
+          isPurchased: service.isPurchased,
+          orderId: service.orderId == null ? null : id(service.orderId),
+        },
+      };
+    }
     const section: OutletSection = (() => {
       const section = item.section;
       if (
@@ -211,14 +265,12 @@ export function parseOutletListing(
     })();
     if (id(item.id) !== section.id) throw new Error('Invalid product identity');
     return {
-      id: id(item.id),
+      ...common,
+      kind: 'section',
       post,
       author: post ? author : null,
       publishedAt: post ? date(item.publishedAt) : null,
       section,
-      salesCount: item.salesCount as number,
-      rankingCount: item.rankingCount as number,
-      isFavorite: item.isFavorite === true,
     };
   });
   return { items, cursor: text(value.cursor, 4096) };
@@ -231,13 +283,20 @@ export async function loadOutletListing(args: {
   library: boolean;
   favorites?: boolean;
   filters: OutletFilters;
+  servicesEnabled?: boolean;
   cursor?: string | null;
 }): Promise<OutletListing> {
   if ((args.library || args.favorites) && !args.viewerId)
     return { items: [], cursor: null };
+  if (!args.servicesEnabled && args.filters.type === 'service')
+    return { items: [], cursor: null };
   const responseHeaders = args.favorites ? OUTLET_FAVORITES_HEADERS : OUTLET_HEADERS;
   const endpoint = outletApiEndpoint(process.env, args.library, args.favorites);
   endpoint.search = outletQueryParams(args.filters, args.cursor).toString();
+  endpoint.searchParams.set(
+    'type',
+    args.servicesEnabled ? (args.filters.type ?? 'all') : 'section',
+  );
   const cookies = cookie.parse(args.request.headers.get('Cookie') ?? '');
   if (args.viewerId && !cookies.user)
     throw new Response('Unauthorized', { status: 401, headers: responseHeaders });
@@ -276,13 +335,20 @@ export async function loadOutletListing(args: {
   }
 }
 
-/** Persist a section favorite through the authenticated Server contract. */
-export async function setOutletFavorite(args: {
-  request: Request;
-  viewerId: string;
-  paywallId: string;
-  isFavorite: boolean;
-}): Promise<{ paywallId: string; isFavorite: boolean; viewerId: string }> {
+type FavoriteTarget =
+  | { paywallId: string; serviceId?: undefined }
+  | { serviceId: string; paywallId?: undefined };
+
+/** Persist an explicit favorite state through the authenticated Server contract. */
+export async function setOutletFavorite(
+  args: {
+    request: Request;
+    viewerId: string;
+    isFavorite: boolean;
+  } & FavoriteTarget,
+) {
+  const field = args.serviceId !== undefined ? 'serviceId' : 'paywallId';
+  const targetId = args[field];
   const cookies = cookie.parse(args.request.headers.get('Cookie') ?? '');
   if (!args.viewerId || !cookies.user)
     throw new Response('Unauthorized', {
@@ -290,7 +356,7 @@ export async function setOutletFavorite(args: {
       headers: OUTLET_FAVORITES_HEADERS,
     });
   try {
-    id(args.paywallId);
+    id(targetId);
     if (typeof args.isFavorite !== 'boolean') throw new Error('Invalid favorite state');
   } catch {
     throw new Response('Invalid favorite', {
@@ -299,7 +365,7 @@ export async function setOutletFavorite(args: {
     });
   }
   const endpoint = outletApiEndpoint(process.env, false, true);
-  endpoint.pathname += `/${encodeURIComponent(args.paywallId)}`;
+  endpoint.pathname += `${field === 'serviceId' ? '/service' : ''}/${encodeURIComponent(targetId)}`;
   const headers = new Headers({
     Accept: 'application/json',
     'Content-Type': 'application/json',
@@ -337,12 +403,12 @@ export async function setOutletFavorite(args: {
     if (
       !record(value) ||
       value.viewerId !== args.viewerId ||
-      value.paywallId !== args.paywallId ||
+      value[field] !== targetId ||
       value.isFavorite !== args.isFavorite
     )
       throw new Error('Invalid favorite response');
     return {
-      paywallId: args.paywallId,
+      [field]: targetId,
       isFavorite: args.isFavorite,
       viewerId: args.viewerId,
     };

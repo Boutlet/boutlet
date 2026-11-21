@@ -21,6 +21,7 @@ model ServiceProduct {
   providerBindings    ServiceProviderBinding[]
   versions            ServiceVersion[]          @relation("ServiceVersions")
   orders              ServiceOrder[]
+  favorites           ServiceFavorite[]
   entitlements        ServiceEntitlement[]
   runs                ServiceRun[]
   trialQuotas         ServiceTrialQuota[]
@@ -186,6 +187,7 @@ model ServiceOrder {
   @@unique([chainId, escrowAddress, orderId32], map: "service_orders_u1")
   @@index([userId, createdAt], map: "service_orders_i0")
   @@index([status, createdAt], map: "service_orders_i1")
+  @@index([serviceId, fundedAt], map: "service_orders_serviceId_fundedAt_idx")
   @@map("service_orders")
 }
 
@@ -462,6 +464,7 @@ model ServiceFundAccount {
   reservedForRefundAtomic Decimal      @default(0) @db.Decimal(78, 0)
   paidOutAtomic           Decimal      @default(0) @db.Decimal(78, 0)
   refundedAtomic          Decimal      @default(0) @db.Decimal(78, 0)
+  refundedAt              DateTime?    @db.Timestamptz(6)
   lockVersion             Int          @default(0)
   createdAt               DateTime     @default(now()) @db.Timestamptz(6)
   sellerPaidAtomic        Decimal      @default(0) @db.Decimal(78, 0)

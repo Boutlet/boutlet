@@ -5,11 +5,13 @@ export function readOutletFilters(
   params: URLSearchParams,
   library = false,
 ): OutletFilters {
+  const type = params.get('type') ?? 'all';
   const category = params.get('category') || 'all';
   const sort = library ? 'latest' : params.get('sort') || 'rank';
   const maxPrice = params.get('maxPrice') || '';
   const q = (params.get('q') || '').trim();
   if (
+    !['all', 'section', 'service'].includes(type) ||
     q.length > 120 ||
     !['all', 'crypto', 'finance', 'ai', 'society'].includes(category) ||
     !['rank', 'latest', 'price-asc', 'price-desc', 'sales'].includes(sort) ||
@@ -20,6 +22,7 @@ export function readOutletFilters(
   )
     throw new Error('Invalid Outlet filters');
   return {
+    type: type as OutletFilters['type'],
     q,
     category: category as OutletFilters['category'],
     maxPrice,
@@ -30,6 +33,7 @@ export function readOutletFilters(
 
 export function outletQueryParams(filters: OutletFilters, cursor?: string | null) {
   const params = new URLSearchParams();
+  if (filters.type && filters.type !== 'all') params.set('type', filters.type);
   if (filters.q) params.set('q', filters.q);
   if (filters.category !== 'all') params.set('category', filters.category);
   if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);

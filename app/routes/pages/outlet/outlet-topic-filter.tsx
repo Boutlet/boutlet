@@ -21,21 +21,77 @@ const labels = {
   ja: { filter: 'フィルター', reset: 'リセット', close: 'フィルターを閉じる' },
 };
 
+type FilterSelection = Pick<OutletFilters, 'category' | 'type'>;
+
+function FilterGroup<T extends string>({
+  title,
+  options,
+  selected,
+  disabled,
+  onSelect,
+}: {
+  title: string;
+  options: readonly { value: T; label: string }[];
+  selected: T;
+  disabled: boolean;
+  onSelect: (value: T) => void;
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-2.5 text-xs text-muted-foreground">{title}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(({ value, label }) => {
+          const active = selected === value;
+          return (
+            <Button
+              key={value}
+              type="button"
+              appearance={active ? 'soft' : 'outline'}
+              tone={active ? 'brand' : 'neutral'}
+              disabled={disabled}
+              aria-pressed={active}
+              onClick={() => onSelect(value)}
+              className={`h-11 rounded-full px-3 text-sm font-medium shadow-none t:h-9 ${active ? 'border-brand-border' : 'border-border-subtle'}`}
+            >
+              {active && <CheckIcon className="size-3.5" aria-hidden="true" />}
+              {label}
+            </Button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 export function OutletTopicFilter({
   category,
+  type = 'all',
+  servicesEnabled,
   language,
   disabled = false,
   onChange,
 }: {
   category: OutletFilters['category'];
+  type: OutletFilters['type'];
+  servicesEnabled: boolean;
   language: string;
   disabled?: boolean;
-  onChange: (category: OutletFilters['category']) => void;
+  onChange: (selection: Partial<FilterSelection>) => void;
 }) {
   const [open, setOpen] = useState(false);
   const copy = outletCopy(language);
   const ui = labels[language === 'ko' || language === 'ja' ? language : 'en'];
-  const filtered = category !== 'all';
+  const typeOptions = [
+    { value: 'all', label: copy.allTypes },
+    { value: 'section', label: copy.paidSection },
+    { value: 'service', label: copy.paidService },
+  ] as const;
+  const activeLabels = [
+    servicesEnabled &&
+      type !== 'all' &&
+      (type === 'service' ? copy.paidService : copy.paidSection),
+    category !== 'all' && copy[category],
+  ].filter(Boolean);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -45,13 +101,15 @@ export function OutletTopicFilter({
         size="sm"
         disabled={disabled && !open}
         className="h-11 shrink-0 rounded-full px-3 shadow-none t:h-10"
-        aria-label={filtered ? `${ui.filter}: ${copy[category]}` : ui.filter}
+        aria-label={
+          activeLabels.length ? `${ui.filter}: ${activeLabels.join(', ')}` : ui.filter
+        }
       >
         <FilterIcon className="size-4" aria-hidden="true" />
         {ui.filter}
-        {filtered && (
+        {activeLabels.length > 0 && (
           <span className="inline-flex size-5 items-center justify-center rounded-full bg-brand-soft text-xs text-brand-text tabular-nums">
-            1
+            {activeLabels.length}
           </span>
         )}
       </PopoverTrigger>
@@ -72,9 +130,9 @@ export function OutletTopicFilter({
             size="sm"
             appearance="ghost"
             tone="neutral"
-            disabled={disabled || !filtered}
+            disabled={disabled || !activeLabels.length}
             className="h-11 px-2 font-normal text-muted-foreground t:h-8"
-            onClick={() => onChange('all')}
+            onClick={() => onChange({ category: 'all', type: 'all' })}
           >
             {ui.reset}
           </Button>
@@ -89,29 +147,25 @@ export function OutletTopicFilter({
             <XIcon className="size-4" aria-hidden="true" />
           </PopoverClose>
         </div>
-        <fieldset className="min-w-0">
-          <legend className="mb-2.5 text-xs text-muted-foreground">{copy.topic}</legend>
-          <div className="flex flex-wrap gap-2">
-            {categories.map((value) => {
-              const selected = category === value;
-              return (
-                <Button
-                  key={value}
-                  type="button"
-                  appearance={selected ? 'soft' : 'outline'}
-                  tone={selected ? 'brand' : 'neutral'}
-                  disabled={disabled}
-                  aria-pressed={selected}
-                  onClick={() => onChange(value)}
-                  className={`h-11 rounded-full px-3 text-sm font-medium shadow-none t:h-9 ${selected ? 'border-brand-border' : 'border-border-subtle'}`}
-                >
-                  {selected && <CheckIcon className="size-3.5" aria-hidden="true" />}
-                  {value === 'all' ? copy.allTopics : copy[value]}
-                </Button>
-              );
-            })}
-          </div>
-        </fieldset>
+        {servicesEnabled && (
+          <FilterGroup
+            title={copy.productType}
+            options={typeOptions}
+            selected={type}
+            disabled={disabled}
+            onSelect={(type) => onChange({ type })}
+          />
+        )}
+        <FilterGroup
+          title={copy.topic}
+          options={categories.map((value) => ({
+            value,
+            label: value === 'all' ? copy.allTopics : copy[value],
+          }))}
+          selected={category}
+          disabled={disabled}
+          onSelect={(category) => onChange({ category })}
+        />
       </PopoverContent>
     </Popover>
   );

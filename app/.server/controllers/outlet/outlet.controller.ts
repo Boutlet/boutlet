@@ -14,6 +14,7 @@ import {
   OUTLET_HEADERS,
   setOutletFavorite,
 } from '~/.server/services/outlet/outlet-api.service';
+import { serviceFeatures } from '~/.server/services/paid-services/service-features.server';
 import { readUiLanguageHeader } from '~/lib/i18n/request-language';
 import type { OutletLoaderData } from '~/lib/outlet/outlet.types';
 import { readOutletFilters } from '~/lib/outlet/outlet-query';
@@ -73,10 +74,12 @@ async function loadOutlet(
   request.signal.throwIfAborted();
   const viewer = await ctx.getUser();
   const viewerId = viewer?.id ?? null;
+  const features = serviceFeatures();
   const listing = await loadOutletListing({
     request,
     viewerId,
     language: route.locale,
+    servicesEnabled: features.catalog,
     library,
     ...(favorites && { favorites: true }),
     filters,
@@ -86,7 +89,11 @@ async function loadOutlet(
   const payload = {
     listing,
     filters,
-    scope: { viewerId, language: route.locale },
+    scope: {
+      viewerId,
+      language: route.locale,
+      servicesEnabled: features.catalog,
+    },
   } satisfies OutletLoaderData;
   if (resource) return Response.json(payload, { headers });
   return data(payload, { headers });
@@ -158,17 +165,24 @@ export const outletFavoritesResourceAction = withControllerErrorLog(
       typeof value !== 'object' ||
       Array.isArray(value) ||
       Object.keys(value).length !== 2 ||
-      !('paywallId' in value) ||
-      typeof value.paywallId !== 'string' ||
-      !/^[A-Za-z0-9_-]{1,128}$/.test(value.paywallId) ||
       !('isFavorite' in value) ||
       typeof value.isFavorite !== 'boolean'
     )
       throw new Response('Invalid favorite', { status: 400, headers });
+    const target =
+      'serviceId' in value && typeof value.serviceId === 'string'
+        ? { serviceId: value.serviceId }
+        : 'paywallId' in value && typeof value.paywallId === 'string'
+          ? { paywallId: value.paywallId }
+          : null;
+    if (!target || !/^[A-Za-z0-9_-]{1,128}$/.test(target.serviceId ?? target.paywallId))
+      throw new Response('Invalid favorite', { status: 400, headers });
+    if (target.serviceId && !serviceFeatures().catalog)
+      throw new Response('Not found', { status: 404, headers });
     const result = await setOutletFavorite({
       request,
       viewerId: viewer.id,
-      paywallId: value.paywallId,
+      ...target,
       isFavorite: value.isFavorite,
     });
     request.signal.throwIfAborted();

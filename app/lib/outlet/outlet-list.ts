@@ -3,6 +3,7 @@ import { infiniteQueryOptions } from '@tanstack/react-query';
 import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
 
 import type { OutletListing, OutletLoaderData, OutletProduct } from './outlet.types';
+import { outletProductKey } from './outlet.types';
 import { outletQueryParams } from './outlet-query';
 
 export class OutletResourceError extends Error {
@@ -15,8 +16,10 @@ export class OutletResourceError extends Error {
 export function outletProducts(pages: OutletListing[]) {
   const products = new Map<string, OutletProduct>();
   for (const page of pages)
-    for (const product of page.items)
-      if (!products.has(product.id)) products.set(product.id, product);
+    for (const product of page.items) {
+      const key = outletProductKey(product);
+      if (!products.has(key)) products.set(key, product);
+    }
   return [...products.values()];
 }
 
@@ -46,7 +49,8 @@ export async function requestOutletPage(
   const result: OutletLoaderData = await response.json();
   if (
     result.scope?.viewerId !== data.scope.viewerId ||
-    result.scope?.language !== data.scope.language
+    result.scope?.language !== data.scope.language ||
+    Boolean(result.scope?.servicesEnabled) !== Boolean(data.scope.servicesEnabled)
   )
     throw new OutletResourceError(409);
   if (!result.listing || !Array.isArray(result.listing.items))
@@ -64,7 +68,7 @@ export function outletInfiniteOptions(
   return infiniteQueryOptions({
     queryKey: [
       'outlet',
-      'products-v2',
+      'products-v3',
       favorites ? 'favorites' : library ? 'library' : 'all',
       data.scope,
       data.filters,

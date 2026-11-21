@@ -1,0 +1,13 @@
+/// Saving a service does not grant an entitlement.
+model ServiceFavorite {
+  userId    String         @db.VarChar(32)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  serviceId String         @db.VarChar(32)
+  service   ServiceProduct @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now()) @db.Timestamptz
+
+  @@id([userId, serviceId])
+  @@index([userId, createdAt(sort: Desc), serviceId(sort: Desc)])
+  @@index([serviceId])
+  @@map("service_favorites")
+}

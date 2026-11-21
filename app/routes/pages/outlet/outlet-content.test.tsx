@@ -198,3 +198,41 @@ test('anonymous library retains the selected library tab and shows login without
     /data-slot="checkbox"|data-slot="select-trigger"|role="search"/,
   );
 });
+
+test('enabled catalog shows localized service shortcuts between the banner and search, gated for signed-out users', () => {
+  const data = fixture();
+  for (const language of ['ko', 'en', 'ja']) {
+    data.scope = { language, viewerId: 'viewer', servicesEnabled: true };
+    const copy = outletCopy(language);
+    const html = render(data);
+    assert.ok(html.indexOf(copy.testnet) < html.indexOf('href="/services/orders"'));
+    assert.ok(html.indexOf('href="/services/seller"') < html.indexOf('role="search"'));
+    for (const [label, path] of [
+      [copy.serviceOrders, 'orders'],
+      [copy.myResults, 'results'],
+      [copy.sellerCenter, 'seller'],
+    ]) {
+      assert.ok(html.includes(label));
+      assert.ok(html.includes(`href="/services/${path}"`));
+    }
+    data.scope.viewerId = null;
+    const guest = render(data);
+    assert.ok(guest.includes(copy.serviceOrders));
+    assert.doesNotMatch(guest, /href="\/services\//);
+  }
+  data.scope.servicesEnabled = false;
+  assert.doesNotMatch(render(data), /href="\/services\/|サービスメニュー/);
+});
+
+test('both active filters are removable and survive search in each Outlet tab', () => {
+  const data = fixture();
+  data.scope.servicesEnabled = true;
+  data.filters.type = 'service';
+  for (const view of ['all', 'favorites', 'library']) {
+    const html = render(data, view === 'library', view === 'favorites');
+    assert.match(html, /name="type" value="service"/);
+    assert.match(html, /유료 서비스 필터 해제/);
+    assert.match(html, /크립토 필터 해제/);
+    assert.match(html, /필터: 유료 서비스, 크립토/);
+  }
+});

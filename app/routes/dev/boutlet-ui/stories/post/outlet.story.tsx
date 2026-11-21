@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { OutletProduct } from '~/lib/outlet/outlet.types';
+import type { OutletProduct, OutletSectionProduct } from '~/lib/outlet/outlet.types';
 import { OutletCard } from '~/routes/pages/outlet/outlet-card';
 
 import {
@@ -10,7 +10,7 @@ import {
 } from '../../components/component-preview';
 import { StorySelectControl } from '../../components/story-select-control';
 
-const sample: OutletProduct = {
+const sample: OutletSectionProduct = {
   id: 'outlet-story-section',
   salesCount: 0,
   rankingCount: 0,
@@ -59,7 +59,7 @@ export function OutletStory() {
     'selling' | 'grid' | 'purchased' | 'ended' | 'revoked' | 'unavailable'
   >('grid');
   const first = { ...sample.section };
-  const item: OutletProduct = { ...sample, section: first };
+  const item: OutletSectionProduct = { ...sample, section: first };
   const purchased = ['purchased', 'ended', 'revoked', 'unavailable'].includes(state);
   if (purchased) {
     first.isPurchased = true;
