@@ -20,8 +20,10 @@ import {
   servicePrice,
   serviceText,
 } from '~/components/domain/paid-services/service-widget';
+import CopyCheck from '~/components/icons/animated/copy-check';
 import { Button } from '~/components/ui/primitives/button';
-import { uiLanguage } from '~/lib/i18n';
+import useClipboard from '~/hooks/use-clipboard';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { serviceInputFields } from '~/lib/paid-services/input';
@@ -53,6 +55,29 @@ function DetailRows({ rows }: { rows: Array<[string, ReactNode]> }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+function PayoutWallet({ address, copyLabel }: { address: string; copyLabel: string }) {
+  const ui = useUiTranslation();
+  const { copy, isCopied } = useClipboard(1500);
+  const actionLabel = isCopied ? ui('profile.walletAddressCopied') : copyLabel;
+  return (
+    <span className="inline-flex max-w-full items-center gap-1.5">
+      <code>{`${address.slice(0, 8)}...${address.slice(-6)}`}</code>
+      <Button
+        type="button"
+        appearance="ghost"
+        tone="neutral"
+        size="xs"
+        iconOnly
+        aria-label={actionLabel}
+        title={actionLabel}
+        onClick={() => void copy(address)}
+      >
+        <CopyCheck isCopied={isCopied} />
+      </Button>
+    </span>
   );
 }
 
@@ -217,17 +242,7 @@ function ManageServiceContent({
       )}
       <div className="grid items-start gap-4 t:grid-cols-2">
         <section className={`${card} t:row-span-3`}>
-          <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="font-semibold">{c.product}</h2>
-            {displayedVersion && (
-              <p className="text-xs text-muted-foreground">
-                {copy.version} {displayedVersion.version} ·{' '}
-                {displayedVersion.id === service.currentVersionId
-                  ? labels.appliedVersion
-                  : labels.latestVersion}
-              </p>
-            )}
-          </header>
+          <h2 className="font-semibold">{c.product}</h2>
           <div className="space-y-2">
             <h3 className="text-sm text-muted-foreground">{labels.thumbnail}</h3>
             {thumbnail ? (
@@ -261,7 +276,16 @@ function ManageServiceContent({
               ],
               [copy.visibility, visibilityLabels[visibility]],
               [copy.embed, embedLabels[embedPolicy]],
-              [c.wallet, wallet ? <code>{wallet}</code> : null],
+              [
+                c.wallet,
+                wallet ? (
+                  <PayoutWallet
+                    key={wallet}
+                    address={wallet}
+                    copyLabel={labels.copyWallet}
+                  />
+                ) : null,
+              ],
               [labels.slug, displayed.slug],
               [c.trials, trial?.enabled ? labels.trialEnabled : copy.none],
               [
