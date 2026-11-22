@@ -74,7 +74,7 @@ new Function('require', 'module', 'exports', compiled.outputText)(
   module,
   module.exports,
 );
-const { OutletCard } = module.exports;
+const { OutletCard, OutletSellerServiceCard } = module.exports;
 function fixture(): OutletSectionProduct {
   return {
     id: 's1',
@@ -272,4 +272,29 @@ test('service card opens its displayed plan and keeps private order access for a
   );
   product.service.orderId = null;
   assert.doesNotMatch(render(product, true), /href=/);
+});
+
+test('a seller card displays a pending service and opens its seller detail page', () => {
+  const html = renderToStaticMarkup(
+    <router.MemoryRouter>
+      <OutletSellerServiceCard
+        id="s1"
+        href="/services/seller/s1"
+        language="ko"
+        title="리포트"
+        description="서비스 소개"
+        thumbnailUrl="https://media.test/seller-cover.webp"
+        priceDisplay="0.001"
+        tokenSymbol="BOUT"
+        statusLabel="검토 중"
+      />
+    </router.MemoryRouter>,
+  );
+  assert.match(html, /data-list-item-id="service:s1"/);
+  assert.match(html, /href="\/services\/seller\/s1"/);
+  assert.match(html, /aria-label="[^"]*리포트[^"]*0\.001 BOUT[^"]*검토 중"/);
+  assert.match(html, /src="https:\/\/media\.test\/seller-cover\.webp"/);
+  assert.match(html, /서비스 소개/);
+  assert.equal((html.match(/<a\b/g) || []).length, 1);
+  assert.doesNotMatch(html, /<button\b/);
 });

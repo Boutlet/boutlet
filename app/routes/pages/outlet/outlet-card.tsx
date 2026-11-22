@@ -10,6 +10,7 @@ import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywal
 import { PostIcon } from '~/components/icons';
 import { getTimeAgo } from '~/lib/date';
 import {
+  type OutletKind,
   type OutletProduct,
   outletProductKey,
   type OutletSection,
@@ -20,6 +21,9 @@ import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
 import { type OutletCopy, outletCopy } from './outlet-copy';
 import { OutletFavoriteButton } from './outlet-favorite-button';
+
+export const outletProductGridClassName =
+  'grid grid-cols-1 items-stretch gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3 @min-[1000px]:grid-cols-4 @min-[1280px]:gap-4';
 
 function productHref(product: OutletProduct, language: string, library: boolean) {
   if (product.kind === 'service') {
@@ -71,33 +75,44 @@ function PurchasedBadge({ copy }: { copy: OutletCopy }) {
   );
 }
 
-/** Section and service offers share a card but open their own purchase or access flow. */
-export function OutletCard({
-  product,
+type CardOffer = {
+  title: string;
+  description: string | null;
+  thumbnailUrl: string | null;
+  priceDisplay: string | null;
+  tokenSymbol: string | null;
+};
+
+function OutletCardView({
+  id,
+  kind,
+  href,
   language,
-  library = false,
-  viewerId,
+  offer,
+  category,
+  statusLabel,
+  artwork,
+  priceState,
+  children,
+  actions,
 }: {
-  product: OutletProduct;
+  id: string;
+  kind: OutletKind;
+  href: string | null;
   language: string;
-  library?: boolean;
-  viewerId?: string | null;
+  offer: CardOffer;
+  category?: string;
+  statusLabel?: string;
+  artwork?: ReactNode;
+  priceState?: ReactNode;
+  children?: ReactNode;
+  actions?: ReactNode;
 }) {
   const copy = outletCopy(language);
-  const section = product.kind === 'service' ? null : product.section;
-  const service = product.kind === 'service' ? product.service : null;
-  const post = product.kind === 'service' ? null : product.post;
-  const offer = product.kind === 'service' ? product.service : product.section;
-  const unavailable = service ? !service.available : section?.status === 'unavailable';
-  const thumbnailUrl = service?.thumbnailUrl ?? section?.thumbnailUrl;
-  const href = productHref(product, language, library);
-  const title =
-    offer.title || post?.title || (service ? copy.paidService : copy.sectionFallback);
-  const sourceLabel = post?.title?.trim() || post?.previewText?.trim();
-  const category = post?.categories
-    .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
-    ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
+  const service = kind === 'service';
+  const { title, thumbnailUrl } = offer;
   const TypeIcon = service ? Blocks : LockKeyhole;
+  const FallbackIcon = service ? Blocks : BookOpen;
   const typeLabel = service ? copy.paidService : copy.paidSection;
   const unit = service ? ` / ${serviceCopy(language).perRun}` : '';
   const price =
@@ -108,7 +123,7 @@ export function OutletCard({
         className="relative flex aspect-[2.6] max-h-36 shrink-0 items-center justify-center overflow-hidden bg-neutral-soft/60 text-muted-foreground"
         aria-hidden="true"
       >
-        {thumbnailUrl && !unavailable ? (
+        {thumbnailUrl ? (
           <img
             src={thumbnailUrl}
             alt=""
@@ -116,12 +131,8 @@ export function OutletCard({
             decoding="async"
             className="size-full object-cover"
           />
-        ) : section?.preview?.items.length && !unavailable ? (
-          <PaywallStructureArtwork preview={section.preview} />
-        ) : service ? (
-          <Blocks className="size-12 opacity-30" strokeWidth={1} />
         ) : (
-          <BookOpen className="size-12 opacity-30" strokeWidth={1} />
+          (artwork ?? <FallbackIcon className="size-12 opacity-30" strokeWidth={1} />)
         )}
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
@@ -130,7 +141,12 @@ export function OutletCard({
             <TypeIcon className="size-3" aria-hidden="true" />
             {typeLabel}
           </span>
-          {category && <span>{copy[category]}</span>}
+          {category && <span>{category}</span>}
+          {statusLabel && (
+            <span className="rounded-md bg-neutral-soft px-1.5 py-0.5">
+              {statusLabel}
+            </span>
+          )}
         </div>
         <h2 className="line-clamp-2 text-sm leading-5 font-semibold wrap-anywhere">
           {title}
@@ -150,84 +166,167 @@ export function OutletCard({
               </span>
             </p>
           )}
-          {section && <SectionState section={section} language={language} copy={copy} />}
-          {service?.canUse ? (
-            <span className="text-xs text-brand-text">{copy.serviceUsable}</span>
-          ) : service?.isPurchased ? (
-            <PurchasedBadge copy={copy} />
-          ) : null}
+          {priceState}
         </div>
-        {unavailable ? (
-          <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
-        ) : section?.isPurchased && !section.canRead ? (
-          <p className="text-xs text-muted-foreground">{copy.noAccess}</p>
-        ) : section?.status === 'ended' ? (
-          <p className="text-xs text-muted-foreground">{copy.ended}</p>
-        ) : section?.status === 'public' ? (
-          <p className="text-xs text-muted-foreground">{copy.public}</p>
-        ) : null}
-        {product.author && (
-          <div className="flex min-w-0 items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
-            {product.author.avatarUrl ? (
-              <img
-                src={product.author.avatarUrl}
-                alt=""
-                loading="lazy"
-                className="size-4 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <span className="grid size-4 shrink-0 place-items-center rounded-full bg-neutral-soft text-[9px]">
-                {(product.author.name || product.author.handle).slice(0, 1)}
-              </span>
-            )}
-            <span className="min-w-0 flex-1 truncate">
-              {product.author.name || product.author.handle}
-            </span>
-            {product.publishedAt && (
-              <time
-                dateTime={product.publishedAt}
-                suppressHydrationWarning
-                className="ml-auto shrink-0 whitespace-nowrap"
-              >
-                {getTimeAgo(product.publishedAt, language)}
-              </time>
-            )}
-          </div>
-        )}
+        {children}
       </div>
     </>
   );
   return (
     <article
-      data-list-item-id={outletProductKey(product)}
+      data-list-item-id={outletProductKey({ id, kind })}
       className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface"
     >
       {href ? (
         <Link
           to={href}
           className="flex flex-1 flex-col rounded-t-xl outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-brand-ring"
-          aria-label={`${typeLabel} · ${title}${price !== null ? ` · ${price} ${offer.tokenSymbol}${unit}` : ''}`}
+          aria-label={`${typeLabel} · ${title}${price !== null ? ` · ${price} ${offer.tokenSymbol}${unit}` : ''}${statusLabel ? ` · ${statusLabel}` : ''}`}
         >
           {content}
         </Link>
       ) : (
         <div className="flex flex-1 flex-col">{content}</div>
       )}
-      {viewerId !== undefined && (
-        <OutletFavoriteButton product={product} viewerId={viewerId} language={language} />
-      )}
-      {href && sourceLabel && (
-        <div className="mx-3 border-t border-border-subtle">
-          <Link
-            to={href}
-            className="flex items-center gap-1.5 py-2 text-[11px] leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-ring"
-            title={sourceLabel}
-          >
-            <PostIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span className="truncate">{sourceLabel}</span>
-          </Link>
+      {actions}
+    </article>
+  );
+}
+
+/** Section and service offers share a card but open their own purchase or access flow. */
+export function OutletCard({
+  product,
+  language,
+  library = false,
+  viewerId,
+}: {
+  product: OutletProduct;
+  language: string;
+  library?: boolean;
+  viewerId?: string | null;
+}) {
+  const copy = outletCopy(language);
+  const section = product.kind === 'service' ? null : product.section;
+  const service = product.kind === 'service' ? product.service : null;
+  const post = product.kind === 'service' ? null : product.post;
+  const offer = product.kind === 'service' ? product.service : product.section;
+  const unavailable = service ? !service.available : section?.status === 'unavailable';
+  const href = productHref(product, language, library);
+  const sourceLabel = post?.title?.trim() || post?.previewText?.trim();
+  const category = post?.categories
+    .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
+    ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
+  return (
+    <OutletCardView
+      id={product.id}
+      kind={product.kind ?? 'section'}
+      href={href}
+      language={language}
+      offer={{
+        title:
+          offer.title ||
+          post?.title ||
+          (service ? copy.paidService : copy.sectionFallback),
+        description: offer.description,
+        thumbnailUrl: unavailable ? null : offer.thumbnailUrl,
+        priceDisplay: offer.priceDisplay,
+        tokenSymbol: offer.tokenSymbol,
+      }}
+      category={category && copy[category]}
+      artwork={
+        !unavailable && section?.preview?.items.length ? (
+          <PaywallStructureArtwork preview={section.preview} />
+        ) : undefined
+      }
+      priceState={
+        section ? (
+          <SectionState section={section} language={language} copy={copy} />
+        ) : service?.canUse ? (
+          <span className="text-xs text-brand-text">{copy.serviceUsable}</span>
+        ) : service?.isPurchased ? (
+          <PurchasedBadge copy={copy} />
+        ) : null
+      }
+      actions={
+        <>
+          {viewerId !== undefined && (
+            <OutletFavoriteButton
+              product={product}
+              viewerId={viewerId}
+              language={language}
+            />
+          )}
+          {href && sourceLabel && (
+            <div className="mx-3 border-t border-border-subtle">
+              <Link
+                to={href}
+                className="flex items-center gap-1.5 py-2 text-[11px] leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-ring"
+                title={sourceLabel}
+              >
+                <PostIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{sourceLabel}</span>
+              </Link>
+            </div>
+          )}
+        </>
+      }
+    >
+      {unavailable ? (
+        <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
+      ) : section?.isPurchased && !section.canRead ? (
+        <p className="text-xs text-muted-foreground">{copy.noAccess}</p>
+      ) : section?.status === 'ended' ? (
+        <p className="text-xs text-muted-foreground">{copy.ended}</p>
+      ) : section?.status === 'public' ? (
+        <p className="text-xs text-muted-foreground">{copy.public}</p>
+      ) : null}
+      {product.author && (
+        <div className="flex min-w-0 items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
+          {product.author.avatarUrl ? (
+            <img
+              src={product.author.avatarUrl}
+              alt=""
+              loading="lazy"
+              className="size-4 shrink-0 rounded-full object-cover"
+            />
+          ) : (
+            <span className="grid size-4 shrink-0 place-items-center rounded-full bg-neutral-soft text-[9px]">
+              {(product.author.name || product.author.handle).slice(0, 1)}
+            </span>
+          )}
+          <span className="min-w-0 flex-1 truncate">
+            {product.author.name || product.author.handle}
+          </span>
+          {product.publishedAt && (
+            <time
+              dateTime={product.publishedAt}
+              suppressHydrationWarning
+              className="ml-auto shrink-0 whitespace-nowrap"
+            >
+              {getTimeAgo(product.publishedAt, language)}
+            </time>
+          )}
         </div>
       )}
-    </article>
+    </OutletCardView>
+  );
+}
+
+export function OutletSellerServiceCard({
+  id,
+  href,
+  language,
+  statusLabel,
+  ...offer
+}: CardOffer & { id: string; href: string; language: string; statusLabel: string }) {
+  return (
+    <OutletCardView
+      id={id}
+      kind="service"
+      href={href}
+      language={language}
+      statusLabel={statusLabel}
+      offer={{ ...offer, title: offer.title || outletCopy(language).paidService }}
+    />
   );
 }

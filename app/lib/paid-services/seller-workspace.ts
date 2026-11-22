@@ -23,10 +23,11 @@ const en = {
   prepare: 'Before you register',
   wallet: 'Verified payout wallet',
   copyWallet: 'Copy payout wallet address',
-  walletHint: 'Select a verified personal wallet to receive your share of each sale.',
+  walletHint:
+    'Prepare a verified personal wallet to receive your share of each sale. The payout wallet you select is fixed when the service is approved.',
   api: 'Buyer form and seller API',
   apiHint:
-    'Prepare the buyer inputs and the HTTPS endpoints that run your service and return results.',
+    'Define the buyer input fields in JSON Schema. Prepare an HTTPS API with a POST endpoint to start a run and a GET endpoint to retrieve its status and result.',
   first: 'Register your first service',
   firstHint:
     'Add the service details and price, then connect your API to request a review.',
@@ -63,10 +64,11 @@ const ja: typeof en = {
   prepare: '登録前の準備',
   wallet: '売上を受け取るウォレット',
   copyWallet: '売上受取用ウォレットのアドレスをコピー',
-  walletHint: '本人確認済みの個人ウォレットを売上の受取先に指定します。',
+  walletHint:
+    '売上を受け取るため、本人確認済みの個人ウォレットを用意してください。選択した受取ウォレットはサービスの承認時に確定します。',
   api: '入力フォームと出品者 API',
   apiHint:
-    '購入者から受け取る入力項目と、実行や結果の取得に使う HTTPS エンドポイントを用意します。',
+    '購入者の入力項目を JSON Schema で定義します。実行を開始する POST と、状態・結果を取得する GET のエンドポイントを持つ HTTPS API を用意してください。',
   first: '最初のサービスを登録しましょう',
   firstHint: 'サービスの紹介と価格を入力し、API を接続すると審査を申請できます。',
   noMatches: 'この状態のサービスはありません。',
@@ -99,13 +101,14 @@ const ko: typeof en = {
   register: '내 서비스 등록',
   intro: '등록한 서비스와 검토 상태를 확인하세요.',
   services: '내 서비스',
-  prepare: '등록 전 준비',
+  prepare: '등록 전 준비사항',
   wallet: '정산 받을 지갑',
   copyWallet: '정산 지갑 주소 복사',
-  walletHint: '판매 대금을 받을 본인 인증된 개인 지갑을 선택하세요.',
+  walletHint:
+    '판매 대금을 받을 본인 인증된 개인 지갑을 준비하세요. 서비스가 승인되면 선택한 정산 지갑이 고정돼요.',
   api: '입력 양식과 판매자 API',
   apiHint:
-    '구매자에게 받을 입력 항목과 서비스 실행 및 결과 조회에 사용할 HTTPS 주소를 준비하세요.',
+    '구매자에게 받을 입력 항목을 JSON Schema로 정의하세요. 실행을 시작하는 POST 경로와 상태·결과를 조회하는 GET 경로가 있는 HTTPS API를 준비하세요.',
   first: '첫 서비스를 등록해 보세요',
   firstHint: '서비스 소개와 가격을 작성하고 API를 연결하면 검토를 요청할 수 있어요.',
   noMatches: '이 상태의 서비스가 아직 없어요.',

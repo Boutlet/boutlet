@@ -24,7 +24,7 @@ import {
 } from '~/lib/outlet/outlet-list';
 import { outletQueryParams } from '~/lib/outlet/outlet-query';
 
-import { OutletCard } from './outlet-card';
+import { OutletCard, outletProductGridClassName } from './outlet-card';
 import { outletCopy } from './outlet-copy';
 
 export function OutletProductList({
@@ -154,7 +154,7 @@ export function OutletProductList({
       className="space-y-6"
     >
       {items.length > 0 ? (
-        <div className="grid grid-cols-1 items-stretch gap-3 @min-[480px]:grid-cols-2 @min-[720px]:grid-cols-3 @min-[1000px]:grid-cols-4 @min-[1280px]:gap-4">
+        <div className={outletProductGridClassName}>
           {items.map((product) => (
             <OutletCard
               key={outletProductKey(product)}

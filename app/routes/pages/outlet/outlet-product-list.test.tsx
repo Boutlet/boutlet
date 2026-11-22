@@ -40,6 +40,7 @@ const { OutletProductList } = loadModule<typeof import('./outlet-product-list')>
     '~/lib/outlet/outlet-query': { outletQueryParams },
     './outlet-copy': { outletCopy },
     './outlet-card': {
+      outletProductGridClassName: 'grid',
       OutletCard: ({
         product,
         viewerId,
