@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { canRequestRefund, orderLabel, runLabel } from './buyer';
+import { canRequestRefund, orderLabel, orderPrice, runLabel } from './buyer';
 import type { OrderDto } from './types';
 
 const order: OrderDto = {
@@ -27,6 +27,19 @@ const order: OrderDto = {
     holdStatus: 'NONE',
   },
 };
+
+test('order prices use the selected asset and preserve historical BOUT amounts', () => {
+  assert.equal(orderPrice({ ...order, priceAtomic: '1000000000000000000' }), '1 BOUT');
+  assert.equal(
+    orderPrice({
+      ...order,
+      priceAtomic: '1250000',
+      tokenDecimals: 6,
+      tokenSymbol: 'TEST',
+    }),
+    '1.25 TEST',
+  );
+});
 
 test('a funded order reflects refund review, confirmed refund or settlement distinctly', () => {
   assert.equal(orderLabel(order, 'ko'), '결제 완료');

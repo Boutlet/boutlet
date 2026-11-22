@@ -69,7 +69,11 @@ const en = {
   anyone: 'Anyone',
   none: 'Disabled',
   trialUser: 'Free trials per account',
-  trialDaily: 'Daily free trials across all users',
+  trialDaily: 'Daily free trial limit',
+  trialUserHelp:
+    'The total number of successful free trials one account can complete for this service. This limit does not reset daily.',
+  trialDailyHelp:
+    'The maximum number of successful free trials across all accounts. The daily limit resets at midnight UTC.',
   trialHint: 'Set both limits to 0 to disable free trials.',
   noCharge: 'Free trial — no payment',
   perRun: 'One use',
@@ -175,7 +179,11 @@ const ko: Copy = {
   anyone: '모두',
   none: '사용 안 함',
   trialUser: '계정당 무료 체험 횟수',
-  trialDaily: '모든 사용자 합산 일일 무료 체험 횟수',
+  trialDaily: '일일 최대 무료 체험 횟수',
+  trialUserHelp:
+    '한 계정이 이 서비스에서 완료할 수 있는 무료 체험의 누적 횟수예요. 날짜가 바뀌어도 초기화되지 않아요.',
+  trialDailyHelp:
+    '모든 계정이 하루 동안 완료할 수 있는 무료 체험의 합계예요. 매일 자정(UTC)에 초기화돼요.',
   trialHint: '두 항목을 0으로 설정하면 무료 체험을 제공하지 않아요.',
   noCharge: '무료 체험 · 결제 없음',
   perRun: '1회 이용',
@@ -279,7 +287,11 @@ const ja: Copy = {
   anyone: '全員',
   none: '無効',
   trialUser: 'アカウントごとの無料体験回数',
-  trialDaily: '全ユーザー合計の1日あたり無料体験回数',
+  trialDaily: '1日の無料体験上限',
+  trialUserHelp:
+    '1つのアカウントがこのサービスで完了できる無料体験の累計回数です。日付が変わってもリセットされません。',
+  trialDailyHelp:
+    'すべてのアカウントが1日に完了できる無料体験の合計回数です。毎日UTCの午前0時にリセットされます。',
   trialHint: '両方を0にすると無料体験を無効にできます。',
   noCharge: '無料体験・お支払いなし',
   perRun: '1回利用',

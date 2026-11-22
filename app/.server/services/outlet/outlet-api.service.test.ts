@@ -417,6 +417,7 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
     id: 'service-one',
     title: 'Report',
     description: 'Market data',
+    thumbnail: { fileId: 'cover', url: 'https://media.test/cover.webp' },
     versionId: 'v1',
     planId: 'plan',
     priceDisplay: '1',
@@ -463,16 +464,23 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
   );
   assert.ok(listing.items[1].kind === 'service');
   assert.equal(listing.items[1].service.planId, 'plan');
+  assert.equal(listing.items[1].service.thumbnailUrl, 'https://media.test/cover.webp');
   assert.equal(listing.items[1].service.canUse, false);
   assert.ok(!JSON.stringify(listing).includes('PRIVATE'));
   service.available = false;
   const hidden = parseOutletListing(input, 'viewer').items[1];
   assert.ok(hidden.kind === 'service');
   assert.equal(hidden.service.title, null);
+  assert.equal(hidden.service.thumbnailUrl, null);
   assert.equal(hidden.service.priceDisplay, '1');
   assert.equal(hidden.service.tokenSymbol, 'BOUT');
   assert.equal(hidden.service.orderId, 'order-1');
   assert.throws(() => parseOutletListing({ ...input, viewerId: null }, null));
+  service.available = true;
+  service.thumbnail.url = 'javascript:alert(1)';
+  const invalidThumbnail = parseOutletListing(input, 'viewer').items[1];
+  assert.ok(invalidThumbnail.kind === 'service');
+  assert.equal(invalidThumbnail.service.thumbnailUrl, null);
   assert.deepEqual(
     await loadOutletListing({
       ...args,

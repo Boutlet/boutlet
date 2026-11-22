@@ -118,6 +118,7 @@ model UserFile {
   avatars           Avatar[]
   postThumbnails    Post[]               @relation("PostThumbnailFile") // 파일이 첨부된 포스트들
   paywallThumbnails PostPaywall[]        @relation("PostPaywallThumbnailFile") // 파일이 썸네일로 첨부된 유료 블록들
+  serviceThumbnails ServiceVersion[]     @relation("ServiceVersionThumbnail")
   channelCovers     Channel[]            @relation("ChannelCoverFile") // 파일이 커버로 첨부된 채널들
   signalEvidence    SignalEvidence[]     @relation("SignalEvidenceFile")
 

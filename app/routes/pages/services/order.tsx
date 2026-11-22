@@ -1,7 +1,6 @@
 import { ArrowRight, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
-import { formatUnits } from 'viem';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
@@ -15,7 +14,12 @@ import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { useServicePayment } from '~/hooks/use-web3/use-service-payment';
-import { buyerCopy, canRequestRefund, orderLabel } from '~/lib/paid-services/buyer';
+import {
+  buyerCopy,
+  canRequestRefund,
+  orderLabel,
+  orderPrice,
+} from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { OrderDto } from '~/lib/paid-services/types';
@@ -99,9 +103,7 @@ function ServiceOrderPageContent() {
         <p className="text-sm font-semibold text-brand-text">
           {orderLabel(order, data.language)}
         </p>
-        <p className="mt-2 text-3xl font-bold tabular-nums">
-          {formatUnits(BigInt(order.priceAtomic), 18)} BOUT
-        </p>
+        <p className="mt-2 text-3xl font-bold tabular-nums">{orderPrice(order)}</p>
         <dl className="my-5 grid gap-3 border-y border-border-subtle py-5 text-sm [&_dd]:break-all [&_dt]:text-muted-foreground [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-x-4">
           <div>
             <dt>{buyer.orderNumber}</dt>

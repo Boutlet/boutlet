@@ -1,6 +1,5 @@
 import { ChevronRight, ReceiptText } from 'lucide-react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
-import { formatUnits } from 'viem';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
@@ -17,7 +16,7 @@ import {
 import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
-import { buyerCopy, orderLabel } from '~/lib/paid-services/buyer';
+import { buyerCopy, orderLabel, orderPrice } from '~/lib/paid-services/buyer';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { OrderDto } from '~/lib/paid-services/types';
 
@@ -98,9 +97,7 @@ function ServiceOrdersList({
                     </time>
                   </span>
                   <span className="grid shrink-0 justify-items-end gap-1">
-                    <strong className="tabular-nums">
-                      {formatUnits(BigInt(order.priceAtomic), 18)} BOUT
-                    </strong>
+                    <strong className="tabular-nums">{orderPrice(order)}</strong>
                     <span className="text-xs text-muted-foreground">
                       {orderLabel(order, language)}
                     </span>

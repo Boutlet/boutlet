@@ -1,6 +1,15 @@
 import { type ReactNode, useId, useState } from 'react';
+import { Link } from 'react-router';
 
 import { InfoIcon } from '~/components/icons';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components/ui/primitives/accordion';
 import { Button } from '~/components/ui/primitives/button';
 import { Input } from '~/components/ui/primitives/input';
 import {
@@ -20,12 +29,15 @@ import {
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
 import { TextArea } from '~/components/ui/primitives/text-area';
+import { useUiTranslation } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import {
   exampleSchema,
+  isRegistrationPriceInput,
   previewSchema,
   type ProductFields,
   type ProviderFields,
+  registrationAssetId,
   type RegistrationChoices,
 } from '~/lib/paid-services/registration';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
@@ -38,14 +50,26 @@ const panel =
   'grid min-w-0 content-start gap-4 rounded-2xl border border-border-subtle bg-surface p-4 t:p-6';
 const columns = 'grid items-start gap-4 t:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
 const hint = 'text-sm leading-relaxed text-muted-foreground';
+const shortWalletAddress = (address: string) =>
+  `${address.slice(0, 8)}…${address.slice(-6)}`;
 
-function Help({ title, children }: { title: string; children: ReactNode }) {
+function Help({
+  title,
+  children,
+  muted,
+}: {
+  title: string;
+  children: ReactNode;
+  muted?: boolean;
+}) {
   return (
     <Popover>
       <PopoverTrigger
         type="button"
         appearance="ghost"
         size="xs"
+        tone={muted ? 'neutral' : undefined}
+        className={muted ? 'text-muted-foreground' : undefined}
         iconOnly
         aria-label={title}
       >
@@ -75,22 +99,52 @@ export function ProductStep({
   data,
   set,
   choices,
+  walletPath,
   lockedWallet,
-  slug,
+  thumbnailField,
 }: {
   locale: ServiceLocale;
   data: ProductFields;
   set: (values: Partial<ProductFields>) => void;
-  choices?: RegistrationChoices;
+  choices: RegistrationChoices;
+  walletPath: string;
   lockedWallet?: string;
-  slug?: string;
+  thumbnailField?: ReactNode;
 }) {
   const copy = serviceCopy(locale),
     c = registrationCopy(locale);
   const id = useId();
-  const walletOptions = choices?.wallets ?? [];
+  const ui = useUiTranslation();
+  const walletOptions = choices.wallets.map(({ value, label, isPrimary }) => {
+    const shortAddress = shortWalletAddress(value);
+    return {
+      value,
+      label: label ? `${label} ${shortAddress}` : shortAddress,
+      content: (
+        <span className="flex min-w-0 items-center gap-1.5" title={value}>
+          {label && <span className="truncate">{label}</span>}
+          <span className={label ? 'shrink-0 text-xs text-muted-foreground' : undefined}>
+            {shortAddress}
+          </span>
+          {isPrimary && (
+            <span className="shrink-0 rounded-full bg-brand-soft px-1.5 py-0.5 text-[0.625rem] text-brand-text">
+              {ui('profile.walletPrimary')}
+            </span>
+          )}
+        </span>
+      ),
+    };
+  });
   const matchWallet = walletOptions.find(
-    (w) => w.value.toLowerCase() === data.wallet.toLowerCase(),
+    (wallet) => wallet.value.toLowerCase() === data.wallet.toLowerCase(),
+  );
+  const showWalletManagement = lockedWallet ? !matchWallet : !walletOptions.length;
+  const assets = choices.paymentAssets.map((asset) => ({
+    ...asset,
+    id: registrationAssetId(asset),
+  }));
+  const unusedAsset = assets.find((asset) =>
+    data.prices.every((price) => price.assetId !== asset.id),
   );
   return (
     <div className={columns}>
@@ -115,15 +169,99 @@ export function ProductStep({
             onChange={(e) => set({ description: e.target.value })}
           />
         </Field>
+        {thumbnailField}
 
+        <div className="space-y-3 rounded-xl border border-border-subtle p-3 t:p-4">
+          <h3 className="text-xs font-medium text-muted-foreground">
+            {c.paymentMethods}
+          </h3>
+          {data.prices.map((price, index) => {
+            const asset = assets.find((item) => item.id === price.assetId);
+            const update = (change: Partial<typeof price>) =>
+              set({
+                prices: data.prices.map((item, i) =>
+                  i === index ? { ...item, ...change } : item,
+                ),
+              });
+            const options = assets.map((item) => ({
+              value: item.id,
+              label: `${item.tokenSymbol} ${item.networkName}`,
+              disabled: data.prices.some((p, i) => i !== index && p.assetId === item.id),
+              content: (
+                <span className="flex min-w-0 items-center gap-2">
+                  <span>{item.tokenSymbol}</span>
+                  <span className="ml-auto truncate text-xs text-muted-foreground">
+                    {item.networkName}
+                  </span>
+                </span>
+              ),
+            }));
+            return (
+              <div key={index} className="grid gap-3">
+                <div className="grid gap-3 t:grid-cols-2">
+                  <ServiceSelect
+                    label={c.paymentAsset}
+                    value={asset?.id ?? ''}
+                    options={options}
+                    onChange={(assetId) => {
+                      if (assetId !== price.assetId) update({ assetId, amount: '' });
+                    }}
+                  />
+                  <Field title={c.paymentPrice}>
+                    <span className="relative">
+                      <Input
+                        inputMode="decimal"
+                        value={price.amount}
+                        placeholder="0.000"
+                        className="pr-16 text-lg font-semibold tabular-nums"
+                        onValueChange={(amount) => {
+                          if (isRegistrationPriceInput(amount)) update({ amount });
+                        }}
+                      />
+                      {asset && (
+                        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
+                          {asset.tokenSymbol}
+                        </span>
+                      )}
+                    </span>
+                  </Field>
+                </div>
+                {data.prices.length > 1 && (
+                  <Button
+                    type="button"
+                    appearance="ghost"
+                    tone="neutral"
+                    size="xs"
+                    className="justify-self-start"
+                    onClick={() =>
+                      set({ prices: data.prices.filter((_, i) => i !== index) })
+                    }
+                  >
+                    {c.removePaymentAsset}
+                    <span className="sr-only"> {index + 1}</span>
+                  </Button>
+                )}
+              </div>
+            );
+          })}
+          <p className="text-xs text-muted-foreground">
+            {assets.length ? c.precision : c.noPaymentAssets}
+          </p>
+          {unusedAsset && (assets.length > 1 || !data.prices.length) && (
+            <Button
+              type="button"
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              onClick={() =>
+                set({ prices: [...data.prices, { assetId: unusedAsset.id, amount: '' }] })
+              }
+            >
+              {c.addPaymentAsset}
+            </Button>
+          )}
+        </div>
         <div className="grid gap-4 t:grid-cols-2">
-          <Field title={copy.price}>
-            <Input
-              inputMode="decimal"
-              value={data.price}
-              onChange={(e) => set({ price: e.target.value })}
-            />
-          </Field>
           <ServiceSelect
             label={copy.visibility}
             value={data.visibility}
@@ -134,90 +272,119 @@ export function ProductStep({
             ]}
             onChange={(v) => set({ visibility: v as ProductFields['visibility'] })}
           />
+          <ServiceSelect
+            label={copy.embed}
+            value={data.embed}
+            options={[
+              { value: 'OWNER_ONLY', label: copy.owner },
+              { value: 'PUBLIC', label: copy.anyone },
+              { value: 'DISABLED', label: copy.none },
+            ]}
+            onChange={(v) => set({ embed: v as ProductFields['embed'] })}
+          />
         </div>
-        <ServiceSelect
-          label={copy.embed}
-          value={data.embed}
-          options={[
-            { value: 'OWNER_ONLY', label: copy.owner },
-            { value: 'ALLOWLIST', label: copy.allowedUsers },
-            { value: 'PUBLIC', label: copy.anyone },
-            { value: 'DISABLED', label: copy.none },
-          ]}
-          onChange={(v) => set({ embed: v as ProductFields['embed'] })}
-        />
-        <details
-          className="rounded-xl border border-border-subtle p-3"
-          open={data.trialUser > 0 || data.trialDaily > 0 || undefined}
-        >
-          <summary className="cursor-pointer text-sm font-semibold">{c.trials}</summary>
-          <div className="mt-3 grid gap-3 t:grid-cols-2">
-            {' '}
-            {(
-              [
-                { k: 'trialUser', label: copy.trialUser, max: 100 },
-                { k: 'trialDaily', label: copy.trialDaily, max: 1000 },
-              ] as const
-            ).map(({ k, label, max }) => (
-              <div key={k} className="grid gap-2 text-sm font-medium">
-                <label htmlFor={id + k}>{label}</label>
-                <NumberField
-                  min={0}
-                  max={max}
-                  step={1}
-                  value={data[k]}
-                  onValueChange={(v) => set({ [k]: v ?? 0 })}
-                >
-                  <NumberFieldGroup>
-                    <NumberFieldDecrement />
-                    <NumberFieldInput id={id + k} />
-                    <NumberFieldIncrement />
-                  </NumberFieldGroup>
-                </NumberField>
-              </div>
-            ))}
-            <p className={hint}>{copy.trialHint}</p>
-          </div>
-        </details>
+        <Accordion defaultValue={data.trialUser || data.trialDaily ? ['trial'] : []}>
+          <AccordionItem value="trial" className="data-open:bg-transparent">
+            <AccordionHeader>
+              <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+                {c.trials}
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionPanel keepMounted>
+              <AccordionContent className="space-y-3 pt-2 text-foreground">
+                <div className="grid gap-3 t:grid-cols-2">
+                  {(
+                    [
+                      {
+                        key: 'trialUser',
+                        label: copy.trialUser,
+                        help: copy.trialUserHelp,
+                        max: 100,
+                      },
+                      {
+                        key: 'trialDaily',
+                        label: copy.trialDaily,
+                        help: copy.trialDailyHelp,
+                        max: 1000,
+                      },
+                    ] as const
+                  ).map(({ key, label, help, max }) => (
+                    <div key={key} className="grid gap-2 text-sm font-medium">
+                      <div className="flex items-center gap-1">
+                        <label htmlFor={id + key}>{label}</label>
+                        <Help title={label} muted>
+                          {help}
+                        </Help>
+                      </div>
+                      <NumberField
+                        className="max-w-48"
+                        min={0}
+                        max={max}
+                        step={1}
+                        value={data[key]}
+                        onValueChange={(value) => set({ [key]: value ?? 0 })}
+                      >
+                        <NumberFieldGroup>
+                          <NumberFieldDecrement />
+                          <NumberFieldInput id={id + key} inputMode="numeric" />
+                          <NumberFieldIncrement />
+                        </NumberFieldGroup>
+                      </NumberField>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {copy.trialHint}
+                </p>
+              </AccordionContent>
+            </AccordionPanel>
+          </AccordionItem>
+        </Accordion>
       </section>
       <aside className={panel}>
         <h2 className="flex items-center gap-1 text-lg font-bold">
           {c.payout}
-          <Help title={c.payout}>{copy.revenuePolicy}</Help>
+          <Help title={c.payout} muted>
+            {copy.revenuePolicy}
+          </Help>
         </h2>
         {lockedWallet ? (
-          <Field title={c.wallet}>
-            <Input readOnly value={lockedWallet} />
-          </Field>
-        ) : choices ? (
+          <div className="grid gap-2 text-sm font-medium">
+            <span>{c.wallet}</span>
+            <p className="flex min-h-9 items-center rounded-[0.6875rem] border border-border bg-surface-raised px-3.5">
+              {matchWallet?.content ?? (
+                <span title={lockedWallet}>{shortWalletAddress(lockedWallet)}</span>
+              )}
+            </p>
+          </div>
+        ) : walletOptions.length ? (
           <ServiceSelect
             label={c.wallet}
             value={matchWallet?.value ?? ''}
-            disabled={walletOptions.length === 0}
-            options={[{ value: '', label: c.choose }, ...walletOptions]}
+            options={walletOptions}
             onChange={(wallet) => set({ wallet })}
           />
-        ) : (
-          <Field title={c.wallet}>
-            <Input
-              autoComplete="off"
-              placeholder="0x…"
-              value={data.wallet}
-              onChange={(e) => set({ wallet: e.target.value.trim() })}
-            />
-          </Field>
-        )}
-        {!lockedWallet && (
-          <p className={hint}>
-            {choices && !walletOptions.length ? c.noWallet : c.walletHint}
-          </p>
+        ) : null}
+        {showWalletManagement && (
+          <div className="space-y-2">
+            {!lockedWallet && <p className="text-sm font-medium">{c.wallet}</p>}
+            <p className={hint}>{lockedWallet ? c.unverifiedLockedWallet : c.noWallet}</p>
+            <Button
+              nativeButton={false}
+              render={<Link to={walletPath} />}
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+            >
+              {c.manageWallets}
+            </Button>
+          </div>
         )}
         <p className={hint}>{c.poolHint}</p>
-        <div className="grid gap-2 border-t border-border-subtle pt-4 text-sm">
-          <strong>{c.identifier}</strong>
-          <p className={hint}>{slug ? <code>{slug}</code> : c.slug}</p>
+        <div className="space-y-2 border-t border-border-subtle pt-4">
+          <p className={hint}>{c.settlementFlow}</p>
+          <p className={hint}>{copy.revenuePolicy}</p>
         </div>
-        <p className={hint}>{copy.refundWindow}</p>
       </aside>
     </div>
   );

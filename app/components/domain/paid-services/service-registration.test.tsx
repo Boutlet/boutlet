@@ -2,65 +2,161 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 
 import { UiLocaleProvider } from '~/lib/i18n';
-import { exampleSchema } from '~/lib/paid-services/registration';
+import { exampleSchema, registrationAssetId } from '~/lib/paid-services/registration';
 
 import { ServiceRegistration } from './service-registration';
 import { ProductStep, ProviderStep, SchemaStep } from './service-registration-steps';
 
-test('first step offers a verified wallet and a service pool, auto-issued slug, local draft and next step', () => {
-  const html = renderToStaticMarkup(
-    <UiLocaleProvider language="ko">
-      <ServiceRegistration
-        draftOwnerId="viewer"
-        choices={{
-          wallets: [
-            { label: '내 지갑', value: '0x1111111111111111111111111111111111111111' },
-          ],
-        }}
-        onSaved={() => assert.fail('Opening a draft must not save it')}
-      />
-    </UiLocaleProvider>,
-  );
-  assert.equal((html.match(/role="combobox"/g) ?? []).length, 3);
+const wallet = '0x57e31b6889149f20737d3924a9fd802bcbfd09b6';
+const bout = {
+  chainId: 91342,
+  tokenAddress: '0x2222222222222222222222222222222222222222',
+  tokenSymbol: 'BOUT',
+  tokenDecimals: 18,
+  networkName: 'GIWA Sepolia',
+};
+const product = {
+  title: 'Service',
+  description: '',
+  prices: [{ assetId: registrationAssetId(bout), amount: '1' }],
+  wallet,
+  visibility: 'PUBLIC',
+  embed: 'OWNER_ONLY',
+  trialUser: 0,
+  trialDaily: 0,
+} as const;
+
+test('first step offers source text, asset pricing, the primary wallet and saved draft controls', () => {
+  const router = createMemoryRouter([
+    {
+      path: '/',
+      element: (
+        <UiLocaleProvider language="ko">
+          <ServiceRegistration
+            draftOwnerId="viewer"
+            initialDraft={{
+              revision: 1,
+              updatedAt: '2026-11-22T00:00:00.000Z',
+              data: {
+                sourceLocale: 'ko',
+                product,
+                thumbnail: null,
+                provider: { origin: '', execute: '', status: '', audience: '' },
+                schema: exampleSchema('ko'),
+                base: {},
+                advanced: false,
+                advancedText: '',
+                step: 0,
+              },
+            }}
+            walletPath="/@jin/accounts"
+            choices={{
+              paymentAssets: [bout],
+              wallets: [
+                {
+                  label: '보조 지갑',
+                  value: '0x1111111111111111111111111111111111111111',
+                  isPrimary: false,
+                },
+                { label: '내 지갑', value: wallet, isPrimary: true },
+              ],
+            }}
+            onSaved={() => assert.fail('Opening a draft must not save it')}
+          />
+        </UiLocaleProvider>
+      ),
+    },
+  ]);
+  const html = renderToStaticMarkup(<RouterProvider router={router} />);
+  assert.equal((html.match(/role="combobox"/g) ?? []).length, 4);
+  assert.doesNotMatch(html, /role="tab"/);
+  assert.match(html, /서비스 이름/);
+  assert.match(html, /서비스 소개/);
   assert.match(html, />공개</);
   assert.match(html, />나만</);
   assert.match(html, /내 지갑/);
+  assert.match(html, /기본 지갑/);
+  assert.match(html, /0x57e31b…fd09b6/);
+  assert.match(html, /정산 받을 지갑/);
+  assert.match(html, /결제 수단/);
+  assert.match(html, /소수점 3자리/);
+  assert.match(html, /GIWA Sepolia/);
+  assert.match(html, /data-slot="accordion-trigger"/);
   assert.match(html, /전용 큐레이션 풀/);
-  assert.doesNotMatch(html, /기준 포스트|포스트 ID/);
-  assert.match(html, /자동으로 발급/);
-  assert.doesNotMatch(html, /id="service-slug"/);
-  assert.match(html, />이 탭에 임시 저장</);
+  assert.match(html, /에스크로/);
+  assert.match(html, /7일/);
+  assert.doesNotMatch(html, /기준 포스트|포스트 ID|서비스 식별자|정산 받을 인증 지갑/);
+  assert.doesNotMatch(html, /이 탭에 임시 저장/);
+  assert.match(html, /초안 저장됨/);
+  assert.match(html, />삭제</);
   assert.match(html, />다음</);
 });
 test('later versions show the original service pool wallet as read-only', () => {
-  const wallet = '0x1111111111111111111111111111111111111111';
   const html = renderToStaticMarkup(
     <UiLocaleProvider language="en">
       <ProductStep
         locale="en"
-        choices={{ wallets: [] }}
+        walletPath="/@jin/accounts"
+        choices={{
+          wallets: [{ value: wallet, label: null, isPrimary: true }],
+          paymentAssets: [bout],
+        }}
         lockedWallet={wallet}
+        data={{ ...product, prices: [...product.prices] }}
+        set={() => {}}
+      />
+    </UiLocaleProvider>,
+  );
+  assert.match(html, /0x57e31b…fd09b6/);
+  assert.equal((html.match(/role="combobox"/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /Curation anchor post/);
+});
+test('the single source fields display saved text and both trial limits have guide buttons', () => {
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="ko">
+      <ProductStep
+        locale="ko"
+        walletPath="/@jin/accounts"
+        choices={{
+          wallets: [{ value: wallet, label: null, isPrimary: true }],
+          paymentAssets: [bout],
+        }}
         data={{
-          title: 'Service',
-          description: '',
-          price: '1',
-          wallet,
-          visibility: 'PUBLIC',
-          embed: 'OWNER_ONLY',
-          trialUser: 0,
-          trialDaily: 0,
+          ...product,
+          title: '市場レポート',
+          description: '相場を調べる',
+          trialUser: 2,
+          trialDaily: 10,
+          prices: [...product.prices],
         }}
         set={() => {}}
       />
     </UiLocaleProvider>,
   );
-  assert.match(
-    html,
-    /<input[^>]*readOnly=""[^>]*value="0x1111111111111111111111111111111111111111"/,
+  assert.match(html, /value="市場レポート"/);
+  assert.match(html, /相場を調べる/);
+  assert.match(html, /aria-label="계정당 무료 체험 횟수"/);
+  assert.match(html, /aria-label="일일 최대 무료 체험 횟수"/);
+});
+test('registration with no eligible wallet links to the seller’s wallet settings', () => {
+  const html = renderToStaticMarkup(
+    <MemoryRouter>
+      <UiLocaleProvider language="ko">
+        <ProductStep
+          locale="ko"
+          walletPath="/@jin/accounts"
+          choices={{ wallets: [], paymentAssets: [bout] }}
+          data={{ ...product, wallet: '', prices: [...product.prices] }}
+          set={() => {}}
+        />
+      </UiLocaleProvider>
+    </MemoryRouter>,
   );
-  assert.doesNotMatch(html, /Curation anchor post/);
+  assert.match(html, /지갑을 등록하고 본인 인증/);
+  assert.match(html, /href="\/@jin\/accounts"/);
 });
 test('schema preview renders the same interactive buyer controls and reports invalid schema without crashing', () => {
   for (const [schema, expected] of [

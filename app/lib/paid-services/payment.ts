@@ -1,4 +1,5 @@
-import { type Address, type Hex, keccak256, toHex } from 'viem';
+import { type Address, type Hex, isAddress, keccak256, toHex } from 'viem';
+import { giwaSepolia } from 'viem/chains';
 
 import type { OrderDto } from './types';
 const BOUT = '0x2a652b7c40d6e694b14c2c32f907fb1270fe2bb6';
@@ -66,12 +67,23 @@ export function validatedServiceAuthorization(
     !challenge.terms
   )
     invalid();
+  const isBout = order.tokenAddress.toLowerCase() === BOUT;
+  const identifiesBout =
+    isBout ||
+    order.tokenSymbol?.toUpperCase() === 'BOUT' ||
+    order.tokenName?.toUpperCase() === 'BOUT';
+  const tokenName = order.tokenName ?? (isBout ? 'BOUT' : undefined);
+  const tokenVersion = order.tokenVersion ?? (isBout ? '1' : undefined);
   const { domain, message } = challenge.typedData;
   if (
-    order.chainId !== 91342 ||
-    order.tokenAddress.toLowerCase() !== BOUT ||
-    domain.name !== 'BOUT' ||
-    domain.version !== '1' ||
+    order.chainId !== giwaSepolia.id ||
+    !isAddress(order.tokenAddress, { strict: false }) ||
+    !isAddress(order.escrowAddress, { strict: false }) ||
+    !tokenName ||
+    !tokenVersion ||
+    (identifiesBout && (!isBout || tokenName !== 'BOUT' || tokenVersion !== '1')) ||
+    domain.name !== tokenName ||
+    domain.version !== tokenVersion ||
     domain.chainId !== order.chainId ||
     domain.verifyingContract.toLowerCase() !== order.tokenAddress.toLowerCase()
   )
@@ -117,9 +129,9 @@ export function validatedServiceAuthorization(
     invalid();
   return {
     domain: {
-      name: 'BOUT',
-      version: '1',
-      chainId: 91342,
+      name: tokenName,
+      version: tokenVersion,
+      chainId: order.chainId,
       verifyingContract: order.tokenAddress as Address,
     },
     types: serviceAuthorizationTypes,

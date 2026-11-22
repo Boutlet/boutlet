@@ -3,6 +3,7 @@ import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { ServiceThumbnailImage } from '~/components/domain/paid-services/service-thumbnail-image';
 import {
   privateServiceMeta,
   ServiceError,
@@ -82,6 +83,10 @@ export default function ServiceCatalog() {
             to={`/services/${service.id}`}
             className="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-5"
           >
+            <ServiceThumbnailImage
+              thumbnail={service.thumbnail}
+              className="aspect-[2.6] w-full rounded-lg bg-neutral-soft object-cover"
+            />
             <span className="text-xs text-brand-text">{copy.service}</span>
             <h2 className="font-semibold">{serviceText(service.title, data.language)}</h2>
             <p className="line-clamp-3 text-sm text-muted-foreground">

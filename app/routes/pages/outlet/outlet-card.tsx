@@ -89,6 +89,7 @@ export function OutletCard({
   const post = product.kind === 'service' ? null : product.post;
   const offer = product.kind === 'service' ? product.service : product.section;
   const unavailable = service ? !service.available : section?.status === 'unavailable';
+  const thumbnailUrl = service?.thumbnailUrl ?? section?.thumbnailUrl;
   const href = productHref(product, language, library);
   const title =
     offer.title || post?.title || (service ? copy.paidService : copy.sectionFallback);
@@ -107,9 +108,9 @@ export function OutletCard({
         className="relative flex aspect-[2.6] max-h-36 shrink-0 items-center justify-center overflow-hidden bg-neutral-soft/60 text-muted-foreground"
         aria-hidden="true"
       >
-        {section?.thumbnailUrl && !unavailable ? (
+        {thumbnailUrl && !unavailable ? (
           <img
-            src={section.thumbnailUrl}
+            src={thumbnailUrl}
             alt=""
             loading="lazy"
             decoding="async"

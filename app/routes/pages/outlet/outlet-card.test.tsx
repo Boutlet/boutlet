@@ -241,6 +241,7 @@ test('service card opens its displayed plan and keeps private order access for a
       planId: 'plan-a',
       title: 'Research service',
       description: 'A custom report',
+      thumbnailUrl: 'https://media.test/service-cover.webp',
       priceDisplay: '2.00',
       priceAtomic: '2000000000000000000',
       tokenSymbol: 'BOUT',
@@ -254,6 +255,7 @@ test('service card opens its displayed plan and keeps private order access for a
   assert.match(html, /data-list-item-id="service:s1"/);
   assert.match(html, /href="\/services\/s1\?plan=plan-a"/);
   assert.match(html, /Paid service<\/span><\/div><h2/);
+  assert.match(html, /src="https:\/\/media\.test\/service-cover\.webp"/);
   assert.match(html, /BOUT \/ One use/);
   assert.match(html, /Ready to use/);
   assert.doesNotMatch(html, /href="\/posts\/|Paid section|Original post/);
@@ -264,6 +266,10 @@ test('service card opens its displayed plan and keeps private order access for a
   product.service.description = null;
   product.service.priceDisplay = null;
   assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
+  assert.doesNotMatch(
+    render(product, true),
+    /src="https:\/\/media\.test\/service-cover\.webp"/,
+  );
   product.service.orderId = null;
   assert.doesNotMatch(render(product, true), /href=/);
 });

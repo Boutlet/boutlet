@@ -14,6 +14,7 @@ import type {
   OutletSection,
 } from '~/lib/outlet/outlet.types';
 import { outletQueryParams } from '~/lib/outlet/outlet-query';
+import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
 import { parsePaywallInventory } from '~/lib/posts/paywall-inventory';
 
 export const OUTLET_HEADERS = {
@@ -213,6 +214,9 @@ export function parseOutletListing(
           available,
           title: available ? text(service.title) : null,
           description: available ? text(service.description, 5000) : null,
+          thumbnailUrl: available
+            ? (parseServiceThumbnail(service.thumbnail)?.url ?? null)
+            : null,
           planId: available && service.planId != null ? id(service.planId) : null,
           versionId:
             available && service.versionId != null ? id(service.versionId) : null,

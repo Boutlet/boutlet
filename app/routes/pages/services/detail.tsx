@@ -13,6 +13,7 @@ import { loadVerifiedServiceWallets } from '~/.server/services/paid-services/reg
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
 import { ServiceCuration } from '~/components/domain/paid-services/service-curation';
 import { ServiceInput } from '~/components/domain/paid-services/service-input';
+import { ServiceThumbnailImage } from '~/components/domain/paid-services/service-thumbnail-image';
 import {
   privateServiceMeta,
   ServiceError,
@@ -24,6 +25,7 @@ import {
   serviceText,
 } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
+import { buyerCopy } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { buildServiceInput, serviceInputFields } from '~/lib/paid-services/input';
@@ -45,10 +47,11 @@ export async function loader(args: LoaderFunctionArgs) {
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
-function ServiceDetailContent() {
+function ServiceDetailContent({ requestedPlan }: { requestedPlan: string }) {
   const data = useLoaderData<typeof loader>();
   const service = data.payload as ServiceDto;
   const copy = serviceCopy(data.language);
+  const buyer = buyerCopy(data.language);
   const navigate = useNavigate();
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [busy, setBusy] = useState(false);
@@ -56,12 +59,12 @@ function ServiceDetailContent() {
   const [entitlements, setEntitlements] = useState<EntitlementDto[]>([]);
   const [searchParams] = useSearchParams();
   const entitlementId = searchParams.get('entitlementId');
-  const [planId, setPlanId] = useState(
-    service.plans.find((plan) => plan.enabled && plan.id === searchParams.get('plan'))
-      ?.id ??
-      service.plans.find((plan) => plan.enabled)?.id ??
-      '',
-  );
+  const enabledPlans = service.plans.filter((plan) => plan.enabled);
+  const [selectedPlanId, setPlanId] = useState(requestedPlan);
+  const planId =
+    enabledPlans.find((plan) => plan.id === selectedPlanId)?.id ??
+    enabledPlans[0]?.id ??
+    '';
   const operation = useRef<{ fingerprint: string; key: string } | null>(null);
   useEffect(() => {
     if (!data.viewerId) return;
@@ -101,7 +104,7 @@ function ServiceDetailContent() {
     return operation.current.key;
   }
   async function buy() {
-    if (busy) return;
+    if (busy || !planId) return;
     setBusy(true);
     setError('');
     try {
@@ -156,6 +159,10 @@ function ServiceDetailContent() {
   }
   return (
     <ServiceShell title={serviceText(service.title, data.language)}>
+      <ServiceThumbnailImage
+        thumbnail={service.thumbnail}
+        className="aspect-[2.6] max-h-72 w-full rounded-2xl bg-neutral-soft object-cover"
+      />
       <p className="text-muted-foreground">
         {serviceText(service.description, data.language)}
       </p>
@@ -171,15 +178,14 @@ function ServiceDetailContent() {
           <div className="flex flex-wrap items-end gap-4">
             <div className="min-w-56">
               <ServiceSelect
-                label={copy.terms}
+                label={buyer.asset}
                 value={planId}
                 onChange={setPlanId}
-                options={service.plans
-                  .filter((plan) => plan.enabled)
-                  .map((plan) => ({
-                    value: plan.id,
-                    label: `${servicePrice(plan)} / ${copy.perRun}`,
-                  }))}
+                disabled={busy || enabledPlans.length === 0}
+                options={enabledPlans.map((plan) => ({
+                  value: plan.id,
+                  label: `${servicePrice(plan)} / ${copy.perRun}${plan.networkName ? ` · ${plan.networkName}` : ''}`,
+                }))}
               />
             </div>
             <Button
@@ -247,18 +253,13 @@ export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-
 
 export default function ServiceDetail() {
   const data = useLoaderData<typeof loader>();
-  const identity = data.payload as {
-    id?: string;
-    versionId?: string;
-    service?: { id: string; versionId: string };
-  };
+  const service = data.payload as ServiceDto;
+  const [searchParams] = useSearchParams();
+  const requestedPlan = searchParams.get('plan') ?? '';
   return (
     <ServiceDetailContent
-      key={
-        identity.service
-          ? `${identity.service.id}:${identity.service.versionId}`
-          : `${identity.id}:${identity.versionId ?? ''}`
-      }
+      key={`${service.id}:${service.versionId}:${requestedPlan}`}
+      requestedPlan={requestedPlan}
     />
   );
 }

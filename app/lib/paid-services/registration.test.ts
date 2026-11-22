@@ -3,23 +3,112 @@ import { test } from 'node:test';
 
 import {
   buildProvider,
+  buildRegistrationPaymentOptions,
+  defaultRegistrationWallet,
   exampleSchema,
+  initialRegistrationPrices,
+  isRegistrationPriceInput,
   previewSchema,
   type ProductFields,
   readProvider,
+  registrationAssetId,
+  registrationEmbedPolicy,
+  serviceRegistrationSource,
+  serviceRegistrationText,
   validateProduct,
   validateProvider,
 } from './registration';
+import { readLegacyRegistrationDraft } from './registration-draft-legacy';
+import type { RegistrationPaymentAsset, ServiceDto } from './types';
+
+const bout: RegistrationPaymentAsset = {
+  chainId: 91342,
+  tokenAddress: '0x2222222222222222222222222222222222222222',
+  tokenSymbol: 'BOUT',
+  tokenDecimals: 18,
+  networkName: 'GIWA Sepolia',
+};
+const wallet = '0x1111111111111111111111111111111111111111';
+const choices = {
+  wallets: [{ value: wallet, label: null, isPrimary: true }],
+  paymentAssets: [bout],
+};
 const product: ProductFields = {
   title: 'Demo',
   description: 'Response',
-  price: '1',
-  wallet: '0x1111111111111111111111111111111111111111',
+  prices: [{ assetId: registrationAssetId(bout), amount: '1' }],
+  wallet,
   visibility: 'PUBLIC',
   embed: 'OWNER_ONLY',
   trialDaily: 0,
   trialUser: 0,
 };
+test('registration stores the original and preserves translations for fields that did not change', () => {
+  assert.deepEqual(serviceRegistrationText('시장 분석', '가격을 분석해요', 'en'), {
+    sourceLocale: 'ko',
+    title: { ko: '시장 분석' },
+    description: { ko: '가격을 분석해요' },
+  });
+  const original = {
+    sourceLocale: 'ja' as const,
+    title: { en: 'Report', ja: '市場分析' },
+    description: { en: 'Price analysis', ja: '価格を調べます' },
+  };
+  const existing = {
+    title: original.title,
+    description: original.description,
+    i18n: original,
+  };
+  assert.deepEqual(serviceRegistrationSource(existing, 'en'), {
+    title: '市場分析',
+    description: '価格を調べます',
+    sourceLocale: 'ja',
+  });
+  assert.deepEqual(serviceRegistrationText('市場分析', '新しい説明', 'en', existing), {
+    ...original,
+    description: { ja: '新しい説明' },
+  });
+});
+
+test('registration requires both original fields and does not offer the legacy embed policy', () => {
+  assert.equal(validateProduct(product, choices), null);
+  assert.equal(validateProduct({ ...product, title: '   ' }, choices), 'missingInfo');
+  assert.equal(registrationEmbedPolicy('ALLOWLIST'), 'OWNER_ONLY');
+  assert.equal(registrationEmbedPolicy('PUBLIC'), 'PUBLIC');
+});
+
+test('a former tab-only draft restores original text, pricing, and an uploaded image', () => {
+  const provider = { origin: '', execute: '/test', status: '', audience: '' };
+  const fallback = {
+    sourceLocale: 'en' as const,
+    product,
+    thumbnail: null,
+    provider,
+    schema: exampleSchema('en'),
+    base: {},
+    advanced: false,
+    advancedText: '',
+    step: 0,
+  };
+  const localDraft = {
+    version: 2,
+    data: { ...product, title: { ko: '분석' }, description: { ko: '주간 분석' } },
+    thumbnail: { fileId: 'thumb', url: 'https://media.test/cover.webp' },
+    provider,
+    schema: '{"type":',
+    base: {},
+    advancedText: '',
+    step: 1,
+  };
+  const migrated = readLegacyRegistrationDraft(localDraft, 'en', fallback);
+  assert.equal(migrated?.sourceLocale, 'ko');
+  assert.equal(migrated?.product.title, '분석');
+  assert.deepEqual(migrated?.product.prices, product.prices);
+  assert.deepEqual(migrated?.thumbnail, localDraft.thumbnail);
+  assert.equal(migrated?.schema, '{"type":');
+  assert.equal(migrated?.step, 1);
+});
+
 test('all example schemas render and string properties obey server limits', () => {
   for (const l of ['ko', 'en', 'ja'] as const)
     assert.ok(previewSchema(exampleSchema(l)).schema);
@@ -31,17 +120,73 @@ test('all example schemas render and string properties obey server limits', () =
   assert.equal(previewSchema(JSON.stringify(s)).issue, 'schemaString');
 });
 test('price precision and matching trial quotas are validated before registering', () => {
-  assert.equal(validateProduct(product), null);
+  const withPrice = (amount: string) => ({
+    ...product,
+    prices: [{ assetId: registrationAssetId(bout), amount }],
+  });
+  assert.equal(validateProduct(product, choices), null);
+  assert.equal(validateProduct(withPrice('0.0001'), choices), 'badPrice');
+  assert.equal(validateProduct(withPrice('0.001'), choices), null);
+  assert.equal(isRegistrationPriceInput('1.'), true);
+  assert.equal(isRegistrationPriceInput('1.0001'), false);
+  assert.equal(validateProduct({ ...product, trialUser: 1 }, choices), 'badTrial');
   assert.equal(
-    validateProduct({ ...product, price: '0.0000000000000000009' }),
-    'badPrice',
-  );
-  assert.equal(validateProduct({ ...product, price: '0.000000000000000001' }), null);
-  assert.equal(validateProduct({ ...product, trialUser: 1 }), 'badTrial');
-  assert.equal(
-    validateProduct({ ...product, trialUser: 101, trialDaily: 200 }),
+    validateProduct({ ...product, trialUser: 101, trialDaily: 200 }, choices),
     'badTrial',
   );
+  assert.equal(validateProduct(product, { ...choices, wallets: [] }), 'missingPayout');
+});
+test('registration defaults to the primary wallet and remembers an eligible payout on edit', () => {
+  const wallets = [
+    { label: 'Secondary', value: '0xABC', isPrimary: false },
+    { label: 'Primary', value: '0x123', isPrimary: true },
+  ];
+  assert.equal(defaultRegistrationWallet(wallets), '0x123');
+  assert.equal(defaultRegistrationWallet(wallets, '0xabc'), '0xABC');
+  assert.equal(defaultRegistrationWallet(wallets, '0x456'), '0x123');
+  assert.equal(defaultRegistrationWallet([], '0x456'), '');
+});
+test('registration converts distinct assets exactly and loads draft prices before approval', () => {
+  const second = {
+    ...bout,
+    tokenDecimals: 6,
+    tokenSymbol: 'SECOND',
+    tokenAddress: '0x3333333333333333333333333333333333333333',
+  };
+  const assets = [bout, second];
+  const prices = [
+    { assetId: registrationAssetId(bout), amount: '0.001' },
+    { assetId: registrationAssetId(second), amount: '12.123' },
+  ];
+  assert.deepEqual(buildRegistrationPaymentOptions(prices, assets), [
+    {
+      chainId: bout.chainId,
+      tokenAddress: bout.tokenAddress,
+      priceAtomic: '1000000000000000',
+    },
+    {
+      chainId: second.chainId,
+      tokenAddress: second.tokenAddress,
+      priceAtomic: '12123000',
+    },
+  ]);
+  assert.equal(buildRegistrationPaymentOptions([prices[0], prices[0]], assets), null);
+  const existing = {
+    plans: [
+      {
+        ...bout,
+        id: 'plan',
+        kind: 'PER_RUN',
+        refundWindowSeconds: 604800,
+        includedUnits: '1',
+        enabled: false,
+        priceAtomic: '1234000000000000000',
+      },
+    ],
+  } satisfies Pick<ServiceDto, 'plans'>;
+  assert.deepEqual(initialRegistrationPrices(assets, existing), [
+    { assetId: registrationAssetId(bout), amount: '1.234' },
+  ]);
 });
 test('binding fields retain custom queries, runId mapping and optional cancel operation', () => {
   const fields = {

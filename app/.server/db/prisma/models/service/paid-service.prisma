@@ -90,8 +90,9 @@ model ServiceVersion {
   version             Int                    @default(0)
   providerBindingId   String                 @db.VarChar(32)
   providerBinding     ServiceProviderBinding @relation(fields: [providerBindingId], references: [id], onDelete: Restrict)
-  titleI18n           Json                   @default("{}") @db.JsonB
-  descriptionI18n     Json                   @default("{}") @db.JsonB
+  i18n                Json                   @default("{}") @db.JsonB
+  thumbnailFileId     String?                @db.VarChar(32)
+  thumbnailFile       UserFile?              @relation("ServiceVersionThumbnail", fields: [thumbnailFileId], references: [id], onDelete: SetNull, onUpdate: Restrict)
   inputSchema         Json                   @default("{}") @db.JsonB
   outputProfile       String                 @db.VarChar(80)
   executionPolicy     Json                   @default("{}") @db.JsonB
@@ -113,6 +114,7 @@ model ServiceVersion {
 
   @@unique([serviceId, version], map: "service_versions_u0")
   @@index([serviceId, publishedAt], map: "service_versions_i0")
+  @@index([thumbnailFileId])
   @@map("service_versions")
 }
 

@@ -20,9 +20,15 @@ import {
 } from '~/components/domain/paid-services/service-ui';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import {
+  SERVICE_REGISTRATION_DRAFT_PATH,
+  type ServiceRegistrationDraft,
+} from '~/lib/paid-services/registration-draft';
+import {
   type SellerServiceDetail,
   sellerWorkspaceCopy,
 } from '~/lib/paid-services/seller-workspace';
+import type { RegistrationPaymentAsset } from '~/lib/paid-services/types';
+import { userProfilePath } from '~/lib/users/user-profile.types';
 import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 export async function loader(args: LoaderFunctionArgs) {
@@ -40,9 +46,28 @@ export async function loader(args: LoaderFunctionArgs) {
     if (!response.ok) throw response;
     detail = (await response.json()) as SellerServiceDetail;
   }
-  const choices = await loadServiceRegistrationChoices(viewer.id);
+  const [choices, assetResponse, draftResponse] = await Promise.all([
+    loadServiceRegistrationChoices(viewer.id),
+    serviceApi(args.request, 'seller/services/payment-assets', { locale: language }),
+    serviceApi(args.request, SERVICE_REGISTRATION_DRAFT_PATH, {
+      locale: language,
+      registrationServiceId: serviceId ?? '',
+    }),
+  ]);
+  if (!draftResponse.ok) throw draftResponse;
+  const initialDraft = (await draftResponse.json()) as ServiceRegistrationDraft;
+  const paymentAssets = assetResponse.ok
+    ? ((await assetResponse.json()) as { assets: RegistrationPaymentAsset[] }).assets
+    : [];
   return data(
-    { language, viewerId: viewer.id, choices, detail },
+    {
+      language,
+      viewerId: viewer.id,
+      walletPath: `${userProfilePath(viewer.handle)}/accounts`,
+      choices: { ...choices, paymentAssets },
+      detail,
+      initialDraft,
+    },
     { headers: SERVICE_PRIVATE_HEADERS },
   );
 }
@@ -51,7 +76,8 @@ export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
 
 export default function RegisterServicePage() {
-  const { language, viewerId, choices, detail } = useLoaderData<typeof loader>();
+  const { language, viewerId, walletPath, choices, detail, initialDraft } =
+    useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const copy = sellerWorkspaceCopy(language);
   const version = detail?.versions.find((item) => item.id === detail.service.versionId);
@@ -85,9 +111,12 @@ export default function RegisterServicePage() {
       <ServiceRegistration
         key={viewerId + ':' + (existing?.versionId ?? 'new')}
         draftOwnerId={viewerId}
+        initialDraft={initialDraft}
+        walletPath={walletPath}
         choices={choices}
         existing={existing ?? undefined}
         configuration={version}
+        onDiscarded={() => void navigate(back, { replace: true })}
         onSaved={(service, outcome) => {
           void navigate('/services/seller/' + service.id, {
             replace: true,

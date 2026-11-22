@@ -8,7 +8,7 @@ export async function loadVerifiedServiceWallets(viewerId: string) {
       verifiedAt: { not: null },
       revokedAt: null,
     },
-    select: { id: true, address: true, label: true },
+    select: { id: true, address: true, label: true, isPrimary: true },
     orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
   });
 }
@@ -16,9 +16,10 @@ export async function loadVerifiedServiceWallets(viewerId: string) {
 export async function loadServiceRegistrationChoices(viewerId: string) {
   const accounts = await loadVerifiedServiceWallets(viewerId);
   return {
-    wallets: accounts.map(({ address, label }) => ({
+    wallets: accounts.map(({ address, label, isPrimary }) => ({
       value: address,
-      label: label ? `${label} · ${address}` : address,
+      label,
+      isPrimary,
     })),
   };
 }

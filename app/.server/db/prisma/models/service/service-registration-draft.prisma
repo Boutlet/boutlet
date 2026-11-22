@@ -1,0 +1,14 @@
+model ServiceRegistrationDraft {
+  sellerId           String   @db.VarChar(32)
+  seller             User     @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  targetKey          String   @db.VarChar(32)
+  revision           Int
+  data               Json?    @db.JsonB
+  finalizedServiceId String?  @db.VarChar(32)
+  finalizedVersionId String?  @db.VarChar(32)
+  finalizeHash       String?  @db.Char(64)
+  updatedAt          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([sellerId, targetKey])
+  @@map("service_registration_drafts")
+}

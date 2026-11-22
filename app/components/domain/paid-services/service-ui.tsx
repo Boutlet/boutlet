@@ -52,13 +52,18 @@ export function ServiceSelect({
 }: {
   label: string;
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{
+    value: string;
+    label: string;
+    content?: ReactNode;
+    disabled?: boolean;
+  }>;
   onChange: (value: string) => void;
   disabled?: boolean;
 }) {
   const triggerId = useId();
   return (
-    <div className="grid gap-2 text-sm font-medium">
+    <div className="grid min-w-0 gap-2 text-sm font-medium">
       <label htmlFor={triggerId}>{label}</label>
       <Select
         value={value}
@@ -66,16 +71,26 @@ export function ServiceSelect({
         disabled={disabled}
         items={options}
       >
-        <SelectTrigger id={triggerId}>
-          <SelectValue />
+        <SelectTrigger id={triggerId} className="min-w-0">
+          <SelectValue>
+            {(selected) => {
+              const option = options.find(({ value }) => value === selected);
+              return option?.content ?? option?.label;
+            }}
+          </SelectValue>
         </SelectTrigger>
         <SelectPortal>
           <SelectPositioner sideOffset={6} align="start" alignItemWithTrigger={false}>
             <SelectPopup>
               <SelectList>
                 {options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    <SelectItemText>{option.label}</SelectItemText>
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    label={option.label}
+                    disabled={option.disabled}
+                  >
+                    <SelectItemText>{option.content ?? option.label}</SelectItemText>
                     <SelectItemIndicator />
                   </SelectItem>
                 ))}

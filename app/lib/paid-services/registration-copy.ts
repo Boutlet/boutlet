@@ -1,23 +1,35 @@
 import type { ServiceLocale } from './types';
 
 const en = {
+  draftSaveFailed: 'Your draft could not be saved.',
+  draftDeleteFailed: 'Your draft could not be deleted. Try again.',
+  draftDeleteConfirm:
+    'The saved registration form will be deleted. This cannot be undone.',
+  draftRetry: 'Retry save',
+  draftConflict:
+    'Your saved draft changed in another tab or device. Reopen this page to use that version. Changes here are unsaved.',
   trials: 'Free trial limits',
-  identifier: 'Service identifier',
-  product: 'Product information',
+  product: 'Service details',
   inputs: 'Buyer input',
   api: 'API connection',
   intro: 'The Outlet displays this information to buyers.',
-  slug: 'Boutlet assigns your service identifier when you save the first draft.',
   payout: 'Payout settings',
   poolHint:
     'On approval, this service gets a dedicated curation pool. The payout wallet is fixed at that point.',
-  wallet: 'Verified payout wallet',
-  walletHint:
-    'Choose a verified personal wallet. You can register one in your wallet settings.',
+  wallet: 'Payout wallet',
+  manageWallets: 'Manage wallets',
+  settlementFlow:
+    'Buyer payments are held in escrow. Once a result is ready, buyers normally have 7 days to request a refund while funds remain in escrow. Payout pauses during a refund review.',
+  paymentMethods: 'Payment options',
+  paymentAsset: 'Payment asset',
+  paymentPrice: 'Price',
+  addPaymentAsset: 'Add payment option',
+  removePaymentAsset: 'Remove payment option',
+  precision: 'Enter up to 3 decimal places.',
+  noPaymentAssets: 'Payment options are currently unavailable.',
   exampleName: 'Weekly market brief',
   next: 'Continue',
   previous: 'Back',
-  choose: 'Select…',
   local: 'Save in this tab',
   localSaved: 'Draft saved in this browser tab.',
   localError: 'Your browser could not save this draft.',
@@ -52,11 +64,14 @@ const en = {
   schemaString:
     'Give each text field a maxLength of 1–10,000 and a compatible minLength.',
   requiredFields: 'required must list names defined under properties.',
-  missingInfo: 'Enter a service name and description.',
-  badPrice: 'Enter a positive BOUT amount with up to 18 decimal places.',
+  missingInfo: 'Enter the service name and description.',
+  badPrice:
+    'Choose an available asset for each option and enter a positive price with up to 3 decimal places.',
   missingPayout: 'Select a verified payout wallet.',
   lockedWallet:
     'This service already has a curation pool. Reopen the draft to use its payout wallet.',
+  unverifiedLockedWallet:
+    'Verify this service’s payout wallet again in your wallet settings before continuing.',
   badTrial:
     'Set both free trial limits to zero, or choose 1–100 per account and 1–1,000 per day.',
   badOrigin: 'Use a public HTTPS domain without a path, query or credentials.',
@@ -67,27 +82,40 @@ const en = {
   reviewFailed:
     'Your draft was saved. You can retry the review request or open the draft.',
   openDraft: 'Open saved draft',
-  noWallet: 'Register and verify a wallet before submitting your service.',
+  noWallet: 'Register and verify a wallet in your wallet settings to register a service.',
   resultExample: 'Completed response · result field',
   localHint: 'Saves unfinished work for this account until you close this tab.',
 };
 type Copy = typeof en;
 const ko: Copy = {
+  draftSaveFailed: '초안을 저장하지 못했어요.',
+  draftDeleteFailed: '초안을 삭제하지 못했어요. 다시 시도해 주세요.',
+  draftDeleteConfirm:
+    '저장된 서비스 등록 초안이 삭제돼요. 삭제한 초안은 복구할 수 없어요.',
+  draftRetry: '다시 저장',
+  draftConflict:
+    '다른 탭이나 기기에서 초안이 변경됐어요. 최근 저장본을 보려면 페이지를 다시 열어 주세요. 이 화면의 변경 내용은 저장되지 않았어요.',
   trials: '무료 체험 설정',
-  identifier: '서비스 식별자',
-  product: '상품 정보',
+  product: '서비스 정보',
   inputs: '구매자 입력',
   api: 'API 연결',
-  intro: '아울렛에서 구매자에게 보여줄 상품 정보를 입력해 주세요.',
-  slug: '서비스 식별자는 첫 초안을 저장할 때 자동으로 발급돼요.',
+  intro: '아울렛에서 구매자에게 보여줄 서비스 정보를 입력해 주세요.',
   payout: '정산 설정',
   poolHint: '서비스가 승인되면 전용 큐레이션 풀이 만들어지고 정산 지갑이 고정돼요.',
-  wallet: '정산 받을 인증 지갑',
-  walletHint: '본인 인증을 마친 개인 지갑을 선택하세요. 지갑 설정에서 등록할 수 있어요.',
+  wallet: '정산 받을 지갑',
+  manageWallets: '지갑 관리',
+  settlementFlow:
+    '구매자가 결제하면 금액이 에스크로에 보관돼요. 결과가 준비된 뒤 기본 7일 동안 결제 금액이 에스크로에 남아 있으면 구매자가 환불을 신청할 수 있어요. 환불을 검토하는 동안 정산은 보류돼요.',
+  paymentMethods: '결제 수단',
+  paymentAsset: '결제 자산',
+  paymentPrice: '가격',
+  addPaymentAsset: '결제 수단 추가',
+  removePaymentAsset: '결제 수단 삭제',
+  precision: '소수점 3자리까지 입력할 수 있어요.',
+  noPaymentAssets: '현재 선택할 수 있는 결제 자산이 없어요.',
   exampleName: '주간 마켓 브리프',
   next: '다음',
   previous: '이전',
-  choose: '선택해 주세요',
   local: '이 탭에 임시 저장',
   localSaved: '이 브라우저 탭에 임시 저장했어요.',
   localError: '브라우저에 임시 저장하지 못했어요.',
@@ -122,10 +150,13 @@ const ko: Copy = {
   schemaString:
     '문자열 필드의 maxLength를 1~10,000으로 입력하고 minLength를 확인해 주세요.',
   requiredFields: 'required에는 properties에 정의한 필드 이름을 넣어 주세요.',
-  missingInfo: '서비스 이름과 소개를 입력해 주세요.',
-  badPrice: '0보다 큰 BOUT 가격을 소수점 18자리 이내로 입력해 주세요.',
+  missingInfo: '서비스 이름과 소개를 모두 입력해 주세요.',
+  badPrice:
+    '결제 수단마다 사용 가능한 자산을 고르고 0보다 큰 가격을 소수점 3자리 이내로 입력해 주세요.',
   missingPayout: '본인 인증을 마친 정산 지갑을 선택해 주세요.',
   lockedWallet: '서비스의 정산 지갑이 이미 확정됐어요. 초안을 다시 열어 확인해 주세요.',
+  unverifiedLockedWallet:
+    '계속하려면 지갑 관리에서 이 서비스의 정산 지갑을 다시 인증해 주세요.',
   badTrial:
     '무료 체험을 끄려면 두 값을 모두 0으로, 제공하려면 계정당 1~100회, 하루 1~1,000회로 설정하세요.',
   badOrigin: '경로, 쿼리, 인증 정보가 없는 공개 HTTPS 도메인을 입력해 주세요.',
@@ -136,28 +167,40 @@ const ko: Copy = {
   reviewFailed:
     '초안은 저장했어요. 검토 요청을 다시 시도하거나 저장된 초안을 열어 주세요.',
   openDraft: '저장된 초안 열기',
-  noWallet: '서비스를 제출하려면 지갑을 등록하고 본인 인증을 마쳐 주세요.',
+  noWallet: '서비스를 등록하려면 지갑 관리에서 지갑을 등록하고 본인 인증을 마쳐 주세요.',
   resultExample: '완료 응답 예시 · result 필드',
   localHint: '이 계정의 작성 내용을 탭을 닫을 때까지 저장해요.',
 };
 const ja: Copy = {
+  draftSaveFailed: '下書きを保存できませんでした。',
+  draftDeleteFailed: '下書きを削除できませんでした。もう一度お試しください。',
+  draftDeleteConfirm:
+    '保存したサービス登録の下書きを削除します。削除後は元に戻せません。',
+  draftRetry: '保存を再試行',
+  draftConflict:
+    '別のタブや端末で下書きが変更されました。保存済みの内容を開くにはページを開き直してください。この画面の変更は未保存です。',
   trials: '無料体験の設定',
-  identifier: 'サービス識別子',
-  product: '商品情報',
+  product: 'サービス情報',
   inputs: '購入者の入力',
   api: 'API連携',
-  intro: 'アウトレットで購入者に表示する商品情報を入力してください。',
-  slug: 'サービス識別子は下書きの初回保存時に自動発行されます。',
+  intro: 'アウトレットで購入者に表示するサービス情報を入力してください。',
   payout: '売上の受取設定',
   poolHint:
     '承認時にこのサービス専用のキュレーションプールが作成され、受取ウォレットが確定します。',
-  wallet: '認証済み受取ウォレット',
-  walletHint:
-    '本人認証済みの個人ウォレットを選択してください。ウォレット設定から登録できます。',
+  wallet: '受取ウォレット',
+  manageWallets: 'ウォレット管理',
+  settlementFlow:
+    '購入者の支払額はエスクローに保管されます。結果が用意されてから通常7日間、支払額がエスクローにある間は購入者が返金を申請できます。返金の審査中は精算を保留します。',
+  paymentMethods: '支払い方法',
+  paymentAsset: '決済資産',
+  paymentPrice: '価格',
+  addPaymentAsset: '支払い方法を追加',
+  removePaymentAsset: '支払い方法を削除',
+  precision: '小数点以下3桁まで入力できます。',
+  noPaymentAssets: '現在利用できる決済資産はありません。',
   exampleName: '週間マーケットレポート',
   next: '次へ',
   previous: '戻る',
-  choose: '選択してください',
   local: 'このタブに一時保存',
   localSaved: 'このタブに一時保存しました。',
   localError: 'ブラウザーに一時保存できませんでした。',
@@ -190,10 +233,13 @@ const ja: Copy = {
   schemaString: '文字列のmaxLengthを1〜10,000で設定し、minLengthを確認してください。',
   requiredFields: 'requiredにはpropertiesで定義した項目名を指定してください。',
   missingInfo: 'サービス名と説明を入力してください。',
-  badPrice: '0より大きいBOUT価格を小数点以下18桁以内で入力してください。',
+  badPrice:
+    '支払い方法ごとに利用可能な資産を選び、0より大きい価格を小数点以下3桁以内で入力してください。',
   missingPayout: '認証済みの受取ウォレットを選択してください。',
   lockedWallet:
     '受取ウォレットがすでに確定しています。下書きを開き直して確認してください。',
+  unverifiedLockedWallet:
+    '続けるには、ウォレット管理でこのサービスの受取ウォレットを再認証してください。',
   badTrial:
     '無料体験を無効にするには両方を0に、有効にするにはアカウントあたり1〜100回、1日1〜1,000回に設定してください。',
   badOrigin: 'パス、クエリ、認証情報を含まない公開HTTPSドメインを指定してください。',
@@ -205,7 +251,8 @@ const ja: Copy = {
   reviewFailed:
     '下書きを保存しました。審査申請を再試行するか、保存した下書きを開いてください。',
   openDraft: '保存した下書きを開く',
-  noWallet: '提出するにはウォレットを登録して本人認証を完了してください。',
+  noWallet:
+    'サービスを登録するには、ウォレット管理でウォレットを登録し、認証を完了してください。',
   resultExample: '完了レスポンスの例 · resultフィールド',
   localHint: '入力内容をこのアカウントのタブを閉じるまで保存します。',
 };

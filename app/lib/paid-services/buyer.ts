@@ -1,3 +1,5 @@
+import { formatUnits } from 'viem';
+
 import type { OrderDto } from './types';
 
 const en = {
@@ -7,6 +9,7 @@ const en = {
   historyIntro: 'Check your recent runs and reopen the results saved to your library.',
   orderNumber: 'Order number',
   orderedAt: 'Ordered on',
+  asset: 'Payment asset',
   network: 'Payment network',
   relatedOrder: 'Related order',
   readResult: 'View result',
@@ -44,6 +47,7 @@ const ko: typeof en = {
   historyIntro: '최근 실행 상태를 확인하고, 보관함에 저장된 결과를 다시 열어보세요.',
   orderNumber: '주문 번호',
   orderedAt: '주문 일시',
+  asset: '결제 자산',
   network: '결제 네트워크',
   relatedOrder: '관련 주문',
   readResult: '실행 결과 보기',
@@ -81,6 +85,7 @@ const ja: typeof en = {
   historyIntro: '最近の実行状況を確認し、ライブラリに保存された結果を読み返せます。',
   orderNumber: '注文番号',
   orderedAt: '注文日時',
+  asset: '決済資産',
   network: '決済ネットワーク',
   relatedOrder: '関連する注文',
   readResult: '実行結果を見る',
@@ -113,6 +118,10 @@ const ja: typeof en = {
 };
 export function buyerCopy(language: string) {
   return language.startsWith('ko') ? ko : language.startsWith('ja') ? ja : en;
+}
+
+export function orderPrice(order: OrderDto) {
+  return `${formatUnits(BigInt(order.priceAtomic), order.tokenDecimals ?? 18)} ${order.tokenSymbol ?? 'BOUT'}`;
 }
 
 export function orderLabel(order: OrderDto, language: string) {

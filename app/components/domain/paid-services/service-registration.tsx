@@ -1,26 +1,60 @@
-import { useEffect, useRef, useState } from 'react';
-import { formatUnits, parseUnits } from 'viem';
+import { Check } from 'lucide-react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { useBeforeUnload, useBlocker } from 'react-router';
 
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+} from '~/components/ui/primitives/alert-dialog';
 import { Button } from '~/components/ui/primitives/button';
-import { uiLanguage, useUiLanguage } from '~/lib/i18n';
+import { ButtonSpinner } from '~/components/ui/primitives/button/button';
+import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import {
   buildProvider,
+  buildRegistrationPaymentOptions,
+  defaultRegistrationWallet,
   exampleSchema,
+  initialRegistrationPrices,
   previewSchema,
-  type ProductFields,
   type ProviderFields,
   readProvider,
   type RegistrationChoices,
+  registrationEmbedPolicy,
   type SellerConfiguration,
+  serviceRegistrationSource,
+  serviceRegistrationText,
   validateProduct,
   validateProvider,
 } from '~/lib/paid-services/registration';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
+import {
+  readRegistrationDraft,
+  RegistrationDraftController,
+  type RegistrationDraftData,
+  registrationDraftTransport,
+  type ServiceRegistrationDraft,
+} from '~/lib/paid-services/registration-draft';
+import { readLegacyRegistrationDraft } from '~/lib/paid-services/registration-draft-legacy';
+import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
 import type { RegisterServiceInput, ServiceDto } from '~/lib/paid-services/types';
 
 import { ProductStep, ProviderStep, SchemaStep } from './service-registration-steps';
+import {
+  invalidServiceThumbnailMessage,
+  ServiceRegistrationThumbnail,
+} from './service-registration-thumbnail';
 import { ServiceError } from './service-ui';
 import { serviceText } from './service-widget';
 
@@ -39,60 +73,146 @@ export function ServiceRegistration({
   existing,
   configuration,
   choices,
+  walletPath,
   draftOwnerId,
+  initialDraft,
+  onDiscarded,
   onSaved,
 }: {
   existing?: ServiceDto;
   configuration?: SellerConfiguration;
-  choices?: RegistrationChoices;
+  choices: RegistrationChoices;
+  walletPath: string;
   draftOwnerId?: string;
+  initialDraft?: ServiceRegistrationDraft;
+  onDiscarded?: () => void;
   onSaved: (service: ServiceDto, outcome: 'draft' | 'review') => void;
 }) {
   const locale = uiLanguage(useUiLanguage()),
     copy = serviceCopy(locale),
     c = registrationCopy(locale);
-  const [step, setStep] = useState(0);
-  const [data, setData] = useState<ProductFields>(() => ({
-    title: existing ? serviceText(existing.title, locale) : '',
-    description: existing ? serviceText(existing.description, locale) : '',
-    price: existing?.plans[0]
-      ? formatUnits(
-          BigInt(existing.plans[0].priceAtomic),
-          existing.plans[0].tokenDecimals,
-        )
-      : '1',
-    wallet:
-      existing?.curationCreatorAddress ??
-      configuration?.sellerAddress ??
-      choices?.wallets[0]?.value ??
-      '',
-    visibility: existing?.visibility ?? 'PUBLIC',
-    embed: existing?.embedPolicy ?? 'OWNER_ONLY',
-    trialUser: existing?.trial.perAccountLifetimeSuccessLimit ?? 0,
-    trialDaily: existing?.trial.globalServiceDailySuccessLimit ?? 0,
-  }));
-  const [schemaText, setSchema] = useState(() =>
-    existing ? JSON.stringify(existing.inputSchema, null, 2) : exampleSchema(locale),
-  );
-  const [base, setBase] = useState(configuration?.providerBinding ?? {});
-  const [provider, setProvider] = useState(() => readProvider(base));
-  const [advanced, setAdvanced] = useState(false),
-    [advancedText, setAdvancedText] = useState('');
-  const [busy, setBusy] = useState(false),
-    dispatching = useRef(false),
-    [error, setError] = useState(''),
-    [message, setMessage] = useState('');
+  const ui = useUiTranslation();
+  const [initial] = useState<RegistrationDraftData>(() => {
+    const restored = readRegistrationDraft(initialDraft?.data);
+    const source = serviceRegistrationSource(existing, locale);
+    const base = configuration?.providerBinding ?? {};
+    const product = restored?.product;
+    return {
+      sourceLocale: restored?.sourceLocale ?? source.sourceLocale,
+      product: {
+        title: product?.title ?? source.title,
+        description: product?.description ?? source.description,
+        prices:
+          product?.prices ?? initialRegistrationPrices(choices.paymentAssets, existing),
+        wallet:
+          existing?.curationCreatorAddress ??
+          defaultRegistrationWallet(
+            choices.wallets,
+            product?.wallet ?? configuration?.sellerAddress,
+          ),
+        visibility: product?.visibility ?? existing?.visibility ?? 'PUBLIC',
+        embed: registrationEmbedPolicy(product?.embed ?? existing?.embedPolicy),
+        trialUser:
+          product?.trialUser ?? existing?.trial.perAccountLifetimeSuccessLimit ?? 0,
+        trialDaily:
+          product?.trialDaily ?? existing?.trial.globalServiceDailySuccessLimit ?? 0,
+      },
+      thumbnail: restored
+        ? restored.thumbnail
+        : parseServiceThumbnail(existing?.thumbnail),
+      provider: restored?.provider ?? readProvider(base),
+      schema:
+        restored?.schema ??
+        (existing
+          ? JSON.stringify(existing.inputSchema, null, 2)
+          : exampleSchema(locale)),
+      base: restored?.base ?? base,
+      advanced: restored?.advanced ?? false,
+      advancedText: restored?.advancedText ?? '',
+      step: restored?.step ?? 0,
+    };
+  });
+  const [step, setStep] = useState(initial.step);
+  const [sourceLocale, setSourceLocale] = useState(initial.sourceLocale);
+  const [data, setData] = useState(initial.product);
+  const [thumbnail, setThumbnail] = useState(initial.thumbnail);
+  const [thumbnailPending, setThumbnailPending] = useState(false);
+  const [schemaText, setSchema] = useState(initial.schema);
+  const [base, setBase] = useState(initial.base);
+  const [provider, setProvider] = useState(initial.provider);
+  const [advanced, setAdvanced] = useState(initial.advanced);
+  const [advancedText, setAdvancedText] = useState(initial.advancedText);
+  const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const dispatching = useRef(false);
+  const allowNavigation = useRef(false);
+  const [error, setError] = useState('');
   const [savedDraft, setSavedDraft] = useState<ServiceDto | null>(null);
-  const key =
-    !existing && draftOwnerId
-      ? `boutlet.service-registration.v1.${draftOwnerId}.${locale}`
-      : null;
+  const [draft] = useState(
+    () =>
+      new RegistrationDraftController(
+        initial,
+        initialDraft,
+        registrationDraftTransport(existing?.id),
+      ),
+  );
+  const draftState = useSyncExternalStore(
+    draft.subscribe,
+    draft.getSnapshot,
+    draft.getSnapshot,
+  );
+  const snapshot = useMemo<RegistrationDraftData>(
+    () => ({
+      sourceLocale,
+      product: data,
+      thumbnail,
+      provider,
+      schema: schemaText,
+      base,
+      advanced,
+      advancedText,
+      step,
+    }),
+    [
+      sourceLocale,
+      data,
+      thumbnail,
+      provider,
+      schemaText,
+      base,
+      advanced,
+      advancedText,
+      step,
+    ],
+  );
+
+  useLayoutEffect(() => {
+    draft.activate();
+    return draft.deactivate;
+  }, [draft]);
+  useLayoutEffect(() => {
+    if (!savedDraft) draft.update(snapshot);
+  }, [draft, savedDraft, snapshot]);
+  const shouldBlock =
+    !savedDraft &&
+    (draftState.dirty || draftState.status === 'saving' || thumbnailPending || busy);
+  const blocker = useBlocker(() => !allowNavigation.current && shouldBlock);
+  useBeforeUnload((event) => {
+    if (!allowNavigation.current && shouldBlock) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  });
   const recoveryKey = draftOwnerId
     ? `boutlet.service-registration.review.v1.${draftOwnerId}.${existing?.id ?? 'new'}`
     : null;
+  const legacyKey = useRef<string | null>(null);
+  const checkedLegacyDraft = useRef(false);
   // Remember an already-created version if a review request is interrupted by a reload.
   useEffect(() => {
-    if (!recoveryKey) return;
+    if (!recoveryKey || initialDraft?.data != null) return;
     try {
       const serialized = sessionStorage.getItem(recoveryKey);
       if (!serialized) return;
@@ -103,100 +223,107 @@ export function ServiceRegistration({
         typeof saved.versionId !== 'string'
       )
         return;
+      draft.deactivate();
       setSavedDraft(saved);
       setStep(2);
     } catch {
       /* Browser storage is optional. */
     }
-  }, [recoveryKey, draftOwnerId]);
-  // A partial draft is private to this signed-in account and browser tab.
+  }, [draft, recoveryKey, draftOwnerId, initialDraft?.data]);
   useEffect(() => {
-    if (!key) return;
+    if (checkedLegacyDraft.current || !draftOwnerId || existing || initialDraft?.revision)
+      return;
+    checkedLegacyDraft.current = true;
     try {
-      const raw = sessionStorage.getItem(key);
-      if (!raw) return;
-      const draft = JSON.parse(raw);
-      if (!draft || draft.version !== 1 || !draft.data || !draft.provider) return;
-      if (
-        !['title', 'description', 'price', 'wallet'].every(
-          (k) => typeof draft.data[k] === 'string',
-        ) ||
-        !['PUBLIC', 'UNLISTED', 'PRIVATE'].includes(draft.data.visibility) ||
-        !['OWNER_ONLY', 'ALLOWLIST', 'PUBLIC', 'DISABLED'].includes(draft.data.embed) ||
-        !Number.isSafeInteger(draft.data.trialUser) ||
-        !Number.isSafeInteger(draft.data.trialDaily) ||
-        !['origin', 'execute', 'status', 'audience'].every(
-          (k) => typeof draft.provider[k] === 'string',
-        ) ||
-        typeof draft.schema !== 'string' ||
-        typeof draft.advancedText !== 'string'
-      )
-        return;
-      setData((p) => ({
-        ...p,
-        ...draft.data,
-        wallet: existing?.curationCreatorAddress ?? draft.data.wallet,
-      }));
-      setProvider((p) => ({ ...p, ...draft.provider }));
-      setSchema(draft.schema);
-      setAdvancedText(draft.advancedText);
-      setAdvanced(draft.advanced === true);
-      setBase(draft.base ?? {});
-      setStep(
-        Number.isInteger(draft.step) && draft.step >= 0 && draft.step <= 2
-          ? draft.step
-          : 0,
-      );
-      setMessage(c.restored);
+      const locales = new Set([locale, 'en' as const, 'ko' as const, 'ja' as const]);
+      for (const draftLocale of locales) {
+        const key = `boutlet.service-registration.v1.${draftOwnerId}.${draftLocale}`;
+        const raw = sessionStorage.getItem(key);
+        if (!raw) continue;
+        const restored = readLegacyRegistrationDraft(
+          JSON.parse(raw),
+          draftLocale,
+          initial,
+        );
+        if (!restored) continue;
+        legacyKey.current = key;
+        setSourceLocale(restored.sourceLocale);
+        setData(restored.product);
+        setThumbnail(restored.thumbnail);
+        setProvider(restored.provider);
+        setSchema(restored.schema);
+        setBase(restored.base);
+        setAdvanced(restored.advanced);
+        setAdvancedText(restored.advancedText);
+        setStep(restored.step);
+        break;
+      }
     } catch {
-      /* Storage may be unavailable or contain an obsolete draft. */
+      /* Optional browser storage. */
     }
-  }, [key, c.restored, existing?.curationCreatorAddress]);
+  }, [draftOwnerId, existing, initialDraft?.revision, initial, locale]);
+  function forgetLegacyDraft() {
+    if (!legacyKey.current) return;
+    try {
+      sessionStorage.removeItem(legacyKey.current);
+      legacyKey.current = null;
+    } catch {
+      /* Optional browser storage. */
+    }
+  }
+  useEffect(() => {
+    if (draftState.status === 'saved') forgetLegacyDraft();
+  }, [draftState.status]);
   function clearFeedback() {
     setError('');
-    setMessage('');
   }
   function move(next: number) {
     clearFeedback();
     setStep(next);
   }
-  function localSave() {
-    if (!key) return;
+  async function discard() {
+    setDeleting(true);
+    clearFeedback();
     try {
-      sessionStorage.setItem(
-        key,
-        JSON.stringify({
-          version: 1,
-          data,
-          provider,
-          base,
-          schema: schemaText,
-          advanced,
-          advancedText,
-          step,
-        }),
-      );
-      setError('');
-      setMessage(c.localSaved);
+      await draft.discard();
+      forgetLegacyDraft();
+      draft.deactivate();
+      allowNavigation.current = true;
+      setDiscardOpen(false);
+      onDiscarded?.();
     } catch {
-      setError(c.localError);
+      setError(
+        draft.getSnapshot().status === 'conflict' ? c.draftConflict : c.draftDeleteFailed,
+      );
+    } finally {
+      setDeleting(false);
     }
   }
-  function forgetLocal() {
-    if (key)
-      try {
-        sessionStorage.removeItem(key);
-      } catch {
-        /* Optional browser storage. */
-      }
+  async function leaveAfterSave() {
+    if (blocker.state !== 'blocked' || thumbnailPending) return;
+    setLeaving(true);
+    clearFeedback();
+    try {
+      draft.update(snapshot);
+      await draft.flush();
+      allowNavigation.current = true;
+      blocker.proceed();
+    } catch {
+      setError(
+        draft.getSnapshot().status === 'conflict' ? c.draftConflict : c.draftSaveFailed,
+      );
+    } finally {
+      setLeaving(false);
+    }
   }
   function showFieldError(index: number, reason: keyof typeof c) {
     setStep(index);
     setError(c[reason]);
-    setMessage('');
   }
   function next() {
-    const issue = step === 0 ? validateProduct(data) : previewSchema(schemaText).issue;
+    if (thumbnailPending) return;
+    const issue =
+      step === 0 ? validateProduct(data, choices) : previewSchema(schemaText).issue;
     if (issue) {
       showFieldError(step, issue);
       return;
@@ -224,17 +351,18 @@ export function ServiceRegistration({
       } catch {
         /* Optional browser storage. */
       }
+    allowNavigation.current = true;
     onSaved(service, outcome);
   }
   async function persist(review: boolean) {
-    if (dispatching.current) return;
+    if (dispatching.current || thumbnailPending || deleting) return;
     let service = savedDraft;
     dispatching.current = true;
     setBusy(true);
     clearFeedback();
     try {
       if (!service) {
-        const productIssue = validateProduct(data),
+        const productIssue = validateProduct(data, choices),
           { schema, issue } = previewSchema(schemaText);
         const binding = advanced
           ? parseBinding(advancedText)
@@ -256,15 +384,31 @@ export function ServiceRegistration({
           showFieldError(2, apiIssue);
           return;
         }
+        const paymentOptions = buildRegistrationPaymentOptions(
+          data.prices,
+          choices.paymentAssets,
+        );
+        if (!paymentOptions) {
+          showFieldError(0, 'badPrice');
+          return;
+        }
+        draft.update(snapshot);
+        const draftRevision = await draft.flush();
         const payload: RegisterServiceInput = {
-          title: { ...existing?.title, [locale]: data.title.trim() },
-          description: { ...existing?.description, [locale]: data.description.trim() },
+          i18n: serviceRegistrationText(
+            data.title,
+            data.description,
+            sourceLocale,
+            existing,
+          ),
+          ...(draft.getSnapshot().hasDraft ? { draftRevision } : {}),
           visibility: data.visibility,
           embedPolicy: data.embed,
           sellerAddress: data.wallet,
+          thumbnailFileId: thumbnail?.fileId ?? null,
           inputSchema: schema,
           providerBinding: binding,
-          priceAtomic: parseUnits(data.price, 18).toString(),
+          paymentOptions,
           refundWindowSeconds: existing?.plans[0]?.refundWindowSeconds ?? 604800,
           trial: {
             enabled: data.trialUser > 0 && data.trialDaily > 0,
@@ -277,6 +421,7 @@ export function ServiceRegistration({
           { body: payload },
         );
         service = result.service;
+        draft.deactivate();
         setSavedDraft(service);
         if (review && recoveryKey) {
           try {
@@ -285,7 +430,6 @@ export function ServiceRegistration({
             /* In-memory retry remains available. */
           }
         }
-        forgetLocal();
       }
       if (review) {
         await serviceRequest(`seller/services/${service.id}/submit`, {
@@ -296,10 +440,28 @@ export function ServiceRegistration({
     } catch (err) {
       if (service) {
         setError(c.reviewFailed);
+      } else if (
+        err instanceof ServiceApiError &&
+        err.code === 'SERVICE_DRAFT_CONFLICT'
+      ) {
+        draft.markConflict();
+        setError(c.draftConflict);
+      } else if (draft.getSnapshot().status === 'conflict') {
+        setError(c.draftConflict);
+      } else if (draft.getSnapshot().status === 'error') {
+        setError(c.draftSaveFailed);
       } else if (err instanceof ServiceApiError) {
         if (err.code === 'SERVICE_POOL_WALLET_LOCKED') showFieldError(0, 'lockedWallet');
         else if (err.code === 'VERIFIED_SELLER_WALLET_REQUIRED')
           showFieldError(0, 'missingPayout');
+        else if (err.code === 'INVALID_SERVICE_THUMBNAIL') {
+          setStep(0);
+          setError(invalidServiceThumbnailMessage(locale));
+        } else if (
+          err.code === 'LOCALIZED_TEXT_REQUIRED' ||
+          err.code === 'INVALID_LOCALIZED_TEXT'
+        )
+          showFieldError(0, 'missingInfo');
         else if (err.code.includes('SCHEMA') || err.code.includes('INPUT_'))
           showFieldError(1, 'schemaFields');
         else if (
@@ -322,6 +484,20 @@ export function ServiceRegistration({
     }
   }
   const steps = [c.product, c.inputs, c.api];
+  const locked = busy || deleting || leaving;
+  const conflict = draftState.status === 'conflict';
+  const saving = draftState.status === 'saving';
+  const statusLabel = thumbnailPending
+    ? ui('editor.uploadingFile_f65b0')
+    : deleting || saving || draftState.status === 'pending'
+      ? ui('editor.saving_075d5')
+      : conflict
+        ? c.draftConflict
+        : draftState.status === 'error'
+          ? c.draftSaveFailed
+          : draftState.status === 'saved'
+            ? ui('editor.draftSaved_bfa1e')
+            : ui('editor.changesSaveAutomatically_64cb4');
   const stepHeader = useRef<HTMLOListElement>(null);
   const lastStep = useRef(step);
   useEffect(() => {
@@ -354,12 +530,10 @@ export function ServiceRegistration({
       {savedDraft ? (
         <section className="rounded-2xl border border-border-subtle p-5">
           <h2 className="font-bold">{serviceText(savedDraft.title, locale)}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {copy.saved} · {savedDraft.slug}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{copy.saved}</p>
         </section>
       ) : (
-        <fieldset disabled={busy} className="min-w-0">
+        <fieldset disabled={locked} className="min-w-0">
           {step === 0 && (
             <ProductStep
               locale={locale}
@@ -369,8 +543,19 @@ export function ServiceRegistration({
                 setData((p) => ({ ...p, ...v }));
               }}
               choices={choices}
+              walletPath={walletPath}
               lockedWallet={existing?.curationCreatorAddress ?? undefined}
-              slug={existing?.slug}
+              thumbnailField={
+                <ServiceRegistrationThumbnail
+                  locale={locale}
+                  thumbnail={thumbnail}
+                  onChange={(image) => {
+                    clearFeedback();
+                    setThumbnail(image);
+                  }}
+                  onPendingChange={setThumbnailPending}
+                />
+              }
             />
           )}
           {step === 1 && (
@@ -403,36 +588,66 @@ export function ServiceRegistration({
         </fieldset>
       )}
       {error && <ServiceError message={error} />}
-      {message && (
-        <p role="status" className="text-sm text-brand">
-          {message}
-        </p>
-      )}
       <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
-        {key && !savedDraft && (
-          <Button
-            type="button"
-            title={c.localHint}
-            appearance="ghost"
-            disabled={busy}
-            onClick={localSave}
-          >
-            {c.local}
-          </Button>
+        {!savedDraft && (
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <span
+              role="status"
+              className="flex items-center gap-2 text-xs text-muted-foreground"
+            >
+              {thumbnailPending || saving || deleting ? (
+                <ButtonSpinner className="size-4 animate-spin" />
+              ) : draftState.status === 'saved' ? (
+                <Check className="size-4 text-brand-text" aria-hidden="true" />
+              ) : null}
+              {statusLabel}
+            </span>
+            {draftState.status === 'error' && (
+              <Button
+                type="button"
+                appearance="ghost"
+                tone="neutral"
+                size="xs"
+                disabled={locked || thumbnailPending}
+                onClick={() => {
+                  clearFeedback();
+                  void draft.flush().catch(() => {});
+                }}
+              >
+                {c.draftRetry}
+              </Button>
+            )}
+            {(draftState.hasDraft || draftState.dirty) && !conflict && (
+              <Button
+                type="button"
+                appearance="ghost"
+                tone="danger"
+                size="xs"
+                aria-label={ui('editor.deleteDraft_5d07a')}
+                disabled={locked || thumbnailPending}
+                onClick={() => {
+                  clearFeedback();
+                  setDiscardOpen(true);
+                }}
+              >
+                {ui('editor.delete_fc81e')}
+              </Button>
+            )}
+          </div>
         )}
         <div className="ml-auto flex flex-wrap justify-end gap-2">
           {step > 0 && !savedDraft && (
             <Button
               type="button"
               appearance="outline"
-              disabled={busy}
+              disabled={locked || thumbnailPending}
               onClick={() => move(step - 1)}
             >
               {c.previous}
             </Button>
           )}
           {step < 2 ? (
-            <Button type="button" onClick={next}>
+            <Button type="button" disabled={locked || thumbnailPending} onClick={next}>
               {c.next}
             </Button>
           ) : (
@@ -440,20 +655,107 @@ export function ServiceRegistration({
               <Button
                 type="button"
                 appearance="outline"
-                disabled={busy}
+                disabled={locked || conflict}
                 onClick={() =>
                   savedDraft ? finish(savedDraft, 'draft') : void persist(false)
                 }
               >
                 {savedDraft ? c.openDraft : existing ? copy.newVersion : copy.save}
               </Button>
-              <Button type="button" disabled={busy} onClick={() => void persist(true)}>
+              <Button
+                type="button"
+                disabled={locked || conflict}
+                onClick={() => void persist(true)}
+              >
                 {copy.submit}
               </Button>
             </>
           )}
         </div>
       </footer>
+      <AlertDialog
+        open={discardOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDiscardOpen(open);
+        }}
+      >
+        <AlertDialogContent size="sm">
+          <AlertDialogTitle>{ui('editor.deleteThisDraft_6511f')}</AlertDialogTitle>
+          <AlertDialogDescription>{c.draftDeleteConfirm}</AlertDialogDescription>
+          {error && <ServiceError message={error} />}
+          <AlertDialogFooter>
+            <Button
+              type="button"
+              appearance="outline"
+              tone="neutral"
+              disabled={deleting}
+              onClick={() => setDiscardOpen(false)}
+            >
+              {ui('editor.cancel_19b2d')}
+            </Button>
+            <Button
+              type="button"
+              tone="danger"
+              loading={deleting}
+              disabled={deleting}
+              onClick={() => void discard()}
+            >
+              {ui('editor.delete_fc81e')}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog
+        open={blocker.state === 'blocked'}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === 'blocked' && !leaving && !busy) blocker.reset();
+        }}
+      >
+        <AlertDialogContent size="md">
+          <AlertDialogTitle>{ui('editor.leaveThisDraft_4066a')}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {thumbnailPending
+              ? ui('editor.anUploadIsInProgressLeavingWillCancelIt_102f1')
+              : ui('editor.youHaveChangesThatHavenTBeenSavedYet_61b12')}
+          </AlertDialogDescription>
+          {error && <ServiceError message={error} />}
+          <AlertDialogFooter className="flex-wrap">
+            <Button
+              type="button"
+              appearance="ghost"
+              tone="neutral"
+              disabled={leaving || busy}
+              onClick={() => blocker.state === 'blocked' && blocker.reset()}
+            >
+              {ui('editor.keepWriting_5ee3e')}
+            </Button>
+            <Button
+              type="button"
+              appearance="outline"
+              tone="neutral"
+              disabled={leaving || busy}
+              onClick={() => {
+                if (blocker.state !== 'blocked') return;
+                draft.deactivate();
+                allowNavigation.current = true;
+                blocker.proceed();
+              }}
+            >
+              {ui('editor.leaveWithoutSaving_6c825')}
+            </Button>
+            <Button
+              type="button"
+              loading={leaving}
+              disabled={
+                leaving || busy || thumbnailPending || draftState.status === 'conflict'
+              }
+              onClick={() => void leaveAfterSave()}
+            >
+              {ui('editor.saveAndLeave_205fd')}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

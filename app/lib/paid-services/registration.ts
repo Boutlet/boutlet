@@ -1,11 +1,47 @@
-import { parseUnits } from 'viem';
+import { formatUnits, parseUnits } from 'viem';
 
 import { serviceInputFields } from './input';
-import type { ServiceDto, ServiceLocale } from './types';
+import type {
+  RegistrationPaymentAsset,
+  ServiceDto,
+  ServiceLocale,
+  ServiceTextI18n,
+} from './types';
 
 export type RegistrationChoices = {
-  wallets: { value: string; label: string }[];
+  wallets: { value: string; label: string | null; isPrimary: boolean }[];
+  paymentAssets: RegistrationPaymentAsset[];
 };
+export type RegistrationPrice = { assetId: string; amount: string };
+export const registrationAssetId = (
+  asset: Pick<RegistrationPaymentAsset, 'chainId' | 'tokenAddress'>,
+) => `${asset.chainId}:${asset.tokenAddress.toLowerCase()}`;
+
+export function defaultRegistrationWallet(
+  wallets: RegistrationChoices['wallets'],
+  savedWallet?: string,
+) {
+  return (
+    wallets.find((wallet) => wallet.value.toLowerCase() === savedWallet?.toLowerCase())
+      ?.value ??
+    wallets.find((wallet) => wallet.isPrimary)?.value ??
+    wallets[0]?.value ??
+    ''
+  );
+}
+
+export function initialRegistrationPrices(
+  assets: RegistrationPaymentAsset[],
+  existing?: Pick<ServiceDto, 'plans'>,
+): RegistrationPrice[] {
+  if (existing?.plans.length) {
+    return existing.plans.map((plan) => ({
+      assetId: registrationAssetId(plan),
+      amount: formatUnits(BigInt(plan.priceAtomic), plan.tokenDecimals),
+    }));
+  }
+  return assets.length ? [{ assetId: registrationAssetId(assets[0]), amount: '1' }] : [];
+}
 export type ProviderFields = {
   origin: string;
   execute: string;
@@ -19,13 +55,78 @@ export type SellerConfiguration = {
 export type ProductFields = {
   title: string;
   description: string;
-  price: string;
+  prices: RegistrationPrice[];
   wallet: string;
   visibility: ServiceDto['visibility'];
-  embed: ServiceDto['embedPolicy'];
+  embed: Exclude<ServiceDto['embedPolicy'], 'ALLOWLIST'>;
   trialUser: number;
   trialDaily: number;
 };
+
+const serviceLocales = ['en', 'ko', 'ja'] as const;
+type ExistingServiceText = Pick<ServiceDto, 'i18n' | 'title' | 'description'>;
+
+export function registrationEmbedPolicy(
+  policy?: ServiceDto['embedPolicy'],
+): ProductFields['embed'] {
+  return policy === 'PUBLIC' || policy === 'DISABLED' ? policy : 'OWNER_ONLY';
+}
+
+export function serviceRegistrationSource(
+  existing: ExistingServiceText | undefined,
+  locale: ServiceLocale,
+) {
+  if (!existing) return { title: '', description: '', sourceLocale: locale };
+  const title = existing.i18n?.title ?? existing.title;
+  const description = existing.i18n?.description ?? existing.description;
+  const sourceLocale =
+    existing.i18n?.sourceLocale ??
+    [locale, ...serviceLocales].find((lang) => title[lang] && description[lang]) ??
+    serviceLocales.find((lang) => title[lang] || description[lang]) ??
+    locale;
+  return {
+    title: title[sourceLocale] ?? '',
+    description: description[sourceLocale] ?? '',
+    sourceLocale,
+  };
+}
+
+function registrationSourceLocale(text: string, fallback: ServiceLocale): ServiceLocale {
+  const hasHangul = /\p{Script=Hangul}/u.test(text);
+  const hasKana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(text);
+  if (hasHangul && hasKana) return fallback;
+  if (hasHangul) return 'ko';
+  if (hasKana || /\p{Script=Han}/u.test(text)) return 'ja';
+  return /\p{Script=Latin}/u.test(text) ? 'en' : fallback;
+}
+
+export function serviceRegistrationText(
+  titleInput: string,
+  descriptionInput: string,
+  locale: ServiceLocale,
+  existing?: ExistingServiceText,
+): ServiceTextI18n {
+  const title = titleInput.trim();
+  const description = descriptionInput.trim();
+  const original = serviceRegistrationSource(existing, locale);
+  const sameTitle = title === original.title;
+  const sameDescription = description === original.description;
+  const sourceLocale =
+    existing && (sameTitle || sameDescription)
+      ? original.sourceLocale
+      : registrationSourceLocale(`${title} ${description}`, original.sourceLocale);
+  return {
+    sourceLocale,
+    title:
+      existing && sameTitle
+        ? { ...(existing.i18n?.title ?? existing.title) }
+        : { [sourceLocale]: title },
+    description:
+      existing && sameDescription
+        ? { ...(existing.i18n?.description ?? existing.description) }
+        : { [sourceLocale]: description },
+  };
+}
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -221,12 +322,46 @@ export function validateProvider(binding: Record<string, unknown>) {
   return null;
 }
 
-export function validateProduct(p: ProductFields) {
+/** Accept edits to a human-readable amount without rounding or truncating text. */
+export function isRegistrationPriceInput(value: string) {
+  return /^\d{0,78}(?:\.\d{0,3})?$/.test(value);
+}
+
+export function buildRegistrationPaymentOptions(
+  prices: RegistrationPrice[],
+  assets: RegistrationPaymentAsset[],
+) {
+  if (
+    !prices.length ||
+    new Set(prices.map(({ assetId }) => assetId)).size !== prices.length
+  )
+    return null;
+  const paymentOptions = [];
+  for (const { assetId, amount } of prices) {
+    const asset = assets.find((item) => registrationAssetId(item) === assetId);
+    if (!asset || !/^\d{1,78}(?:\.\d{1,3})?$/.test(amount)) return null;
+    const precision = amount.split('.')[1]?.length ?? 0;
+    if (precision > asset.tokenDecimals) return null;
+    const atomic = parseUnits(amount, asset.tokenDecimals);
+    if (atomic <= 0n || atomic >= 2n ** 256n) return null;
+    paymentOptions.push({
+      chainId: asset.chainId,
+      tokenAddress: asset.tokenAddress,
+      priceAtomic: atomic.toString(),
+    });
+  }
+  return paymentOptions;
+}
+
+export function validateProduct(p: ProductFields, choices: RegistrationChoices) {
   if (!p.title.trim() || !p.description.trim()) return 'missingInfo';
-  if (!/^\d{1,78}(?:\.\d{1,18})?$/.test(p.price)) return 'badPrice';
-  const atomic = parseUnits(p.price, 18);
-  if (atomic <= 0n || atomic >= 2n ** 256n) return 'badPrice';
-  if (!/^0x[0-9a-fA-F]{40}$/.test(p.wallet)) return 'missingPayout';
+  if (!choices.paymentAssets.length) return 'noPaymentAssets';
+  if (!buildRegistrationPaymentOptions(p.prices, choices.paymentAssets))
+    return 'badPrice';
+  if (
+    !choices.wallets.some(({ value }) => value.toLowerCase() === p.wallet.toLowerCase())
+  )
+    return 'missingPayout';
   if (
     (p.trialUser === 0) !== (p.trialDaily === 0) ||
     !Number.isInteger(p.trialUser) ||

@@ -62,6 +62,7 @@ export type OutletService = {
   id: string;
   title: string | null;
   description: string | null;
+  thumbnailUrl: string | null;
   versionId: string | null;
   planId: string | null;
   priceDisplay: string | null;
