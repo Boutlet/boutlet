@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { ServiceApiError } from './client';
+import { buildProvider, validateProvider } from './registration';
 import {
+  readRegistrationDraft,
   RegistrationDraftController,
   type RegistrationDraftData,
   type ServiceRegistrationDraft,
@@ -44,6 +46,50 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+test('restoring an advanced draft fills the API fields and retains query and cancellation settings', () => {
+  const provider = {
+    origin: 'https://api.example.com',
+    execute: '/jobs',
+    status: '/status',
+    audience: 'seller:brief',
+  };
+  const query = { id: { source: 'runId' } };
+  const cancel = { method: 'POST', pathTemplate: '/jobs/{runId}/cancel' };
+  const binding = buildProvider(provider, { operations: { status: { query }, cancel } });
+  const restored = readRegistrationDraft({
+    ...fields,
+    advanced: true,
+    advancedText: JSON.stringify(binding),
+  });
+
+  assert.ok(restored);
+  assert.deepEqual(restored.provider, provider);
+  assert.equal(restored.advanced, false);
+
+  const updated = buildProvider(
+    { ...restored.provider, execute: '/start' },
+    restored.base,
+  );
+  assert.equal(validateProvider(updated), null);
+  assert.deepEqual(updated.operations, {
+    ...binding.operations,
+    execute: { ...binding.operations.execute, pathTemplate: '/start' },
+    cancel,
+  });
+});
+
+test('an incomplete legacy API binding keeps its saved fields and raw draft text', () => {
+  const draft = {
+    ...fields,
+    provider: { ...fields.provider, origin: 'https://api.example.com' },
+    base: { operations: { status: { query: { id: { source: 'runId' } } } } },
+    advanced: true,
+    advancedText: '{"origin":',
+  };
+  const restored = readRegistrationDraft(draft);
+  assert.deepEqual(restored, draft);
+});
 
 test('registration autosave debounces incomplete input and skips an untouched form', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });

@@ -1,5 +1,5 @@
 import { ServiceApiError, serviceRequest } from './client';
-import type { ProductFields, ProviderFields } from './registration';
+import { type ProductFields, type ProviderFields, readProvider } from './registration';
 import { parseServiceThumbnail } from './thumbnail';
 import type { ServiceLocale, ServiceThumbnail } from './types';
 
@@ -62,6 +62,15 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     (step !== 0 && step !== 1 && step !== 2)
   )
     return null;
+  let restoredBinding: Record<string, unknown> | undefined;
+  if (advanced) {
+    try {
+      const parsed: unknown = JSON.parse(advancedText);
+      if (isRecord(parsed)) restoredBinding = parsed;
+    } catch {
+      // Keep incomplete legacy JSON in the draft and continue with the saved fields.
+    }
+  }
   return {
     sourceLocale,
     product: {
@@ -75,16 +84,18 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
       trialDaily,
     },
     thumbnail: parseServiceThumbnail(value.thumbnail),
-    provider: {
-      origin: provider.origin,
-      execute: provider.execute,
-      status: provider.status,
-      audience: provider.audience,
-    },
+    provider: restoredBinding
+      ? readProvider(restoredBinding)
+      : {
+          origin: provider.origin,
+          execute: provider.execute,
+          status: provider.status,
+          audience: provider.audience,
+        },
     schema,
-    base,
-    advanced,
-    advancedText,
+    base: restoredBinding ?? base,
+    advanced: advanced && !restoredBinding,
+    advancedText: restoredBinding ? '' : advancedText,
     step,
   };
 }

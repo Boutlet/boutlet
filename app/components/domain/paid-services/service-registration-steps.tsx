@@ -4,14 +4,6 @@ import { Link } from 'react-router';
 
 import { InfoIcon } from '~/components/icons';
 import {
-  Accordion,
-  AccordionContent,
-  AccordionHeader,
-  AccordionItem,
-  AccordionPanel,
-  AccordionTrigger,
-} from '~/components/ui/primitives/accordion';
-import {
   AlertDialog,
   AlertDialogClose,
   AlertDialogContent,
@@ -357,66 +349,55 @@ export function ProductStep({
           )}
           <p className={hint}>{c.poolHint}</p>
         </section>
-        <Accordion
-          className="rounded-2xl border-border-subtle shadow-none"
-          defaultValue={data.trialUser || data.trialDaily ? ['trial'] : []}
-        >
-          <AccordionItem value="trial" className="data-open:bg-transparent">
-            <AccordionHeader>
-              <AccordionTrigger className="text-lg font-bold hover:bg-transparent data-panel-open:text-foreground t:px-6">
-                {c.trials}
-              </AccordionTrigger>
-            </AccordionHeader>
-            <AccordionPanel keepMounted>
-              <AccordionContent className="space-y-3 pt-2 text-foreground t:px-6">
-                <div className="grid gap-3 t:grid-cols-2">
-                  {(
-                    [
-                      {
-                        key: 'trialUser',
-                        label: copy.trialUser,
-                        help: copy.trialUserHelp,
-                        max: 100,
-                      },
-                      {
-                        key: 'trialDaily',
-                        label: copy.trialDaily,
-                        help: copy.trialDailyHelp,
-                        max: 1000,
-                      },
-                    ] as const
-                  ).map(({ key, label, help, max }) => (
-                    <div key={key} className="grid gap-2 text-sm font-medium">
-                      <div className="flex items-center gap-1">
-                        <label htmlFor={id + key}>{label}</label>
-                        <Help title={label} muted>
-                          {help}
-                        </Help>
-                      </div>
-                      <NumberField
-                        className="max-w-48"
-                        min={0}
-                        max={max}
-                        step={1}
-                        value={data[key]}
-                        onValueChange={(value) => set({ [key]: value ?? 0 })}
-                      >
-                        <NumberFieldGroup>
-                          <NumberFieldDecrement />
-                          <NumberFieldInput id={id + key} inputMode="numeric" />
-                          <NumberFieldIncrement />
-                        </NumberFieldGroup>
-                      </NumberField>
-                    </div>
-                  ))}
+        <section className={panel} aria-labelledby={id + '-trial'}>
+          <h2 id={id + '-trial'} className="text-lg font-bold">
+            {c.trials}
+          </h2>
+          <div className="grid gap-3 t:grid-cols-2">
+            {(
+              [
+                {
+                  key: 'trialUser',
+                  label: copy.trialUser,
+                  help: copy.trialUserHelp,
+                  max: 100,
+                },
+                {
+                  key: 'trialDaily',
+                  label: copy.trialDaily,
+                  help: copy.trialDailyHelp,
+                  max: 1000,
+                },
+              ] as const
+            ).map(({ key, label, help, max }) => (
+              <div key={key} className="grid gap-2 text-sm font-medium">
+                <div className="flex items-center gap-1">
+                  <label htmlFor={id + key}>{label}</label>
+                  <Help title={label} muted>
+                    {help}
+                  </Help>
                 </div>
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {copy.trialHint}
-                </p>
-              </AccordionContent>
-            </AccordionPanel>
-          </AccordionItem>
-        </Accordion>
+                <NumberField
+                  className="max-w-48"
+                  min={0}
+                  max={max}
+                  step={1}
+                  value={data[key]}
+                  onValueChange={(value) => set({ [key]: value ?? 0 })}
+                >
+                  <NumberFieldGroup>
+                    <NumberFieldDecrement />
+                    <NumberFieldInput id={id + key} inputMode="numeric" />
+                    <NumberFieldIncrement />
+                  </NumberFieldGroup>
+                </NumberField>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            {copy.trialHint}
+          </p>
+        </section>
       </div>
     </div>
   );
@@ -632,78 +613,104 @@ export function SchemaStep({
   );
 }
 
+function ProviderHelpDialog({ locale }: { locale: ServiceLocale }) {
+  const c = registrationCopy(locale);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  return (
+    <Dialog>
+      <DialogTrigger
+        type="button"
+        appearance="ghost"
+        size="xs"
+        tone="neutral"
+        className="text-muted-foreground"
+        iconOnly
+        aria-label={c.apiHelp}
+      >
+        <InfoIcon aria-hidden="true" />
+      </DialogTrigger>
+      <DialogContent
+        size="lg"
+        initialFocus={titleRef}
+        className="max-h-[calc(100dvh-2rem)] gap-4 t:max-h-[calc(100dvh-3rem)]"
+      >
+        <DialogHeader>
+          <DialogTitle ref={titleRef} tabIndex={-1}>
+            {c.apiHelp}
+          </DialogTitle>
+          <DialogDescription>{c.apiIntro}</DialogDescription>
+        </DialogHeader>
+        <DialogBody
+          role="region"
+          aria-label={c.apiHelp}
+          tabIndex={0}
+          className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1"
+        >
+          <ol className="list-decimal space-y-4 pl-5">
+            {c.apiGuide.map(({ title, body }) => (
+              <li key={title} className="space-y-1">
+                <h3 className="font-semibold">{title}</h3>
+                <p className={hint}>{body}</p>
+              </li>
+            ))}
+          </ol>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function ProviderStep({
   locale,
   fields,
   set,
-  advanced,
-  advancedText,
-  setAdvanced,
-  applyAdvanced,
+  needsLegacyReview,
 }: {
   locale: ServiceLocale;
   fields: ProviderFields;
   set: (v: Partial<ProviderFields>) => void;
-  advanced: boolean;
-  advancedText: string;
-  setAdvanced: (v: string) => void;
-  applyAdvanced: (open: boolean) => void;
+  needsLegacyReview?: boolean;
 }) {
   const c = registrationCopy(locale),
     copy = serviceCopy(locale);
+  const id = useId();
   return (
     <div className={columns}>
       <section className={panel}>
         <header>
           <h2 className="flex items-center gap-1 text-lg font-bold">
             {copy.provider}
-            <Help title={c.apiHelp}>{c.apiGuide}</Help>
+            <ProviderHelpDialog locale={locale} />
           </h2>
           <p className={hint}>{c.apiIntro}</p>
         </header>
-        {advanced ? (
-          <Field title={c.advanced}>
-            <TextArea
+        {needsLegacyReview && <p className={hint}>{c.legacyProviderNotice}</p>}
+        {(
+          [
+            ['origin', c.origin, 'https://api.example.com', c.originHelp],
+            ['execute', c.execute, '/runs', c.executeHelp],
+            ['status', c.status, '/runs/{runId}', c.statusHelp],
+            ['audience', c.audience, 'seller:market-brief', c.audienceHelp],
+          ] as const
+        ).map(([key, label, placeholder, detail]) => (
+          <div key={key} className="grid min-w-0 gap-2 text-sm font-medium">
+            <div className="flex items-center gap-1">
+              <label htmlFor={id + key}>{label}</label>
+              <Help title={label} muted>
+                {detail}
+              </Help>
+            </div>
+            <Input
+              id={id + key}
+              dir="ltr"
+              value={fields[key]}
               spellCheck={false}
-              rows={16}
-              className="font-mono text-xs"
-              value={advancedText}
-              onChange={(e) => setAdvanced(e.target.value)}
+              autoComplete="off"
+              placeholder={placeholder}
+              onChange={(e) => set({ [key]: e.target.value })}
             />
-          </Field>
-        ) : (
-          (
-            [
-              ['origin', c.origin, 'https://api.example.com'],
-              ['execute', c.execute, '/reports'],
-              ['status', c.status, '/reports/{runId}'],
-              ['audience', c.audience, 'seller:market-brief'],
-            ] as const
-          ).map(([key, label, placeholder]) => (
-            <Field key={key} title={label}>
-              <Input
-                dir="ltr"
-                value={fields[key]}
-                spellCheck={false}
-                autoComplete="off"
-                placeholder={placeholder}
-                onChange={(e) => set({ [key]: e.target.value })}
-              />
-            </Field>
-          ))
-        )}
-        <div className="grid justify-items-start gap-1">
-          <Button
-            type="button"
-            appearance="ghost"
-            size="sm"
-            aria-pressed={advanced}
-            onClick={() => applyAdvanced(!advanced)}
-          >
-            {advanced ? c.api : c.advanced}
-          </Button>
-          <p className={hint}>{c.advancedHint}</p>
-        </div>
+          </div>
+        ))}
       </section>
       <aside className={panel}>
         <h2 className="text-lg font-bold">{c.apiExample}</h2>
@@ -715,13 +722,17 @@ export function ProviderStep({
           GET {fields.status || '/runs/{runId}'}
         </code>
         <p className={hint}>{c.statusNote}</p>
-        <details className="border-t border-border-subtle pt-4">
-          <summary className="cursor-pointer text-sm font-semibold">
-            {c.resultExample}
-          </summary>
-          <pre dir="ltr" className="mt-3 overflow-x-auto rounded-lg bg-muted p-3 text-xs">
+        <section className="min-w-0 space-y-3 border-t border-border-subtle pt-4">
+          <h3 className="text-sm font-semibold">{c.resultExample}</h3>
+          <pre dir="ltr" className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
             {JSON.stringify(
               {
+                schemaVersion: '1.0',
+                runId: 'run_example',
+                serviceVersionId: 'version_example',
+                status: 'succeeded',
+                revision: 2,
+                updatedAt: '2026-11-20T09:00:00Z',
                 result: {
                   profile: 'boutlet-service-result/v1',
                   resultVersion: 1,
@@ -731,12 +742,13 @@ export function ProviderStep({
                   artifacts: [],
                   generatedAt: '2026-11-20T09:00:00Z',
                 },
+                usage: { unit: 'run', quantity: 1 },
               },
               null,
               2,
             )}
           </pre>
-        </details>
+        </section>
       </aside>
     </div>
   );

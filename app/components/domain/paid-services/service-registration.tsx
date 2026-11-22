@@ -63,17 +63,6 @@ import {
 } from './service-ui';
 import { serviceText } from './service-widget';
 
-function parseBinding(text: string): Record<string, unknown> | null {
-  try {
-    const data: unknown = JSON.parse(text);
-    return data && typeof data === 'object' && !Array.isArray(data)
-      ? (data as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
-
 export function ServiceRegistration({
   existing,
   configuration,
@@ -335,20 +324,6 @@ export function ServiceRegistration({
     }
     move(step + 1);
   }
-  function advancedMode(open: boolean) {
-    clearFeedback();
-    if (open) setAdvancedText(JSON.stringify(buildProvider(provider, base), null, 2));
-    else {
-      const parsed = parseBinding(advancedText);
-      if (!parsed) {
-        setError(c.invalidJson);
-        return;
-      }
-      setBase(parsed);
-      setProvider(readProvider(parsed));
-    }
-    setAdvanced(open);
-  }
   function finish(service: ServiceDto, outcome: 'draft' | 'review') {
     if (recoveryKey)
       try {
@@ -359,7 +334,7 @@ export function ServiceRegistration({
     allowNavigation.current = true;
     onSaved(service, outcome);
   }
-  async function persist(review: boolean) {
+  async function requestReview() {
     if (dispatching.current || thumbnailPending || deleting) return;
     let service = savedDraft;
     dispatching.current = true;
@@ -369,9 +344,6 @@ export function ServiceRegistration({
       if (!service) {
         const productIssue = validateProduct(data, choices),
           { schema, issue } = previewSchema(schemaText);
-        const binding = advanced
-          ? parseBinding(advancedText)
-          : buildProvider(provider, base);
         if (productIssue) {
           showFieldError(0, c[productIssue]);
           return;
@@ -380,10 +352,7 @@ export function ServiceRegistration({
           showFieldError(1, c[issue ?? 'schemaFields']);
           return;
         }
-        if (!binding) {
-          showFieldError(2, c.invalidJson);
-          return;
-        }
+        const binding = buildProvider(provider, base);
         const apiIssue = validateProvider(binding);
         if (apiIssue) {
           showFieldError(2, c[apiIssue]);
@@ -428,7 +397,7 @@ export function ServiceRegistration({
         service = result.service;
         draft.deactivate();
         setSavedDraft(service);
-        if (review && recoveryKey) {
+        if (recoveryKey) {
           try {
             sessionStorage.setItem(recoveryKey, JSON.stringify(service));
           } catch {
@@ -436,12 +405,10 @@ export function ServiceRegistration({
           }
         }
       }
-      if (review) {
-        await serviceRequest(`seller/services/${service.id}/submit`, {
-          body: { versionId: service.versionId },
-        });
-      }
-      finish(service, review ? 'review' : 'draft');
+      await serviceRequest(`seller/services/${service.id}/submit`, {
+        body: { versionId: service.versionId },
+      });
+      finish(service, 'review');
     } catch (err) {
       if (service) {
         setError(c.reviewFailed);
@@ -582,13 +549,7 @@ export function ServiceRegistration({
                   clearFeedback();
                   setProvider((p) => ({ ...p, ...v }));
                 }}
-                advanced={advanced}
-                advancedText={advancedText}
-                setAdvanced={(v) => {
-                  clearFeedback();
-                  setAdvancedText(v);
-                }}
-                applyAdvanced={advancedMode}
+                needsLegacyReview={advanced}
               />
             )}
           </fieldset>
@@ -670,20 +631,20 @@ export function ServiceRegistration({
               </Button>
             ) : (
               <>
+                {savedDraft && (
+                  <Button
+                    type="button"
+                    appearance="outline"
+                    disabled={locked}
+                    onClick={() => finish(savedDraft, 'draft')}
+                  >
+                    {c.openDraft}
+                  </Button>
+                )}
                 <Button
                   type="button"
-                  appearance="outline"
                   disabled={locked || conflict}
-                  onClick={() =>
-                    savedDraft ? finish(savedDraft, 'draft') : void persist(false)
-                  }
-                >
-                  {savedDraft ? c.openDraft : existing ? copy.newVersion : copy.save}
-                </Button>
-                <Button
-                  type="button"
-                  disabled={locked || conflict}
-                  onClick={() => void persist(true)}
+                  onClick={() => void requestReview()}
                 >
                   {copy.submit}
                 </Button>

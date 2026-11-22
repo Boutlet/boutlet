@@ -192,6 +192,7 @@ export function previewSchema(text: string): {
             'title',
             'description',
             'enum',
+            'x-boutlet-control',
             'minLength',
             'maxLength',
             'minimum',

@@ -93,11 +93,11 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.doesNotMatch(serviceInfo, /결제 수단|정산 설정|무료 체험 설정/);
   assert.match(
     html,
-    /<section\b[^>]*aria-labelledby="[^"]*-payment"[^>]*>.*?결제 수단.*?<\/section><section\b[^>]*aria-labelledby="[^"]*-payout"[^>]*>.*?정산 설정.*?<\/section><div\b[^>]*data-slot="accordion"[^>]*>.*?무료 체험 설정/,
+    /<section\b[^>]*aria-labelledby="[^"]*-payment"[^>]*>.*?결제 수단.*?<\/section><section\b[^>]*aria-labelledby="[^"]*-payout"[^>]*>.*?정산 설정.*?<\/section><section\b[^>]*aria-labelledby="[^"]*-trial"[^>]*>.*?무료 체험 설정/,
   );
   assert.match(html, /소수점 3자리/);
   assert.match(html, /GIWA Sepolia/);
-  assert.match(html, /data-slot="accordion-trigger"/);
+  assert.doesNotMatch(html, /data-slot="accordion-trigger"/);
   assert.match(html, /전용 큐레이션 풀/);
   assert.match(html, /aria-label="정산 설정"/);
   assert.doesNotMatch(html, /구매자가 결제하면|환불 신청 기간이 지나면/);
@@ -206,6 +206,46 @@ test('schema preview renders the same interactive buyer controls and reports inv
     }
   }
 });
+test('schema preview selects string controls by length unless explicitly configured', () => {
+  const text = JSON.stringify({
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      short: { type: 'string', title: 'Short', minLength: 2, maxLength: 120 },
+      long: { type: 'string', title: 'Long', maxLength: 121 },
+      forceMultiline: {
+        type: 'string',
+        title: 'Explicit multiline',
+        maxLength: 40,
+        'x-boutlet-control': 'textarea',
+      },
+      forceSingleLine: {
+        type: 'string',
+        title: 'Explicit single line',
+        maxLength: 400,
+        'x-boutlet-control': 'input',
+      },
+      select: { type: 'string', title: 'Choice', maxLength: 3, enum: ['7d', '30d'] },
+    },
+    required: ['short'],
+  });
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="en">
+      <SchemaStep locale="en" text={text} set={() => {}} />
+    </UiLocaleProvider>,
+  );
+
+  const short = html.match(/>Short \*<input\b[^>]*>/)?.[0];
+  assert.ok(short);
+  assert.match(short, /type="text"/);
+  assert.match(short, /minLength="2"/);
+  assert.match(short, /maxLength="120"/);
+  assert.match(short, /required=""/);
+  assert.match(html, />Long<textarea\b/);
+  assert.match(html, />Explicit multiline<textarea\b/);
+  assert.match(html, />Explicit single line<input\b[^>]*type="text"/);
+  assert.match(html, /role="combobox"/);
+});
 test('seller API step provides editable endpoint fields, detailed help and a Markdown result example', () => {
   const html = renderToStaticMarkup(
     <UiLocaleProvider language="ko">
@@ -213,14 +253,17 @@ test('seller API step provides editable endpoint fields, detailed help and a Mar
         locale="ko"
         fields={{ origin: '', execute: '/jobs', status: '/jobs/{runId}', audience: '' }}
         set={() => {}}
-        advanced={false}
-        advancedText=""
-        setAdvanced={() => {}}
-        applyAdvanced={() => {}}
       />
     </UiLocaleProvider>,
   );
-  assert.match(html, /판매자 API 연결 가이드/);
+  assert.match(
+    html,
+    /data-slot="dialog-trigger"[^>]*aria-label="판매자 API 연결 가이드"|aria-label="판매자 API 연결 가이드"[^>]*data-slot="dialog-trigger"/,
+  );
+  assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 4);
   assert.match(html, /상태·결과 조회 경로/);
+  assert.doesNotMatch(html, /고급 연결 JSON|<details/);
+  assert.doesNotMatch(html, /data-slot="accordion-trigger"/);
+  assert.match(html, /<h3[^>]*>완료 응답 예시 · 결과 필드<\/h3><pre/);
   assert.match(html, /boutlet-service-result\/v1/);
 });

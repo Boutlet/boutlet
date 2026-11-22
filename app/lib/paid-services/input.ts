@@ -1,8 +1,11 @@
+export const SERVICE_SINGLE_LINE_MAX_LENGTH = 120;
+
 export type ServiceField = {
   type: 'string' | 'number' | 'integer' | 'boolean';
   title?: string;
   description?: string;
   enum?: string[];
+  'x-boutlet-control'?: 'input' | 'textarea';
   minLength?: number;
   maxLength?: number;
   minimum?: number;
@@ -36,6 +39,14 @@ export function serviceInputFields(schema: Record<string, unknown>) {
         field.enum.some((v) => typeof v !== 'string'))
     )
       throw new Error('Invalid enum');
+    const control = field['x-boutlet-control'];
+    if (
+      Object.hasOwn(field, 'x-boutlet-control') &&
+      (field.type !== 'string' ||
+        Object.hasOwn(field, 'enum') ||
+        (control !== 'input' && control !== 'textarea'))
+    )
+      throw new Error('Unsupported text input control');
     return {
       name,
       field,

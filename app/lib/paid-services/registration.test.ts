@@ -119,6 +119,25 @@ test('all example schemas render and string properties obey server limits', () =
   delete s.properties.symbol.maxLength;
   assert.equal(previewSchema(JSON.stringify(s)).issue, 'schemaString');
 });
+test('string input controls are accepted only for strings without choices', () => {
+  const schema = JSON.parse(exampleSchema('en'));
+  for (const control of ['input', 'textarea']) {
+    schema.properties.symbol['x-boutlet-control'] = control;
+    const result = previewSchema(JSON.stringify(schema));
+    assert.deepEqual(result.schema, schema);
+  }
+
+  schema.properties.symbol['x-boutlet-control'] = 'unsupported';
+  assert.equal(previewSchema(JSON.stringify(schema)).issue, 'schemaFields');
+  delete schema.properties.symbol['x-boutlet-control'];
+
+  schema.properties.period['x-boutlet-control'] = 'input';
+  assert.equal(previewSchema(JSON.stringify(schema)).issue, 'schemaFields');
+  delete schema.properties.period['x-boutlet-control'];
+
+  schema.properties.count = { type: 'integer', 'x-boutlet-control': 'textarea' };
+  assert.equal(previewSchema(JSON.stringify(schema)).issue, 'schemaFields');
+});
 test('price precision and matching trial quotas are validated before registering', () => {
   const withPrice = (amount: string) => ({
     ...product,

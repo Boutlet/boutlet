@@ -1,7 +1,12 @@
+import type { ChangeEvent } from 'react';
+
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { Input } from '~/components/ui/primitives/input';
 import { TextArea } from '~/components/ui/primitives/text-area';
-import { serviceInputFields } from '~/lib/paid-services/input';
+import {
+  SERVICE_SINGLE_LINE_MAX_LENGTH,
+  serviceInputFields,
+} from '~/lib/paid-services/input';
 
 import { ServiceSelect } from './service-ui';
 export function ServiceInput({
@@ -43,29 +48,40 @@ export function ServiceInput({
               ]}
             />
           );
+        const inputProps = {
+          required,
+          value: String(values[name] ?? ''),
+          onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+            set(event.target.value),
+        };
+        let input;
+        if (field.type === 'string') {
+          const maxLength = field.maxLength ?? 16000;
+          const textProps = { ...inputProps, maxLength, minLength: field.minLength };
+          const control =
+            field['x-boutlet-control'] ??
+            (maxLength <= SERVICE_SINGLE_LINE_MAX_LENGTH ? 'input' : 'textarea');
+          input =
+            control === 'textarea' ? (
+              <TextArea {...textProps} rows={3} />
+            ) : (
+              <Input {...textProps} type="text" />
+            );
+        } else {
+          input = (
+            <Input
+              {...inputProps}
+              type="number"
+              min={field.minimum}
+              max={field.maximum}
+              step={field.type === 'integer' ? 1 : 'any'}
+            />
+          );
+        }
         return (
           <label key={name} className="grid gap-2 text-sm font-medium">
             {title}
-            {field.type === 'string' ? (
-              <TextArea
-                required={required}
-                value={String(values[name] ?? '')}
-                onChange={(event) => set(event.target.value)}
-                maxLength={field.maxLength ?? 16000}
-                minLength={field.minLength}
-                rows={3}
-              />
-            ) : (
-              <Input
-                required={required}
-                type="number"
-                value={String(values[name] ?? '')}
-                onChange={(event) => set(event.target.value)}
-                min={field.minimum}
-                max={field.maximum}
-                step={field.type === 'integer' ? 1 : 'any'}
-              />
-            )}{' '}
+            {input}
             {field.description && (
               <span className="font-normal text-muted-foreground">
                 {field.description}

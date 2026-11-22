@@ -1,3 +1,4 @@
+import { SERVICE_SINGLE_LINE_MAX_LENGTH } from './input';
 import type { ServiceLocale } from './types';
 
 const en = {
@@ -53,7 +54,7 @@ const en = {
       'List mandatory field keys in required. For a service that needs no input, use an empty properties object.',
     ],
     typesTitle: 'Supported field types',
-    text: 'Shows a text box. Set maxLength to an integer from 1 to 10,000. Use minLength when you need a minimum length.',
+    text: `Without enum, maxLength up to ${SERVICE_SINGLE_LINE_MAX_LENGTH} shows a single-line input and a higher limit shows a multi-line input. Set x-boutlet-control to "input" or "textarea" to choose the control. Set maxLength to an integer from 1 to 10,000. Use minLength to set a minimum length.`,
     choices:
       'Shows a dropdown. Provide 1 to 30 distinct, nonempty strings within maxLength. Each string is both the displayed choice and its submitted value.',
     numbers:
@@ -74,8 +75,24 @@ const en = {
   resetSchemaConfirm: 'Reset',
   apiHelp: 'Seller API guide',
   apiIntro: 'Boutlet calls these endpoints to start the job and retrieve its result.',
-  apiGuide:
-    'Verify the Boutlet token signature and audience. Persist runId and return the same job on a retry. The status endpoint must support replaying a completed result while Boutlet collects it.',
+  apiGuide: [
+    {
+      title: 'Prepare the endpoints',
+      body: 'Host both endpoints on the same public HTTPS origin. Enter the origin and each relative path separately, then set an audience that identifies this service.',
+    },
+    {
+      title: 'Verify Boutlet requests',
+      body: 'Boutlet sends an EdDSA-signed JWT in Authorization: Bearer. Verify its signature with the Boutlet public key, match iss to boutlet and aud to the registered audience, and check its validity period and request claims.',
+    },
+    {
+      title: 'Start a job once and replay its status',
+      body: 'Read runId and input from the POST body. Store the job by runId and return the same job for retries. The GET request has no body and retrieves the latest status by runId. Keep completed results available for repeated retrieval.',
+    },
+    {
+      title: 'Return the status and result',
+      body: 'Return HTTP 2xx with application/json. Use accepted or running while the job is in progress. For succeeded, include result with Markdown and usage. Include error for failed or cancelReason for canceled. Test retries and a completed response before requesting review.',
+    },
+  ],
   origin: 'HTTPS origin',
   execute: 'Execution path · POST',
   status: 'Status and result path · GET',
@@ -85,9 +102,16 @@ const en = {
     'Read runId and input from the signed request. Accept the job once per runId.',
   statusNote:
     'Identify the job by runId. A completed job returns a result with Markdown content.',
-  advanced: 'Advanced binding JSON',
-  advancedHint:
-    'Use the full binding to configure query parameters or an optional cancellation operation.',
+  originHelp:
+    'Enter the public HTTPS origin only, such as https://api.example.com. Add the endpoint paths in the fields below.',
+  executeHelp:
+    'Enter a relative path such as /runs. Boutlet sends a POST request with runId and the buyer’s input as JSON.',
+  statusHelp:
+    'Enter a relative GET path such as /runs/{runId}. Boutlet substitutes the run ID and retrieves the latest status or result.',
+  audienceHelp:
+    'Use seller: followed by 1–80 letters, digits, hyphens or underscores, such as seller:market-brief. Verify the same value in the token’s aud claim.',
+  legacyProviderNotice:
+    'The previous connection JSON could not be read. Check the API fields before requesting review.',
   invalidJson: 'Enter valid JSON.',
   schemaFields: 'Check the field types, names and supported schema settings.',
   schemaString:
@@ -112,7 +136,7 @@ const en = {
     'Your draft was saved. You can retry the review request or open the draft.',
   openDraft: 'Open saved draft',
   noWallet: 'Register and verify a wallet in your wallet settings to register a service.',
-  resultExample: 'Completed response · result field',
+  resultExample: 'Completed response · Result field',
   localHint: 'Saves unfinished work for this account until you close this tab.',
 };
 type Copy = typeof en;
@@ -167,7 +191,7 @@ const ko: Copy = {
       '필수 항목의 키는 required 배열에 넣으세요. 구매자 입력이 필요 없는 서비스라면 properties를 빈 객체로 두세요.',
     ],
     typesTitle: '지원하는 입력 유형',
-    text: '텍스트 입력란으로 표시돼요. maxLength에는 1~10,000 사이의 정수를 지정하세요. 최소 길이는 minLength로 설정할 수 있어요.',
+    text: `enum이 없는 문자열은 maxLength가 ${SERVICE_SINGLE_LINE_MAX_LENGTH}자 이하면 한 줄, 그보다 크면 여러 줄 입력란으로 표시돼요. x-boutlet-control에 "input" 또는 "textarea"를 지정해 입력란을 직접 선택할 수 있어요. maxLength는 1~10,000 사이의 정수이고, 최소 길이는 minLength로 설정할 수 있어요.`,
     choices:
       '선택 목록으로 표시돼요. maxLength 이내의 비어 있지 않은 문자열을 중복 없이 1~30개 넣으세요. 화면에 보이는 선택지가 그대로 입력값으로 전달돼요.',
     numbers:
@@ -188,8 +212,24 @@ const ko: Copy = {
   apiHelp: '판매자 API 연결 가이드',
   apiIntro:
     'Boutlet이 작업을 요청하고 결과를 다시 조회할 수 있도록 판매자 API를 연결하세요.',
-  apiGuide:
-    'Boutlet이 보낸 토큰의 서명과 audience를 확인하세요. 같은 runId로 재요청하면 기존 작업을 반환해야 해요. 완료된 결과는 Boutlet이 수집할 때까지 상태 조회로 다시 받을 수 있어야 해요.',
+  apiGuide: [
+    {
+      title: '엔드포인트 준비',
+      body: '외부에서 접속할 수 있는 하나의 HTTPS 도메인에 실행과 조회 엔드포인트를 준비하세요. 도메인과 각 상대 경로를 나누어 입력하고, 이 서비스를 식별할 토큰 대상을 정하세요.',
+    },
+    {
+      title: 'Boutlet 요청 검증',
+      body: 'Boutlet은 Authorization: Bearer 헤더에 EdDSA로 서명한 JWT를 보내요. Boutlet 공개 키로 서명을 검증하고, 발급자(iss)가 boutlet인지, 대상(aud)이 등록한 값과 같은지, 유효기간과 요청 정보가 일치하는지 확인하세요.',
+    },
+    {
+      title: '한 번 실행하고 상태 다시 제공',
+      body: 'POST 본문에서 runId와 input을 읽으세요. runId를 기준으로 작업을 저장하고 같은 runId를 다시 받으면 기존 작업의 상태를 반환하세요. GET 요청은 본문 없이 runId로 최신 상태를 조회해요. 완료된 결과도 다시 조회할 수 있도록 보관하세요.',
+    },
+    {
+      title: '상태와 결과 응답',
+      body: 'HTTP 2xx와 application/json으로 응답하세요. 작업 중에는 accepted 또는 running을, 성공 시에는 succeeded와 Markdown 본문을 담은 result 및 usage를 반환하세요. failed에는 error를, canceled에는 cancelReason을 포함하세요. 검토를 요청하기 전에 재요청과 완료 응답을 확인하세요.',
+    },
+  ],
   origin: 'HTTPS 도메인',
   execute: '실행 요청 경로 · POST',
   status: '상태·결과 조회 경로 · GET',
@@ -197,9 +237,16 @@ const ko: Copy = {
   apiExample: '요청·결과 규약',
   executeNote: '요청의 runId와 input을 읽고 같은 runId는 한 번만 실행하세요.',
   statusNote: 'runId로 작업을 찾고 완료되면 Markdown 본문이 담긴 result를 반환하세요.',
-  advanced: '고급 연결 JSON',
-  advancedHint:
-    '쿼리 파라미터나 선택적 취소 요청을 설정하려면 전체 연결 JSON을 편집하세요.',
+  originHelp:
+    'https://api.example.com처럼 외부에서 접속할 수 있는 HTTPS 도메인만 입력하세요. 엔드포인트 경로는 아래 필드에 따로 입력해요.',
+  executeHelp:
+    '/runs처럼 슬래시로 시작하는 상대 경로를 입력하세요. Boutlet이 runId와 구매자의 입력값을 담은 JSON을 POST로 전송해요.',
+  statusHelp:
+    '/runs/{runId}처럼 실행 ID가 들어갈 자리를 포함한 GET 상대 경로를 입력하세요. Boutlet이 실행 ID를 채워 최신 상태나 결과를 조회해요.',
+  audienceHelp:
+    'seller:market-brief처럼 seller: 뒤에 영문, 숫자, 하이픈, 밑줄을 1~80자로 입력하세요. 판매자 서버에서 토큰의 aud가 이 값과 같은지 확인하세요.',
+  legacyProviderNotice:
+    '이전 연결 JSON을 읽을 수 없어요. 검토를 요청하기 전에 아래 API 필드를 확인해 주세요.',
   invalidJson: 'JSON 문법을 확인해 주세요.',
   schemaFields: '필드 이름, 자료형과 지원하는 스키마 설정을 확인해 주세요.',
   schemaString:
@@ -223,7 +270,7 @@ const ko: Copy = {
     '초안은 저장했어요. 검토 요청을 다시 시도하거나 저장된 초안을 열어 주세요.',
   openDraft: '저장된 초안 열기',
   noWallet: '서비스를 등록하려면 지갑 관리에서 지갑을 등록하고 본인 인증을 마쳐 주세요.',
-  resultExample: '완료 응답 예시 · result 필드',
+  resultExample: '완료 응답 예시 · 결과 필드',
   localHint: '이 계정의 작성 내용을 탭을 닫을 때까지 저장해요.',
 };
 const ja: Copy = {
@@ -278,7 +325,7 @@ const ja: Copy = {
       '必須項目のキーはrequired配列に入れます。購入者の入力が不要なサービスでは、propertiesを空のオブジェクトにしてください。',
     ],
     typesTitle: '対応する入力タイプ',
-    text: 'テキスト欄が表示されます。maxLengthは1〜10,000の整数を指定します。最小文字数はminLengthで設定できます。',
+    text: `enumのない文字列は、maxLengthが${SERVICE_SINGLE_LINE_MAX_LENGTH}文字以下なら1行、それを超えると複数行の入力欄になります。x-boutlet-controlに"input"または"textarea"を指定すると、入力欄を選べます。maxLengthは1〜10,000の整数を指定し、最小文字数はminLengthで設定できます。`,
     choices:
       '選択リストが表示されます。maxLength以内の空でない文字列を、重複なく1〜30個指定してください。表示した選択肢がそのまま入力値になります。',
     numbers:
@@ -298,8 +345,24 @@ const ja: Copy = {
   resetSchemaConfirm: 'リセット',
   apiHelp: '販売者APIの接続ガイド',
   apiIntro: 'Boutletがジョブの開始と結果の再取得に使うAPIを接続してください。',
-  apiGuide:
-    'Boutletのトークンの署名とaudienceを検証してください。同じrunIdの再送時は既存のジョブを返してください。完了結果はBoutletが取得するまで状態照会で再取得できるようにします。',
+  apiGuide: [
+    {
+      title: 'エンドポイントを用意する',
+      body: '外部からアクセスできる同じHTTPSドメインに実行と照会のエンドポイントを用意します。ドメインと各相対パスを分けて入力し、このサービスを識別するトークンの対象を設定します。',
+    },
+    {
+      title: 'Boutletからのリクエストを検証する',
+      body: 'BoutletはAuthorization: BearerヘッダーでEdDSA署名付きJWTを送信します。Boutletの公開鍵で署名を検証し、発行者（iss）がboutletであること、対象（aud）が登録値と一致すること、有効期限とリクエスト情報を確認してください。',
+    },
+    {
+      title: '一度だけ実行して状態を再取得できるようにする',
+      body: 'POST本文からrunIdとinputを読み取ります。runIdでジョブを保存し、同じrunIdの再送時は既存ジョブの状態を返してください。GETは本文を持たず、runIdで最新の状態を取得します。完了した結果も再取得できるように保存してください。',
+    },
+    {
+      title: '状態と結果を返す',
+      body: 'HTTP 2xxとapplication/jsonで返します。処理中はacceptedまたはrunning、成功時はsucceededとMarkdown本文を含むresultおよびusageを返します。failedにはerror、canceledにはcancelReasonを含めます。審査を申請する前に再送と完了時の応答を確認してください。',
+    },
+  ],
   origin: 'HTTPSドメイン',
   execute: '実行パス · POST',
   status: '状態・結果の取得パス · GET',
@@ -307,8 +370,16 @@ const ja: Copy = {
   apiExample: 'リクエストと結果の仕様',
   executeNote: 'リクエストのrunIdとinputを読み、同じrunIdにつき1回だけ実行します。',
   statusNote: 'runIdでジョブを特定し、完了時にMarkdown本文を含むresultを返します。',
-  advanced: '詳細な接続JSON',
-  advancedHint: 'クエリパラメーターやキャンセル操作は接続JSONで設定できます。',
+  originHelp:
+    'https://api.example.comのように、外部からアクセスできるHTTPSドメインを入力します。各エンドポイントのパスは下の項目に入力します。',
+  executeHelp:
+    '/runsのようにスラッシュで始まる相対パスを入力します。BoutletはrunIdと購入者の入力値を含むJSONをPOSTで送信します。',
+  statusHelp:
+    '/runs/{runId}のように、実行IDの位置を含むGETの相対パスを入力します。Boutletが実行IDを入れて最新の状態や結果を取得します。',
+  audienceHelp:
+    'seller:market-briefのように、seller:の後に英数字、ハイフン、アンダースコアを1〜80文字で入力します。販売者サーバーでJWTのaudがこの値と一致することを確認してください。',
+  legacyProviderNotice:
+    '以前の接続JSONを読み取れませんでした。審査を申請する前に下のAPI項目を確認してください。',
   invalidJson: 'JSONの構文を確認してください。',
   schemaFields: '項目名、型、対応するスキーマ設定を確認してください。',
   schemaString: '文字列のmaxLengthを1〜10,000で設定し、minLengthを確認してください。',
@@ -334,7 +405,7 @@ const ja: Copy = {
   openDraft: '保存した下書きを開く',
   noWallet:
     'サービスを登録するには、ウォレット管理でウォレットを登録し、認証を完了してください。',
-  resultExample: '完了レスポンスの例 · resultフィールド',
+  resultExample: '完了レスポンスの例 · 結果フィールド',
   localHint: '入力内容をこのアカウントのタブを閉じるまで保存します。',
 };
 export const registrationCopy = (locale: ServiceLocale) => ({ en, ko, ja })[locale];
