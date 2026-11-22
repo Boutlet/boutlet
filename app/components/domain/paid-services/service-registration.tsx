@@ -16,6 +16,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from '~/components/ui/primitives/alert-dialog';
 import { Button } from '~/components/ui/primitives/button';
 import { ButtonSpinner } from '~/components/ui/primitives/button/button';
@@ -62,6 +63,11 @@ import {
   serviceFullWidthClassName,
 } from './service-ui';
 import { serviceText } from './service-widget';
+
+type ReviewRequest = { title: string } & (
+  | { payload: RegisterServiceInput }
+  | { service: ServiceDto }
+);
 
 export function ServiceRegistration({
   existing,
@@ -140,6 +146,7 @@ export function ServiceRegistration({
   const [deleting, setDeleting] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const [review, setReview] = useState<ReviewRequest | null>(null);
   const dispatching = useRef(false);
   const allowNavigation = useRef(false);
   const [error, setError] = useState('');
@@ -334,61 +341,83 @@ export function ServiceRegistration({
     allowNavigation.current = true;
     onSaved(service, outcome);
   }
+  function prepareReview() {
+    clearFeedback();
+    if (savedDraft) {
+      setReview({ title: serviceText(savedDraft.title, locale), service: savedDraft });
+      return;
+    }
+    const productIssue = validateProduct(data, choices);
+    if (productIssue) {
+      showFieldError(0, c[productIssue]);
+      return;
+    }
+    const { schema, issue } = previewSchema(schemaText);
+    if (!schema) {
+      showFieldError(1, c[issue ?? 'schemaFields']);
+      return;
+    }
+    const binding = buildProvider(provider, base);
+    const apiIssue = validateProvider(binding);
+    if (apiIssue) {
+      showFieldError(2, c[apiIssue]);
+      return;
+    }
+    const paymentOptions = buildRegistrationPaymentOptions(
+      data.prices,
+      choices.paymentAssets,
+    );
+    if (!paymentOptions) {
+      showFieldError(0, c.badPrice);
+      return;
+    }
+    setReview({
+      title: data.title.trim(),
+      payload: {
+        i18n: serviceRegistrationText(
+          data.title,
+          data.description,
+          sourceLocale,
+          existing,
+        ),
+        visibility: data.visibility,
+        embedPolicy: data.embed,
+        sellerAddress: data.wallet,
+        thumbnailFileId: thumbnail?.fileId ?? null,
+        inputSchema: schema,
+        providerBinding: binding,
+        paymentOptions,
+        refundWindowSeconds: existing?.plans[0]?.refundWindowSeconds ?? 604800,
+        trial: {
+          enabled: data.trialUser > 0 && data.trialDaily > 0,
+          perAccountLifetimeSuccessLimit: data.trialUser,
+          globalServiceDailySuccessLimit: data.trialDaily,
+        },
+      },
+    });
+  }
   async function requestReview() {
-    if (dispatching.current || thumbnailPending || deleting) return;
-    let service = savedDraft;
+    if (
+      !review ||
+      dispatching.current ||
+      thumbnailPending ||
+      deleting ||
+      draft.getSnapshot().status === 'conflict'
+    )
+      return;
+    let service: ServiceDto | undefined;
     dispatching.current = true;
     setBusy(true);
     clearFeedback();
     try {
-      if (!service) {
-        const productIssue = validateProduct(data, choices),
-          { schema, issue } = previewSchema(schemaText);
-        if (productIssue) {
-          showFieldError(0, c[productIssue]);
-          return;
-        }
-        if (!schema) {
-          showFieldError(1, c[issue ?? 'schemaFields']);
-          return;
-        }
-        const binding = buildProvider(provider, base);
-        const apiIssue = validateProvider(binding);
-        if (apiIssue) {
-          showFieldError(2, c[apiIssue]);
-          return;
-        }
-        const paymentOptions = buildRegistrationPaymentOptions(
-          data.prices,
-          choices.paymentAssets,
-        );
-        if (!paymentOptions) {
-          showFieldError(0, c.badPrice);
-          return;
-        }
+      if ('service' in review) {
+        service = review.service;
+      } else {
         draft.update(snapshot);
         const draftRevision = await draft.flush();
         const payload: RegisterServiceInput = {
-          i18n: serviceRegistrationText(
-            data.title,
-            data.description,
-            sourceLocale,
-            existing,
-          ),
+          ...review.payload,
           ...(draft.getSnapshot().hasDraft ? { draftRevision } : {}),
-          visibility: data.visibility,
-          embedPolicy: data.embed,
-          sellerAddress: data.wallet,
-          thumbnailFileId: thumbnail?.fileId ?? null,
-          inputSchema: schema,
-          providerBinding: binding,
-          paymentOptions,
-          refundWindowSeconds: existing?.plans[0]?.refundWindowSeconds ?? 604800,
-          trial: {
-            enabled: data.trialUser > 0 && data.trialDaily > 0,
-            perAccountLifetimeSuccessLimit: data.trialUser,
-            globalServiceDailySuccessLimit: data.trialDaily,
-          },
         };
         const result = await serviceRequest<{ service: ServiceDto }>(
           existing ? `seller/services/${existing.id}/versions` : 'seller/services',
@@ -453,6 +482,7 @@ export function ServiceRegistration({
     } finally {
       dispatching.current = false;
       setBusy(false);
+      setReview(null);
     }
   }
   const steps = [c.product, c.inputs, c.api];
@@ -641,13 +671,49 @@ export function ServiceRegistration({
                     {c.openDraft}
                   </Button>
                 )}
-                <Button
-                  type="button"
-                  disabled={locked || conflict}
-                  onClick={() => void requestReview()}
+                <AlertDialog
+                  open={review !== null}
+                  onOpenChange={(open) => {
+                    if (dispatching.current) return;
+                    if (open) prepareReview();
+                    else setReview(null);
+                  }}
                 >
-                  {copy.submit}
-                </Button>
+                  <AlertDialogTrigger
+                    type="button"
+                    disabled={locked || conflict || thumbnailPending}
+                  >
+                    {copy.submit}
+                  </AlertDialogTrigger>
+                  <AlertDialogContent size="sm">
+                    <AlertDialogTitle>{c.reviewConfirmTitle}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      <strong className="mb-2 block wrap-anywhere text-foreground">
+                        {review?.title}
+                      </strong>
+                      {c.reviewConfirmDescription}
+                    </AlertDialogDescription>
+                    <AlertDialogFooter>
+                      <Button
+                        type="button"
+                        appearance="outline"
+                        tone="neutral"
+                        disabled={busy}
+                        onClick={() => setReview(null)}
+                      >
+                        {ui('editor.cancel_19b2d')}
+                      </Button>
+                      <Button
+                        type="button"
+                        loading={busy}
+                        disabled={locked || conflict}
+                        onClick={() => void requestReview()}
+                      >
+                        {copy.submit}
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </>
             )}
           </div>

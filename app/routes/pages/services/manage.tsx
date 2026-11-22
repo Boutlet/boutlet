@@ -1,5 +1,5 @@
 import { ArrowLeft } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -10,7 +10,7 @@ import {
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
-import { ServicePermissions } from '~/components/domain/paid-services/service-permissions';
+import { ServiceThumbnailImage } from '~/components/domain/paid-services/service-thumbnail-image';
 import {
   privateServiceMeta,
   ServiceError,
@@ -21,12 +21,17 @@ import {
   serviceText,
 } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
+import { uiLanguage } from '~/lib/i18n';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { serviceInputFields } from '~/lib/paid-services/input';
+import { readProvider } from '~/lib/paid-services/registration';
+import { registrationCopy } from '~/lib/paid-services/registration-copy';
 import {
   type SellerServiceDetail,
   sellerWorkspaceCopy,
 } from '~/lib/paid-services/seller-workspace';
+import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
 import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'manage');
@@ -34,26 +39,103 @@ export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
 
+const card = 'min-w-0 space-y-3 rounded-2xl border border-border-subtle bg-surface p-5';
+
+function DetailRows({ rows }: { rows: Array<[string, ReactNode]> }) {
+  return (
+    <dl className="divide-y divide-border-subtle">
+      {rows.map(([label, value]) => (
+        <div key={label} className="grid gap-1 py-3 text-sm d:grid-cols-2 d:gap-3">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="min-w-0 font-medium wrap-anywhere d:text-right">
+            {value ?? '—'}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function BuyerInputDetails({
+  schema,
+  language,
+}: {
+  schema?: Record<string, unknown>;
+  language: string;
+}) {
+  const copy = serviceCopy(language);
+  const labels = sellerWorkspaceCopy(language);
+  const c = registrationCopy(uiLanguage(language));
+  let fields: ReturnType<typeof serviceInputFields> | undefined;
+  if (schema) {
+    try {
+      fields = serviceInputFields(schema);
+    } catch {
+      // Keep the stored schema readable even if it uses an unsupported format.
+    }
+  }
+  return (
+    <section className={card}>
+      <h2 className="font-semibold">{labels.buyerInputInfo}</h2>
+      {fields?.length ? (
+        <ul className="divide-y divide-border-subtle">
+          {fields.map(({ name, field, required }) => (
+            <li
+              key={name}
+              className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm"
+            >
+              <span className="min-w-0 font-medium wrap-anywhere">
+                {typeof field.title === 'string' && field.title ? field.title : name}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                <code>{field.type}</code> ·{' '}
+                {required ? labels.fieldRequired : labels.fieldOptional}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {fields ? c.noFields : schema ? c.invalidSchemaPreview : copy.empty}
+        </p>
+      )}
+      {schema && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">{copy.inputSchema}</h3>
+          {/* eslint-disable jsx-a11y/no-noninteractive-tabindex -- Allow keyboard scrolling of the stored schema. */}
+          <pre
+            role="region"
+            tabIndex={0}
+            aria-label={copy.inputSchema}
+            dir="ltr"
+            className="max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs"
+          >
+            <code>{JSON.stringify(schema, null, 2)}</code>
+          </pre>
+          {/* eslint-enable jsx-a11y/no-noninteractive-tabindex */}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function ManageService() {
   const { language, payload } = useLoaderData<typeof loader>();
-  const { service, versions } = payload as SellerServiceDetail;
-  return (
-    <ManageServiceContent
-      key={service.id}
-      language={language}
-      service={service}
-      versions={versions}
-    />
-  );
+  const detail = payload as SellerServiceDetail;
+  return <ManageServiceContent key={detail.service.id} language={language} {...detail} />;
 }
 function ManageServiceContent({
   language,
   service,
+  currentService,
   versions,
 }: SellerServiceDetail & { language: string }) {
   const copy = serviceCopy(language);
   const labels = sellerWorkspaceCopy(language);
+  const c = registrationCopy(uiLanguage(language));
   const latest = versions.find((version) => version.id === service.versionId);
+  const displayed = currentService ?? service;
+  const displayedVersion = versions.find((version) => version.id === displayed.versionId);
   const location = useLocation();
   const revalidator = useRevalidator();
   const [submitting, setSubmitting] = useState(false);
@@ -79,15 +161,28 @@ function ManageServiceContent({
       setSubmitting(false);
     }
   }
-  const visibility = latest?.settlementPolicy?.visibility ?? service.visibility;
-  const facts = [
-    [labels.price, service.plans[0] ? servicePrice(service.plans[0]) : '—'],
-    [
-      copy.visibility,
-      { PUBLIC: copy.public, PRIVATE: copy.private, UNLISTED: copy.unlisted }[visibility],
-    ],
-    [labels.slug, service.slug],
-  ];
+  const visibility =
+    displayedVersion?.settlementPolicy?.visibility ?? displayed.visibility;
+  const embedPolicy =
+    displayedVersion?.settlementPolicy?.embedPolicy ?? displayed.embedPolicy;
+  const trial = displayedVersion?.settlementPolicy?.trialPolicy ?? displayed.trial;
+  const embedLabels = {
+    OWNER_ONLY: copy.owner,
+    ALLOWLIST: copy.allowedUsers,
+    PUBLIC: copy.anyone,
+    DISABLED: copy.none,
+  };
+  const visibilityLabels = {
+    PUBLIC: copy.public,
+    PRIVATE: copy.private,
+    UNLISTED: copy.unlisted,
+  };
+  const thumbnail = parseServiceThumbnail(displayed.thumbnail);
+  const wallet = displayedVersion?.sellerAddress || displayed.curationCreatorAddress;
+  const provider = readProvider(displayedVersion?.providerBinding, {
+    defaultPaths: false,
+  });
+  const numberFormat = new Intl.NumberFormat(uiLanguage(language));
   return (
     <ServiceShell>
       <Link
@@ -100,10 +195,10 @@ function ManageServiceContent({
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold break-words">
-            {serviceText(service.title, language)}
+            {serviceText(displayed.title, language)}
           </h1>
           <p className="mt-2 text-sm break-words whitespace-pre-line text-muted-foreground">
-            {serviceText(service.description, language)}
+            {serviceText(displayed.description, language)}
           </p>
         </div>
         <Button
@@ -121,21 +216,66 @@ function ManageServiceContent({
         </p>
       )}
       <div className="grid items-start gap-4 t:grid-cols-2">
-        <section className="rounded-2xl border border-border-subtle bg-surface p-5">
-          <h2 className="font-semibold">{labels.listing}</h2>
-          <dl className="mt-3 divide-y divide-border-subtle">
-            {facts.map(([label, value]) => (
-              <div
-                className="flex items-baseline justify-between gap-4 py-3 text-sm"
-                key={label}
-              >
-                <dt className="shrink-0 text-muted-foreground">{label}</dt>
-                <dd className="min-w-0 text-right font-medium break-all">{value}</dd>
-              </div>
-            ))}
-          </dl>
+        <section className={`${card} t:row-span-3`}>
+          <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="font-semibold">{c.product}</h2>
+            {displayedVersion && (
+              <p className="text-xs text-muted-foreground">
+                {copy.version} {displayedVersion.version} ·{' '}
+                {displayedVersion.id === service.currentVersionId
+                  ? labels.appliedVersion
+                  : labels.latestVersion}
+              </p>
+            )}
+          </header>
+          <div className="space-y-2">
+            <h3 className="text-sm text-muted-foreground">{labels.thumbnail}</h3>
+            {thumbnail ? (
+              <ServiceThumbnailImage
+                thumbnail={thumbnail}
+                className="aspect-video w-full max-w-xs rounded-lg bg-muted object-cover"
+              />
+            ) : (
+              <p className="text-sm">—</p>
+            )}
+          </div>
+          <DetailRows
+            rows={[
+              [
+                labels.price,
+                displayed.plans.length ? (
+                  <ul className="space-y-1">
+                    {displayed.plans.map((plan) => (
+                      <li key={plan.id}>
+                        {servicePrice(plan)}
+                        {plan.networkName && (
+                          <span className="text-xs text-muted-foreground">
+                            {' '}
+                            · {plan.networkName}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null,
+              ],
+              [copy.visibility, visibilityLabels[visibility]],
+              [copy.embed, embedLabels[embedPolicy]],
+              [c.wallet, wallet ? <code>{wallet}</code> : null],
+              [labels.slug, displayed.slug],
+              [c.trials, trial?.enabled ? labels.trialEnabled : copy.none],
+              [
+                copy.trialUser,
+                numberFormat.format(trial?.perAccountLifetimeSuccessLimit ?? 0),
+              ],
+              [
+                copy.trialDaily,
+                numberFormat.format(trial?.globalServiceDailySuccessLimit ?? 0),
+              ],
+            ]}
+          />
         </section>
-        <section className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-5">
+        <section className={card}>
           <h2 className="font-semibold">{labels.review}</h2>
           <ul className="divide-y divide-border-subtle">
             {versions.map((version) => (
@@ -158,8 +298,19 @@ function ManageServiceContent({
             </Button>
           )}
         </section>
+        <BuyerInputDetails language={language} schema={displayed.inputSchema} />
+        <section className={card}>
+          <h2 className="font-semibold">{c.api}</h2>
+          <DetailRows
+            rows={[
+              [c.origin, provider.origin ? <code>{provider.origin}</code> : null],
+              [c.execute, provider.execute ? <code>{provider.execute}</code> : null],
+              [c.status, provider.status ? <code>{provider.status}</code> : null],
+              [c.audience, provider.audience ? <code>{provider.audience}</code> : null],
+            ]}
+          />
+        </section>
       </div>
-      <ServicePermissions serviceId={service.id} />
     </ServiceShell>
   );
 }

@@ -12,6 +12,7 @@ export interface SellerServiceVersion {
 }
 export interface SellerServiceDetail {
   service: ServiceDto;
+  currentService?: ServiceDto | null;
   versions: SellerServiceVersion[];
 }
 
@@ -40,7 +41,13 @@ const en = {
     PAUSED: 'Paused',
     RETIRED: 'Retired',
   },
-  listing: 'Sale settings',
+  thumbnail: 'Service thumbnail',
+  buyerInputInfo: 'Buyer input details',
+  fieldRequired: 'Required',
+  fieldOptional: 'Optional',
+  trialEnabled: 'Enabled',
+  appliedVersion: 'Current version',
+  latestVersion: 'Latest registered version',
   review: 'Version history',
   price: 'Price per run',
   slug: 'Service identifier',
@@ -74,7 +81,13 @@ const ja: typeof en = {
     PAUSED: '一時停止',
     RETIRED: '提供終了',
   },
-  listing: '販売設定',
+  thumbnail: 'サービスのサムネイル',
+  buyerInputInfo: '購入者の入力情報',
+  fieldRequired: '必須',
+  fieldOptional: '任意',
+  trialEnabled: '有効',
+  appliedVersion: '適用中',
+  latestVersion: '最新の登録バージョン',
   review: 'バージョンと審査',
   price: '1回の利用料金',
   slug: 'サービス識別子',
@@ -108,7 +121,13 @@ const ko: typeof en = {
     PAUSED: '판매 중지',
     RETIRED: '판매 종료',
   },
-  listing: '판매 설정',
+  thumbnail: '서비스 썸네일',
+  buyerInputInfo: '구매자 입력 정보',
+  fieldRequired: '필수',
+  fieldOptional: '선택',
+  trialEnabled: '사용 중',
+  appliedVersion: '현재 적용',
+  latestVersion: '최신 등록 버전',
   review: '버전과 검토',
   price: '1회 이용 가격',
   slug: '서비스 식별자',

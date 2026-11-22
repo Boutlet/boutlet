@@ -132,6 +132,9 @@ const en = {
   badStatus: 'Include {runId} in the status path or bind it to a query parameter.',
   badAudience: 'Use seller: followed by 1–80 letters, digits, hyphens or underscores.',
   badBinding: 'Check your seller API binding against the endpoint contract.',
+  reviewConfirmTitle: 'Submit this service for review?',
+  reviewConfirmDescription:
+    'Boutlet will review your service. Once approved, it will be registered.',
   reviewFailed:
     'Your draft was saved. You can retry the review request or open the draft.',
   openDraft: 'Open saved draft',
@@ -266,6 +269,8 @@ const ko: Copy = {
   badStatus: '상태 조회 경로에 {runId}를 넣거나 쿼리에 runId를 연결해 주세요.',
   badAudience: 'seller: 뒤에 영문, 숫자, 하이픈, 밑줄로 1~80자를 입력해 주세요.',
   badBinding: '판매자 API 연결 JSON의 경로와 인증 규약을 확인해 주세요.',
+  reviewConfirmTitle: '서비스 검토를 요청할까요?',
+  reviewConfirmDescription: 'Boutlet에서 서비스를 검토하고, 승인되면 서비스가 등록돼요.',
   reviewFailed:
     '초안은 저장했어요. 검토 요청을 다시 시도하거나 저장된 초안을 열어 주세요.',
   openDraft: '저장된 초안 열기',
@@ -400,6 +405,8 @@ const ja: Copy = {
   badAudience:
     'seller: の後に英数字、ハイフン、アンダースコアを1〜80文字で指定してください。',
   badBinding: 'API接続のJSONと認証設定を確認してください。',
+  reviewConfirmTitle: 'サービスの審査を申請しますか？',
+  reviewConfirmDescription: 'Boutletがサービスを審査し、承認されると登録されます。',
   reviewFailed:
     '下書きを保存しました。審査申請を再試行するか、保存した下書きを開いてください。',
   openDraft: '保存した下書きを開く',

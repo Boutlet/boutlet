@@ -242,12 +242,17 @@ export function previewSchema(text: string): {
   return { schema };
 }
 
-export function readProvider(binding?: Record<string, unknown>): ProviderFields {
+export function readProvider(
+  binding?: Record<string, unknown>,
+  { defaultPaths = true }: { defaultPaths?: boolean } = {},
+): ProviderFields {
   const ops = record(binding?.operations);
   return {
     origin: String(binding?.origin ?? ''),
-    execute: String(record(ops.execute).pathTemplate ?? '/runs'),
-    status: String(record(ops.status).pathTemplate ?? '/runs/{runId}'),
+    execute: String(record(ops.execute).pathTemplate ?? (defaultPaths ? '/runs' : '')),
+    status: String(
+      record(ops.status).pathTemplate ?? (defaultPaths ? '/runs/{runId}' : ''),
+    ),
     audience: String(record(binding?.auth).audience ?? ''),
   };
 }

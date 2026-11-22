@@ -1,4 +1,4 @@
-import { Braces, ChevronDown, ChevronRight, Layers, Plus, Wallet } from 'lucide-react';
+import { Braces, ChevronRight, Layers, Plus, Wallet } from 'lucide-react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -16,6 +16,14 @@ import {
   servicePrice,
   serviceText,
 } from '~/components/domain/paid-services/service-widget';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from '~/components/ui/primitives/accordion';
 import { Button } from '~/components/ui/primitives/button';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { sellerWorkspaceCopy } from '~/lib/paid-services/seller-workspace';
@@ -34,8 +42,8 @@ export default function SellerServices() {
   const filter = query.get('status') || '';
   const copy = sellerWorkspaceCopy(language);
   const guide = [
-    { Icon: Wallet, title: copy.wallet, text: copy.walletHint },
-    { Icon: Braces, title: copy.api, text: copy.apiHint },
+    { id: 'wallet', Icon: Wallet, title: copy.wallet, text: copy.walletHint },
+    { id: 'api', Icon: Braces, title: copy.api, text: copy.apiHint },
   ];
   function pageLink(status: string, next?: string) {
     const params = new URLSearchParams();
@@ -161,22 +169,26 @@ export default function SellerServices() {
         </section>
         <aside className="rounded-2xl border border-border-subtle bg-surface p-5">
           <h2 className="mb-2 font-semibold">{copy.prepare}</h2>
-          {guide.map(({ Icon, title, text }) => (
-            <details
-              key={title}
-              className="group border-b border-border-subtle py-3 last:border-0"
-            >
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-                <Icon className="size-4 text-muted-foreground" />
-                {title}
-                <ChevronDown
-                  aria-hidden="true"
-                  className="ml-auto size-4 group-open:rotate-180"
-                />
-              </summary>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{text}</p>
-            </details>
-          ))}
+          <Accordion multiple>
+            {guide.map(({ id, Icon, title, text }) => (
+              <AccordionItem key={id} value={id} className="data-open:bg-transparent">
+                <AccordionHeader>
+                  <AccordionTrigger className="data-panel-open:text-foreground">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Icon
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
+                      {title}
+                    </span>
+                  </AccordionTrigger>
+                </AccordionHeader>
+                <AccordionPanel>
+                  <AccordionContent>{text}</AccordionContent>
+                </AccordionPanel>
+              </AccordionItem>
+            ))}
+          </Accordion>
         </aside>
       </div>
     </ServiceShell>
