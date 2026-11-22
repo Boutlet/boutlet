@@ -19,7 +19,13 @@ import { updateBlockedUsersCache } from '~/lib/users/blocked-users-cache';
 import { type PostMoreActions, PostMoreProvider } from './post-more-provider';
 
 /** One host per layout, outside the Masonry list and detail page. */
-export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
+export function PostMoreMenuProvider({
+  children,
+  contentClassName,
+}: {
+  children: ReactNode;
+  contentClassName?: string;
+}) {
   const ui = useUiTranslation();
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -69,6 +75,7 @@ export function PostMoreMenuProvider({ children }: { children: ReactNode }) {
       key={viewerId ?? 'guest'}
       viewer={viewer}
       actions={actions}
+      contentClassName={contentClassName}
       onEdit={(post) => void navigate(`/posts/${encodeURIComponent(post.id)}/edit`)}
     >
       {children}

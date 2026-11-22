@@ -6,6 +6,7 @@ import {
   useLoaderData,
   useNavigate,
 } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import { getRequestContext } from '~/.server/lib/request-context';
 import { loadServiceRegistrationChoices } from '~/.server/services/paid-services/registration-choices.server';
@@ -16,6 +17,7 @@ import {
 import { ServiceRegistration } from '~/components/domain/paid-services/service-registration';
 import {
   privateServiceMeta,
+  serviceContentClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceCopy } from '~/lib/paid-services/copy';
@@ -73,7 +75,7 @@ export async function loader(args: LoaderFunctionArgs) {
 }
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
-export const handle = { suppressAnalytics: true };
+export const handle = { suppressAnalytics: true, fillAvailableHeight: true };
 
 export default function RegisterServicePage() {
   const { language, viewerId, walletPath, choices, detail, initialDraft } =
@@ -90,24 +92,26 @@ export default function RegisterServicePage() {
   };
   const back = detail ? '/services/seller/' + detail.service.id : '/services/seller';
   return (
-    <ServiceShell>
-      <Link
-        to={back}
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" />
-        {detail ? serviceCopy(language).seller : outletCopy(language).sellerCenter}
-      </Link>
-      <header>
-        <h1 className="text-2xl font-bold">
-          {existing
-            ? version?.reviewStatus === 'DRAFT'
-              ? copy.edit
-              : serviceCopy(language).newVersion
-            : copy.register}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{copy.registrationIntro}</p>
-      </header>
+    <ServiceShell fullWidthBody>
+      <div className={cn(serviceContentClassName, 'space-y-6')}>
+        <Link
+          to={back}
+          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {detail ? serviceCopy(language).seller : outletCopy(language).sellerCenter}
+        </Link>
+        <header>
+          <h1 className="text-2xl font-bold">
+            {existing
+              ? version?.reviewStatus === 'DRAFT'
+                ? copy.edit
+                : serviceCopy(language).newVersion
+              : copy.register}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">{copy.registrationIntro}</p>
+        </header>
+      </div>
       <ServiceRegistration
         key={viewerId + ':' + (existing?.versionId ?? 'new')}
         draftOwnerId={viewerId}

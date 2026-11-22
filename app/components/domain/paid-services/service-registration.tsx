@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { useBeforeUnload, useBlocker } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import {
   AlertDialog,
@@ -55,7 +56,7 @@ import {
   invalidServiceThumbnailMessage,
   ServiceRegistrationThumbnail,
 } from './service-registration-thumbnail';
-import { ServiceError } from './service-ui';
+import { serviceContentClassName, ServiceError } from './service-ui';
 import { serviceText } from './service-widget';
 
 function parseBinding(text: string): Record<string, unknown> | null {
@@ -507,170 +508,179 @@ export function ServiceRegistration({
     }
   }, [step]);
   return (
-    <div className="grid min-w-0 gap-5">
-      <ol
-        ref={stepHeader}
-        tabIndex={-1}
-        aria-label={copy.register}
-        className="grid grid-cols-3 gap-2"
-      >
-        {steps.map((label, i) => (
-          <li
-            key={label}
-            aria-current={i === step ? 'step' : undefined}
-            className={`flex min-w-0 items-center gap-2 border-b-2 pb-3 text-xs font-semibold t:text-sm ${i === step ? 'border-brand text-brand' : 'border-border-subtle text-muted-foreground'}`}
-          >
-            <span aria-hidden="true" className="tabular-nums">
-              {i + 1}
-            </span>
-            {label}
-          </li>
-        ))}
-      </ol>
-      {savedDraft ? (
-        <section className="rounded-2xl border border-border-subtle p-5">
-          <h2 className="font-bold">{serviceText(savedDraft.title, locale)}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{copy.saved}</p>
-        </section>
-      ) : (
-        <fieldset disabled={locked} className="min-w-0">
-          {step === 0 && (
-            <ProductStep
-              locale={locale}
-              data={data}
-              set={(v) => {
-                clearFeedback();
-                setData((p) => ({ ...p, ...v }));
-              }}
-              choices={choices}
-              walletPath={walletPath}
-              lockedWallet={existing?.curationCreatorAddress ?? undefined}
-              thumbnailField={
-                <ServiceRegistrationThumbnail
-                  locale={locale}
-                  thumbnail={thumbnail}
-                  onChange={(image) => {
-                    clearFeedback();
-                    setThumbnail(image);
-                  }}
-                  onPendingChange={setThumbnailPending}
-                />
-              }
-            />
-          )}
-          {step === 1 && (
-            <SchemaStep
-              locale={locale}
-              text={schemaText}
-              set={(v) => {
-                clearFeedback();
-                setSchema(v);
-              }}
-            />
-          )}
-          {step === 2 && (
-            <ProviderStep
-              locale={locale}
-              fields={provider}
-              set={(v: Partial<ProviderFields>) => {
-                clearFeedback();
-                setProvider((p) => ({ ...p, ...v }));
-              }}
-              advanced={advanced}
-              advancedText={advancedText}
-              setAdvanced={(v) => {
-                clearFeedback();
-                setAdvancedText(v);
-              }}
-              applyAdvanced={advancedMode}
-            />
-          )}
-        </fieldset>
-      )}
-      {error && <ServiceError message={error} />}
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4">
-        {!savedDraft && (
-          <div className="flex min-w-0 flex-wrap items-center gap-1">
-            <span
-              role="status"
-              className="flex items-center gap-2 text-xs text-muted-foreground"
+    <div className="flex min-w-0 flex-1 flex-col gap-5">
+      <div className={cn(serviceContentClassName, 'flex flex-col gap-5')}>
+        <ol
+          ref={stepHeader}
+          tabIndex={-1}
+          aria-label={copy.register}
+          className="grid grid-cols-3 gap-2"
+        >
+          {steps.map((label, i) => (
+            <li
+              key={label}
+              aria-current={i === step ? 'step' : undefined}
+              className={`flex min-w-0 items-center gap-2 border-b-2 pb-3 text-xs font-semibold t:text-sm ${i === step ? 'border-brand text-brand' : 'border-border-subtle text-muted-foreground'}`}
             >
-              {thumbnailPending || saving || deleting ? (
-                <ButtonSpinner className="size-4 animate-spin" />
-              ) : draftState.status === 'saved' ? (
-                <Check className="size-4 text-brand-text" aria-hidden="true" />
-              ) : null}
-              {statusLabel}
-            </span>
-            {draftState.status === 'error' && (
-              <Button
-                type="button"
-                appearance="ghost"
-                tone="neutral"
-                size="xs"
-                disabled={locked || thumbnailPending}
-                onClick={() => {
+              <span aria-hidden="true" className="tabular-nums">
+                {i + 1}
+              </span>
+              {label}
+            </li>
+          ))}
+        </ol>
+        {savedDraft ? (
+          <section className="rounded-2xl border border-border-subtle p-5">
+            <h2 className="font-bold">{serviceText(savedDraft.title, locale)}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{copy.saved}</p>
+          </section>
+        ) : (
+          <fieldset disabled={locked} className="min-w-0">
+            {step === 0 && (
+              <ProductStep
+                locale={locale}
+                data={data}
+                set={(v) => {
                   clearFeedback();
-                  void draft.flush().catch(() => {});
+                  setData((p) => ({ ...p, ...v }));
                 }}
-              >
-                {c.draftRetry}
-              </Button>
+                choices={choices}
+                walletPath={walletPath}
+                lockedWallet={existing?.curationCreatorAddress ?? undefined}
+                thumbnailField={
+                  <ServiceRegistrationThumbnail
+                    locale={locale}
+                    thumbnail={thumbnail}
+                    onChange={(image) => {
+                      clearFeedback();
+                      setThumbnail(image);
+                    }}
+                    onPendingChange={setThumbnailPending}
+                  />
+                }
+              />
             )}
-            {(draftState.hasDraft || draftState.dirty) && !conflict && (
-              <Button
-                type="button"
-                appearance="ghost"
-                tone="danger"
-                size="xs"
-                aria-label={ui('editor.deleteDraft_5d07a')}
-                disabled={locked || thumbnailPending}
-                onClick={() => {
+            {step === 1 && (
+              <SchemaStep
+                locale={locale}
+                text={schemaText}
+                set={(v) => {
                   clearFeedback();
-                  setDiscardOpen(true);
+                  setSchema(v);
                 }}
-              >
-                {ui('editor.delete_fc81e')}
-              </Button>
+              />
             )}
-          </div>
+            {step === 2 && (
+              <ProviderStep
+                locale={locale}
+                fields={provider}
+                set={(v: Partial<ProviderFields>) => {
+                  clearFeedback();
+                  setProvider((p) => ({ ...p, ...v }));
+                }}
+                advanced={advanced}
+                advancedText={advancedText}
+                setAdvanced={(v) => {
+                  clearFeedback();
+                  setAdvancedText(v);
+                }}
+                applyAdvanced={advancedMode}
+              />
+            )}
+          </fieldset>
         )}
-        <div className="ml-auto flex flex-wrap justify-end gap-2">
-          {step > 0 && !savedDraft && (
-            <Button
-              type="button"
-              appearance="outline"
-              disabled={locked || thumbnailPending}
-              onClick={() => move(step - 1)}
-            >
-              {c.previous}
-            </Button>
+        {error && <ServiceError message={error} />}
+      </div>
+      <footer className="mt-auto shrink-0 border-t border-border-subtle pt-4 pb-4 t:pb-6">
+        <div
+          className={cn(
+            serviceContentClassName,
+            'flex flex-wrap items-center justify-between gap-3',
           )}
-          {step < 2 ? (
-            <Button type="button" disabled={locked || thumbnailPending} onClick={next}>
-              {c.next}
-            </Button>
-          ) : (
-            <>
+        >
+          {!savedDraft && (
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              <span
+                role="status"
+                className="flex items-center gap-2 text-xs text-muted-foreground"
+              >
+                {thumbnailPending || saving || deleting ? (
+                  <ButtonSpinner className="size-4 animate-spin" />
+                ) : draftState.status === 'saved' ? (
+                  <Check className="size-4 text-brand-text" aria-hidden="true" />
+                ) : null}
+                {statusLabel}
+              </span>
+              {draftState.status === 'error' && (
+                <Button
+                  type="button"
+                  appearance="ghost"
+                  tone="neutral"
+                  size="xs"
+                  disabled={locked || thumbnailPending}
+                  onClick={() => {
+                    clearFeedback();
+                    void draft.flush().catch(() => {});
+                  }}
+                >
+                  {c.draftRetry}
+                </Button>
+              )}
+              {(draftState.hasDraft || draftState.dirty) && !conflict && (
+                <Button
+                  type="button"
+                  appearance="ghost"
+                  tone="danger"
+                  size="xs"
+                  aria-label={ui('editor.deleteDraft_5d07a')}
+                  disabled={locked || thumbnailPending}
+                  onClick={() => {
+                    clearFeedback();
+                    setDiscardOpen(true);
+                  }}
+                >
+                  {ui('editor.delete_fc81e')}
+                </Button>
+              )}
+            </div>
+          )}
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
+            {step > 0 && !savedDraft && (
               <Button
                 type="button"
                 appearance="outline"
-                disabled={locked || conflict}
-                onClick={() =>
-                  savedDraft ? finish(savedDraft, 'draft') : void persist(false)
-                }
+                disabled={locked || thumbnailPending}
+                onClick={() => move(step - 1)}
               >
-                {savedDraft ? c.openDraft : existing ? copy.newVersion : copy.save}
+                {c.previous}
               </Button>
-              <Button
-                type="button"
-                disabled={locked || conflict}
-                onClick={() => void persist(true)}
-              >
-                {copy.submit}
+            )}
+            {step < 2 ? (
+              <Button type="button" disabled={locked || thumbnailPending} onClick={next}>
+                {c.next}
               </Button>
-            </>
-          )}
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  appearance="outline"
+                  disabled={locked || conflict}
+                  onClick={() =>
+                    savedDraft ? finish(savedDraft, 'draft') : void persist(false)
+                  }
+                >
+                  {savedDraft ? c.openDraft : existing ? copy.newVersion : copy.save}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={locked || conflict}
+                  onClick={() => void persist(true)}
+                >
+                  {copy.submit}
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       </footer>
       <AlertDialog

@@ -75,6 +75,10 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.doesNotMatch(html, /role="tab"/);
   assert.match(html, /서비스 이름/);
   assert.match(html, /서비스 소개/);
+  assert.match(html, /placeholder="서비스 이름을 입력해 주세요"/);
+  assert.match(html, /placeholder="서비스 소개를 입력해 주세요"/);
+  assert.match(html, /aria-label="포스트 삽입 권한 안내"/);
+  assert.doesNotMatch(html, /승인된 서비스를 포스트 에디터에서/);
   assert.match(html, />공개</);
   assert.match(html, />나만</);
   assert.match(html, /내 지갑/);

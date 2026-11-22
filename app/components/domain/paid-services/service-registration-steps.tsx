@@ -157,7 +157,7 @@ export function ProductStep({
           <Input
             value={data.title}
             maxLength={160}
-            placeholder={c.exampleName}
+            placeholder={c.namePlaceholder}
             onChange={(e) => set({ title: e.target.value })}
           />
         </Field>
@@ -166,12 +166,13 @@ export function ProductStep({
             rows={3}
             maxLength={2000}
             value={data.description}
+            placeholder={c.descriptionPlaceholder}
             onChange={(e) => set({ description: e.target.value })}
           />
         </Field>
         {thumbnailField}
 
-        <div className="grid gap-4 t:grid-cols-2">
+        <div className="grid items-end gap-4 t:grid-cols-2">
           <ServiceSelect
             label={copy.visibility}
             value={data.visibility}
@@ -184,6 +185,11 @@ export function ProductStep({
           />
           <ServiceSelect
             label={copy.embed}
+            labelHelp={
+              <Help title={c.embedHelpTitle} muted>
+                {c.embedHelp}
+              </Help>
+            }
             value={data.embed}
             options={[
               { value: 'OWNER_ONLY', label: copy.owner },

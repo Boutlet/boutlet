@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { cn } from 'tailwind-variants';
 
 import { DeleteIcon, UserBlockIcon } from '~/components/icons';
 import {
@@ -53,8 +54,10 @@ export function PostMoreProvider({
   viewer,
   actions,
   onEdit,
+  contentClassName,
 }: {
   children: ReactNode;
+  contentClassName?: string;
   viewer: PostMenuViewer;
   actions: PostMoreActions;
   onEdit?: (post: PostMenuTarget) => void;
@@ -156,7 +159,11 @@ export function PostMoreProvider({
     ui('posts.selectedPost_986e7');
   return (
     <PostMoreContext.Provider value={context}>
-      <div ref={fallbackFocus} tabIndex={-1} className="min-h-full min-w-0 outline-none">
+      <div
+        ref={fallbackFocus}
+        tabIndex={-1}
+        className={cn('min-h-full min-w-0 outline-none', contentClassName)}
+      >
         {children}
       </div>
       <Dialog open={open && selection?.kind === 'report'} onOpenChange={onOpenChange}>
