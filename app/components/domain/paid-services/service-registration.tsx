@@ -56,7 +56,11 @@ import {
   invalidServiceThumbnailMessage,
   ServiceRegistrationThumbnail,
 } from './service-registration-thumbnail';
-import { serviceContentClassName, ServiceError } from './service-ui';
+import {
+  serviceContentClassName,
+  ServiceError,
+  serviceFullWidthClassName,
+} from './service-ui';
 import { serviceText } from './service-widget';
 
 function parseBinding(text: string): Record<string, unknown> | null {
@@ -591,7 +595,12 @@ export function ServiceRegistration({
         )}
         {error && <ServiceError message={error} />}
       </div>
-      <footer className="mt-auto shrink-0 border-t border-border-subtle pt-4 pb-4 t:pb-6">
+      <footer
+        className={cn(
+          serviceFullWidthClassName,
+          'mt-auto shrink-0 border-t border-border-subtle pt-4 pb-4 t:pb-6',
+        )}
+      >
         <div
           className={cn(
             serviceContentClassName,

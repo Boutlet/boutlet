@@ -1,7 +1,9 @@
 import { Files, ReceiptText, ShoppingBag, Store } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
+import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
+import { useUiTranslation } from '~/lib/i18n';
 import { type OutletCopy } from '~/routes/pages/outlet/outlet-copy';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -15,8 +17,11 @@ export function ServiceWorkspaceNav({
   includeOutlet?: boolean;
 }) {
   const { pathname } = useLocation();
+  const ui = useUiTranslation();
   const links = [
-    ...(includeOutlet ? [{ to: '/outlet', label: copy.title, Icon: ShoppingBag }] : []),
+    ...(includeOutlet
+      ? [{ to: '/outlet', label: ui('shell.outlet'), Icon: ShoppingBag }]
+      : []),
     { to: '/services/orders', label: copy.serviceOrders, Icon: ReceiptText },
     { to: '/services/results', label: copy.myResults, Icon: Files },
     { to: '/services/seller', label: copy.sellerCenter, Icon: Store },
@@ -38,7 +43,7 @@ export function ServiceWorkspaceNav({
             size="sm"
             appearance={active ? 'soft' : 'ghost'}
             tone={active ? 'brand' : 'neutral'}
-            className="gap-1.5 px-2"
+            className={cn('gap-1.5 px-2', to === '/services/seller' && 'ml-auto')}
             nativeButton={!canOpen}
             render={canOpen ? <NavLink to={to} /> : undefined}
             onClick={canOpen ? undefined : () => openLoginDialog()}

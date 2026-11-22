@@ -1,4 +1,3 @@
-import { FlaskConical } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
 import { cn } from 'tailwind-variants';
@@ -16,13 +15,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '~/components/ui/primitives/select';
-import { useUiLanguage } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 import { ServiceWorkspaceNav } from './workspace-nav';
 
 export const serviceContentClassName = 'mx-auto w-full max-w-5xl min-w-0';
+export const serviceFullWidthClassName = '-mx-4 px-4 t:-mx-6 t:px-6';
 
 export function ServiceShell({
   children,
@@ -36,11 +36,9 @@ export function ServiceShell({
   const copy = outletCopy(useUiLanguage());
   return (
     <section className="flex w-full min-w-0 flex-1 flex-col gap-6 pt-4">
-      <header className="space-y-3 border-b border-border-subtle pb-4">
-        <p className="flex items-start gap-2 rounded-xl bg-brand-soft px-4 py-3 text-sm leading-relaxed text-brand-text">
-          <FlaskConical aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {copy.testnet}
-        </p>
+      <header
+        className={cn(serviceFullWidthClassName, 'border-b border-border-subtle pb-4')}
+      >
         <ServiceWorkspaceNav copy={copy} signedIn includeOutlet />
       </header>
       <div
@@ -142,6 +140,7 @@ export function ServiceError({ message }: { message: string }) {
 }
 export function ServiceErrorBoundary() {
   const copy = serviceCopy(useUiLanguage());
+  const ui = useUiTranslation();
   const error = useRouteError();
   return (
     <ServiceShell>
@@ -153,7 +152,7 @@ export function ServiceErrorBoundary() {
         }
       />
       <Button nativeButton={false} render={<Link to="/outlet" />} appearance="outline">
-        Outlet
+        {ui('shell.outlet')}
       </Button>
     </ServiceShell>
   );
