@@ -81,13 +81,22 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.match(html, /기본 지갑/);
   assert.match(html, /0x57e31b…fd09b6/);
   assert.match(html, /정산 받을 지갑/);
-  assert.match(html, /결제 수단/);
+  const serviceInfo = html.match(
+    /<section\b[^>]*><header><h2[^>]*>서비스 정보.*?<\/section>/,
+  )?.[0];
+  assert.ok(serviceInfo);
+  assert.match(serviceInfo, /공개 범위/);
+  assert.doesNotMatch(serviceInfo, /결제 수단|정산 설정|무료 체험 설정/);
+  assert.match(
+    html,
+    /<section\b[^>]*aria-labelledby="[^"]*-payment"[^>]*>.*?결제 수단.*?<\/section><section\b[^>]*aria-labelledby="[^"]*-payout"[^>]*>.*?정산 설정.*?<\/section><div\b[^>]*data-slot="accordion"[^>]*>.*?무료 체험 설정/,
+  );
   assert.match(html, /소수점 3자리/);
   assert.match(html, /GIWA Sepolia/);
   assert.match(html, /data-slot="accordion-trigger"/);
   assert.match(html, /전용 큐레이션 풀/);
-  assert.match(html, /에스크로/);
-  assert.match(html, /7일/);
+  assert.match(html, /aria-label="정산 설정"/);
+  assert.doesNotMatch(html, /구매자가 결제하면|환불 신청 기간이 지나면/);
   assert.doesNotMatch(html, /기준 포스트|포스트 ID|서비스 식별자|정산 받을 인증 지갑/);
   assert.doesNotMatch(html, /이 탭에 임시 저장/);
   assert.match(html, /초안 저장됨/);

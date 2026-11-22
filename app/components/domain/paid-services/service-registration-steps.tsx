@@ -147,7 +147,7 @@ export function ProductStep({
     data.prices.every((price) => price.assetId !== asset.id),
   );
   return (
-    <div className={columns}>
+    <div className="grid items-start gap-4 d:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
       <section className={panel}>
         <header>
           <h2 className="text-lg font-bold">{c.product}</h2>
@@ -171,10 +171,34 @@ export function ProductStep({
         </Field>
         {thumbnailField}
 
-        <div className="space-y-3 rounded-xl border border-border-subtle p-3 t:p-4">
-          <h3 className="text-xs font-medium text-muted-foreground">
+        <div className="grid gap-4 t:grid-cols-2">
+          <ServiceSelect
+            label={copy.visibility}
+            value={data.visibility}
+            options={[
+              { value: 'PUBLIC', label: copy.public },
+              { value: 'UNLISTED', label: copy.unlisted },
+              { value: 'PRIVATE', label: copy.private },
+            ]}
+            onChange={(v) => set({ visibility: v as ProductFields['visibility'] })}
+          />
+          <ServiceSelect
+            label={copy.embed}
+            value={data.embed}
+            options={[
+              { value: 'OWNER_ONLY', label: copy.owner },
+              { value: 'PUBLIC', label: copy.anyone },
+              { value: 'DISABLED', label: copy.none },
+            ]}
+            onChange={(v) => set({ embed: v as ProductFields['embed'] })}
+          />
+        </div>
+      </section>
+      <div className="grid min-w-0 gap-4">
+        <section className={panel} aria-labelledby={id + '-payment'}>
+          <h2 id={id + '-payment'} className="text-lg font-bold">
             {c.paymentMethods}
-          </h3>
+          </h2>
           {data.prices.map((price, index) => {
             const asset = assets.find((item) => item.id === price.assetId);
             const update = (change: Partial<typeof price>) =>
@@ -260,38 +284,65 @@ export function ProductStep({
               {c.addPaymentAsset}
             </Button>
           )}
-        </div>
-        <div className="grid gap-4 t:grid-cols-2">
-          <ServiceSelect
-            label={copy.visibility}
-            value={data.visibility}
-            options={[
-              { value: 'PUBLIC', label: copy.public },
-              { value: 'UNLISTED', label: copy.unlisted },
-              { value: 'PRIVATE', label: copy.private },
-            ]}
-            onChange={(v) => set({ visibility: v as ProductFields['visibility'] })}
-          />
-          <ServiceSelect
-            label={copy.embed}
-            value={data.embed}
-            options={[
-              { value: 'OWNER_ONLY', label: copy.owner },
-              { value: 'PUBLIC', label: copy.anyone },
-              { value: 'DISABLED', label: copy.none },
-            ]}
-            onChange={(v) => set({ embed: v as ProductFields['embed'] })}
-          />
-        </div>
-        <Accordion defaultValue={data.trialUser || data.trialDaily ? ['trial'] : []}>
+        </section>
+        <section className={panel} aria-labelledby={id + '-payout'}>
+          <h2 id={id + '-payout'} className="flex items-center gap-1 text-lg font-bold">
+            {c.payout}
+            <Help title={c.payout} muted>
+              <div className="space-y-2">
+                <p>{c.settlementFlow}</p>
+                <p>{copy.revenuePolicy}</p>
+              </div>
+            </Help>
+          </h2>
+          {lockedWallet ? (
+            <div className="grid gap-2 text-sm font-medium">
+              <span>{c.wallet}</span>
+              <p className="flex min-h-9 items-center rounded-[0.6875rem] border border-border bg-surface-raised px-3.5">
+                {matchWallet?.content ?? (
+                  <span title={lockedWallet}>{shortWalletAddress(lockedWallet)}</span>
+                )}
+              </p>
+            </div>
+          ) : walletOptions.length ? (
+            <ServiceSelect
+              label={c.wallet}
+              value={matchWallet?.value ?? ''}
+              options={walletOptions}
+              onChange={(wallet) => set({ wallet })}
+            />
+          ) : null}
+          {showWalletManagement && (
+            <div className="space-y-2">
+              {!lockedWallet && <p className="text-sm font-medium">{c.wallet}</p>}
+              <p className={hint}>
+                {lockedWallet ? c.unverifiedLockedWallet : c.noWallet}
+              </p>
+              <Button
+                nativeButton={false}
+                render={<Link to={walletPath} />}
+                appearance="outline"
+                tone="neutral"
+                size="sm"
+              >
+                {c.manageWallets}
+              </Button>
+            </div>
+          )}
+          <p className={hint}>{c.poolHint}</p>
+        </section>
+        <Accordion
+          className="rounded-2xl border-border-subtle shadow-none"
+          defaultValue={data.trialUser || data.trialDaily ? ['trial'] : []}
+        >
           <AccordionItem value="trial" className="data-open:bg-transparent">
             <AccordionHeader>
-              <AccordionTrigger className="hover:bg-transparent data-panel-open:text-foreground">
+              <AccordionTrigger className="text-lg font-bold hover:bg-transparent data-panel-open:text-foreground t:px-6">
                 {c.trials}
               </AccordionTrigger>
             </AccordionHeader>
             <AccordionPanel keepMounted>
-              <AccordionContent className="space-y-3 pt-2 text-foreground">
+              <AccordionContent className="space-y-3 pt-2 text-foreground t:px-6">
                 <div className="grid gap-3 t:grid-cols-2">
                   {(
                     [
@@ -340,52 +391,7 @@ export function ProductStep({
             </AccordionPanel>
           </AccordionItem>
         </Accordion>
-      </section>
-      <aside className={panel}>
-        <h2 className="flex items-center gap-1 text-lg font-bold">
-          {c.payout}
-          <Help title={c.payout} muted>
-            {copy.revenuePolicy}
-          </Help>
-        </h2>
-        {lockedWallet ? (
-          <div className="grid gap-2 text-sm font-medium">
-            <span>{c.wallet}</span>
-            <p className="flex min-h-9 items-center rounded-[0.6875rem] border border-border bg-surface-raised px-3.5">
-              {matchWallet?.content ?? (
-                <span title={lockedWallet}>{shortWalletAddress(lockedWallet)}</span>
-              )}
-            </p>
-          </div>
-        ) : walletOptions.length ? (
-          <ServiceSelect
-            label={c.wallet}
-            value={matchWallet?.value ?? ''}
-            options={walletOptions}
-            onChange={(wallet) => set({ wallet })}
-          />
-        ) : null}
-        {showWalletManagement && (
-          <div className="space-y-2">
-            {!lockedWallet && <p className="text-sm font-medium">{c.wallet}</p>}
-            <p className={hint}>{lockedWallet ? c.unverifiedLockedWallet : c.noWallet}</p>
-            <Button
-              nativeButton={false}
-              render={<Link to={walletPath} />}
-              appearance="outline"
-              tone="neutral"
-              size="sm"
-            >
-              {c.manageWallets}
-            </Button>
-          </div>
-        )}
-        <p className={hint}>{c.poolHint}</p>
-        <div className="space-y-2 border-t border-border-subtle pt-4">
-          <p className={hint}>{c.settlementFlow}</p>
-          <p className={hint}>{copy.revenuePolicy}</p>
-        </div>
-      </aside>
+      </div>
     </div>
   );
 }
