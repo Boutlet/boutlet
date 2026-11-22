@@ -41,13 +41,37 @@ const en = {
   restored: 'Your draft from this browser tab was restored.',
   schemaHelp: 'Input schema guide',
   schemaIntro: 'Define what buyers enter before running your service.',
-  schemaGuide:
-    'Use a flat object with up to 20 fields. Use string, integer, number or boolean. Include additionalProperties set to false. List mandatory field names in required. A string needs maxLength between 1 and 10,000. A string enum renders a choice list.',
+  schemaGuide: {
+    intro:
+      'Use {schema} to define what buyers can enter and which values your service accepts.',
+    schemaDefinition:
+      'A standard for describing the structure and allowed values of JSON data and checking whether input follows those rules.',
+    structureTitle: 'Build the schema',
+    structure: [
+      'Set the top-level type to "object" and additionalProperties to false. Boutlet accepts only the keys listed under properties.',
+      'In properties, define up to 20 fields in a single level. Start each key with an English letter and use only English letters, digits and underscores, up to 64 characters. Use title for the label buyers see.',
+      'List mandatory field keys in required. For a service that needs no input, use an empty properties object.',
+    ],
+    typesTitle: 'Supported field types',
+    text: 'Shows a text box. Set maxLength to an integer from 1 to 10,000. Use minLength when you need a minimum length.',
+    choices:
+      'Shows a dropdown. Provide 1 to 30 distinct, nonempty strings within maxLength. Each string is both the displayed choice and its submitted value.',
+    numbers:
+      'Shows a number input. Use integer for whole numbers and number to allow decimals. Set minimum and maximum if needed.',
+    checkbox: 'Shows a checkbox for true or false.',
+    reference: 'Official JSON Schema guide',
+  },
   buyerPreview: 'Buyer form preview',
   noFields: 'This service runs without any input.',
-  previewHint: 'Try the fields as a buyer would. Preview values stay on this page.',
+  previewHint:
+    'See how the form defined by your input JSON Schema will appear to buyers. Values you enter here stay in the preview.',
   format: 'Format JSON',
-  example: 'Load example',
+  invalidSchemaPreview: 'The input JSON Schema is invalid.',
+  resetToExample: 'Reset to example',
+  resetSchemaTitle: 'Reset to the example?',
+  resetSchemaDescription:
+    'This replaces your current input JSON Schema with the default example.',
+  resetSchemaConfirm: 'Reset',
   apiHelp: 'Seller API guide',
   apiIntro: 'Boutlet calls these endpoints to start the job and retrieve its result.',
   apiGuide:
@@ -132,14 +156,35 @@ const ko: Copy = {
   restored: '이 탭에 저장한 작성 내용을 불러왔어요.',
   schemaHelp: '입력 스키마 작성 가이드',
   schemaIntro: '구매자가 서비스를 실행하기 전에 입력할 항목을 정해 주세요.',
-  schemaGuide:
-    '최대 20개의 필드를 가진 단일 객체를 사용하세요. string, integer, number, boolean을 지원해요. additionalProperties는 false로 두고 필수 항목 이름을 required에 넣으세요. 문자열에는 1~10,000의 maxLength가 필요해요. 문자열 enum은 선택 목록으로 표시돼요.',
-  buyerPreview: '구매자 입력 폼 미리보기',
+  schemaGuide: {
+    intro: '구매자에게 어떤 항목을 보여주고 어떤 값을 받을지 {schema}로 정해요.',
+    schemaDefinition:
+      'JSON 데이터의 구조와 허용되는 값을 정의하고, 입력값이 그 규칙에 맞는지 확인하는 데 쓰는 표준이에요.',
+    structureTitle: '스키마 구성하기',
+    structure: [
+      '최상위 type은 "object", additionalProperties는 false로 설정하세요. properties에 정의한 항목만 입력으로 받을 수 있어요.',
+      'properties에는 항목을 한 단계로 최대 20개까지 정의하세요. 항목 키는 영문자로 시작하고 영문자·숫자·밑줄을 사용해 최대 64자로 작성하세요. 구매자에게 보일 이름은 title에 입력하세요.',
+      '필수 항목의 키는 required 배열에 넣으세요. 구매자 입력이 필요 없는 서비스라면 properties를 빈 객체로 두세요.',
+    ],
+    typesTitle: '지원하는 입력 유형',
+    text: '텍스트 입력란으로 표시돼요. maxLength에는 1~10,000 사이의 정수를 지정하세요. 최소 길이는 minLength로 설정할 수 있어요.',
+    choices:
+      '선택 목록으로 표시돼요. maxLength 이내의 비어 있지 않은 문자열을 중복 없이 1~30개 넣으세요. 화면에 보이는 선택지가 그대로 입력값으로 전달돼요.',
+    numbers:
+      '숫자 입력란으로 표시돼요. 정수만 받으려면 integer, 소수도 받으려면 number를 사용하세요. minimum과 maximum으로 범위를 지정할 수 있어요.',
+    checkbox: '체크박스로 표시돼요. 값은 true 또는 false예요.',
+    reference: 'JSON Schema 공식 가이드',
+  },
+  buyerPreview: '구매자 입력 양식 미리보기',
   noFields: '구매자 입력 없이 실행하는 서비스예요.',
   previewHint:
-    '구매자에게 보이는 입력 폼을 직접 사용해 볼 수 있어요. 미리보기 입력값은 전송되지 않아요.',
+    '입력 JSON Schema로 정의한 양식이 구매자에게 어떻게 보이는지 확인할 수 있어요. 여기서 입력한 값은 미리보기에만 사용해요.',
   format: 'JSON 정렬',
-  example: '예시 불러오기',
+  invalidSchemaPreview: '입력 JSON Schema가 올바르지 않아요.',
+  resetToExample: '예시로 초기화',
+  resetSchemaTitle: '예시로 초기화할까요?',
+  resetSchemaDescription: '현재 작성한 입력 JSON Schema를 기본 예시로 바꿔요.',
+  resetSchemaConfirm: '초기화',
   apiHelp: '판매자 API 연결 가이드',
   apiIntro:
     'Boutlet이 작업을 요청하고 결과를 다시 조회할 수 있도록 판매자 API를 연결하세요.',
@@ -222,14 +267,35 @@ const ja: Copy = {
   restored: 'このタブに保存した下書きを復元しました。',
   schemaHelp: '入力スキーマのガイド',
   schemaIntro: 'サービスを実行する前に購入者が入力する項目を設定してください。',
-  schemaGuide:
-    '最大20項目の単一オブジェクトを使用します。string、integer、number、booleanに対応しています。additionalPropertiesはfalseに設定し、必須項目の名前をrequiredに指定してください。文字列には1〜10,000のmaxLengthが必要です。文字列のenumは選択リストになります。',
-  buyerPreview: '購入者の入力フォーム',
+  schemaGuide: {
+    intro: '購入者に表示する項目と受け付ける値を{schema}で定義します。',
+    schemaDefinition:
+      'JSONデータの構造と許可する値を定義し、入力がそのルールに合っているかを確認するための標準です。',
+    structureTitle: 'スキーマの構成',
+    structure: [
+      '最上位のtypeは"object"、additionalPropertiesはfalseに設定してください。propertiesで定義した項目だけを受け付けます。',
+      'propertiesには階層を分けずに最大20項目を定義します。項目キーは英字で始め、英数字とアンダースコアで64文字以内にしてください。購入者に表示する項目名はtitleに指定します。',
+      '必須項目のキーはrequired配列に入れます。購入者の入力が不要なサービスでは、propertiesを空のオブジェクトにしてください。',
+    ],
+    typesTitle: '対応する入力タイプ',
+    text: 'テキスト欄が表示されます。maxLengthは1〜10,000の整数を指定します。最小文字数はminLengthで設定できます。',
+    choices:
+      '選択リストが表示されます。maxLength以内の空でない文字列を、重複なく1〜30個指定してください。表示した選択肢がそのまま入力値になります。',
+    numbers:
+      '数値入力欄が表示されます。整数のみの場合はinteger、小数も許可する場合はnumberを使います。minimumとmaximumで範囲を設定できます。',
+    checkbox: 'チェックボックスでtrueまたはfalseを指定します。',
+    reference: 'JSON Schemaの公式ガイド',
+  },
+  buyerPreview: '購入者の入力フォームのプレビュー',
   noFields: '購入者の入力なしで実行できます。',
   previewHint:
-    '購入者に表示されるフォームを試せます。プレビューの入力値は送信されません。',
+    '入力JSON Schemaで定義したフォームが購入者にどう表示されるかを確認できます。ここで入力した値はプレビューだけで使われます。',
   format: 'JSONを整形',
-  example: '例を読み込む',
+  invalidSchemaPreview: '入力JSON Schemaが無効です。',
+  resetToExample: '例にリセット',
+  resetSchemaTitle: '例にリセットしますか？',
+  resetSchemaDescription: '現在の入力JSON Schemaを既定の例に置き換えます。',
+  resetSchemaConfirm: 'リセット',
   apiHelp: '販売者APIの接続ガイド',
   apiIntro: 'Boutletがジョブの開始と結果の再取得に使うAPIを接続してください。',
   apiGuide:

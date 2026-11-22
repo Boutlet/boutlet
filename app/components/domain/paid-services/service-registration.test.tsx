@@ -174,7 +174,8 @@ test('registration with no eligible wallet links to the seller’s wallet settin
 test('schema preview renders the same interactive buyer controls and reports invalid schema without crashing', () => {
   for (const [schema, expected] of [
     [exampleSchema('ko'), '분석 종목'],
-    ['{"type":', 'JSON 문법'],
+    ['{"type":', 'JSON 문법을 확인해 주세요.'],
+    ['{"type":"object","additionalProperties":true}', '필드 이름, 자료형'],
   ]) {
     const html = renderToStaticMarkup(
       <UiLocaleProvider language="ko">
@@ -182,7 +183,27 @@ test('schema preview renders the same interactive buyer controls and reports inv
       </UiLocaleProvider>,
     );
     assert.match(html, new RegExp(expected));
-    if (schema === exampleSchema('ko')) assert.match(html, /role="combobox"/);
+    assert.match(html, /data-slot="dialog-trigger"/);
+    assert.match(html, /aria-label="입력 스키마 작성 가이드"/);
+    assert.match(html, />예시로 초기화</);
+    assert.match(html, /구매자 입력 양식 미리보기/);
+    assert.match(html, /입력 JSON Schema로 정의한 양식이 구매자에게 어떻게 보이는지/);
+    if (schema === exampleSchema('ko')) {
+      assert.match(html, /role="combobox"/);
+      assert.doesNotMatch(html, /aria-invalid="true"|입력 JSON Schema가 올바르지 않아요/);
+    } else {
+      const editorError = html.match(/<p id="([^"]+)" role="alert"[^>]*>/);
+      assert.ok(editorError);
+      assert.ok(html.includes(`aria-describedby="${editorError[1]}"`));
+      assert.match(html, /aria-invalid="true"/);
+      assert.ok(html.indexOf(editorError[0]) < html.indexOf('>예시로 초기화<'));
+      const preview = html.slice(html.indexOf('구매자 입력 양식 미리보기'));
+      assert.doesNotMatch(preview, /role="alert"|text-danger/);
+      assert.match(
+        preview,
+        /<p class="[^"]*text-muted-foreground[^"]*">입력 JSON Schema가 올바르지 않아요\.<\/p>/,
+      );
+    }
   }
 });
 test('seller API step provides editable endpoint fields, detailed help and a Markdown result example', () => {

@@ -321,16 +321,16 @@ export function ServiceRegistration({
       setLeaving(false);
     }
   }
-  function showFieldError(index: number, reason: keyof typeof c) {
+  function showFieldError(index: number, message: string) {
     setStep(index);
-    setError(c[reason]);
+    setError(message);
   }
   function next() {
     if (thumbnailPending) return;
     const issue =
       step === 0 ? validateProduct(data, choices) : previewSchema(schemaText).issue;
     if (issue) {
-      showFieldError(step, issue);
+      showFieldError(step, c[issue]);
       return;
     }
     move(step + 1);
@@ -373,20 +373,20 @@ export function ServiceRegistration({
           ? parseBinding(advancedText)
           : buildProvider(provider, base);
         if (productIssue) {
-          showFieldError(0, productIssue);
+          showFieldError(0, c[productIssue]);
           return;
         }
         if (!schema) {
-          showFieldError(1, issue ?? 'schemaFields');
+          showFieldError(1, c[issue ?? 'schemaFields']);
           return;
         }
         if (!binding) {
-          showFieldError(2, 'invalidJson');
+          showFieldError(2, c.invalidJson);
           return;
         }
         const apiIssue = validateProvider(binding);
         if (apiIssue) {
-          showFieldError(2, apiIssue);
+          showFieldError(2, c[apiIssue]);
           return;
         }
         const paymentOptions = buildRegistrationPaymentOptions(
@@ -394,7 +394,7 @@ export function ServiceRegistration({
           choices.paymentAssets,
         );
         if (!paymentOptions) {
-          showFieldError(0, 'badPrice');
+          showFieldError(0, c.badPrice);
           return;
         }
         draft.update(snapshot);
@@ -456,9 +456,9 @@ export function ServiceRegistration({
       } else if (draft.getSnapshot().status === 'error') {
         setError(c.draftSaveFailed);
       } else if (err instanceof ServiceApiError) {
-        if (err.code === 'SERVICE_POOL_WALLET_LOCKED') showFieldError(0, 'lockedWallet');
+        if (err.code === 'SERVICE_POOL_WALLET_LOCKED') showFieldError(0, c.lockedWallet);
         else if (err.code === 'VERIFIED_SELLER_WALLET_REQUIRED')
-          showFieldError(0, 'missingPayout');
+          showFieldError(0, c.missingPayout);
         else if (err.code === 'INVALID_SERVICE_THUMBNAIL') {
           setStep(0);
           setError(invalidServiceThumbnailMessage(locale));
@@ -466,14 +466,14 @@ export function ServiceRegistration({
           err.code === 'LOCALIZED_TEXT_REQUIRED' ||
           err.code === 'INVALID_LOCALIZED_TEXT'
         )
-          showFieldError(0, 'missingInfo');
+          showFieldError(0, c.missingInfo);
         else if (err.code.includes('SCHEMA') || err.code.includes('INPUT_'))
-          showFieldError(1, 'schemaFields');
+          showFieldError(1, c.schemaFields);
         else if (
           err.code.includes('PROVIDER') ||
           err.code === 'STATUS_RUN_BINDING_REQUIRED'
         )
-          showFieldError(2, 'badBinding');
+          showFieldError(2, c.badBinding);
         else
           setError(
             err.status === 401

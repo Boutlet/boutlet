@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { InfoIcon } from '~/components/icons';
@@ -10,7 +11,25 @@ import {
   AccordionPanel,
   AccordionTrigger,
 } from '~/components/ui/primitives/accordion';
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '~/components/ui/primitives/alert-dialog';
 import { Button } from '~/components/ui/primitives/button';
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '~/components/ui/primitives/dialog';
 import { Input } from '~/components/ui/primitives/input';
 import {
   NumberField,
@@ -24,6 +43,7 @@ import {
   PopoverBody,
   PopoverCloseButton,
   PopoverContent,
+  PopoverDescription,
   PopoverHeader,
   PopoverTitle,
   PopoverTrigger,
@@ -44,7 +64,7 @@ import { registrationCopy } from '~/lib/paid-services/registration-copy';
 import type { ServiceLocale } from '~/lib/paid-services/types';
 
 import { ServiceInput } from './service-input';
-import { ServiceError, ServiceSelect } from './service-ui';
+import { ServiceSelect } from './service-ui';
 
 const panel =
   'grid min-w-0 content-start gap-4 rounded-2xl border border-border-subtle bg-surface p-4 t:p-6';
@@ -402,6 +422,114 @@ export function ProductStep({
   );
 }
 
+function SchemaHelpDialog({ locale }: { locale: ServiceLocale }) {
+  const { schemaHelp, schemaGuide: guide } = registrationCopy(locale);
+  const [introStart, introEnd] = guide.intro.split('{schema}');
+  const [termOpen, setTermOpen] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const types = [
+    ['string', guide.text],
+    ['string + enum', guide.choices],
+    ['integer / number', guide.numbers],
+    ['boolean', guide.checkbox],
+  ];
+
+  return (
+    <Dialog
+      onOpenChange={(open, details) => {
+        if (open) return;
+        if (termOpen && details.reason === 'escape-key') details.cancel();
+        setTermOpen(false);
+      }}
+    >
+      <DialogTrigger
+        type="button"
+        appearance="ghost"
+        size="xs"
+        tone="neutral"
+        className="text-muted-foreground"
+        iconOnly
+        aria-label={schemaHelp}
+      >
+        <InfoIcon aria-hidden="true" />
+      </DialogTrigger>
+      <DialogContent
+        size="lg"
+        initialFocus={titleRef}
+        className="max-h-[calc(100dvh-2rem)] gap-4 t:max-h-[calc(100dvh-3rem)]"
+      >
+        <DialogHeader>
+          <DialogTitle ref={titleRef} tabIndex={-1}>
+            {schemaHelp}
+          </DialogTitle>
+          <DialogDescription>
+            {introStart}
+            <Popover open={termOpen} onOpenChange={setTermOpen}>
+              <PopoverTrigger
+                type="button"
+                appearance="ghost"
+                tone="neutral"
+                openOnHover
+                delay={250}
+                closeDelay={180}
+                className="inline h-auto cursor-pointer rounded-sm border-0 p-0 align-baseline leading-[inherit] font-normal tracking-normal text-inherit underline decoration-dotted underline-offset-3"
+              >
+                JSON Schema
+              </PopoverTrigger>
+              <PopoverContent
+                side="bottom"
+                sideOffset={6}
+                aria-label="JSON Schema"
+                className="gap-2 p-3"
+              >
+                <PopoverDescription>{guide.schemaDefinition}</PopoverDescription>
+                <a
+                  href="https://json-schema.org/learn/getting-started-step-by-step"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm font-medium text-brand-text underline underline-offset-2"
+                >
+                  {guide.reference}
+                  <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                </a>
+              </PopoverContent>
+            </Popover>
+            {introEnd}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogBody
+          role="region"
+          aria-label={schemaHelp}
+          tabIndex={0}
+          className="-mx-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1"
+        >
+          <section className="space-y-1.5">
+            <h3 className="font-semibold">{guide.structureTitle}</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+              {guide.structure.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ol>
+          </section>
+          <section className="space-y-1.5">
+            <h3 className="font-semibold">{guide.typesTitle}</h3>
+            <dl className="space-y-2">
+              {types.map(([type, description]) => (
+                <div key={type}>
+                  <dt className="font-medium">
+                    <code>{type}</code>
+                  </dt>
+                  <dd className="text-muted-foreground">{description}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function SchemaStep({
   locale,
   text,
@@ -413,20 +541,32 @@ export function SchemaStep({
 }) {
   const copy = serviceCopy(locale),
     c = registrationCopy(locale);
+  const ui = useUiTranslation();
+  const errorId = useId();
   const { schema, issue } = previewSchema(text);
+  const example = exampleSchema(locale);
+  const isExample = schema && JSON.stringify(schema, null, 2) === example;
   const [values, setValues] = useState<Record<string, string | boolean>>({});
+
+  function resetToExample() {
+    if (text !== example) set(example);
+    setValues({});
+  }
+
   return (
     <div className={columns}>
       <section className={panel}>
         <header>
           <h2 className="flex items-center gap-1 text-lg font-bold">
             {copy.inputSchema}
-            <Help title={c.schemaHelp}>{c.schemaGuide}</Help>
+            <SchemaHelpDialog locale={locale} />
           </h2>
           <p className={hint}>{c.schemaIntro}</p>
         </header>
         <TextArea
           aria-label={copy.inputSchema}
+          aria-invalid={issue ? true : undefined}
+          aria-describedby={issue ? errorId : undefined}
           value={text}
           rows={14}
           spellCheck={false}
@@ -436,18 +576,36 @@ export function SchemaStep({
             setValues({});
           }}
         />
+        {issue && (
+          <p id={errorId} role="alert" className="text-sm text-danger-text">
+            {c[issue]}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            appearance="outline"
-            size="sm"
-            onClick={() => {
-              set(exampleSchema(locale));
-              setValues({});
+          <AlertDialog
+            onOpenChange={(open, details) => {
+              if (open && isExample) {
+                details.cancel();
+                resetToExample();
+              }
             }}
           >
-            {c.example}
-          </Button>
+            <AlertDialogTrigger type="button" appearance="outline" size="sm">
+              {c.resetToExample}
+            </AlertDialogTrigger>
+            <AlertDialogContent size="sm">
+              <AlertDialogTitle>{c.resetSchemaTitle}</AlertDialogTitle>
+              <AlertDialogDescription>{c.resetSchemaDescription}</AlertDialogDescription>
+              <AlertDialogFooter>
+                <AlertDialogClose type="button" appearance="outline" tone="neutral">
+                  {ui('editor.cancel_19b2d')}
+                </AlertDialogClose>
+                <AlertDialogClose type="button" tone="danger" onClick={resetToExample}>
+                  {c.resetSchemaConfirm}
+                </AlertDialogClose>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
           <Button
             type="button"
             appearance="ghost"
@@ -461,7 +619,7 @@ export function SchemaStep({
       </section>
       <section className={panel}>
         <h2 className="text-lg font-bold">{c.buyerPreview}</h2>
-        {issue && <ServiceError message={c[issue]} />}
+        {issue && <p className={hint}>{c.invalidSchemaPreview}</p>}
         {schema &&
           (Object.keys(schema.properties as object).length ? (
             <ServiceInput schema={schema} values={values} onChange={setValues} />
