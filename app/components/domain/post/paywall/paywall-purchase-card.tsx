@@ -59,6 +59,21 @@ export type PaywallCardStage =
   | 'loading'
   | 'recovery';
 
+export function animatePurchasePanel(panel: HTMLElement | null, backwards: boolean) {
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? panel?.animate?.(
+        [
+          {
+            opacity: 0,
+            transform: `translateX(${backwards ? -36 : 36}px)`,
+          },
+          { opacity: 1, transform: 'translateX(0)' },
+        ],
+        { duration: 200, easing: 'cubic-bezier(0.22,1,0.36,1)' },
+      )
+    : undefined;
+}
+
 export function PaywallPrice({ option }: { option?: PaywallCardOption }) {
   if (!option) return null;
   return (
@@ -165,7 +180,7 @@ function AssetLabel({ option }: { option: PaywallCardOption }) {
   );
 }
 
-function PaymentAsset({
+export function PaymentAsset({
   options,
   option,
   onChange,
@@ -360,18 +375,7 @@ export function PaywallPurchaseCard({
     if (previous === view) return;
     // Only the payment pane uses BUI TabsPanel motion. Keep the cover mounted so
     // its image and crop stay fixed; focus must not move the feed's scroll position.
-    const animation = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? panel.current?.animate?.(
-          [
-            {
-              opacity: 0,
-              transform: `translateX(${view === 'preview' ? -36 : 36}px)`,
-            },
-            { opacity: 1, transform: 'translateX(0)' },
-          ],
-          { duration: 200, easing: 'cubic-bezier(0.22,1,0.36,1)' },
-        )
-      : undefined;
+    const animation = animatePurchasePanel(panel.current, view === 'preview');
     if (view !== 'ended' && view !== 'public')
       (action.current ?? statusHeading.current)?.focus({ preventScroll: true });
     return () => animation?.cancel();

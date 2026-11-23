@@ -23,8 +23,8 @@ const en = {
   refundUntil: 'Refund request deadline',
   fundsState: 'Escrow status',
   refundSent: 'Your refund request has been received. Check the order for its status.',
-  refundWindow:
-    'You can request a refund within 7 days after your result is ready, while funds remain in escrow.',
+  refundWindow: (days: number) =>
+    `You can request a refund within ${days} days after your result is ready, while funds remain in escrow.`,
   retained:
     'Your completed result is saved in Boutlet and remains available without contacting the seller.',
   empty: 'There is nothing to show yet.',
@@ -108,7 +108,7 @@ const en = {
   order: 'Order',
   active: 'Available uses',
 };
-type Copy = { [K in keyof typeof en]: string };
+type Copy = typeof en;
 const ko: Copy = {
   title: '유료 서비스',
   catalog: '서비스',
@@ -134,8 +134,8 @@ const ko: Copy = {
   refundUntil: '환불 신청 기한',
   fundsState: '에스크로 상태',
   refundSent: '환불 신청이 접수되었어요. 주문에서 처리 상태를 확인해 주세요.',
-  refundWindow:
-    '결과가 준비된 뒤 7일 이내에, 결제 금액이 에스크로에 보관 중인 경우 환불을 신청할 수 있어요.',
+  refundWindow: (days) =>
+    `결과가 준비된 뒤 ${days}일 이내에, 결제 금액이 에스크로에 보관 중인 경우 환불을 신청할 수 있어요.`,
   retained:
     '완성된 결과는 Boutlet에 보관되어 판매자 서비스에 연결하지 않아도 다시 볼 수 있어요.',
   empty: '아직 표시할 내용이 없어요.',
@@ -242,8 +242,8 @@ const ja: Copy = {
   refundUntil: '返金申請期限',
   fundsState: 'エスクロー状態',
   refundSent: '返金申請を受け付けました。注文で処理状況をご確認ください。',
-  refundWindow:
-    '結果の準備完了から7日以内で、代金がエスクローに保管されている場合に返金を申請できます。',
+  refundWindow: (days) =>
+    `結果の準備完了から${days}日以内で、代金がエスクローに保管されている場合に返金を申請できます。`,
   retained:
     '完成した結果はBoutletに保存され、販売者のサービスに接続せずに再閲覧できます。',
   empty: '表示する内容はまだありません。',

@@ -21,7 +21,7 @@ export function ServiceInput({
   disabled?: boolean;
 }) {
   return (
-    <fieldset disabled={disabled} className="grid gap-5">
+    <fieldset data-service-input disabled={disabled} className="grid gap-5">
       {serviceInputFields(schema).map(({ name, field, required }) => {
         const title = `${field.title ?? name}${required ? ' *' : ''}`;
         const set = (value: string | boolean) => onChange({ ...values, [name]: value });

@@ -1,4 +1,4 @@
-import { Outlet, useMatches } from 'react-router';
+import { Outlet, useMatch, useMatches } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { useNativeShell } from '~/components/domain/native-shell-provider';
@@ -12,6 +12,7 @@ import { SidePanelProvider } from './components/side-panel/side-panel-context';
 
 export default function DefaultLayout() {
   const { available } = useNativeShell();
+  const servicePage = useMatch('/services/*');
   const fillAvailableHeight = useMatches().some(
     ({ handle }) =>
       (handle as { fillAvailableHeight?: boolean } | undefined)?.fillAvailableHeight,
@@ -28,7 +29,7 @@ export default function DefaultLayout() {
               'data-[native-shell=true]:flex data-[native-shell=true]:flex-col max-d:flex max-d:flex-col',
           )}
         >
-          <MobileHeader />
+          {!servicePage && <MobileHeader />}
           <SideMenu />
 
           <main

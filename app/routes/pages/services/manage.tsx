@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import {
   Link,
@@ -34,7 +33,6 @@ import {
   sellerWorkspaceCopy,
 } from '~/lib/paid-services/seller-workspace';
 import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
-import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'manage');
 export const headers = () => SERVICE_PRIVATE_HEADERS;
@@ -210,13 +208,6 @@ function ManageServiceContent({
   const numberFormat = new Intl.NumberFormat(uiLanguage(language));
   return (
     <ServiceShell>
-      <Link
-        to="/services/seller"
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        {outletCopy(language).sellerCenter}
-      </Link>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold break-words">

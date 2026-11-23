@@ -15,6 +15,11 @@ const en = {
   readResult: 'View result',
   library: 'Saved results',
   recentRuns: 'Recent runs',
+  recentHistory: 'Recent activity',
+  viewAll: 'View all',
+  allServices: 'All services',
+  serviceHistory: 'Activity for this service',
+  noServiceRuns: 'You haven’t used this service yet.',
   trial: 'Free trial',
   paid: 'Purchased access',
   stored: 'Saved to your library',
@@ -53,6 +58,11 @@ const ko: typeof en = {
   readResult: '실행 결과 보기',
   library: '저장된 결과',
   recentRuns: '최근 실행',
+  recentHistory: '최근 이용 내역',
+  viewAll: '전체보기',
+  allServices: '전체 서비스 보기',
+  serviceHistory: '이 서비스의 이용 내역',
+  noServiceRuns: '아직 이 서비스를 이용한 내역이 없어요.',
   trial: '무료 체험',
   paid: '구매한 이용권',
   stored: '내 보관함에 저장됨',
@@ -91,6 +101,11 @@ const ja: typeof en = {
   readResult: '実行結果を見る',
   library: '保存済みの結果',
   recentRuns: '最近の実行',
+  recentHistory: '最近の利用履歴',
+  viewAll: 'すべて見る',
+  allServices: 'すべてのサービス',
+  serviceHistory: 'このサービスの利用履歴',
+  noServiceRuns: 'このサービスの利用履歴はまだありません。',
   trial: '無料体験',
   paid: '購入済みの利用権',
   stored: 'ライブラリに保存済み',
@@ -119,6 +134,14 @@ const ja: typeof en = {
 export function buyerCopy(language: string) {
   return language.startsWith('ko') ? ko : language.startsWith('ja') ? ja : en;
 }
+
+export const terminalServiceRunStatuses = new Set([
+  'SUCCEEDED',
+  'FAILED',
+  'FAILED_FINAL',
+  'CANCELED',
+  'CANCELLED',
+]);
 
 export function orderPrice(order: OrderDto) {
   return `${formatUnits(BigInt(order.priceAtomic), order.tokenDecimals ?? 18)} ${order.tokenSymbol ?? 'BOUT'}`;

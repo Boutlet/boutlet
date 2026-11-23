@@ -10,6 +10,7 @@ import {
   type ServicePage,
   useBuyerPages,
 } from '~/components/domain/paid-services/buyer-history';
+import { FilteredServiceHistory } from '~/components/domain/paid-services/service-run-history';
 import {
   privateServiceMeta,
   ServiceError,
@@ -138,6 +139,15 @@ function HistoryList({
 }
 export default function ServiceHistory() {
   const data = useLoaderData<typeof loader>();
+  if (data.historyServiceId)
+    return (
+      <FilteredServiceHistory
+        key={`${data.viewerId}:${data.historyServiceId}`}
+        initial={data.payload as ServicePage<RunDto>}
+        language={data.language}
+        serviceId={data.historyServiceId}
+      />
+    );
   return (
     <HistoryList
       key={data.viewerId}

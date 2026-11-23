@@ -4,6 +4,7 @@
   --bui-surface: oklch(0.995 0.001 263);
   --bui-surface-raised: oklch(1 0 0);
   --bui-surface-muted: oklch(0.94 0.007 263);
+  --bui-surface-tinted: oklch(0.96903 0.01232 301.29);
 
   /* Boutlet UI: global content */
   --bui-fg: oklch(0.225 0.017 263);
@@ -82,6 +83,7 @@
   --bui-surface: oklch(0.185 0.016 263);
   --bui-surface-raised: oklch(0.21 0.019 263);
   --bui-surface-muted: oklch(0.265 0.02 263);
+  --bui-surface-tinted: oklch(0.20476 0.02955 237.93);
 
   --bui-fg: oklch(0.985 0.01 263);
   --bui-fg-muted: oklch(0.6 0.016 263);
@@ -152,6 +154,7 @@
   --color-background: var(--bui-canvas);
   --color-surface: var(--bui-surface);
   --color-surface-raised: var(--bui-surface-raised);
+  --color-surface-tinted: var(--bui-surface-tinted);
   --color-muted: var(--bui-surface-muted);
 
   --color-foreground: var(--bui-fg);

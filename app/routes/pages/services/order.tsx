@@ -4,7 +4,7 @@ import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
-import { BuyerBack, BuyerTime } from '~/components/domain/paid-services/buyer-history';
+import { BuyerTime } from '~/components/domain/paid-services/buyer-history';
 import {
   privateServiceMeta,
   ServiceError,
@@ -93,7 +93,6 @@ function ServiceOrderPageContent() {
   }
   return (
     <ServiceShell>
-      <BuyerBack to="/services/orders" label={buyer.orders} />
       <header>
         <p className="mb-2 text-sm text-muted-foreground">{copy.details}</p>
         <h1 className="text-2xl font-bold">{serviceName}</h1>
@@ -186,7 +185,9 @@ function ServiceOrderPageContent() {
         <details className="rounded-2xl border border-border-subtle bg-surface p-5">
           <summary className="cursor-pointer font-semibold">{copy.refund}</summary>
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">{copy.refundWindow}</p>
+            <p className="text-sm text-muted-foreground">
+              {copy.refundWindow(order.refundWindowSeconds / 86400)}
+            </p>
             <TextArea
               aria-label={copy.refundReason}
               placeholder={copy.refundReason}

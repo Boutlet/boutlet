@@ -1,11 +1,4 @@
-import { ArrowLeft } from 'lucide-react';
-import {
-  data,
-  Link,
-  type LoaderFunctionArgs,
-  useLoaderData,
-  useNavigate,
-} from 'react-router';
+import { data, type LoaderFunctionArgs, useLoaderData, useNavigate } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { getRequestContext } from '~/.server/lib/request-context';
@@ -34,7 +27,6 @@ import type {
   SellerExecutionAuth,
 } from '~/lib/paid-services/types';
 import { userProfilePath } from '~/lib/users/user-profile.types';
-import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 export async function loader(args: LoaderFunctionArgs) {
   const ctx = getRequestContext(args.context);
@@ -111,13 +103,6 @@ export default function RegisterServicePage() {
   return (
     <ServiceShell fullWidthBody>
       <div className={cn(serviceContentClassName, 'space-y-6')}>
-        <Link
-          to={back}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {detail ? serviceCopy(language).seller : outletCopy(language).sellerCenter}
-        </Link>
         <header>
           <h1 className="text-2xl font-bold">
             {existing

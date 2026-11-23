@@ -33,13 +33,18 @@ export function useServicePayment() {
       active.current = false;
     };
   }, []);
+  function assertActive() {
+    if (!active.current) throw new Error('PAYMENT_CANCELLED');
+  }
   async function pay(order: OrderDto): Promise<OrderDto> {
     if (lock.current) throw new Error('PAYMENT_PENDING');
     lock.current = true;
     setStatus('signing');
     try {
       const wallet = await ensureConnection();
+      assertActive();
       await switchChain({ chainId: order.chainId });
+      assertActive();
       assertOperationWallet(wagmiConfig, wallet, order.chainId);
       const response = await serviceRequest<
         ServiceChallenge | { state: string; order: OrderDto }
@@ -71,12 +76,15 @@ export function useServicePayment() {
         wagmiConfig,
         wallet,
         beginWalletRequest,
-        () => client.signTypedData({ ...typedData, account: wallet.address }),
+        () => {
+          assertActive();
+          return client.signTypedData({ ...typedData, account: wallet.address });
+        },
         order.chainId,
       );
       assertOperationWallet(wagmiConfig, wallet, order.chainId);
       validatedServiceAuthorization(order, wallet.address, response);
-      if (!active.current) throw new Error('PAYMENT_CANCELLED');
+      assertActive();
       setStatus('pending');
       const result = await serviceRequest<{ state: string; order: OrderDto }>(
         `service-orders/${order.id}/payment`,

@@ -1,4 +1,4 @@
-import { ArrowLeft, PackageOpen } from 'lucide-react';
+import { PackageOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -9,8 +9,9 @@ import { serviceRequest } from '~/lib/paid-services/client';
 export type ServicePage<T> = { items: T[]; cursor: string | null };
 
 export function useBuyerPages<T extends { id: string }>(
-  path: 'service-orders' | 'service-results',
+  path: 'service-orders' | 'service-results' | 'service-runs',
   initial: ServicePage<T>,
+  serviceId?: string,
 ) {
   const [loaded, setLoaded] = useState<{
     first: ServicePage<T>;
@@ -29,7 +30,10 @@ export function useBuyerPages<T extends { id: string }>(
     setError(false);
     try {
       const next = await serviceRequest<ServicePage<T>>(path, {
-        query: new URLSearchParams({ cursor: list.cursor }),
+        query: new URLSearchParams({
+          cursor: list.cursor,
+          ...(serviceId && { serviceId }),
+        }),
         signal: controller.signal,
       });
       if (!controller.signal.aborted) {
@@ -73,18 +77,6 @@ export function BuyerTime({
             timeZone: dates.timeZone,
           }).format(new Date(value))}
     </time>
-  );
-}
-
-export function BuyerBack({ to, label }: { to: string; label: string }) {
-  return (
-    <Link
-      to={to}
-      className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground"
-    >
-      <ArrowLeft className="size-4" aria-hidden="true" />
-      {label}
-    </Link>
   );
 }
 

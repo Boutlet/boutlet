@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from 'react';
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
+import { isRouteErrorResponse, Link, useMatch, useRouteError } from 'react-router';
 import { cn } from 'tailwind-variants';
 
 import { Button } from '~/components/ui/primitives/button';
@@ -18,6 +18,7 @@ import {
 import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
+import { PostBackToolbar } from '~/routes/pages/post/components/post-back-toolbar';
 
 import { ServiceWorkspaceNav } from './workspace-nav';
 
@@ -33,14 +34,27 @@ export function ServiceShell({
   title?: string;
   fullWidthBody?: boolean;
 }) {
-  const copy = outletCopy(useUiLanguage());
+  const servicePage = useMatch('/services/*');
+  const language = useUiLanguage();
+  const ui = useUiTranslation();
   return (
     <section className="flex w-full min-w-0 flex-1 flex-col gap-6 pt-4">
-      <header
-        className={cn(serviceFullWidthClassName, 'border-b border-border-subtle pb-4')}
-      >
-        <ServiceWorkspaceNav copy={copy} signedIn includeOutlet />
-      </header>
+      {servicePage ? (
+        <header className={fullWidthBody ? undefined : serviceContentClassName}>
+          <PostBackToolbar
+            fallbackTo="/outlet"
+            fallbackLabel={ui('shell.outlet')}
+            revealOnMobile
+            className="mb-0 t:mb-0"
+          />
+        </header>
+      ) : (
+        <header
+          className={cn(serviceFullWidthClassName, 'border-b border-border-subtle pb-4')}
+        >
+          <ServiceWorkspaceNav copy={outletCopy(language)} signedIn includeOutlet />
+        </header>
+      )}
       <div
         className={
           fullWidthBody

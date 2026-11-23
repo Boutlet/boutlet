@@ -8,7 +8,7 @@ import {
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
-import { BuyerBack, BuyerTime } from '~/components/domain/paid-services/buyer-history';
+import { BuyerTime } from '~/components/domain/paid-services/buyer-history';
 import { ServiceResultDocument } from '~/components/domain/paid-services/service-result';
 import {
   privateServiceMeta,
@@ -32,7 +32,6 @@ export default function ServiceResultPage() {
   const revalidator = useRevalidator();
   return (
     <ServiceShell>
-      <BuyerBack to="/services/results" label={buyer.history} />
       <article className="mx-auto max-w-3xl rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8">
         <header className="mb-6 space-y-3 border-b border-border-subtle pb-5">
           <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-text">

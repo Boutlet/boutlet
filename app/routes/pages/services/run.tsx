@@ -3,7 +3,6 @@ import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
-import { BuyerBack } from '~/components/domain/paid-services/buyer-history';
 import {
   privateServiceMeta,
   ServiceError,
@@ -11,7 +10,11 @@ import {
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
-import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
+import {
+  buyerCopy,
+  runLabel,
+  terminalServiceRunStatuses as terminal,
+} from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { RunDto } from '~/lib/paid-services/types';
@@ -19,13 +22,6 @@ export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'run
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
-const terminal = new Set([
-  'SUCCEEDED',
-  'FAILED',
-  'FAILED_FINAL',
-  'CANCELED',
-  'CANCELLED',
-]);
 function ServiceRunPageContent() {
   const data = useLoaderData<typeof loader>();
   const copy = serviceCopy(data.language);
@@ -80,7 +76,6 @@ function ServiceRunPageContent() {
   }
   return (
     <ServiceShell>
-      <BuyerBack to="/services/results" label={buyer.history} />
       <h1 className="text-2xl font-semibold">
         {serviceText(run.serviceTitle ?? {}, data.language) || copy.results}
       </h1>
