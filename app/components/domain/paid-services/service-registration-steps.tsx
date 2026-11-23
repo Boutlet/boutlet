@@ -66,38 +66,57 @@ const hint = 'text-sm leading-relaxed text-muted-foreground';
 const shortWalletAddress = (address: string) =>
   `${address.slice(0, 8)}…${address.slice(-6)}`;
 
-function Help({
+function SectionHeading({
+  id,
   title,
   children,
-  muted,
 }: {
+  id: string;
   title: string;
   children: ReactNode;
-  muted?: boolean;
 }) {
   return (
-    <Popover>
-      <PopoverTrigger
-        type="button"
-        appearance="ghost"
-        size="xs"
-        tone={muted ? 'neutral' : undefined}
-        className={muted ? 'text-muted-foreground' : undefined}
-        iconOnly
-        aria-label={title}
-      >
-        <InfoIcon aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" className="max-w-[min(23rem,90vw)]">
-        <PopoverHeader>
-          <PopoverTitle>{title}</PopoverTitle>
-          <PopoverCloseButton />
-        </PopoverHeader>
-        <PopoverBody className={hint}>{children}</PopoverBody>
-      </PopoverContent>
-    </Popover>
+    <header className="flex items-center gap-1">
+      <h2 id={id} className="text-lg font-bold">
+        {title}
+      </h2>
+      <Popover>
+        <PopoverTrigger
+          type="button"
+          appearance="ghost"
+          size="xs"
+          tone="neutral"
+          className="text-muted-foreground"
+          iconOnly
+          aria-label={title}
+        >
+          <InfoIcon aria-hidden="true" />
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="start" className="max-w-[min(23rem,90vw)]">
+          <PopoverHeader>
+            <PopoverTitle>{title}</PopoverTitle>
+            <PopoverCloseButton />
+          </PopoverHeader>
+          <PopoverBody className={hint}>{children}</PopoverBody>
+        </PopoverContent>
+      </Popover>
+    </header>
   );
 }
+
+function FieldDescriptions({ items }: { items: [string, string][] }) {
+  return (
+    <dl className="space-y-3">
+      {items.map(([label, description]) => (
+        <div key={label}>
+          <dt className="font-semibold text-foreground">{label}</dt>
+          <dd className={hint}>{description}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
     <label className="grid min-w-0 gap-2 text-sm font-medium">
@@ -196,9 +215,14 @@ export function ProductStep({
           {thumbnailField}
         </section>
         <section className={panel} aria-labelledby={id + '-permissions'}>
-          <h2 id={id + '-permissions'} className="text-lg font-bold">
-            {c.permissions}
-          </h2>
+          <SectionHeading id={id + '-permissions'} title={c.permissions}>
+            <FieldDescriptions
+              items={[
+                [copy.visibility, c.visibilityHelp],
+                [copy.embed, c.embedHelp],
+              ]}
+            />
+          </SectionHeading>
           <div className="grid items-end gap-4 t:grid-cols-2">
             <ServiceSelect
               label={copy.visibility}
@@ -212,11 +236,6 @@ export function ProductStep({
             />
             <ServiceSelect
               label={copy.embed}
-              labelHelp={
-                <Help title={c.embedHelpTitle} muted>
-                  {c.embedHelp}
-                </Help>
-              }
               value={data.embed}
               options={[
                 { value: 'OWNER_ONLY', label: copy.owner },
@@ -324,15 +343,12 @@ export function ProductStep({
           )}
         </section>
         <section className={panel} aria-labelledby={id + '-payout'}>
-          <h2 id={id + '-payout'} className="flex items-center gap-1 text-lg font-bold">
-            {c.payout}
-            <Help title={c.payout} muted>
-              <div className="space-y-2">
-                <p>{c.settlementFlow}</p>
-                <p>{copy.revenuePolicy}</p>
-              </div>
-            </Help>
-          </h2>
+          <SectionHeading id={id + '-payout'} title={c.payout}>
+            <div className="space-y-2">
+              <p>{c.settlementFlow}</p>
+              <p>{copy.revenuePolicy}</p>
+            </div>
+          </SectionHeading>
           {lockedWallet ? (
             <div className="grid gap-2 text-sm font-medium">
               <span>{c.wallet}</span>
@@ -370,33 +386,31 @@ export function ProductStep({
           <p className={hint}>{c.poolHint}</p>
         </section>
         <section className={panel} aria-labelledby={id + '-trial'}>
-          <h2 id={id + '-trial'} className="text-lg font-bold">
-            {c.trials}
-          </h2>
+          <SectionHeading id={id + '-trial'} title={c.trials}>
+            <FieldDescriptions
+              items={[
+                [copy.trialUser, copy.trialUserHelp],
+                [copy.trialDaily, copy.trialDailyHelp],
+              ]}
+            />
+          </SectionHeading>
           <div className="grid gap-3 t:grid-cols-2">
             {(
               [
                 {
                   key: 'trialUser',
                   label: copy.trialUser,
-                  help: copy.trialUserHelp,
                   max: 100,
                 },
                 {
                   key: 'trialDaily',
                   label: copy.trialDaily,
-                  help: copy.trialDailyHelp,
                   max: 1000,
                 },
               ] as const
-            ).map(({ key, label, help, max }) => (
+            ).map(({ key, label, max }) => (
               <div key={key} className="grid gap-2 text-sm font-medium">
-                <div className="flex items-center gap-1">
-                  <label htmlFor={id + key}>{label}</label>
-                  <Help title={label} muted>
-                    {help}
-                  </Help>
-                </div>
+                <label htmlFor={id + key}>{label}</label>
                 <NumberField
                   className="max-w-48"
                   min={0}
@@ -619,7 +633,10 @@ export function SchemaStep({
         </div>
       </section>
       <section className={panel}>
-        <h2 className="text-lg font-bold">{c.buyerPreview}</h2>
+        <header>
+          <h2 className="text-lg font-bold">{c.buyerPreview}</h2>
+          <p className={hint}>{c.previewHint}</p>
+        </header>
         {issue && <p className={hint}>{c.invalidSchemaPreview}</p>}
         {schema &&
           (Object.keys(schema.properties as object).length ? (
@@ -627,7 +644,6 @@ export function SchemaStep({
           ) : (
             <p>{c.noFields}</p>
           ))}
-        <p className={hint}>{c.previewHint}</p>
       </section>
     </div>
   );
@@ -666,7 +682,15 @@ function ProviderHelpDialog({ locale }: { locale: ServiceLocale }) {
           tabIndex={0}
           className="-mx-1 min-h-0 overflow-y-auto overscroll-contain px-1"
         >
-          <ol className="list-decimal space-y-4 pl-5">
+          <FieldDescriptions
+            items={[
+              [c.origin, c.originHelp],
+              [c.execute, c.executeHelp],
+              [c.status, c.statusHelp],
+              [c.audience, c.audienceHelp],
+            ]}
+          />
+          <ol className="mt-4 list-decimal space-y-4 pl-5">
             {c.apiGuide.map(({ title, body }) => (
               <li key={title} className="space-y-1">
                 <h3 className="font-semibold">{title}</h3>
@@ -710,19 +734,14 @@ export function ProviderStep({
           {needsLegacyReview && <p className={hint}>{c.legacyProviderNotice}</p>}
           {(
             [
-              ['origin', c.origin, 'https://api.example.com', c.originHelp],
-              ['execute', c.execute, '/runs', c.executeHelp],
-              ['status', c.status, '/runs/{runId}', c.statusHelp],
-              ['audience', c.audience, 'seller:market-brief', c.audienceHelp],
+              ['origin', c.origin, 'https://api.example.com'],
+              ['execute', c.execute, '/runs'],
+              ['status', c.status, '/runs/{runId}'],
+              ['audience', c.audience, 'seller:market-brief'],
             ] as const
-          ).map(([key, label, placeholder, detail]) => (
+          ).map(([key, label, placeholder]) => (
             <div key={key} className="grid min-w-0 gap-2 text-sm font-medium">
-              <div className="flex items-center gap-1">
-                <label htmlFor={id + key}>{label}</label>
-                <Help title={label} muted>
-                  {detail}
-                </Help>
-              </div>
+              <label htmlFor={id + key}>{label}</label>
               <Input
                 id={id + key}
                 dir="ltr"

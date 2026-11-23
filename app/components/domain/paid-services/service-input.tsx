@@ -1,4 +1,4 @@
-import type { ChangeEvent } from 'react';
+import { type ChangeEvent, useId } from 'react';
 
 import { Checkbox } from '~/components/ui/primitives/checkbox';
 import { Input } from '~/components/ui/primitives/input';
@@ -9,6 +9,7 @@ import {
 } from '~/lib/paid-services/input';
 
 import { ServiceSelect } from './service-ui';
+
 export function ServiceInput({
   schema,
   values,
@@ -20,26 +21,32 @@ export function ServiceInput({
   onChange: (values: Record<string, string | boolean>) => void;
   disabled?: boolean;
 }) {
+  const formId = useId();
   return (
     <fieldset data-service-input disabled={disabled} className="grid gap-5">
       {serviceInputFields(schema).map(({ name, field, required }) => {
         const title = `${field.title ?? name}${required ? ' *' : ''}`;
+        const description =
+          typeof field.description === 'string' && field.description.trim();
+        const descriptionId = description ? `${formId}-${name}-description` : undefined;
         const set = (value: string | boolean) => onChange({ ...values, [name]: value });
-        if (field.type === 'boolean')
-          return (
-            <label key={name} className="flex items-center gap-3 text-sm">
+        let control;
+        if (field.type === 'boolean') {
+          control = (
+            <label className="flex items-center gap-3 text-sm">
               <Checkbox
                 checked={values[name] === true}
+                aria-describedby={descriptionId}
                 onCheckedChange={(checked) => set(checked)}
               />
               {title}
             </label>
           );
-        if (field.enum)
-          return (
+        } else if (field.enum) {
+          control = (
             <ServiceSelect
-              key={name}
               label={title}
+              describedBy={descriptionId}
               value={String(values[name] ?? '')}
               onChange={set}
               options={[
@@ -48,46 +55,57 @@ export function ServiceInput({
               ]}
             />
           );
-        const inputProps = {
-          required,
-          value: String(values[name] ?? ''),
-          onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-            set(event.target.value),
-        };
-        let input;
-        if (field.type === 'string') {
-          const maxLength = field.maxLength ?? 16000;
-          const textProps = { ...inputProps, maxLength, minLength: field.minLength };
-          const control =
-            field['x-boutlet-control'] ??
-            (maxLength <= SERVICE_SINGLE_LINE_MAX_LENGTH ? 'input' : 'textarea');
-          input =
-            control === 'textarea' ? (
-              <TextArea {...textProps} rows={3} />
-            ) : (
-              <Input {...textProps} type="text" />
-            );
         } else {
-          input = (
-            <Input
-              {...inputProps}
-              type="number"
-              min={field.minimum}
-              max={field.maximum}
-              step={field.type === 'integer' ? 1 : 'any'}
-            />
+          const inputProps = {
+            required,
+            'aria-describedby': descriptionId,
+            value: String(values[name] ?? ''),
+            onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+              set(event.target.value),
+          };
+          let input;
+          if (field.type === 'string') {
+            const maxLength = field.maxLength ?? 16000;
+            const textProps = { ...inputProps, maxLength, minLength: field.minLength };
+            const type =
+              field['x-boutlet-control'] ??
+              (maxLength <= SERVICE_SINGLE_LINE_MAX_LENGTH ? 'input' : 'textarea');
+            input =
+              type === 'textarea' ? (
+                <TextArea {...textProps} rows={3} />
+              ) : (
+                <Input {...textProps} type="text" />
+              );
+          } else {
+            input = (
+              <Input
+                {...inputProps}
+                type="number"
+                min={field.minimum}
+                max={field.maximum}
+                step={field.type === 'integer' ? 1 : 'any'}
+              />
+            );
+          }
+          control = (
+            <label className="grid gap-2 text-sm font-medium">
+              {title}
+              {input}
+            </label>
           );
         }
         return (
-          <label key={name} className="grid gap-2 text-sm font-medium">
-            {title}
-            {input}
-            {field.description && (
-              <span className="font-normal text-muted-foreground">
-                {field.description}
-              </span>
+          <div key={name} className="grid min-w-0 gap-2">
+            {control}
+            {description && (
+              <p
+                id={descriptionId}
+                className="text-sm wrap-anywhere whitespace-pre-line text-muted-foreground"
+              >
+                {description}
+              </p>
             )}
-          </label>
+          </div>
         );
       })}
     </fieldset>

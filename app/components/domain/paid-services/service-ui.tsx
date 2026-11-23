@@ -77,14 +77,14 @@ export function ServiceShell({
 }
 export function ServiceSelect({
   label,
-  labelHelp,
+  describedBy,
   value,
   options,
   onChange,
   disabled,
 }: {
   label: string;
-  labelHelp?: ReactNode;
+  describedBy?: string;
   value: string;
   options: Array<{
     value: string;
@@ -98,21 +98,14 @@ export function ServiceSelect({
   const triggerId = useId();
   return (
     <div className="grid min-w-0 gap-2 text-sm font-medium">
-      {labelHelp ? (
-        <div className="flex items-center gap-1">
-          <label htmlFor={triggerId}>{label}</label>
-          {labelHelp}
-        </div>
-      ) : (
-        <label htmlFor={triggerId}>{label}</label>
-      )}
+      <label htmlFor={triggerId}>{label}</label>
       <Select
         value={value}
         onValueChange={(next) => next !== null && onChange(next)}
         disabled={disabled}
         items={options}
       >
-        <SelectTrigger id={triggerId} className="min-w-0">
+        <SelectTrigger id={triggerId} aria-describedby={describedBy} className="min-w-0">
           <SelectValue>
             {(selected) => {
               const option = options.find(({ value }) => value === selected);

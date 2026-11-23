@@ -15,7 +15,7 @@ const en = {
   shortDescription: 'Short service description',
   deliverables: 'What buyers receive',
   deliverablesPlaceholder:
-    'For example, one market report with a news summary and points to watch.',
+    'Describe the format, quantity, and contents of one run.\nExample: One Markdown market report with three news summaries and a list of events to watch.',
   permissions: 'Permissions',
   defaultAsset: 'Default payment asset',
   missingDeliverables: 'Describe what the buyer receives for one run.',
@@ -45,7 +45,8 @@ const en = {
   exampleName: 'Weekly market brief',
   namePlaceholder: 'Enter a service name',
   descriptionPlaceholder: 'Enter a description of your service',
-  embedHelpTitle: 'About post embedding permissions',
+  visibilityHelp:
+    'Public services appear in the Outlet. Anyone with the link can open an unlisted service. Only you and users you grant access to can open a private service.',
   embedHelp:
     'Choose who can add this service to a post as a paid service block in the post editor after approval. Only me limits embedding to you. Anyone lets users with access to the service embed it. Disabled turns off embedding.',
   next: 'Continue',
@@ -65,6 +66,7 @@ const en = {
     structure: [
       'Set the top-level type to "object" and additionalProperties to false. Boutlet accepts only the keys listed under properties.',
       'In properties, define up to 20 fields in a single level. Start each key with an English letter and use only English letters, digits and underscores, up to 64 characters. Use title for the label buyers see.',
+      'For any field, add an optional description string next to title. Buyers see it below the field. Use it to explain the expected value, such as “Enter the asset symbol, such as BTC or ETH.”',
       'List mandatory field keys in required. For a service that needs no input, use an empty properties object.',
     ],
     typesTitle: 'Supported field types',
@@ -188,9 +190,9 @@ const ko: Copy = {
   product: '서비스 정보',
   introduction: '서비스 소개',
   shortDescription: '서비스 간단 소개',
-  deliverables: '제공 결과물',
+  deliverables: '구매자가 받을 결과물',
   deliverablesPlaceholder:
-    '예시) 시장 분석 리포트 1편, 주요 뉴스 요약, 다음에 살펴볼 관찰 지점',
+    '한 번 이용하면 받을 결과물의 형식, 수량, 포함 내용을 적어 주세요.\n예) 마크다운 시장 분석 리포트 1편. 주요 뉴스 3건 요약과 다음 주 관찰 포인트가 포함돼요.',
   permissions: '권한 설정',
   defaultAsset: '기본 결제 자산',
   missingDeliverables: '한 번 실행했을 때 구매자가 받는 결과물을 입력해 주세요.',
@@ -219,7 +221,8 @@ const ko: Copy = {
   exampleName: '주간 마켓 브리프',
   namePlaceholder: '서비스 이름을 입력해 주세요',
   descriptionPlaceholder: '서비스를 간단히 소개해 주세요',
-  embedHelpTitle: '포스트 삽입 권한 안내',
+  visibilityHelp:
+    '공개 서비스는 아울렛 목록에 표시돼요. 링크 공개 서비스는 링크를 아는 사람이 열 수 있어요. 비공개 서비스는 판매자와 이용 권한을 받은 사람만 열 수 있어요.',
   embedHelp:
     '승인된 서비스를 포스트 에디터에서 유료 서비스 블록으로 본문에 삽입할 수 있는 사람을 정해요. ‘나만’은 판매자만, ‘모두’는 서비스에 접근할 수 있는 사용자 모두가 삽입할 수 있어요. ‘사용 안 함’을 선택하면 삽입 기능이 꺼져요.',
   next: '다음',
@@ -238,6 +241,7 @@ const ko: Copy = {
     structure: [
       '최상위 type은 "object", additionalProperties는 false로 설정하세요. properties에 정의한 항목만 입력으로 받을 수 있어요.',
       'properties에는 항목을 한 단계로 최대 20개까지 정의하세요. 항목 키는 영문자로 시작하고 영문자·숫자·밑줄을 사용해 최대 64자로 작성하세요. 구매자에게 보일 이름은 title에 입력하세요.',
+      '각 항목에서 title 옆에 description을 문자열로 추가하면 입력란 아래에 설명이 보여요. “분석할 종목의 심볼을 입력하세요. 예: BTC, ETH”처럼 입력 방법이나 예시를 적으세요. 모든 입력 유형에서 선택 사항이에요.',
       '필수 항목의 키는 required 배열에 넣으세요. 구매자 입력이 필요 없는 서비스라면 properties를 빈 객체로 두세요.',
     ],
     typesTitle: '지원하는 입력 유형',
@@ -356,8 +360,9 @@ const ja: Copy = {
   product: 'サービス情報',
   introduction: 'サービス紹介',
   shortDescription: 'サービスの短い説明',
-  deliverables: '提供する成果物',
-  deliverablesPlaceholder: '例：市場分析レポート1件、主なニュースの要約、今後の注目点',
+  deliverables: '購入者が受け取るもの',
+  deliverablesPlaceholder:
+    '1回の利用で受け取れるものの形式、数量、内容を記入してください。\n例）Markdown形式の市場分析レポート1本。主なニュース3件の要約と来週の注目点を含みます。',
   permissions: '権限設定',
   defaultAsset: '既定の決済資産',
   missingDeliverables: '1回の実行で購入者が受け取る成果物を入力してください。',
@@ -387,7 +392,8 @@ const ja: Copy = {
   exampleName: '週間マーケットレポート',
   namePlaceholder: 'サービス名を入力してください',
   descriptionPlaceholder: 'サービスの説明を入力してください',
-  embedHelpTitle: '投稿への埋め込み権限について',
+  visibilityHelp:
+    '公開サービスはアウトレットの一覧に表示されます。リンク公開のサービスはリンクを知っている人が開けます。非公開のサービスは販売者と利用を許可された人だけが開けます。',
   embedHelp:
     '承認されたサービスを投稿エディターで有料サービスブロックとして本文に追加できる人を設定します。「自分のみ」では販売者だけが、「全員」ではサービスにアクセスできるユーザー全員が埋め込めます。「無効」を選ぶと埋め込み機能がオフになります。',
   next: '次へ',
@@ -406,6 +412,7 @@ const ja: Copy = {
     structure: [
       '最上位のtypeは"object"、additionalPropertiesはfalseに設定してください。propertiesで定義した項目だけを受け付けます。',
       'propertiesには階層を分けずに最大20項目を定義します。項目キーは英字で始め、英数字とアンダースコアで64文字以内にしてください。購入者に表示する項目名はtitleに指定します。',
+      '各項目のtitleと並べて、任意の文字列descriptionを指定できます。すべての入力タイプで項目の下に説明が表示されます。「BTCやETHなどの銘柄シンボルを入力してください」のように、入力方法や例を書いてください。',
       '必須項目のキーはrequired配列に入れます。購入者の入力が不要なサービスでは、propertiesを空のオブジェクトにしてください。',
     ],
     typesTitle: '対応する入力タイプ',

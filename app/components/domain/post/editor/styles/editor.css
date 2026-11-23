@@ -299,6 +299,11 @@
   }
 }
 
+/* Keep the add button and drag handle inside the service introduction card. */
+.boutlet-editor.service-introduction-editor .bn-editor {
+  padding-left: 3.5rem;
+}
+
 /* Paywall boundaries decorate BlockNote's native child group. Keeping the group
    in the original editor preserves selection, drag/drop, history and uploads. */
 .boutlet-editor

@@ -79,7 +79,8 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.match(html, /서비스 소개/);
   assert.match(html, /placeholder="서비스 이름을 입력해 주세요"/);
   assert.match(html, /placeholder="서비스를 간단히 소개해 주세요"/);
-  assert.match(html, /aria-label="포스트 삽입 권한 안내"/);
+  assert.match(html, /권한 설정<\/h2><button[^>]+aria-label="권한 설정"/);
+  assert.doesNotMatch(html, /aria-label="포스트 삽입 권한 안내"/);
   assert.doesNotMatch(html, /승인된 서비스를 포스트 에디터에서/);
   assert.match(html, />공개</);
   assert.match(html, />나만</);
@@ -88,11 +89,15 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.match(html, /0x57e31b…fd09b6/);
   assert.match(html, /정산 받을 지갑/);
   const serviceInfo = html.match(
-    /<section\b[^>]*><header><h2[^>]*>서비스 정보.*?<\/section>/,
+    /<section\b[^>]*><header><h2[^>]*>서비스 정보.*?<\/section>/s,
   )?.[0];
   assert.ok(serviceInfo);
   assert.match(serviceInfo, /서비스 간단 소개/);
-  assert.match(serviceInfo, /제공 결과물/);
+  assert.match(serviceInfo, /구매자가 받을 결과물/);
+  assert.match(
+    serviceInfo,
+    /placeholder="한 번 이용하면 받을 결과물[^"]*\n예\) 마크다운 시장 분석 리포트 1편/,
+  );
   assert.doesNotMatch(serviceInfo, /공개 범위/);
   assert.match(html, /권한 설정<\/h2>.*?공개 범위.*?포스트 삽입 권한/);
   assert.match(
@@ -136,7 +141,7 @@ test('later versions show the original service pool wallet as read-only', () => 
   assert.equal((html.match(/role="combobox"/g) ?? []).length, 3);
   assert.doesNotMatch(html, /Curation anchor post/);
 });
-test('the single source fields display saved text and both trial limits have guide buttons', () => {
+test('restored fields display saved text and both trial limits share a section guide', () => {
   const html = renderToStaticMarkup(
     <UiLocaleProvider language="ko">
       <ProductStep
@@ -160,8 +165,11 @@ test('the single source fields display saved text and both trial limits have gui
   );
   assert.match(html, /value="市場レポート"/);
   assert.match(html, /相場を調べる/);
-  assert.match(html, /aria-label="계정당 무료 체험 횟수"/);
-  assert.match(html, /aria-label="일일 최대 무료 체험 횟수"/);
+  assert.match(html, /무료 체험 설정<\/h2><button[^>]+aria-label="무료 체험 설정"/);
+  assert.doesNotMatch(
+    html,
+    /aria-label="(?:계정당 무료 체험 횟수|일일 최대 무료 체험 횟수)"/,
+  );
 });
 test('registration with no eligible wallet links to the seller’s wallet settings', () => {
   const html = renderToStaticMarkup(
@@ -195,8 +203,12 @@ test('schema preview renders the same interactive buyer controls and reports inv
     assert.match(html, /data-slot="dialog-trigger"/);
     assert.match(html, /aria-label="입력 스키마 작성 가이드"/);
     assert.match(html, />예시로 초기화</);
-    assert.match(html, /구매자 입력 양식 미리보기/);
-    assert.match(html, /입력 JSON Schema로 정의한 양식이 구매자에게 어떻게 보이는지/);
+    const preview = html.slice(html.indexOf('구매자 입력 양식 미리보기'));
+    const hintIndex = preview.indexOf('입력 JSON Schema로 정의한 양식이');
+    const contentIndex = preview.indexOf(
+      schema === exampleSchema('ko') ? '분석 종목' : '입력 JSON Schema가 올바르지 않아요',
+    );
+    assert.ok(hintIndex >= 0 && hintIndex < contentIndex);
     if (schema === exampleSchema('ko')) {
       assert.match(html, /role="combobox"/);
       assert.doesNotMatch(html, /aria-invalid="true"|입력 JSON Schema가 올바르지 않아요/);
@@ -206,7 +218,6 @@ test('schema preview renders the same interactive buyer controls and reports inv
       assert.ok(html.includes(`aria-describedby="${editorError[1]}"`));
       assert.match(html, /aria-invalid="true"/);
       assert.ok(html.indexOf(editorError[0]) < html.indexOf('>예시로 초기화<'));
-      const preview = html.slice(html.indexOf('구매자 입력 양식 미리보기'));
       assert.doesNotMatch(preview, /role="alert"|text-danger/);
       assert.match(
         preview,
@@ -275,7 +286,7 @@ test('seller API step provides editable endpoint fields, detailed help and a Mar
     html,
     /data-slot="dialog-trigger"[^>]*aria-label="판매자 API 연결 가이드"|aria-label="판매자 API 연결 가이드"[^>]*data-slot="dialog-trigger"/,
   );
-  assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 4);
+  assert.doesNotMatch(html, /data-slot="popover-trigger"/);
   assert.match(html, /상태·결과 조회 경로/);
   assert.doesNotMatch(html, /고급 연결 JSON|<details/);
   assert.doesNotMatch(html, /data-slot="accordion-trigger"/);

@@ -1,6 +1,5 @@
 import { en, ja, ko } from '@boutlet/blocknote-core/locales';
 import { useCreateBlockNote } from '@boutlet/blocknote-react';
-import { ImagePlus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { insertPostEditorBlockFromPaste } from '~/components/domain/post/editor/blocks/post-editor-paste';
@@ -19,8 +18,8 @@ import {
 } from '~/components/domain/post/editor/schema/post-editor-schema';
 import { getInitialEditorBlocks } from '~/components/domain/post/editor/serialization/initial-editor-blocks';
 import { BoutletEditorView } from '~/components/domain/post/editor/ui/boutlet-editor-view';
-import { EditorGalleryButton } from '~/components/domain/post/editor/ui/editor-gallery-button';
 import { EditorHeadingMenu } from '~/components/domain/post/editor/ui/editor-heading-menu';
+import { EditorMediaButtons } from '~/components/domain/post/editor/ui/editor-media-buttons';
 import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-document-renderer';
 import type {
   RenderFile,
@@ -28,11 +27,7 @@ import type {
 } from '~/components/domain/post/renderer/types/post-renderer.types';
 import { Button } from '~/components/ui/primitives/button';
 import { useTheme } from '~/hooks/use-theme';
-import {
-  POST_MEDIA_ACCEPT,
-  uploadPostMedia,
-} from '~/lib/api/compose-media/post-media-upload.api';
-import { useUiTranslation } from '~/lib/i18n';
+import { uploadPostMedia } from '~/lib/api/compose-media/post-media-upload.api';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
 import {
@@ -99,7 +94,6 @@ function EditableIntroduction({
   onPendingChange,
 }: IntroductionEditorProps & { initial: PartialPostEditorBlock[] }) {
   const c = registrationCopy(locale);
-  const ui = useUiTranslation();
   const [theme] = useTheme();
   const [preview, setPreview] = useState<ServiceDto['introduction']>(null);
   const [previewPending, setPreviewPending] = useState(false);
@@ -143,7 +137,6 @@ function EditableIntroduction({
     }
   }
   const [error, setError] = useState('');
-  const input = useRef<HTMLInputElement>(null);
   const editorRef = useRef<PostEditorInstance | null>(null);
   const getEditor = useCallback(() => editorRef.current, []);
   const media = usePostEditorMedia({
@@ -248,33 +241,11 @@ function EditableIntroduction({
             editor={editor}
             disabled={disabled || media.isProcessing || previewPending}
           />
-          <EditorGalleryButton
+          <EditorMediaButtons
             editor={editor}
             disabled={disabled || media.isProcessing || previewPending}
+            onSelectFiles={(files) => void media.insertFiles(files).catch(reportIssue)}
           />
-          <input
-            ref={input}
-            type="file"
-            accept={POST_MEDIA_ACCEPT}
-            multiple
-            hidden
-            onChange={(event) => {
-              const files = Array.from(event.currentTarget.files ?? []);
-              event.currentTarget.value = '';
-              if (files.length) void media.insertFiles(files).catch(reportIssue);
-            }}
-          />
-          <Button
-            type="button"
-            size="sm"
-            appearance="ghost"
-            tone="neutral"
-            disabled={disabled || media.isProcessing || previewPending}
-            onClick={() => input.current?.click()}
-          >
-            <ImagePlus aria-hidden="true" className="size-4" /> {ui('editor.image_981f8')}{' '}
-            · {ui('editor.video_e9d6e')}
-          </Button>
         </div>
       )}
       {preview && (
@@ -300,7 +271,7 @@ function EditableIntroduction({
               );
             }}
             getMentionItems={getMentionItems}
-            className="min-h-80 min-w-0"
+            className="service-introduction-editor min-h-80 min-w-0"
           />
         </PostEditorMediaContext.Provider>
       </div>

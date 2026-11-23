@@ -53,7 +53,7 @@ const ko: typeof en = {
   collapse: '소개 접기',
   options: '이용 옵션',
   jump: '이용 옵션 보기',
-  deliverables: '제공 결과물',
+  deliverables: '받을 수 있는 결과물',
   paidEntry: '유료로 이용하기',
   paymentHelp: '서비스 결제 안내',
   paymentDescription:

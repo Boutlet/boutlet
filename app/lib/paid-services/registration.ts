@@ -147,18 +147,46 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 export function exampleSchema(locale: ServiceLocale) {
-  const label = {
-    en: ['Asset', 'Period'],
-    ko: ['분석 종목', '분석 기간'],
-    ja: ['分析銘柄', '分析期間'],
+  const fields = {
+    en: {
+      symbol: {
+        title: 'Asset',
+        description: 'Enter the asset symbol, such as BTC or ETH.',
+      },
+      period: {
+        title: 'Period',
+        description: 'Choose 7d for the past 7 days or 30d for the past 30 days.',
+      },
+    },
+    ko: {
+      symbol: {
+        title: '분석 종목',
+        description:
+          '분석할 종목의 심볼을 입력하세요. 예를 들어 BTC 또는 ETH를 입력할 수 있어요.',
+      },
+      period: {
+        title: '분석 기간',
+        description: '최근 7일을 분석하려면 7d, 최근 30일은 30d를 선택하세요.',
+      },
+    },
+    ja: {
+      symbol: {
+        title: '分析銘柄',
+        description: '分析する銘柄のシンボルを入力してください。例はBTCやETHです。',
+      },
+      period: {
+        title: '分析期間',
+        description: '直近7日間を分析するには7d、直近30日間なら30dを選んでください。',
+      },
+    },
   }[locale];
   return JSON.stringify(
     {
       type: 'object',
       additionalProperties: false,
       properties: {
-        symbol: { type: 'string', title: label[0], maxLength: 40 },
-        period: { type: 'string', title: label[1], enum: ['7d', '30d'], maxLength: 3 },
+        symbol: { type: 'string', ...fields.symbol, maxLength: 40 },
+        period: { type: 'string', ...fields.period, enum: ['7d', '30d'], maxLength: 3 },
       },
       required: ['symbol'],
     },

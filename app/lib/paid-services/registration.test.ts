@@ -113,8 +113,13 @@ test('a former tab-only draft restores original text, pricing, and an uploaded i
 });
 
 test('all example schemas render and string properties obey server limits', () => {
-  for (const l of ['ko', 'en', 'ja'] as const)
-    assert.ok(previewSchema(exampleSchema(l)).schema);
+  for (const locale of ['ko', 'en', 'ja'] as const) {
+    const schema = JSON.parse(exampleSchema(locale));
+    assert.deepEqual(previewSchema(exampleSchema(locale)).schema, schema);
+    for (const field of Object.values<{ description?: string }>(schema.properties)) {
+      assert.ok(field.description?.trim());
+    }
+  }
   const s = JSON.parse(exampleSchema('en'));
   s.properties.symbol.title = {};
   assert.equal(previewSchema(JSON.stringify(s)).issue, 'schemaFields');
