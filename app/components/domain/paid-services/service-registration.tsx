@@ -50,7 +50,11 @@ import {
 } from '~/lib/paid-services/registration-draft';
 import { readLegacyRegistrationDraft } from '~/lib/paid-services/registration-draft-legacy';
 import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
-import type { RegisterServiceInput, ServiceDto } from '~/lib/paid-services/types';
+import type {
+  RegisterServiceInput,
+  SellerExecutionAuth,
+  ServiceDto,
+} from '~/lib/paid-services/types';
 
 import { ProductStep, ProviderStep, SchemaStep } from './service-registration-steps';
 import {
@@ -73,6 +77,7 @@ export function ServiceRegistration({
   existing,
   configuration,
   choices,
+  executionAuth,
   walletPath,
   draftOwnerId,
   initialDraft,
@@ -82,6 +87,7 @@ export function ServiceRegistration({
   existing?: ServiceDto;
   configuration?: SellerConfiguration;
   choices: RegistrationChoices;
+  executionAuth?: SellerExecutionAuth | null;
   walletPath: string;
   draftOwnerId?: string;
   initialDraft?: ServiceRegistrationDraft;
@@ -575,6 +581,7 @@ export function ServiceRegistration({
               <ProviderStep
                 locale={locale}
                 fields={provider}
+                executionAuth={executionAuth}
                 set={(v: Partial<ProviderFields>) => {
                   clearFeedback();
                   setProvider((p) => ({ ...p, ...v }));

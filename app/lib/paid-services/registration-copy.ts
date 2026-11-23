@@ -75,6 +75,21 @@ const en = {
   resetSchemaConfirm: 'Reset',
   apiHelp: 'Seller API guide',
   apiIntro: 'Boutlet calls these endpoints to start the job and retrieve its result.',
+  jwtAuth: 'JWT authentication',
+  jwtIntro:
+    'Use the Boutlet KID and public key to verify the EdDSA-signed Bearer JWT on execution and status requests.',
+  jwtKid: 'Key ID (KID)',
+  jwtPublicKey: 'Public key',
+  jwtUnavailable:
+    'The Boutlet KID and public key are unavailable. Refresh this page to try again.',
+  jwtExample: 'JWT authentication example',
+  jwtExampleIntro:
+    'Set the KID and public key in your server environment. Pass the registered version’s API connection details to the verifier and call it from both handlers.',
+  jwtExampleInstall: 'Install the JWT library on your Node.js server.',
+  jwtCopyKid: 'Copy KID',
+  jwtCopyPublicKey: 'Copy public key',
+  jwtCopyExample: 'Copy example code',
+  jwtCopied: 'Copied to clipboard.',
   apiGuide: [
     {
       title: 'Prepare the endpoints',
@@ -219,6 +234,21 @@ const ko: Copy = {
   apiHelp: '판매자 API 연결 가이드',
   apiIntro:
     'Boutlet이 작업을 요청하고 결과를 다시 조회할 수 있도록 판매자 API를 연결하세요.',
+  jwtAuth: 'JWT 인증',
+  jwtIntro:
+    'Boutlet의 KID와 공개 키로 실행·조회 요청에 담긴 EdDSA 서명 Bearer JWT를 검증하세요.',
+  jwtKid: '키 ID (KID)',
+  jwtPublicKey: '공개 키 (Public Key)',
+  jwtUnavailable:
+    'Boutlet KID와 공개 키를 불러오지 못했어요. 페이지를 새로고침해 다시 시도해 주세요.',
+  jwtExample: 'JWT 인증 구현 예시',
+  jwtExampleIntro:
+    '판매자 서버의 환경변수에 KID와 공개 키를 설정하세요. 검증 함수에 등록한 버전의 API 연결 정보를 전달하고, 실행·조회 핸들러에서 각각 호출하세요.',
+  jwtExampleInstall: 'Node.js 서버에 JWT 라이브러리를 설치하세요.',
+  jwtCopyKid: 'KID 복사',
+  jwtCopyPublicKey: '공개 키 복사',
+  jwtCopyExample: '예시 코드 복사',
+  jwtCopied: '클립보드에 복사했어요.',
   apiGuide: [
     {
       title: '엔드포인트 준비',
@@ -358,6 +388,21 @@ const ja: Copy = {
   resetSchemaConfirm: 'リセット',
   apiHelp: '販売者APIの接続ガイド',
   apiIntro: 'Boutletがジョブの開始と結果の再取得に使うAPIを接続してください。',
+  jwtAuth: 'JWT認証',
+  jwtIntro:
+    '実行・照会リクエストのBearer JWTを、BoutletのKIDと公開鍵で検証してください。署名アルゴリズムはEdDSAです。',
+  jwtKid: 'キーID (KID)',
+  jwtPublicKey: '公開鍵',
+  jwtUnavailable:
+    'BoutletのKIDと公開鍵を読み込めませんでした。ページを再読み込みして、もう一度お試しください。',
+  jwtExample: 'JWT認証の実装例',
+  jwtExampleIntro:
+    '販売者サーバーの環境変数にKIDと公開鍵を設定します。登録したバージョンのAPI接続情報を検証関数に渡し、実行と照会の各ハンドラーから呼び出してください。',
+  jwtExampleInstall: 'Node.jsサーバーにJWTライブラリをインストールしてください。',
+  jwtCopyKid: 'KIDをコピー',
+  jwtCopyPublicKey: '公開鍵をコピー',
+  jwtCopyExample: 'サンプルコードをコピー',
+  jwtCopied: 'クリップボードにコピーしました。',
   apiGuide: [
     {
       title: 'エンドポイントを用意する',

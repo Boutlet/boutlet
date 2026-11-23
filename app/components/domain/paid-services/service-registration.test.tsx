@@ -6,6 +6,7 @@ import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 
 import { UiLocaleProvider } from '~/lib/i18n';
 import { exampleSchema, registrationAssetId } from '~/lib/paid-services/registration';
+import type { SellerExecutionAuth } from '~/lib/paid-services/types';
 
 import { ServiceRegistration } from './service-registration';
 import { ProductStep, ProviderStep, SchemaStep } from './service-registration-steps';
@@ -247,15 +248,21 @@ test('schema preview selects string controls by length unless explicitly configu
   assert.match(html, /role="combobox"/);
 });
 test('seller API step provides editable endpoint fields, detailed help and a Markdown result example', () => {
-  const html = renderToStaticMarkup(
-    <UiLocaleProvider language="ko">
-      <ProviderStep
-        locale="ko"
-        fields={{ origin: '', execute: '/jobs', status: '/jobs/{runId}', audience: '' }}
-        set={() => {}}
-      />
-    </UiLocaleProvider>,
-  );
+  const render = (executionAuth: SellerExecutionAuth | null) =>
+    renderToStaticMarkup(
+      <UiLocaleProvider language="ko">
+        <ProviderStep
+          locale="ko"
+          fields={{ origin: '', execute: '/jobs', status: '/jobs/{runId}', audience: '' }}
+          executionAuth={executionAuth}
+          set={() => {}}
+        />
+      </UiLocaleProvider>,
+    );
+  const html = render({
+    kid: 'test-execution-key',
+    publicKey: '-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----\n',
+  });
   assert.match(
     html,
     /data-slot="dialog-trigger"[^>]*aria-label="판매자 API 연결 가이드"|aria-label="판매자 API 연결 가이드"[^>]*data-slot="dialog-trigger"/,
@@ -266,4 +273,13 @@ test('seller API step provides editable endpoint fields, detailed help and a Mar
   assert.doesNotMatch(html, /data-slot="accordion-trigger"/);
   assert.match(html, /<h3[^>]*>완료 응답 예시 · 결과 필드<\/h3><pre/);
   assert.match(html, /boutlet-service-result\/v1/);
+  assert.match(html, /판매자 API[\s\S]*키 ID \(KID\)[\s\S]*test-execution-key/);
+  assert.match(html, /-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----/);
+  assert.match(html, /aria-label="KID 복사"/);
+  assert.match(html, /aria-label="공개 키 복사"/);
+  assert.match(html, /data-slot="dialog-trigger"[^>]*>JWT 인증 구현 예시<\/button>/);
+  const withoutAuth = render(null);
+  assert.match(withoutAuth, /Boutlet KID와 공개 키를 불러오지 못했어요/);
+  assert.match(withoutAuth, /JWT 인증 구현 예시/);
+  assert.doesNotMatch(withoutAuth, /aria-label="공개 키 복사"/);
 });

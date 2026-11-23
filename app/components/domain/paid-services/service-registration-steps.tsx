@@ -53,9 +53,10 @@ import {
   type RegistrationChoices,
 } from '~/lib/paid-services/registration';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
-import type { ServiceLocale } from '~/lib/paid-services/types';
+import type { SellerExecutionAuth, ServiceLocale } from '~/lib/paid-services/types';
 
 import { ServiceInput } from './service-input';
+import { ExecutionAuthCard } from './service-registration-execution-auth';
 import { ServiceSelect } from './service-ui';
 
 const panel =
@@ -663,11 +664,13 @@ function ProviderHelpDialog({ locale }: { locale: ServiceLocale }) {
 export function ProviderStep({
   locale,
   fields,
+  executionAuth,
   set,
   needsLegacyReview,
 }: {
   locale: ServiceLocale;
   fields: ProviderFields;
+  executionAuth?: SellerExecutionAuth | null;
   set: (v: Partial<ProviderFields>) => void;
   needsLegacyReview?: boolean;
 }) {
@@ -676,42 +679,49 @@ export function ProviderStep({
   const id = useId();
   return (
     <div className={columns}>
-      <section className={panel}>
-        <header>
-          <h2 className="flex items-center gap-1 text-lg font-bold">
-            {copy.provider}
-            <ProviderHelpDialog locale={locale} />
-          </h2>
-          <p className={hint}>{c.apiIntro}</p>
-        </header>
-        {needsLegacyReview && <p className={hint}>{c.legacyProviderNotice}</p>}
-        {(
-          [
-            ['origin', c.origin, 'https://api.example.com', c.originHelp],
-            ['execute', c.execute, '/runs', c.executeHelp],
-            ['status', c.status, '/runs/{runId}', c.statusHelp],
-            ['audience', c.audience, 'seller:market-brief', c.audienceHelp],
-          ] as const
-        ).map(([key, label, placeholder, detail]) => (
-          <div key={key} className="grid min-w-0 gap-2 text-sm font-medium">
-            <div className="flex items-center gap-1">
-              <label htmlFor={id + key}>{label}</label>
-              <Help title={label} muted>
-                {detail}
-              </Help>
+      <div className="grid min-w-0 gap-4">
+        <section className={panel}>
+          <header>
+            <h2 className="flex items-center gap-1 text-lg font-bold">
+              {copy.provider}
+              <ProviderHelpDialog locale={locale} />
+            </h2>
+            <p className={hint}>{c.apiIntro}</p>
+          </header>
+          {needsLegacyReview && <p className={hint}>{c.legacyProviderNotice}</p>}
+          {(
+            [
+              ['origin', c.origin, 'https://api.example.com', c.originHelp],
+              ['execute', c.execute, '/runs', c.executeHelp],
+              ['status', c.status, '/runs/{runId}', c.statusHelp],
+              ['audience', c.audience, 'seller:market-brief', c.audienceHelp],
+            ] as const
+          ).map(([key, label, placeholder, detail]) => (
+            <div key={key} className="grid min-w-0 gap-2 text-sm font-medium">
+              <div className="flex items-center gap-1">
+                <label htmlFor={id + key}>{label}</label>
+                <Help title={label} muted>
+                  {detail}
+                </Help>
+              </div>
+              <Input
+                id={id + key}
+                dir="ltr"
+                value={fields[key]}
+                spellCheck={false}
+                autoComplete="off"
+                placeholder={placeholder}
+                onChange={(e) => set({ [key]: e.target.value })}
+              />
             </div>
-            <Input
-              id={id + key}
-              dir="ltr"
-              value={fields[key]}
-              spellCheck={false}
-              autoComplete="off"
-              placeholder={placeholder}
-              onChange={(e) => set({ [key]: e.target.value })}
-            />
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+        <ExecutionAuthCard
+          locale={locale}
+          executionAuth={executionAuth}
+          className={panel}
+        />
+      </div>
       <aside className={panel}>
         <h2 className="text-lg font-bold">{c.apiExample}</h2>
         <code className="text-sm font-bold break-all">
