@@ -78,8 +78,6 @@ const en = {
   noCharge: 'Free trial — no payment',
   perRun: 'One use',
   escrow: 'Payment is held in escrow until the refund window closes.',
-  safety:
-    'Review your input before sending it to this seller. Do not include passwords, private keys, or unnecessary personal information.',
   providerLink: 'Open external content',
   providerNotice: 'External content loads only when you choose to open it.',
   live: 'Live market data',
@@ -188,8 +186,6 @@ const ko: Copy = {
   noCharge: '무료 체험 · 결제 없음',
   perRun: '1회 이용',
   escrow: '환불 신청 기간이 끝날 때까지 결제 금액을 에스크로에 보관해요.',
-  safety:
-    '입력한 내용은 판매자에게 전달돼요. 비밀번호, 개인 키, 불필요한 개인정보는 포함하지 마세요.',
   providerLink: '외부 콘텐츠 열기',
   providerNotice: '외부 콘텐츠는 직접 열 때만 로드돼요.',
   live: '현재 시세',
@@ -296,8 +292,6 @@ const ja: Copy = {
   noCharge: '無料体験・お支払いなし',
   perRun: '1回利用',
   escrow: '返金申請期間が終了するまで代金をエスクローに保管します。',
-  safety:
-    '入力内容は販売者に送信されます。パスワード、秘密鍵、不要な個人情報は含めないでください。',
   providerLink: '外部コンテンツを開く',
   providerNotice: '外部コンテンツは開いたときにのみ読み込まれます。',
   live: '現在の価格',

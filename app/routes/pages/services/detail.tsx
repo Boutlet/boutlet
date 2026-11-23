@@ -264,7 +264,6 @@ function ServiceDetailContent() {
         >
           <div className="min-w-0 space-y-4">
             <h2 className="text-xl font-bold">{text.use}</h2>
-            <p className="text-xs leading-relaxed text-muted-foreground">{copy.safety}</p>
             {schemaValid ? (
               <ServiceInput
                 schema={service.inputSchema}
