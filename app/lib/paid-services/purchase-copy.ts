@@ -13,7 +13,6 @@ const en = {
   canceled: 'Wallet request canceled. You can try again with this order.',
   terms: 'Escrow and refunds',
   login: 'Log in to purchase',
-  resume: 'Check payment status',
 };
 const ko: typeof en = {
   title: '1회 이용권',
@@ -30,7 +29,6 @@ const ko: typeof en = {
   canceled: '지갑 요청을 취소했어요. 이 주문으로 다시 시도할 수 있어요.',
   terms: '에스크로·환불 안내',
   login: '로그인하고 구매',
-  resume: '결제 상태 확인',
 };
 const ja: typeof en = {
   title: '1回利用券',
@@ -47,7 +45,6 @@ const ja: typeof en = {
   canceled: 'ウォレットのリクエストをキャンセルしました。この注文で再試行できます。',
   terms: 'エスクローと返金について',
   login: 'ログインして購入',
-  resume: '支払い状況を確認',
 };
 export function purchaseCopy(language: string) {
   return language.startsWith('ko') ? ko : language.startsWith('ja') ? ja : en;

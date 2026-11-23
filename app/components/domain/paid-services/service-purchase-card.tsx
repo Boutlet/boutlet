@@ -71,6 +71,15 @@ function storeIntent(storageKey: string, intent: PurchaseIntent | null) {
   }
 }
 
+function isTransientOrderError(error: Error) {
+  return (
+    !(error instanceof ServiceApiError) ||
+    error.status >= 500 ||
+    error.status === 408 ||
+    error.status === 429
+  );
+}
+
 function matchesSelection(order: OrderDto, service: ServiceDto, plan?: ServicePlanDto) {
   return (
     !!plan &&
@@ -159,12 +168,14 @@ function PurchaseCard({
     staleTime: 5000,
     gcTime: 0,
     retry: false,
-    refetchInterval: ({ state }) =>
-      state.data?.status === 'PAYMENT_PENDING' ||
-      state.data?.status === 'OPEN' ||
-      (state.data?.status === 'FUNDED' && !state.data.entitlementId)
+    refetchInterval: ({ state: { data, error } }) => {
+      if (error) return isTransientOrderError(error) ? 5000 : false;
+      return data?.status === 'PAYMENT_PENDING' ||
+        data?.status === 'OPEN' ||
+        (data?.status === 'FUNDED' && !data.entitlementId)
         ? 5000
-        : false,
+        : false;
+    },
   });
   const order = orderQuery.data;
   const matchesOrder = order && matchesSelection(order, service, plan);
@@ -266,12 +277,12 @@ function PurchaseCard({
     order &&
     (!matchesOrder || !['OPEN', 'FUNDED', 'PAYMENT_PENDING'].includes(order.status));
   const waiting =
+    (!orderQuery.error || isTransientOrderError(orderQuery.error)) &&
     matchesOrder &&
     (order.status === 'PAYMENT_PENDING' ||
       (order.status === 'FUNDED' && !order.entitlementId));
   const settling = waiting || (busy === 'pay' && payment.status === 'pending');
   const loadingOrder = !!orderId && !order && !orderQuery.isError;
-  const checkingOrder = !!orderId && (orderQuery.isError || loadingOrder);
   const canRetry =
     !busy &&
     !expired &&
@@ -289,7 +300,7 @@ function PurchaseCard({
     if (expired) return text.expired;
     if (settling) return checkout.settle;
     if (error || orderQuery.isError || (order && !matchesOrder)) return null;
-    if (loadingOrder) return text.resume;
+    if (loadingOrder) return checkout.settle;
     if (busy === 'create') return text.preparing;
     if (busy === 'pay') return copy.sign;
     return order ? orderLabel(order, language) : null;
@@ -505,15 +516,6 @@ function PurchaseCard({
             {canRetry && (
               <Button className="w-full" disabled={!payable} onClick={() => void pay()}>
                 {text.retry}
-              </Button>
-            )}
-            {!busy && !unknownOrder && (checkingOrder || waiting) && (
-              <Button
-                appearance="outline"
-                disabled={orderQuery.isFetching}
-                onClick={() => void orderQuery.refetch()}
-              >
-                {text.resume}
               </Button>
             )}
             {!busy && (confirmed || expired || unknownOrder || terminal) && (
