@@ -4,6 +4,8 @@ enum UserFileAttachmentTargetType {
   PROFILE
   CHAT_MESSAGE
   AI_MESSAGE
+  SERVICE_DRAFT
+  SERVICE_VERSION
   OTHER
 }
 

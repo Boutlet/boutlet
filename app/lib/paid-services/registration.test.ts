@@ -36,6 +36,7 @@ const choices = {
 const product: ProductFields = {
   title: 'Demo',
   description: 'Response',
+  deliverables: 'One report',
   prices: [{ assetId: registrationAssetId(bout), amount: '1' }],
   wallet,
   visibility: 'PUBLIC',
@@ -80,6 +81,8 @@ test('registration requires both original fields and does not offer the legacy e
 test('a former tab-only draft restores original text, pricing, and an uploaded image', () => {
   const provider = { origin: '', execute: '/test', status: '', audience: '' };
   const fallback = {
+    formatVersion: 2 as const,
+    introduction: null,
     sourceLocale: 'en' as const,
     product,
     thumbnail: null,
@@ -106,7 +109,7 @@ test('a former tab-only draft restores original text, pricing, and an uploaded i
   assert.deepEqual(migrated?.product.prices, product.prices);
   assert.deepEqual(migrated?.thumbnail, localDraft.thumbnail);
   assert.equal(migrated?.schema, '{"type":');
-  assert.equal(migrated?.step, 1);
+  assert.equal(migrated?.step, 2);
 });
 
 test('all example schemas render and string properties obey server limits', () => {

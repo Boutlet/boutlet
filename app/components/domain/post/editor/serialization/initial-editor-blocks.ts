@@ -14,13 +14,13 @@ import { buildXPostUrl } from '~/common/utils/x-post-url';
 import { buildYouTubeWatchUrl, parseYouTubeUrl } from '~/common/utils/youtube-url';
 import type {
   DraftBundleFile,
-  DraftBundleLinkPreview,
   DraftBundlePaywall,
 } from '~/lib/api/posts/types/post.types';
 import { uiText } from '~/lib/i18n';
 import { normalizePaidServiceReference } from '~/lib/paid-services/paths';
 import { isRecord } from '~/lib/posts/home-posts.dto';
 
+import type { RenderLinkPreview } from '../../renderer/types/post-renderer-resources.types';
 import { resolvePostImage } from '../../renderer/utils/post-media';
 import {
   createGoogleWorkspaceEmbedProps,
@@ -53,8 +53,18 @@ type EditorText = StyledText<PostEditorSchema['styleSchema']>;
 export type PostEditorInitialValue = {
   legacyTitle?: string | null;
   structure?: PostDocumentV1 | null;
-  filesById?: Record<string, DraftBundleFile>;
-  linkPreviewsById?: Record<string, DraftBundleLinkPreview>;
+  filesById?: Record<
+    string,
+    Pick<
+      DraftBundleFile,
+      'id' | 'mimeType' | 'renderCache' | 'publicUrl' | 'nsfwStatus' | 'blockedReason'
+    > &
+      Partial<Pick<DraftBundleFile, 'width' | 'height' | 'blurhash' | 'dominantColorHex'>>
+  >;
+  linkPreviewsById?: Record<
+    string,
+    RenderLinkPreview & { id?: string; fetchedAt?: string | null }
+  >;
   paywallsByKey?: Record<string, DraftBundlePaywall>;
 };
 

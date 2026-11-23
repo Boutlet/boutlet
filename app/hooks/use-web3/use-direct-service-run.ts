@@ -253,6 +253,7 @@ export function useDirectServiceRun(
     saved,
     failed,
     error,
+    clearError: () => setError(''),
     locked: !!phase || !!pending,
     checking: tracking.isError,
     refresh: tracking.refetch,

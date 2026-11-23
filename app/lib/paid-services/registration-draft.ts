@@ -1,11 +1,21 @@
+import type { RenderFilesById } from '~/components/domain/post/renderer/types/post-renderer.types';
+
 import { ServiceApiError, serviceRequest } from './client';
 import { type ProductFields, type ProviderFields, readProvider } from './registration';
+import {
+  type IntroductionBlocks,
+  isDraftIntroduction,
+} from './registration-introduction';
 import { parseServiceThumbnail } from './thumbnail';
 import type { ServiceLocale, ServiceThumbnail } from './types';
 
 export const SERVICE_REGISTRATION_DRAFT_PATH = 'seller/service-registration-draft';
 
 export type RegistrationDraftData = {
+  formatVersion: 2;
+  baseVersionId?: string;
+  /** null keeps the source version's introduction until the seller edits it. */
+  introduction: IntroductionBlocks | null;
   product: ProductFields;
   sourceLocale: ServiceLocale;
   thumbnail: ServiceThumbnail | null;
@@ -21,6 +31,7 @@ export type ServiceRegistrationDraft = {
   revision: number;
   data: unknown;
   updatedAt: string | null;
+  filesById?: RenderFilesById;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -31,10 +42,25 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     return null;
   const { product, provider, schema, base, advancedText, advanced, step, sourceLocale } =
     value;
-  const { prices, title, description, wallet, visibility, embed, trialUser, trialDaily } =
-    product;
+  const fourSteps = value.formatVersion === 2;
+  const {
+    prices,
+    title,
+    description,
+    deliverables,
+    wallet,
+    visibility,
+    embed,
+    trialUser,
+    trialDaily,
+  } = product;
   if (
     (sourceLocale !== 'en' && sourceLocale !== 'ko' && sourceLocale !== 'ja') ||
+    (value.formatVersion !== undefined && !fourSteps) ||
+    (fourSteps &&
+      (typeof deliverables !== 'string' ||
+        (value.baseVersionId !== undefined && typeof value.baseVersionId !== 'string') ||
+        (value.introduction !== null && !isDraftIntroduction(value.introduction)))) ||
     typeof title !== 'string' ||
     typeof description !== 'string' ||
     typeof wallet !== 'string' ||
@@ -59,7 +85,7 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     !isRecord(base) ||
     typeof advancedText !== 'string' ||
     typeof advanced !== 'boolean' ||
-    (step !== 0 && step !== 1 && step !== 2)
+    (step !== 0 && step !== 1 && step !== 2 && !(fourSteps && step === 3))
   )
     return null;
   let restoredBinding: Record<string, unknown> | undefined;
@@ -72,10 +98,16 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     }
   }
   return {
+    formatVersion: 2,
+    ...(typeof value.baseVersionId === 'string' && {
+      baseVersionId: value.baseVersionId,
+    }),
+    introduction: fourSteps ? (value.introduction as IntroductionBlocks | null) : null,
     sourceLocale,
     product: {
       title,
       description,
+      deliverables: typeof deliverables === 'string' ? deliverables : '',
       prices,
       wallet,
       visibility,
@@ -96,7 +128,7 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     base: restoredBinding ?? base,
     advanced: advanced && !restoredBinding,
     advancedText: restoredBinding ? '' : advancedText,
-    step,
+    step: fourSteps || step === 0 ? step : step + 1,
   };
 }
 

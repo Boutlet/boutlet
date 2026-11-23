@@ -1,5 +1,7 @@
 import { Check } from 'lucide-react';
 import {
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,6 +12,7 @@ import {
 import { useBeforeUnload, useBlocker } from 'react-router';
 import { cn } from 'tailwind-variants';
 
+import type { RenderFilesById } from '~/components/domain/post/renderer/types/post-renderer.types';
 import {
   AlertDialog,
   AlertDialogContent,
@@ -49,6 +52,7 @@ import {
   type ServiceRegistrationDraft,
 } from '~/lib/paid-services/registration-draft';
 import { readLegacyRegistrationDraft } from '~/lib/paid-services/registration-draft-legacy';
+import { introductionIssue } from '~/lib/paid-services/registration-introduction';
 import { parseServiceThumbnail } from '~/lib/paid-services/thumbnail';
 import type {
   RegisterServiceInput,
@@ -67,6 +71,8 @@ import {
   serviceFullWidthClassName,
 } from './service-ui';
 import { serviceText } from './service-widget';
+
+const ServiceIntroductionEditor = lazy(() => import('./service-introduction-editor'));
 
 type ReviewRequest = { title: string } & (
   | { payload: RegisterServiceInput }
@@ -104,10 +110,17 @@ export function ServiceRegistration({
     const base = configuration?.providerBinding ?? {};
     const product = restored?.product;
     return {
+      formatVersion: 2,
+      ...(existing && { baseVersionId: restored?.baseVersionId ?? existing.versionId }),
+      introduction: restored?.introduction ?? null,
       sourceLocale: restored?.sourceLocale ?? source.sourceLocale,
       product: {
         title: product?.title ?? source.title,
         description: product?.description ?? source.description,
+        deliverables:
+          product?.deliverables ??
+          existing?.i18n?.deliverables?.[source.sourceLocale] ??
+          '',
         prices:
           product?.prices ?? initialRegistrationPrices(choices.paymentAssets, existing),
         wallet:
@@ -142,7 +155,12 @@ export function ServiceRegistration({
   const [sourceLocale, setSourceLocale] = useState(initial.sourceLocale);
   const [data, setData] = useState(initial.product);
   const [thumbnail, setThumbnail] = useState(initial.thumbnail);
-  const [thumbnailPending, setThumbnailPending] = useState(false);
+  const [uploadPending, setUploadPending] = useState(false);
+  const [introduction, setIntroduction] = useState(initial.introduction);
+  const [filesById, setFilesById] = useState<RenderFilesById>(() => ({
+    ...existing?.introduction?.assets?.filesById,
+    ...initialDraft?.filesById,
+  }));
   const [schemaText, setSchema] = useState(initial.schema);
   const [base, setBase] = useState(initial.base);
   const [provider, setProvider] = useState(initial.provider);
@@ -172,6 +190,9 @@ export function ServiceRegistration({
   );
   const snapshot = useMemo<RegistrationDraftData>(
     () => ({
+      formatVersion: 2,
+      ...(initial.baseVersionId && { baseVersionId: initial.baseVersionId }),
+      introduction,
       sourceLocale,
       product: data,
       thumbnail,
@@ -183,6 +204,8 @@ export function ServiceRegistration({
       step,
     }),
     [
+      initial.baseVersionId,
+      introduction,
       sourceLocale,
       data,
       thumbnail,
@@ -204,7 +227,7 @@ export function ServiceRegistration({
   }, [draft, savedDraft, snapshot]);
   const shouldBlock =
     !savedDraft &&
-    (draftState.dirty || draftState.status === 'saving' || thumbnailPending || busy);
+    (draftState.dirty || draftState.status === 'saving' || uploadPending || busy);
   const blocker = useBlocker(() => !allowNavigation.current && shouldBlock);
   useBeforeUnload((event) => {
     if (!allowNavigation.current && shouldBlock) {
@@ -232,7 +255,7 @@ export function ServiceRegistration({
         return;
       draft.deactivate();
       setSavedDraft(saved);
-      setStep(2);
+      setStep(3);
     } catch {
       /* Browser storage is optional. */
     }
@@ -256,6 +279,7 @@ export function ServiceRegistration({
         legacyKey.current = key;
         setSourceLocale(restored.sourceLocale);
         setData(restored.product);
+        setIntroduction(restored.introduction);
         setThumbnail(restored.thumbnail);
         setProvider(restored.provider);
         setSchema(restored.schema);
@@ -307,7 +331,7 @@ export function ServiceRegistration({
     }
   }
   async function leaveAfterSave() {
-    if (blocker.state !== 'blocked' || thumbnailPending) return;
+    if (blocker.state !== 'blocked' || uploadPending) return;
     setLeaving(true);
     clearFeedback();
     try {
@@ -328,9 +352,20 @@ export function ServiceRegistration({
     setError(message);
   }
   function next() {
-    if (thumbnailPending) return;
+    if (uploadPending) return;
+    if (step === 1) {
+      const message = introductionIssue(introduction, !!existing?.introduction, locale);
+      if (message) {
+        showFieldError(1, message);
+        return;
+      }
+    }
     const issue =
-      step === 0 ? validateProduct(data, choices) : previewSchema(schemaText).issue;
+      step === 0
+        ? validateProduct(data, choices)
+        : step === 2
+          ? previewSchema(schemaText).issue
+          : null;
     if (issue) {
       showFieldError(step, c[issue]);
       return;
@@ -358,15 +393,20 @@ export function ServiceRegistration({
       showFieldError(0, c[productIssue]);
       return;
     }
+    const introIssue = introductionIssue(introduction, !!existing?.introduction, locale);
+    if (introIssue) {
+      showFieldError(1, introIssue);
+      return;
+    }
     const { schema, issue } = previewSchema(schemaText);
     if (!schema) {
-      showFieldError(1, c[issue ?? 'schemaFields']);
+      showFieldError(2, c[issue ?? 'schemaFields']);
       return;
     }
     const binding = buildProvider(provider, base);
     const apiIssue = validateProvider(binding);
     if (apiIssue) {
-      showFieldError(2, c[apiIssue]);
+      showFieldError(3, c[apiIssue]);
       return;
     }
     const paymentOptions = buildRegistrationPaymentOptions(
@@ -385,7 +425,10 @@ export function ServiceRegistration({
           data.description,
           sourceLocale,
           existing,
+          data.deliverables,
         ),
+        ...(initial.baseVersionId && { baseVersionId: initial.baseVersionId }),
+        ...(introduction !== null && { introduction }),
         visibility: data.visibility,
         embedPolicy: data.embed,
         sellerAddress: data.wallet,
@@ -406,7 +449,7 @@ export function ServiceRegistration({
     if (
       !review ||
       dispatching.current ||
-      thumbnailPending ||
+      uploadPending ||
       deleting ||
       draft.getSnapshot().status === 'conflict'
     )
@@ -469,13 +512,20 @@ export function ServiceRegistration({
           err.code === 'INVALID_LOCALIZED_TEXT'
         )
           showFieldError(0, c.missingInfo);
+        else if (
+          err.code.includes('INTRODUCTION') ||
+          err.code === 'INVALID_SERVICE_DOCUMENT_MEDIA'
+        )
+          showFieldError(1, c.invalidIntroduction);
+        else if (err.code.includes('DELIVERABLE'))
+          showFieldError(0, c.missingDeliverables);
         else if (err.code.includes('SCHEMA') || err.code.includes('INPUT_'))
-          showFieldError(1, c.schemaFields);
+          showFieldError(2, c.schemaFields);
         else if (
           err.code.includes('PROVIDER') ||
           err.code === 'STATUS_RUN_BINDING_REQUIRED'
         )
-          showFieldError(2, c.badBinding);
+          showFieldError(3, c.badBinding);
         else
           setError(
             err.status === 401
@@ -491,11 +541,11 @@ export function ServiceRegistration({
       setReview(null);
     }
   }
-  const steps = [c.product, c.inputs, c.api];
+  const steps = [c.product, c.introduction, c.inputs, c.api];
   const locked = busy || deleting || leaving;
   const conflict = draftState.status === 'conflict';
   const saving = draftState.status === 'saving';
-  const statusLabel = thumbnailPending
+  const statusLabel = uploadPending
     ? ui('editor.uploadingFile_f65b0')
     : deleting || saving || draftState.status === 'pending'
       ? ui('editor.saving_075d5')
@@ -521,7 +571,7 @@ export function ServiceRegistration({
           ref={stepHeader}
           tabIndex={-1}
           aria-label={copy.register}
-          className="grid grid-cols-3 gap-2"
+          className="grid grid-cols-4 gap-2"
         >
           {steps.map((label, i) => (
             <li
@@ -562,12 +612,42 @@ export function ServiceRegistration({
                       clearFeedback();
                       setThumbnail(image);
                     }}
-                    onPendingChange={setThumbnailPending}
+                    onPendingChange={setUploadPending}
                   />
                 }
               />
             )}
             {step === 1 && (
+              <Suspense
+                fallback={<ButtonSpinner aria-label={ui('editor.loading_c7865')} />}
+              >
+                <ServiceIntroductionEditor
+                  locale={locale}
+                  viewerId={draftOwnerId}
+                  sourceLocale={
+                    serviceRegistrationText(
+                      data.title,
+                      data.description,
+                      sourceLocale,
+                      existing,
+                    ).sourceLocale
+                  }
+                  source={existing?.introduction}
+                  value={introduction}
+                  disabled={locked}
+                  filesById={filesById}
+                  onUpload={(file) =>
+                    setFilesById((current) => ({ ...current, [file.id]: file }))
+                  }
+                  onPendingChange={setUploadPending}
+                  onChange={(blocks) => {
+                    clearFeedback();
+                    setIntroduction(blocks);
+                  }}
+                />
+              </Suspense>
+            )}
+            {step === 2 && (
               <SchemaStep
                 locale={locale}
                 text={schemaText}
@@ -577,7 +657,7 @@ export function ServiceRegistration({
                 }}
               />
             )}
-            {step === 2 && (
+            {step === 3 && (
               <ProviderStep
                 locale={locale}
                 fields={provider}
@@ -611,7 +691,7 @@ export function ServiceRegistration({
                 role="status"
                 className="flex items-center gap-2 text-xs text-muted-foreground"
               >
-                {thumbnailPending || saving || deleting ? (
+                {uploadPending || saving || deleting ? (
                   <ButtonSpinner className="size-4 animate-spin" />
                 ) : draftState.status === 'saved' ? (
                   <Check className="size-4 text-brand-text" aria-hidden="true" />
@@ -624,7 +704,7 @@ export function ServiceRegistration({
                   appearance="ghost"
                   tone="neutral"
                   size="xs"
-                  disabled={locked || thumbnailPending}
+                  disabled={locked || uploadPending}
                   onClick={() => {
                     clearFeedback();
                     void draft.flush().catch(() => {});
@@ -640,7 +720,7 @@ export function ServiceRegistration({
                   tone="danger"
                   size="xs"
                   aria-label={ui('editor.deleteDraft_5d07a')}
-                  disabled={locked || thumbnailPending}
+                  disabled={locked || uploadPending}
                   onClick={() => {
                     clearFeedback();
                     setDiscardOpen(true);
@@ -656,14 +736,14 @@ export function ServiceRegistration({
               <Button
                 type="button"
                 appearance="outline"
-                disabled={locked || thumbnailPending}
+                disabled={locked || uploadPending}
                 onClick={() => move(step - 1)}
               >
                 {c.previous}
               </Button>
             )}
-            {step < 2 ? (
-              <Button type="button" disabled={locked || thumbnailPending} onClick={next}>
+            {step < 3 ? (
+              <Button type="button" disabled={locked || uploadPending} onClick={next}>
                 {c.next}
               </Button>
             ) : (
@@ -688,7 +768,7 @@ export function ServiceRegistration({
                 >
                   <AlertDialogTrigger
                     type="button"
-                    disabled={locked || conflict || thumbnailPending}
+                    disabled={locked || conflict || uploadPending}
                   >
                     {copy.submit}
                   </AlertDialogTrigger>
@@ -767,7 +847,7 @@ export function ServiceRegistration({
         <AlertDialogContent size="md">
           <AlertDialogTitle>{ui('editor.leaveThisDraft_4066a')}</AlertDialogTitle>
           <AlertDialogDescription>
-            {thumbnailPending
+            {uploadPending
               ? ui('editor.anUploadIsInProgressLeavingWillCancelIt_102f1')
               : ui('editor.youHaveChangesThatHavenTBeenSavedYet_61b12')}
           </AlertDialogDescription>
@@ -800,7 +880,7 @@ export function ServiceRegistration({
               type="button"
               loading={leaving}
               disabled={
-                leaving || busy || thumbnailPending || draftState.status === 'conflict'
+                leaving || busy || uploadPending || draftState.status === 'conflict'
               }
               onClick={() => void leaveAfterSave()}
             >

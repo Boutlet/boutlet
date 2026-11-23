@@ -15,6 +15,7 @@ import {
 } from '~/components/domain/paid-services/service-ui';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import {
+  readRegistrationDraft,
   SERVICE_REGISTRATION_DRAFT_PATH,
   type ServiceRegistrationDraft,
 } from '~/lib/paid-services/registration-draft';
@@ -35,14 +36,6 @@ export async function loader(args: LoaderFunctionArgs) {
     throw new Response('Unauthorized', { status: 401, headers: SERVICE_PRIVATE_HEADERS });
   const language = ctx.getLanguage();
   const serviceId = args.params.serviceId;
-  let detail: SellerServiceDetail | null = null;
-  if (serviceId) {
-    const response = await serviceApi(args.request, 'seller/services/' + serviceId, {
-      locale: language,
-    });
-    if (!response.ok) throw response;
-    detail = (await response.json()) as SellerServiceDetail;
-  }
   const [choices, assetResponse, draftResponse, executionAuthResponse] =
     await Promise.all([
       loadServiceRegistrationChoices(viewer.id),
@@ -55,6 +48,16 @@ export async function loader(args: LoaderFunctionArgs) {
     ]);
   if (!draftResponse.ok) throw draftResponse;
   const initialDraft = (await draftResponse.json()) as ServiceRegistrationDraft;
+  let detail: SellerServiceDetail | null = null;
+  if (serviceId) {
+    const response = await serviceApi(args.request, 'seller/services/' + serviceId, {
+      locale: language,
+      registrationVersionId:
+        readRegistrationDraft(initialDraft.data)?.baseVersionId ?? null,
+    });
+    if (!response.ok) throw response;
+    detail = (await response.json()) as SellerServiceDetail;
+  }
   const paymentAssets = assetResponse.ok
     ? ((await assetResponse.json()) as { assets: RegistrationPaymentAsset[] }).assets
     : [];
@@ -91,10 +94,22 @@ export default function RegisterServicePage() {
     useLoaderData<typeof loader>();
   const navigate = useNavigate();
   const copy = sellerWorkspaceCopy(language);
-  const version = detail?.versions.find((item) => item.id === detail.service.versionId);
+  const baseVersionId =
+    readRegistrationDraft(initialDraft.data)?.baseVersionId ?? detail?.service.versionId;
+  const version = detail?.versions.find((item) => item.id === baseVersionId);
   const settings = version?.settlementPolicy;
   const existing = detail && {
     ...detail.service,
+    versionId: version?.id ?? detail.service.versionId,
+    title: version?.i18n?.title ?? detail.service.title,
+    description: version?.i18n?.description ?? detail.service.description,
+    i18n: version?.i18n ?? detail.service.i18n,
+    introduction:
+      version && 'introduction' in version
+        ? version.introduction
+        : detail.service.introduction,
+    plans: version?.plans ?? detail.service.plans,
+    inputSchema: version?.inputSchema ?? detail.service.inputSchema,
     visibility: settings?.visibility ?? detail.service.visibility,
     embedPolicy: settings?.embedPolicy ?? detail.service.embedPolicy,
     trial: settings?.trialPolicy ?? detail.service.trial,

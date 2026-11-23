@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import {
   Link,
@@ -10,7 +10,9 @@ import {
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import styles from '~/components/domain/paid-services/service-detail.module.css';
 import { ServiceInput } from '~/components/domain/paid-services/service-input';
+import { ServiceIntroduction } from '~/components/domain/paid-services/service-introduction';
 import { ServicePurchaseCard } from '~/components/domain/paid-services/service-purchase-card';
 import { ServiceRecentHistory } from '~/components/domain/paid-services/service-run-history';
 import { ServiceThumbnailImage } from '~/components/domain/paid-services/service-thumbnail-image';
@@ -21,6 +23,11 @@ import {
   serviceFullWidthClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
+import {
+  serviceCheckoutId,
+  ServiceUseCard,
+  type ServiceUseMode,
+} from '~/components/domain/paid-services/service-use-card';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
@@ -45,47 +52,63 @@ export const handle = { suppressAnalytics: true };
 function ServiceCover({ service, language }: { service: ServiceDto; language: string }) {
   const title = serviceText(service.title, language);
   return (
-    <header className={serviceFullWidthClassName + ' bg-surface-tinted text-foreground'}>
+    <header
+      className={
+        serviceFullWidthClassName +
+        ' ' +
+        styles.coverContainer +
+        ' bg-surface-tinted text-foreground'
+      }
+    >
       <div
-        className={
-          serviceContentClassName +
-          ' grid items-center gap-5 py-7 sm:py-9 ' +
-          (service.thumbnail
-            ? 'sm:grid-cols-[minmax(0,1.28fr)_minmax(0,1fr)] sm:gap-10'
-            : '')
-        }
+        className={serviceContentClassName + ' ' + styles.cover}
+        data-image={Boolean(service.thumbnail)}
       >
-        <div className="grid min-w-0 gap-3">
-          {service.sellerName && (
-            <p className="flex items-center gap-2 text-sm font-semibold text-brand-text">
-              <Avatar
-                size="sm"
-                src={service.sellerAvatarUrl ?? undefined}
-                alt=""
-                aria-hidden="true"
-                fallback={Array.from(service.sellerName)[0]}
-              />
-              <span className="break-words">{service.sellerName}</span>
-            </p>
-          )}
-          <h1 className="text-3xl leading-tight font-bold tracking-tight wrap-anywhere sm:text-4xl lg:text-5xl">
-            {title}
-          </h1>
-          <p className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/75">
-            {serviceText(service.description, language)}
+        {service.sellerName && (
+          <p
+            className={
+              styles.seller +
+              ' flex items-center gap-2 text-sm font-semibold text-brand-text'
+            }
+          >
+            <Avatar
+              size="sm"
+              src={service.sellerAvatarUrl ?? undefined}
+              alt=""
+              aria-hidden="true"
+              fallback={Array.from(service.sellerName)[0]}
+            />
+            <span className="break-words">{service.sellerName}</span>
           </p>
-        </div>
+        )}
+        <h1
+          className={
+            styles.title + ' leading-tight font-bold tracking-tight wrap-anywhere'
+          }
+        >
+          {title}
+        </h1>
+        <p
+          className={
+            styles.summary +
+            ' max-w-prose leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/75'
+          }
+        >
+          {serviceText(service.description, language)}
+        </p>
         <ServiceThumbnailImage
           thumbnail={service.thumbnail}
           alt={title}
-          className="aspect-video w-full rounded-xl border border-border object-cover shadow-lg"
+          className={
+            styles.thumbnail +
+            ' aspect-video w-full rounded-xl border border-border object-cover shadow-lg'
+          }
         />
       </div>
     </header>
   );
 }
 
-type Source = RunDto['source'];
 function ServiceDetailContent() {
   const { payload, viewerId, features, language } = useLoaderData<typeof loader>();
   const service = payload as ServiceDto;
@@ -94,6 +117,9 @@ function ServiceDetailContent() {
   const buyer = buyerCopy(language);
   const [params] = useSearchParams();
   const originalPass = params.get('entitlementId');
+  const [selectedMode, setSelectedMode] = useState<ServiceUseMode | null>(
+    originalPass ? 'PAID' : null,
+  );
   const [selectedPlan, setSelectedPlan] = useState(params.get('plan'));
   const direct = useDirectServiceRun(service.id, service.versionId, viewerId, language);
   const plans = service.plans.filter((plan) =>
@@ -122,7 +148,7 @@ function ServiceDetailContent() {
   const availability = useQuery({
     queryKey: ['service-usage', viewerId, service.id, service.versionId, originalPass],
     queryFn: async ({ signal }) => {
-      const query = new URLSearchParams({ versionId: service.versionId });
+      const query = new URLSearchParams({ versionId: service.versionId, view: 'card' });
       if (originalPass) query.set('entitlementId', originalPass);
       const response = await serviceRequest<ServiceDto>(`services/${service.id}`, {
         query,
@@ -137,7 +163,9 @@ function ServiceDetailContent() {
     retry: false,
   });
   const usage = availability.data;
-  const hasTrial = Boolean(trialEnabled && usage && usage.trialRemaining > 0);
+  const hasTrial = Boolean(
+    !originalPass && trialEnabled && usage && usage.trialRemaining > 0,
+  );
   const hasPass = Boolean(usage?.entitlementId);
   const tracking = useQuery({
     queryKey: ['service-detail-run', viewerId, submitted?.id],
@@ -166,7 +194,7 @@ function ServiceDetailContent() {
     schemaValid = false;
   }
 
-  async function execute(selected: Source | 'DIRECT') {
+  async function execute(selected: ServiceUseMode) {
     if (!viewerId) {
       openLoginDialog();
       return;
@@ -246,107 +274,176 @@ function ServiceDetailContent() {
   }
   const locked = submitting || processing || direct.locked || !direct.restored;
   const owned = hasPass && (!originalPass || usage.entitlementId === originalPass);
-  const showDirect = canBuy || direct.locked;
+  const mode = direct.pending ? 'DIRECT' : selectedMode;
+  const inProgress = direct.locked || submitting || !!run;
+  const introduction = service.introduction;
+  const output = service.i18n?.deliverables;
+  const deliverables =
+    output?.[language] ??
+    (service.i18n?.sourceLocale && output?.[service.i18n.sourceLocale]) ??
+    serviceText(output ?? {}, language);
+  function chooseMode(next: ServiceUseMode | null) {
+    if (locked) return;
+    setError('');
+    direct.clearError();
+    setSelectedMode(next);
+  }
   return (
     <ServiceShell fullWidthBody>
       <ServiceCover service={service} language={language} />
-      <div className={serviceContentClassName + ' space-y-8 pb-10'}>
-        <form
-          className="grid min-w-0 gap-6 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const source = (
-              (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null
-            )?.dataset.source;
-            if (source === 'PAID' || source === 'TRIAL' || source === 'DIRECT')
-              void execute(source);
-          }}
-        >
-          <div className="min-w-0 space-y-4">
-            <h2 className="text-xl font-bold">{text.use}</h2>
-            {schemaValid ? (
-              <ServiceInput
-                schema={service.inputSchema}
-                values={values}
-                onChange={setValues}
-                disabled={locked}
-              />
-            ) : (
-              <ServiceError message={copy.unavailable} />
-            )}
-            {error && <ServiceError message={error} />}
-          </div>
-          <div className="grid content-start gap-3 md:border-l md:border-border-subtle md:pl-6">
-            {showDirect && (
-              <ServicePurchaseCard
-                language={language}
-                plans={plans}
-                plan={plan}
-                onSelect={setSelectedPlan}
-                direct={direct}
-                disabled={submitting || processing || !schemaValid}
-                signedIn={!!viewerId}
-              />
-            )}
-            {!viewerId && !showDirect && (
-              <Button type="button" onClick={() => openLoginDialog()}>
-                {text.login}
-              </Button>
-            )}
-            {viewerId && !direct.pending && (
-              <>
-                {owned && (
-                  <Button
-                    type="submit"
-                    data-source="PAID"
-                    disabled={locked || !schemaValid || availability.isError}
-                    appearance={showDirect ? 'outline' : 'solid'}
-                  >
-                    {text.runPaid} · {text.owned(usage.paidRemaining)}
-                  </Button>
-                )}
-                {hasTrial && (
-                  <Button
-                    type="submit"
-                    data-source="TRIAL"
-                    disabled={locked || !schemaValid || availability.isError}
-                    appearance="outline"
-                  >
-                    {text.runFree} · {text.left(usage.trialRemaining)}
-                  </Button>
-                )}
-                {!showDirect && !owned && !hasTrial && (
-                  <p className="text-sm text-muted-foreground">{copy.unavailable}</p>
-                )}
-              </>
-            )}
-            {availability.isError && (
-              <Button
-                type="button"
-                appearance="outline"
-                onClick={() => void refreshUsage()}
-              >
-                {copy.retry}
-              </Button>
-            )}
-            {run && (
-              <div className="space-y-1 border-l-2 border-brand pl-3" aria-live="polite">
-                <p className="text-sm font-semibold">{runLabel(run.status, language)}</p>
-                <Link
-                  to={
-                    run.resultId
-                      ? `/services/results/${run.resultId}`
-                      : `/services/runs/${run.id}`
+      <div
+        className={serviceContentClassName + ' ' + styles.container + ' space-y-8 pb-10'}
+      >
+        <div className={styles.layout}>
+          {introduction && introduction.structure.blocks.length > 0 && (
+            <section className={styles.intro} aria-label={text.introduction}>
+              <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
+                <h2 className="text-xl font-bold">{text.introduction}</h2>
+                <a
+                  className={
+                    styles.jump +
+                    ' inline-flex items-center gap-1 py-1 text-sm font-semibold text-brand-text'
                   }
-                  className="inline-flex items-center gap-1 text-sm text-brand-text"
+                  href={'#' + serviceCheckoutId}
                 >
-                  {run.resultId ? buyer.readResult : text.progress}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
+                  {text.jump}
+                  <ArrowDown className="size-4" aria-hidden="true" />
+                </a>
               </div>
-            )}
-          </div>
-        </form>
+              <ServiceIntroduction
+                introduction={introduction}
+                language={language}
+                collapsible
+              />
+            </section>
+          )}
+          <ServiceUseCard
+            language={language}
+            plan={plan}
+            deliverables={deliverables}
+            canBuy={Boolean(canBuy)}
+            trialRemaining={hasTrial ? (usage?.trialRemaining ?? 0) : 0}
+            passRemaining={owned ? usage?.paidRemaining : undefined}
+            signedIn={!!viewerId}
+            disabled={!schemaValid || locked}
+            usageError={availability.isError}
+            onRefresh={() => void refreshUsage()}
+            mode={mode}
+            progress={inProgress}
+            onChoose={chooseMode}
+          >
+            <form
+              className="grid min-w-0 gap-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (mode && !inProgress) void execute(mode);
+              }}
+            >
+              {!inProgress &&
+                (schemaValid ? (
+                  <ServiceInput
+                    schema={service.inputSchema}
+                    values={values}
+                    onChange={setValues}
+                    disabled={locked}
+                  />
+                ) : (
+                  <ServiceError message={copy.unavailable} />
+                ))}
+              {error && <ServiceError message={error} />}
+              {mode === 'DIRECT' && (
+                <div
+                  className={
+                    inProgress ? undefined : 'border-t border-border-subtle pt-4'
+                  }
+                >
+                  <ServicePurchaseCard
+                    language={language}
+                    plans={plans}
+                    plan={plan}
+                    onSelect={setSelectedPlan}
+                    direct={direct}
+                    disabled={submitting || processing || !schemaValid || !canBuy}
+                    signedIn={!!viewerId}
+                    onNewRun={() => {
+                      direct.newRun();
+                      setSelectedMode(null);
+                    }}
+                  />
+                </div>
+              )}
+              {mode && mode !== 'DIRECT' && !inProgress && (
+                <div className="grid gap-3 border-t border-border-subtle pt-4">
+                  {(mode === 'TRIAL' ? !hasTrial : !owned) && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {text.changed}
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={
+                      locked ||
+                      !schemaValid ||
+                      availability.isError ||
+                      (mode === 'TRIAL' ? !hasTrial : !owned)
+                    }
+                  >
+                    {mode === 'TRIAL' ? text.runFree : text.runPaid}
+                  </Button>
+                  {availability.isError && (
+                    <Button
+                      type="button"
+                      appearance="outline"
+                      onClick={() => void refreshUsage()}
+                    >
+                      {copy.retry}
+                    </Button>
+                  )}
+                </div>
+              )}
+              {mode !== 'DIRECT' && submitting && (
+                <p role="status" className="text-sm font-semibold text-brand-text">
+                  {text.preparing}
+                </p>
+              )}
+              {run && (
+                <div className="grid gap-3" aria-live="polite">
+                  <p className="text-sm font-semibold">
+                    {runLabel(run.status, language)}
+                  </p>
+                  <Button
+                    nativeButton={false}
+                    render={
+                      <Link
+                        to={
+                          run.resultId
+                            ? `/services/results/${run.resultId}`
+                            : `/services/runs/${run.id}`
+                        }
+                      />
+                    }
+                  >
+                    {run.resultId ? buyer.readResult : text.progress}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Button>
+                  {!processing && (
+                    <Button
+                      type="button"
+                      appearance="outline"
+                      onClick={() => {
+                        setSubmitted(null);
+                        setSelectedMode(null);
+                      }}
+                    >
+                      {text.again}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </form>
+          </ServiceUseCard>
+        </div>
         {viewerId && (
           <ServiceRecentHistory
             serviceId={service.id}

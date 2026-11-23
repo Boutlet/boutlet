@@ -22,6 +22,7 @@ const bout = {
 const product = {
   title: 'Service',
   description: '',
+  deliverables: '',
   prices: [{ assetId: registrationAssetId(bout), amount: '1' }],
   wallet,
   visibility: 'PUBLIC',
@@ -77,7 +78,7 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   assert.match(html, /서비스 이름/);
   assert.match(html, /서비스 소개/);
   assert.match(html, /placeholder="서비스 이름을 입력해 주세요"/);
-  assert.match(html, /placeholder="서비스 소개를 입력해 주세요"/);
+  assert.match(html, /placeholder="서비스를 간단히 소개해 주세요"/);
   assert.match(html, /aria-label="포스트 삽입 권한 안내"/);
   assert.doesNotMatch(html, /승인된 서비스를 포스트 에디터에서/);
   assert.match(html, />공개</);
@@ -90,7 +91,14 @@ test('first step offers source text, asset pricing, the primary wallet and saved
     /<section\b[^>]*><header><h2[^>]*>서비스 정보.*?<\/section>/,
   )?.[0];
   assert.ok(serviceInfo);
-  assert.match(serviceInfo, /공개 범위/);
+  assert.match(serviceInfo, /서비스 간단 소개/);
+  assert.match(serviceInfo, /제공 결과물/);
+  assert.doesNotMatch(serviceInfo, /공개 범위/);
+  assert.match(html, /권한 설정<\/h2>.*?공개 범위.*?포스트 삽입 권한/);
+  assert.match(
+    html,
+    /서비스 정보<\/li>.*?서비스 소개<\/li>.*?구매자 입력<\/li>.*?API 연결<\/li>/,
+  );
   assert.doesNotMatch(serviceInfo, /결제 수단|정산 설정|무료 체험 설정/);
   assert.match(
     html,

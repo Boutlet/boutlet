@@ -25,7 +25,10 @@ import { ThreadsEmbedSpec } from '../blocks/threads-embed';
 import { XEmbedSpec } from '../blocks/x-embed';
 import { YouTubeEmbedSpec } from '../blocks/youtube-embed';
 
-export function createPostEditorSchema(language = 'en') {
+export function createPostEditorSchema(
+  language = 'en',
+  usage: 'post' | 'service-introduction' = 'post',
+) {
   return BlockNoteSchema.create({
     blockSpecs: {
       paragraph: defaultBlockSpecs.paragraph,
@@ -84,9 +87,11 @@ export function createPostEditorSchema(language = 'en') {
       instagramEmbed: InstagramEmbedSpec(),
       googleWorkspaceEmbed: GoogleWorkspaceEmbedSpec(),
       notionEmbed: NotionEmbedSpec(),
-      cryptoTicker: CryptoTickerSpec(),
-      paidService: PaidServiceSpec(),
-      paywall: PaywallSpec(),
+      ...(usage === 'post' && {
+        cryptoTicker: CryptoTickerSpec(),
+        paidService: PaidServiceSpec(),
+        paywall: PaywallSpec(),
+      }),
     },
     inlineContentSpecs: { ...defaultInlineContentSpecs, mention: MentionSpec },
   });

@@ -22,6 +22,7 @@ export function ServicePurchaseCard({
   direct,
   disabled,
   signedIn,
+  onNewRun,
 }: {
   language: string;
   plans: ServicePlanDto[];
@@ -30,6 +31,7 @@ export function ServicePurchaseCard({
   direct: ReturnType<typeof useDirectServiceRun>;
   disabled: boolean;
   signedIn: boolean;
+  onNewRun: () => void;
 }) {
   const copy = serviceCopy(language);
   const text = serviceDetailCopy(language);
@@ -42,7 +44,7 @@ export function ServicePurchaseCard({
   }));
   return (
     <div className="grid min-w-0 gap-3">
-      {plan && (
+      {plan && !direct.locked && (
         <fieldset disabled={disabled || direct.locked}>
           <PaymentAsset
             options={options}
@@ -68,12 +70,11 @@ export function ServicePurchaseCard({
           <ArrowRight aria-hidden="true" />
         </Button>
       ) : (
-        !direct.pending &&
+        !direct.locked &&
         plan && (
           <Button
             type={signedIn ? 'submit' : 'button'}
             onClick={signedIn ? undefined : () => openLoginDialog()}
-            data-source="DIRECT"
             size="lg"
             className="w-full"
             disabled={disabled || direct.locked || !direct.restored}
@@ -101,14 +102,9 @@ export function ServicePurchaseCard({
         </div>
       )}
       {(direct.saved || direct.failed) && (
-        <Button type="button" appearance="outline" onClick={direct.newRun}>
+        <Button type="button" appearance="outline" onClick={onNewRun}>
           {text.again}
         </Button>
-      )}
-      {plan && (
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {copy.escrow} {copy.refundWindow(plan.refundWindowSeconds / 86400)}
-        </p>
       )}
     </div>
   );

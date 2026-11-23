@@ -1,6 +1,10 @@
 import type { ServiceDto } from './types';
 
 export interface SellerServiceVersion {
+  i18n?: ServiceDto['i18n'];
+  introduction?: ServiceDto['introduction'];
+  plans?: ServiceDto['plans'];
+  inputSchema?: ServiceDto['inputSchema'];
   id: string;
   version: number;
   reviewStatus: string;

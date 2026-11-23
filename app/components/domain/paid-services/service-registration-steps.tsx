@@ -161,58 +161,73 @@ export function ProductStep({
   );
   return (
     <div className="grid items-start gap-4 d:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-      <section className={panel}>
-        <header>
-          <h2 className="text-lg font-bold">{c.product}</h2>
-          <p className={hint}>{c.intro}</p>
-        </header>
-        <Field title={copy.titleField}>
-          <Input
-            value={data.title}
-            maxLength={160}
-            placeholder={c.namePlaceholder}
-            onChange={(e) => set({ title: e.target.value })}
-          />
-        </Field>
-        <Field title={copy.description}>
-          <TextArea
-            rows={3}
-            maxLength={2000}
-            value={data.description}
-            placeholder={c.descriptionPlaceholder}
-            onChange={(e) => set({ description: e.target.value })}
-          />
-        </Field>
-        {thumbnailField}
-
-        <div className="grid items-end gap-4 t:grid-cols-2">
-          <ServiceSelect
-            label={copy.visibility}
-            value={data.visibility}
-            options={[
-              { value: 'PUBLIC', label: copy.public },
-              { value: 'UNLISTED', label: copy.unlisted },
-              { value: 'PRIVATE', label: copy.private },
-            ]}
-            onChange={(v) => set({ visibility: v as ProductFields['visibility'] })}
-          />
-          <ServiceSelect
-            label={copy.embed}
-            labelHelp={
-              <Help title={c.embedHelpTitle} muted>
-                {c.embedHelp}
-              </Help>
-            }
-            value={data.embed}
-            options={[
-              { value: 'OWNER_ONLY', label: copy.owner },
-              { value: 'PUBLIC', label: copy.anyone },
-              { value: 'DISABLED', label: copy.none },
-            ]}
-            onChange={(v) => set({ embed: v as ProductFields['embed'] })}
-          />
-        </div>
-      </section>
+      <div className="grid min-w-0 gap-4">
+        <section className={panel}>
+          <header>
+            <h2 className="text-lg font-bold">{c.product}</h2>
+            <p className={hint}>{c.intro}</p>
+          </header>
+          <Field title={copy.titleField}>
+            <Input
+              value={data.title}
+              maxLength={160}
+              placeholder={c.namePlaceholder}
+              onChange={(e) => set({ title: e.target.value })}
+            />
+          </Field>
+          <Field title={c.shortDescription}>
+            <TextArea
+              rows={3}
+              maxLength={2000}
+              value={data.description}
+              placeholder={c.descriptionPlaceholder}
+              onChange={(e) => set({ description: e.target.value })}
+            />
+          </Field>
+          <Field title={c.deliverables}>
+            <TextArea
+              rows={4}
+              maxLength={2000}
+              value={data.deliverables}
+              placeholder={c.deliverablesPlaceholder}
+              onChange={(e) => set({ deliverables: e.target.value })}
+            />
+          </Field>
+          {thumbnailField}
+        </section>
+        <section className={panel} aria-labelledby={id + '-permissions'}>
+          <h2 id={id + '-permissions'} className="text-lg font-bold">
+            {c.permissions}
+          </h2>
+          <div className="grid items-end gap-4 t:grid-cols-2">
+            <ServiceSelect
+              label={copy.visibility}
+              value={data.visibility}
+              options={[
+                { value: 'PUBLIC', label: copy.public },
+                { value: 'UNLISTED', label: copy.unlisted },
+                { value: 'PRIVATE', label: copy.private },
+              ]}
+              onChange={(v) => set({ visibility: v as ProductFields['visibility'] })}
+            />
+            <ServiceSelect
+              label={copy.embed}
+              labelHelp={
+                <Help title={c.embedHelpTitle} muted>
+                  {c.embedHelp}
+                </Help>
+              }
+              value={data.embed}
+              options={[
+                { value: 'OWNER_ONLY', label: copy.owner },
+                { value: 'PUBLIC', label: copy.anyone },
+                { value: 'DISABLED', label: copy.none },
+              ]}
+              onChange={(v) => set({ embed: v as ProductFields['embed'] })}
+            />
+          </div>
+        </section>
+      </div>
       <div className="grid min-w-0 gap-4">
         <section className={panel} aria-labelledby={id + '-payment'}>
           <h2 id={id + '-payment'} className="text-lg font-bold">
@@ -243,7 +258,11 @@ export function ProductStep({
               <div key={index} className="grid gap-3">
                 <div className="grid gap-3 t:grid-cols-2">
                   <ServiceSelect
-                    label={c.paymentAsset}
+                    label={
+                      data.prices.length > 1 && index === 0
+                        ? c.defaultAsset
+                        : c.paymentAsset
+                    }
                     value={asset?.id ?? ''}
                     options={options}
                     onChange={(assetId) => {

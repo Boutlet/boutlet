@@ -55,6 +55,7 @@ export type SellerConfiguration = {
 export type ProductFields = {
   title: string;
   description: string;
+  deliverables: string;
   prices: RegistrationPrice[];
   wallet: string;
   visibility: ServiceDto['visibility'];
@@ -105,6 +106,7 @@ export function serviceRegistrationText(
   descriptionInput: string,
   locale: ServiceLocale,
   existing?: ExistingServiceText,
+  deliverablesInput?: string,
 ): ServiceTextI18n {
   const title = titleInput.trim();
   const description = descriptionInput.trim();
@@ -115,8 +117,18 @@ export function serviceRegistrationText(
     existing && (sameTitle || sameDescription)
       ? original.sourceLocale
       : registrationSourceLocale(`${title} ${description}`, original.sourceLocale);
+  const deliverables = deliverablesInput?.trim();
+  const originalDeliverables = existing?.i18n?.deliverables;
   return {
     sourceLocale,
+    ...(deliverables !== undefined && {
+      deliverables:
+        originalDeliverables &&
+        original.sourceLocale === sourceLocale &&
+        deliverables === originalDeliverables[sourceLocale]
+          ? { ...originalDeliverables }
+          : { [sourceLocale]: deliverables },
+    }),
     title:
       existing && sameTitle
         ? { ...(existing.i18n?.title ?? existing.title) }
@@ -361,6 +373,8 @@ export function buildRegistrationPaymentOptions(
 
 export function validateProduct(p: ProductFields, choices: RegistrationChoices) {
   if (!p.title.trim() || !p.description.trim()) return 'missingInfo';
+  if (!p.deliverables.trim() || p.deliverables.trim().length > 2000)
+    return 'missingDeliverables';
   if (!choices.paymentAssets.length) return 'noPaymentAssets';
   if (!buildRegistrationPaymentOptions(p.prices, choices.paymentAssets))
     return 'badPrice';

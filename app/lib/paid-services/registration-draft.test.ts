@@ -11,9 +11,12 @@ import {
 } from './registration-draft';
 
 const fields = {
+  formatVersion: 2,
+  introduction: null,
   product: {
     title: '',
     description: '',
+    deliverables: '',
     prices: [],
     wallet: '',
     visibility: 'PUBLIC',
@@ -226,4 +229,28 @@ test('a stale revision stops automatic writes and keeps the current form dirty',
     dirty: true,
     hasDraft: true,
   });
+});
+
+test('existing three-step drafts restore by meaning and four-step drafts keep rich content', () => {
+  const { formatVersion: _version, introduction: _intro, ...legacy } = fields;
+  for (const [oldStep, newStep] of [
+    [0, 0],
+    [1, 2],
+    [2, 3],
+  ]) {
+    assert.equal(readRegistrationDraft({ ...legacy, step: oldStep })?.step, newStep);
+  }
+  const raw = [{ id: 'intro', type: 'paragraph', props: {}, content: [], children: [] }];
+  assert.deepEqual(
+    readRegistrationDraft({ ...fields, baseVersionId: 'v1', introduction: raw, step: 1 })
+      ?.introduction,
+    raw,
+  );
+  assert.equal(
+    readRegistrationDraft({
+      ...fields,
+      introduction: [{ ...raw[0], children: [{ ...raw[0], type: 'paidService' }] }],
+    }),
+    null,
+  );
 });
