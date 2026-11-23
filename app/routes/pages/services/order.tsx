@@ -14,6 +14,8 @@ import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { useServicePayment } from '~/hooks/use-web3/use-service-payment';
+import { useServicePaymentToast } from '~/hooks/use-web3/use-service-payment-toast';
+import { isWalletRequestCancelled } from '~/hooks/use-web3/utils/paywall-payment';
 import {
   buyerCopy,
   canRequestRefund,
@@ -23,6 +25,7 @@ import {
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import type { OrderDto } from '~/lib/paid-services/types';
+import { WalletConnectionCancelled } from '~/lib/web3/external-wallet-controller';
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'order');
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
@@ -35,43 +38,72 @@ function ServiceOrderPageContent() {
   const [error, setError] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [paymentCancelled, setPaymentCancelled] = useState(false);
   const [message, setMessage] = useState('');
   const payment = useServicePayment();
+  const confirmed = order.status === 'FUNDED' && !!order.entitlementId;
+  const awaitingPass =
+    order.status === 'PAYMENT_PENDING' || (order.status === 'FUNDED' && !confirmed);
+  const startPaymentToast = useServicePaymentToast(
+    confirmed
+      ? 'succeeded'
+      : awaitingPass || (paying && payment.status !== 'signing')
+        ? 'confirming'
+        : paying
+          ? 'signing'
+          : paymentCancelled
+            ? 'cancelled'
+            : 'failed',
+  );
   const canRefund = canRequestRefund(order);
   const results = order.results ?? [];
   const serviceName =
     serviceText(order.serviceTitle ?? {}, data.language) || copy.service;
   useEffect(() => {
-    if (order.entitlementId || !['PAYMENT_PENDING', 'OPEN'].includes(order.status))
-      return;
+    if (paying || (!awaitingPass && order.status !== 'OPEN')) return;
     const controller = new AbortController();
     const timer = setInterval(() => {
       void serviceRequest<OrderDto>(`service-orders/${order.id}`, {
         signal: controller.signal,
       })
-        .then(setOrder)
+        .then((updated) => {
+          if (!controller.signal.aborted) setOrder(updated);
+        })
         .catch(() => {});
     }, 5000);
     return () => {
       clearInterval(timer);
       controller.abort();
     };
-  }, [order.id, order.status, order.entitlementId]);
+  }, [awaitingPass, order.id, order.status, paying]);
   async function pay() {
+    if (paying || !data.features.checkout || order.status !== 'OPEN') return;
+    startPaymentToast('signing');
+    setPaying(true);
+    setPaymentCancelled(false);
     setError(false);
     try {
       const updated = await payment.pay(order);
       setOrder((current) => ({ ...current, ...updated }));
       await refresh();
-    } catch {
-      setError(true);
+    } catch (cause) {
+      setPaymentCancelled(
+        cause instanceof WalletConnectionCancelled || isWalletRequestCancelled(cause),
+      );
+      const updated = await refresh();
+      if (!updated || updated.status === 'OPEN') setError(true);
+    } finally {
+      setPaying(false);
     }
   }
 
   async function refresh() {
     try {
-      setOrder(await serviceRequest<OrderDto>(`service-orders/${order.id}`));
+      const updated = await serviceRequest<OrderDto>(`service-orders/${order.id}`);
+      setOrder(updated);
       setError(false);
+      return updated;
     } catch {
       setError(true);
     }
@@ -134,7 +166,7 @@ function ServiceOrderPageContent() {
         {order.status === 'OPEN' && (
           <p className="mb-3 text-sm text-muted-foreground">{copy.escrow}</p>
         )}
-        {order.status === 'PAYMENT_PENDING' && (
+        {awaitingPass && (
           <p className="mb-3 text-sm text-muted-foreground">{copy.pending}</p>
         )}
         <div className="flex flex-wrap gap-2">
@@ -166,17 +198,17 @@ function ServiceOrderPageContent() {
             )}
           {order.status === 'OPEN' && (
             <Button
-              disabled={!data.features.checkout || payment.status !== 'idle'}
+              disabled={!data.features.checkout || paying}
               onClick={() => void pay()}
             >
-              {payment.status === 'signing'
-                ? copy.sign
-                : payment.status === 'pending'
-                  ? copy.pending
-                  : copy.buy}
+              {paying
+                ? payment.status === 'signing'
+                  ? copy.sign
+                  : copy.pending
+                : copy.buy}
             </Button>
           )}
-          <Button appearance="outline" onClick={() => void refresh()}>
+          <Button appearance="outline" disabled={paying} onClick={() => void refresh()}>
             {copy.retry}
           </Button>
         </div>

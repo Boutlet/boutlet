@@ -11,6 +11,9 @@ const en = {
   again: 'Buy another pass',
   expired: 'The signature request expired. Start a new order to purchase a pass.',
   canceled: 'Wallet request canceled. You can try again with this order.',
+  help: 'Pass checkout information',
+  helpDescription:
+    'Buy a single-use pass to run this service once. You can use it from this page after payment.',
   terms: 'Escrow and refunds',
   login: 'Log in to purchase',
 };
@@ -27,6 +30,9 @@ const ko: typeof en = {
   again: '이용권 다시 구매',
   expired: '서명 요청이 만료됐어요. 새 주문으로 이용권을 구매해 주세요.',
   canceled: '지갑 요청을 취소했어요. 이 주문으로 다시 시도할 수 있어요.',
+  help: '이용권 결제 안내',
+  helpDescription:
+    '1회 이용권을 구매하면 이 서비스를 한 번 실행할 수 있어요. 결제가 완료되면 이 페이지에서 이용권을 사용할 수 있어요.',
   terms: '에스크로·환불 안내',
   login: '로그인하고 구매',
 };
@@ -43,6 +49,9 @@ const ja: typeof en = {
   again: '利用券を再購入',
   expired: '署名リクエストの期限が切れました。新しい注文で利用券を購入してください。',
   canceled: 'ウォレットのリクエストをキャンセルしました。この注文で再試行できます。',
+  help: '利用券のお支払いについて',
+  helpDescription:
+    '1回利用券を購入すると、このサービスを一度実行できます。支払い後はこのページから利用券を使えます。',
   terms: 'エスクローと返金について',
   login: 'ログインして購入',
 };

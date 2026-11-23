@@ -22,6 +22,7 @@ import {
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
 import { useServicePayment } from '~/hooks/use-web3/use-service-payment';
+import { useServicePaymentToast } from '~/hooks/use-web3/use-service-payment-toast';
 import { isWalletRequestCancelled } from '~/hooks/use-web3/utils/paywall-payment';
 import { orderLabel } from '~/lib/paid-services/buyer';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
@@ -113,11 +114,11 @@ function PurchaseCard({
   const [busy, setBusy] = useState<'create' | 'pay' | null>(null);
   const [error, setError] = useState('');
   const [expired, setExpired] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [requestedStep, setStep] = useState<1 | 2 | 3>(1);
   const [cancelled, setCancelled] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const previousStep = useRef(step);
+  const previousStep = useRef(requestedStep);
   const focusOnTransition = useRef(false);
   const lock = useRef(false);
   const current = useRef(true);
@@ -144,15 +145,6 @@ function PurchaseCard({
       current.current = false;
     };
   }, [storageKey, viewerId]);
-  useLayoutEffect(() => {
-    const previous = previousStep.current;
-    previousStep.current = step;
-    if (step === previous) return;
-    const animation = animatePurchasePanel(panel.current, step < previous);
-    if (focusOnTransition.current) heading.current?.focus({ preventScroll: true });
-    focusOnTransition.current = false;
-    return () => animation?.cancel();
-  }, [step]);
 
   const orderId = intent?.orderId;
   const orderKey = (id?: string) =>
@@ -180,6 +172,22 @@ function PurchaseCard({
   const order = orderQuery.data;
   const matchesOrder = order && matchesSelection(order, service, plan);
   const confirmed = matchesOrder && order.status === 'FUNDED' && order.entitlementId;
+  const unknownOrder =
+    orderQuery.error instanceof ServiceApiError && orderQuery.error.status === 404;
+  const step =
+    requestedStep === 2 &&
+    (unknownOrder || (order && (!matchesOrder || order.status !== 'OPEN')))
+      ? 3
+      : requestedStep;
+  useLayoutEffect(() => {
+    const previous = previousStep.current;
+    previousStep.current = step;
+    if (step === previous) return;
+    const animation = animatePurchasePanel(panel.current, step < previous);
+    if (focusOnTransition.current) heading.current?.focus({ preventScroll: true });
+    focusOnTransition.current = false;
+    return () => animation?.cancel();
+  }, [step]);
   useEffect(() => {
     if (confirmed && delivered.current !== confirmed) {
       delivered.current = confirmed;
@@ -215,6 +223,7 @@ function PurchaseCard({
     )
       return;
     lock.current = true;
+    startPaymentToast(orderId ? 'signing' : 'preparing');
     go(3);
     setError('');
     setCancelled(false);
@@ -259,6 +268,11 @@ function PurchaseCard({
       setExpired(expired);
       setCancelled(cancelled);
       setError(expired ? text.expired : cancelled ? text.canceled : copy.failed);
+      // A rejected wallet request has not submitted a signature.
+      if (cancelled) {
+        go(2);
+        return;
+      }
       // Reconcile a possibly lost signed response before offering another signature.
       if (paymentOrder) {
         await client
@@ -271,8 +285,6 @@ function PurchaseCard({
     }
   }
 
-  const unknownOrder =
-    orderQuery.error instanceof ServiceApiError && orderQuery.error.status === 404;
   const terminal =
     order &&
     (!matchesOrder || !['OPEN', 'FUNDED', 'PAYMENT_PENDING'].includes(order.status));
@@ -281,6 +293,12 @@ function PurchaseCard({
     matchesOrder &&
     (order.status === 'PAYMENT_PENDING' ||
       (order.status === 'FUNDED' && !order.entitlementId));
+  const orderUnavailable = orderQuery.isError || (order && !matchesOrder);
+  const progressError = orderUnavailable
+    ? copy.failed
+    : !expired && !terminal
+      ? error
+      : '';
   const settling = waiting || (busy === 'pay' && payment.status === 'pending');
   const loadingOrder = !!orderId && !order && !orderQuery.isError;
   const canRetry =
@@ -288,6 +306,22 @@ function PurchaseCard({
     !expired &&
     !orderQuery.isError &&
     (!orderId || (matchesOrder && order.status === 'OPEN'));
+  const canReturnToConfirmation = step === 3 && canRetry && !orderId;
+  const usablePass = order?.entitlementAvailable !== false ? confirmed : null;
+  const canBuyAgain = !busy && (confirmed || expired || unknownOrder || terminal);
+  const startPaymentToast = useServicePaymentToast(
+    confirmed
+      ? 'succeeded'
+      : busy === 'create'
+        ? 'preparing'
+        : settling || loadingOrder || (busy && error)
+          ? 'confirming'
+          : busy === 'pay'
+            ? 'signing'
+            : cancelled
+              ? 'cancelled'
+              : 'failed',
+  );
   const options = plans.map((p) => ({
     id: p.id,
     tokenSymbol: p.tokenSymbol,
@@ -299,7 +333,7 @@ function PurchaseCard({
     if (confirmed) return text.ready;
     if (expired) return text.expired;
     if (settling) return checkout.settle;
-    if (error || orderQuery.isError || (order && !matchesOrder)) return null;
+    if (progressError) return null;
     if (loadingOrder) return checkout.settle;
     if (busy === 'create') return text.preparing;
     if (busy === 'pay') return copy.sign;
@@ -317,75 +351,82 @@ function PurchaseCard({
   const purchaseDisabled =
     !checkoutEnabled || !plan?.enabled || service.versionId !== service.currentVersionId;
   return (
-    <section
-      id="service-purchase"
-      className="min-w-0 scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface text-foreground"
-      aria-label={text.title}
-    >
-      <div
-        ref={panel}
-        key={step}
-        data-step={step}
-        className="flex min-h-72 min-w-0 flex-col gap-5 p-5 sm:p-6"
+    <div className="min-w-0 space-y-3">
+      <section
+        id="service-purchase"
+        className="h-96 min-w-0 scroll-mt-20 overflow-hidden rounded-2xl border border-border bg-surface text-foreground"
+        aria-label={text.title}
       >
-        <div className="flex items-center gap-2">
-          {step === 2 && (
-            <Button
-              iconOnly
-              appearance="ghost"
-              tone="neutral"
-              size="sm"
-              className="-ml-2"
-              aria-label={checkout.back}
-              onClick={() => go(1)}
+        <div
+          ref={panel}
+          key={step}
+          data-step={step}
+          className="flex h-full min-w-0 flex-col gap-4 p-5 sm:p-6"
+        >
+          <div className="flex shrink-0 items-center gap-2">
+            {(step === 2 || canReturnToConfirmation) && (
+              <Button
+                iconOnly
+                appearance="ghost"
+                tone="neutral"
+                size="sm"
+                className="-ml-2"
+                aria-label={checkout.back}
+                onClick={() => {
+                  setError('');
+                  go(step === 2 ? 1 : 2);
+                }}
+              >
+                <ArrowLeft aria-hidden="true" />
+              </Button>
+            )}
+            {step === 1 && (
+              <Ticket className="size-5 shrink-0 text-brand-text" aria-hidden="true" />
+            )}
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="mr-auto min-w-0 text-base font-semibold wrap-anywhere outline-none"
             >
-              <ArrowLeft aria-hidden="true" />
-            </Button>
-          )}
-          {step === 1 && (
-            <Ticket className="size-5 shrink-0 text-brand-text" aria-hidden="true" />
-          )}
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="mr-auto min-w-0 text-base font-semibold wrap-anywhere outline-none"
-          >
-            {step === 1 ? text.title : step === 2 ? text.confirm : checkout.progress}
-          </h2>
-          {step > 1 && (
-            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {step} / 3
-            </span>
-          )}
-          <Popover>
-            <PopoverTrigger
-              iconOnly
-              appearance="ghost"
-              tone="neutral"
-              size="sm"
-              className="-mr-2 shrink-0 text-muted-foreground"
-              aria-label={text.terms}
-              title={text.terms}
-            >
-              <Info className="size-4" aria-hidden="true" />
-            </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              side="bottom"
-              positionerProps={{ collisionPadding: 12 }}
-              className="w-72 max-w-[calc(100vw-1.5rem)] gap-2 p-4"
-            >
-              <PopoverTitle className="pr-7">{text.terms}</PopoverTitle>
-              <PopoverCloseButton label={checkout.close} />
-              <PopoverDescription>
-                {copy.escrow} {refundWindow && copy.refundWindow(refundWindow / 86400)}
-              </PopoverDescription>
-            </PopoverContent>
-          </Popover>
-        </div>
-        {step === 1 && (
-          <>
-            {option && (
+              {step === 1 ? text.title : step === 2 ? text.confirm : checkout.progress}
+            </h2>
+            {step > 1 && (
+              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                {step} / 3
+              </span>
+            )}
+            <Popover>
+              <PopoverTrigger
+                iconOnly
+                appearance="ghost"
+                tone="neutral"
+                size="sm"
+                className="-mr-2 shrink-0 text-muted-foreground"
+                aria-label={text.help}
+                title={text.help}
+              >
+                <Info className="size-4" aria-hidden="true" />
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                side="bottom"
+                positionerProps={{ collisionPadding: 12 }}
+                className="w-72 max-w-[calc(100vw-1.5rem)] gap-3 p-4"
+              >
+                <PopoverTitle className="pr-7">{text.help}</PopoverTitle>
+                <PopoverCloseButton label={checkout.close} />
+                <PopoverDescription>{text.helpDescription}</PopoverDescription>
+                <p className="text-sm leading-relaxed text-muted-foreground">
+                  {checkout.walletHint}
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  {checkout.networkHint}
+                </p>
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="-m-1 flex min-h-0 min-w-0 flex-1 [scrollbar-width:thin] flex-col gap-3 overflow-y-auto overscroll-contain p-1">
+            {step === 1 && option && (
               <div className="my-auto space-y-1">
                 <p className="flex flex-wrap items-baseline gap-2">
                   <strong className="text-4xl font-bold tracking-tight tabular-nums">
@@ -393,12 +434,84 @@ function PurchaseCard({
                   </strong>
                   <span className="font-semibold">{option.tokenSymbol}</span>
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm wrap-anywhere text-muted-foreground">
                   {option.network} · {copy.perRun}
                 </p>
               </div>
             )}
-            <div className="mt-auto space-y-2 border-t border-border-subtle pt-4">
+            {step === 2 && (
+              <div className="space-y-3">
+                <PaymentAsset
+                  options={options}
+                  option={option}
+                  onChange={(id) => {
+                    if (intent?.planId !== id) save(null);
+                    selectPlan(id);
+                    setError('');
+                  }}
+                />
+                {error && <ServiceError message={error} />}
+                {!error && orderQuery.isError && <ServiceError message={copy.failed} />}
+              </div>
+            )}
+            {step === 3 && (
+              <>
+                <div
+                  className="my-auto flex flex-col items-center gap-2 text-center"
+                  role="status"
+                >
+                  <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand-text">
+                    {confirmed ? (
+                      <Check className="size-5" aria-hidden="true" />
+                    ) : busy || waiting || loadingOrder ? (
+                      <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
+                    ) : (
+                      <Wallet className="size-5" aria-hidden="true" />
+                    )}
+                  </span>
+                  <PaywallPrice option={option} />
+                  {statusText && <p className="font-semibold break-keep">{statusText}</p>}
+                  {statusHint && (
+                    <p className="text-xs text-muted-foreground">{statusHint}</p>
+                  )}
+                  {option && (
+                    <p className="text-xs wrap-anywhere text-muted-foreground">
+                      {option.network}
+                    </p>
+                  )}
+                  {!terminal && !expired && (
+                    <ol
+                      className="mt-1 flex flex-wrap justify-center gap-x-2 gap-y-1 text-xs"
+                      aria-label={checkout.progress}
+                    >
+                      {[checkout.approvalStep, checkout.confirmStep, text.receive].map(
+                        (label, index) => (
+                          <li
+                            key={label}
+                            aria-current={index === progressIndex ? 'step' : undefined}
+                            className="inline-flex items-center gap-2 text-muted-foreground aria-[current=step]:font-semibold aria-[current=step]:text-brand-text"
+                          >
+                            {index > 0 && (
+                              <ArrowRight
+                                className="size-3 text-muted-foreground"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {label}
+                          </li>
+                        ),
+                      )}
+                    </ol>
+                  )}
+                </div>
+                {!confirmed && !waiting && progressError && (
+                  <ServiceError message={progressError} />
+                )}
+              </>
+            )}
+          </div>
+          {step === 1 && (
+            <div className="shrink-0 space-y-2 border-t border-border-subtle pt-4">
               {purchaseDisabled && (
                 <p className="text-sm text-muted-foreground">
                   {checkoutEnabled ? text.unavailable : copy.disabled}
@@ -413,20 +526,9 @@ function PurchaseCard({
                 {viewerId ? text.buy : text.login}
               </Button>
             </div>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <PaymentAsset
-              options={options}
-              option={option}
-              onChange={(id) => {
-                if (intent?.planId !== id) save(null);
-                selectPlan(id);
-                setError('');
-              }}
-            />
-            <div className="mt-auto space-y-3 border-t border-border-subtle pt-4">
+          )}
+          {step === 2 && (
+            <div className="shrink-0 space-y-3 border-t border-border-subtle pt-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">
                   {checkout.total}
@@ -436,7 +538,7 @@ function PurchaseCard({
               <Button
                 size="lg"
                 className="h-auto min-h-11 w-full whitespace-normal"
-                disabled={!payable}
+                disabled={!payable || !canRetry}
                 onClick={() => void pay()}
               >
                 <Wallet aria-hidden="true" />
@@ -447,97 +549,41 @@ function PurchaseCard({
                   : checkout.unavailable}
               </Button>
             </div>
-          </>
-        )}
-        {step === 3 && (
-          <>
-            <div
-              className="my-auto flex flex-col items-center gap-2 text-center"
-              role="status"
-            >
-              <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand-text">
-                {confirmed ? (
-                  <Check className="size-5" aria-hidden="true" />
-                ) : busy || waiting || loadingOrder ? (
-                  <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
-                ) : (
-                  <Wallet className="size-5" aria-hidden="true" />
-                )}
-              </span>
-              <PaywallPrice option={option} />
-              {statusText && <p className="font-semibold break-keep">{statusText}</p>}
-              {statusHint && (
-                <p className="text-xs text-muted-foreground">{statusHint}</p>
-              )}
-              {option && (
-                <p className="text-xs text-muted-foreground">{option.network}</p>
-              )}
-              {!terminal && !expired && (
-                <ol
-                  className="mt-1 flex flex-wrap justify-center gap-x-2 gap-y-1 text-xs"
-                  aria-label={checkout.progress}
+          )}
+          {step === 3 && (usablePass || canRetry || canBuyAgain) && (
+            <div className="shrink-0 space-y-2">
+              {usablePass && (
+                <Button
+                  className="w-full"
+                  onClick={() => {
+                    onUsePass(usablePass);
+                    reset(false);
+                  }}
                 >
-                  {[checkout.approvalStep, checkout.confirmStep, text.receive].map(
-                    (label, index) => (
-                      <li
-                        key={label}
-                        aria-current={index === progressIndex ? 'step' : undefined}
-                        className="inline-flex items-center gap-2 text-muted-foreground aria-[current=step]:font-semibold aria-[current=step]:text-brand-text"
-                      >
-                        {index > 0 && (
-                          <ArrowRight
-                            className="size-3 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        )}
-                        {label}
-                      </li>
-                    ),
-                  )}
-                </ol>
+                  {text.use}
+                </Button>
+              )}
+              {canRetry && (
+                <Button className="w-full" disabled={!payable} onClick={() => void pay()}>
+                  {text.retry}
+                </Button>
+              )}
+              {canBuyAgain && (
+                <Button className="w-full" appearance="ghost" onClick={() => reset()}>
+                  {text.again}
+                </Button>
               )}
             </div>
-            {!confirmed &&
-              !waiting &&
-              (orderQuery.isError || (order && !matchesOrder) || (error && !expired)) && (
-                <ServiceError message={error || copy.failed} />
-              )}
-            {confirmed && order.entitlementAvailable !== false && (
-              <Button
-                className="w-full"
-                onClick={() => {
-                  onUsePass(confirmed);
-                  reset(false);
-                }}
-              >
-                {text.use}
-              </Button>
-            )}
-            {canRetry && (
-              <Button className="w-full" disabled={!payable} onClick={() => void pay()}>
-                {text.retry}
-              </Button>
-            )}
-            {!busy && (confirmed || expired || unknownOrder || terminal) && (
-              <Button appearance="ghost" onClick={() => reset()}>
-                {text.again}
-              </Button>
-            )}
-            {!busy && canRetry && (cancelled || !orderId) && (
-              <Button
-                appearance="ghost"
-                onClick={() => {
-                  setError('');
-                  go(2);
-                }}
-              >
-                {checkout.back}
-              </Button>
-            )}
-          </>
-        )}
-      </div>
-    </section>
+          )}
+        </div>
+      </section>
+      <aside className="space-y-1 px-1 text-xs leading-relaxed text-muted-foreground">
+        <h3 className="font-medium text-foreground">{text.terms}</h3>
+        <p>
+          {copy.escrow} {!!refundWindow && copy.refundWindow(refundWindow / 86400)}
+        </p>
+      </aside>
+    </div>
   );
 }
 export function ServicePurchaseCard(props: PurchaseProps) {

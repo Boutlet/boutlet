@@ -61,7 +61,7 @@ export function PostBackToolbar({
           label={label}
           fallbackTo={fallbackTo}
           fallbackLabel={fallbackLabel}
-          className={contained ? undefined : '-ml-3 t:ml-0'}
+          className={cn('-ml-3', !contained && 't:ml-0')}
         />
       </div>
     </div>
