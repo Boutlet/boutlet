@@ -1,4 +1,4 @@
-import { ChevronRight, ReceiptText } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
@@ -11,9 +11,11 @@ import {
 import {
   privateServiceMeta,
   ServiceError,
+  serviceReadingColumnClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { ServiceOrderIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { buyerCopy, orderLabel, orderPrice } from '~/lib/paid-services/buyer';
@@ -54,7 +56,7 @@ function ServiceOrdersList({
     else byMonth.set(month, [order]);
   }
   return (
-    <ServiceShell title={buyer.orders}>
+    <ServiceShell title={buyer.orders} columnClassName={serviceReadingColumnClassName}>
       <p className="text-sm text-muted-foreground">{buyer.ordersIntro}</p>
       {[...byMonth].map(([month, orders], index) => (
         <section
@@ -83,7 +85,7 @@ function ServiceOrdersList({
                     {dateFormat.format(new Date(order.createdAt))}
                   </time>
                   <span className="hidden size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-text sm:inline-flex">
-                    <ReceiptText className="size-5" aria-hidden="true" />
+                    <ServiceOrderIcon className="size-5" aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
                     <strong className="line-clamp-2">
@@ -113,7 +115,11 @@ function ServiceOrdersList({
         </section>
       ))}
       {!list.items.length && (
-        <BuyerEmpty message={buyer.noOrders} linkLabel={buyer.browse} />
+        <BuyerEmpty
+          icon={ServiceOrderIcon}
+          message={buyer.noOrders}
+          linkLabel={buyer.browse}
+        />
       )}
       {list.error && <ServiceError message={copy.failed} />}
       {list.cursor && (
@@ -138,4 +144,4 @@ export default function ServiceOrders() {
     />
   );
 }
-export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';

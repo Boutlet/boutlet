@@ -1,7 +1,8 @@
-import { ArrowRight, ChevronRight, FileText, History } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 
+import { ActivityIcon, ServiceResultIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
@@ -9,7 +10,7 @@ import { serviceCopy } from '~/lib/paid-services/copy';
 import type { RunDto } from '~/lib/paid-services/types';
 
 import { BuyerTime, type ServicePage, useBuyerPages } from './buyer-history';
-import { ServiceError, ServiceShell } from './service-ui';
+import { ServiceError, serviceReadingColumnClassName, ServiceShell } from './service-ui';
 import { serviceText } from './service-widget';
 
 function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }) {
@@ -19,7 +20,7 @@ function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }
   return (
     <ul className="divide-y divide-border-subtle border-y border-border-subtle">
       {runs.map((run) => {
-        const Icon = run.resultId ? FileText : History;
+        const Icon = run.resultId ? ServiceResultIcon : ActivityIcon;
         const title =
           run.resultTitle ||
           serviceText(run.serviceTitle ?? {}, language) ||
@@ -132,7 +133,7 @@ export function FilteredServiceHistory({
   const copy = serviceCopy(language);
   const serviceName = serviceText(list.items[0]?.serviceTitle ?? {}, language);
   return (
-    <ServiceShell title={buyer.history}>
+    <ServiceShell title={buyer.history} columnClassName={serviceReadingColumnClassName}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{serviceName || buyer.serviceHistory}</h2>
         <Link to="/services/results" className="text-sm font-medium text-brand-text">

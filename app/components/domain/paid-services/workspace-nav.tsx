@@ -1,7 +1,12 @@
-import { Files, ReceiptText, ShoppingBag, Store } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router';
 import { cn } from 'tailwind-variants';
 
+import {
+  SellerCenterIcon,
+  ServiceOrderIcon,
+  ServiceResultIcon,
+} from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { useUiTranslation } from '~/lib/i18n';
 import { type OutletCopy } from '~/routes/pages/outlet/outlet-copy';
@@ -22,9 +27,9 @@ export function ServiceWorkspaceNav({
     ...(includeOutlet
       ? [{ to: '/outlet', label: ui('shell.outlet'), Icon: ShoppingBag }]
       : []),
-    { to: '/services/orders', label: copy.serviceOrders, Icon: ReceiptText },
-    { to: '/services/results', label: copy.myResults, Icon: Files },
-    { to: '/services/seller', label: copy.sellerCenter, Icon: Store },
+    { to: '/services/orders', label: copy.serviceOrders, Icon: ServiceOrderIcon },
+    { to: '/services/results', label: copy.myResults, Icon: ServiceResultIcon },
+    { to: '/services/seller', label: copy.sellerCenter, Icon: SellerCenterIcon },
   ];
   return (
     <nav

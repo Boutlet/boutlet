@@ -23,16 +23,19 @@ import { PostBackToolbar } from '~/routes/pages/post/components/post-back-toolba
 import { ServiceWorkspaceNav } from './workspace-nav';
 
 export const serviceContentClassName = 'mx-auto w-full max-w-5xl min-w-0';
+export const serviceReadingColumnClassName = 'mx-auto w-full max-w-3xl min-w-0';
 export const serviceFullWidthClassName = '-mx-4 px-4 t:-mx-6 t:px-6';
 
 export function ServiceShell({
   children,
   title,
   fullWidthBody = false,
+  columnClassName = fullWidthBody ? undefined : serviceContentClassName,
 }: {
   children: ReactNode;
   title?: string;
   fullWidthBody?: boolean;
+  columnClassName?: string;
 }) {
   const servicePage = useMatch('/services/*');
   const language = useUiLanguage();
@@ -40,7 +43,7 @@ export function ServiceShell({
   return (
     <section className="flex w-full min-w-0 flex-1 flex-col gap-6 pt-4">
       {servicePage ? (
-        <header className={fullWidthBody ? undefined : serviceContentClassName}>
+        <header className={columnClassName}>
           <PostBackToolbar
             fallbackTo="/outlet"
             fallbackLabel={ui('shell.outlet')}
@@ -59,12 +62,15 @@ export function ServiceShell({
         className={
           fullWidthBody
             ? 'flex min-w-0 flex-1 flex-col gap-6'
-            : cn(serviceContentClassName, 'space-y-6')
+            : cn(columnClassName, 'space-y-6')
         }
       >
         {title && (
           <h1
-            className={cn(fullWidthBody && serviceContentClassName, 'text-2xl font-bold')}
+            className={cn(
+              fullWidthBody && (columnClassName ?? serviceContentClassName),
+              'text-2xl font-bold',
+            )}
           >
             {title}
           </h1>
@@ -152,12 +158,14 @@ export function ServiceError({ message }: { message: string }) {
     </p>
   );
 }
-export function ServiceErrorBoundary() {
+export function ServiceErrorBoundary({
+  columnClassName,
+}: { columnClassName?: string } = {}) {
   const copy = serviceCopy(useUiLanguage());
   const ui = useUiTranslation();
   const error = useRouteError();
   return (
-    <ServiceShell>
+    <ServiceShell columnClassName={columnClassName}>
       <ServiceError
         message={
           isRouteErrorResponse(error) && error.status === 401
@@ -170,6 +178,9 @@ export function ServiceErrorBoundary() {
       </Button>
     </ServiceShell>
   );
+}
+export function ServiceWorkspaceErrorBoundary() {
+  return <ServiceErrorBoundary columnClassName={serviceReadingColumnClassName} />;
 }
 export function privateServiceMeta() {
   return [{ name: 'robots', content: 'noindex,nofollow,noarchive' }];

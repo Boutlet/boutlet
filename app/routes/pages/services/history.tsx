@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, FileText, History } from 'lucide-react';
+import { ArrowUpRight, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 
@@ -14,9 +14,11 @@ import { FilteredServiceHistory } from '~/components/domain/paid-services/servic
 import {
   privateServiceMeta,
   ServiceError,
+  serviceReadingColumnClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { ActivityIcon, ServiceResultIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
@@ -55,7 +57,7 @@ function HistoryList({
     return () => controller.abort();
   }, [attempt]);
   return (
-    <ServiceShell title={buyer.history}>
+    <ServiceShell title={buyer.history} columnClassName={serviceReadingColumnClassName}>
       <p className="text-sm text-muted-foreground">{buyer.historyIntro}</p>
       {runsUnavailable && (
         <div className="space-y-2">
@@ -76,7 +78,10 @@ function HistoryList({
               to={`/services/runs/${run.id}`}
               className="hover:bg-surface-hover flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-4"
             >
-              <History className="size-5 shrink-0 text-brand-text" aria-hidden="true" />
+              <ActivityIcon
+                className="size-5 shrink-0 text-brand-text"
+                aria-hidden="true"
+              />
               <span className="min-w-0 flex-1">
                 <strong className="line-clamp-1">
                   {serviceText(run.serviceTitle ?? {}, language) || copy.service}
@@ -97,7 +102,11 @@ function HistoryList({
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">{buyer.library}</h2>
         {!list.items.length && (
-          <BuyerEmpty message={buyer.noResults} linkLabel={buyer.browse} />
+          <BuyerEmpty
+            icon={ServiceResultIcon}
+            message={buyer.noResults}
+            linkLabel={buyer.browse}
+          />
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {list.items.map((result) => (
@@ -107,7 +116,7 @@ function HistoryList({
               className="hover:bg-surface-hover flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-border-subtle bg-surface p-5"
             >
               <span className="inline-flex items-center gap-2 text-xs font-medium text-brand-text">
-                <FileText className="size-4" aria-hidden="true" />
+                <ServiceResultIcon className="size-4" aria-hidden="true" />
                 {result.source === 'TRIAL' ? buyer.trial : copy.results}
               </span>
               <h3 className="line-clamp-2 font-semibold">
@@ -156,4 +165,4 @@ export default function ServiceHistory() {
     />
   );
 }
-export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';

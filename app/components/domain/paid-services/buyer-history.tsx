@@ -1,7 +1,7 @@
-import { PackageOpen } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentType, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import type { IconProps } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { serviceRequest } from '~/lib/paid-services/client';
@@ -81,15 +81,17 @@ export function BuyerTime({
 }
 
 export function BuyerEmpty({
+  icon: EmptyIcon,
   message,
   linkLabel,
 }: {
+  icon: ComponentType<IconProps>;
   message: string;
   linkLabel: string;
 }) {
   return (
     <div className="grid justify-items-center gap-4 rounded-2xl border border-dashed border-border-subtle p-8 text-center">
-      <PackageOpen className="size-6 text-muted-foreground" aria-hidden="true" />
+      <EmptyIcon className="size-6 text-muted-foreground" aria-hidden="true" />
       <p className="text-sm text-muted-foreground">{message}</p>
       <Button
         nativeButton={false}

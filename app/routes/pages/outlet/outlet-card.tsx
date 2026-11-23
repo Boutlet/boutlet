@@ -1,4 +1,4 @@
-import { Blocks, BookOpen, Check, LockKeyhole } from 'lucide-react';
+import { BookOpen, Check, LockKeyhole } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -7,7 +7,7 @@ import {
   paywallReaderCopy,
 } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
-import { PostIcon } from '~/components/icons';
+import { PostIcon, ServiceProductIcon } from '~/components/icons';
 import { getTimeAgo } from '~/lib/date';
 import {
   type OutletKind,
@@ -111,8 +111,8 @@ function OutletCardView({
   const copy = outletCopy(language);
   const service = kind === 'service';
   const { title, thumbnailUrl } = offer;
-  const TypeIcon = service ? Blocks : LockKeyhole;
-  const FallbackIcon = service ? Blocks : BookOpen;
+  const TypeIcon = service ? ServiceProductIcon : LockKeyhole;
+  const FallbackIcon = service ? ServiceProductIcon : BookOpen;
   const typeLabel = service ? copy.paidService : copy.paidSection;
   const unit = service ? ` / ${serviceCopy(language).perRun}` : '';
   const price =

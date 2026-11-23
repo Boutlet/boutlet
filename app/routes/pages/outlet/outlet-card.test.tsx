@@ -13,6 +13,7 @@ import {
   paywallReaderCopy,
 } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { PostIcon } from '~/components/icons/post-icon';
+import { ServiceProductIcon } from '~/components/icons/service-product-icon';
 import { getTimeAgo } from '~/lib/date';
 import {
   type OutletProduct,
@@ -31,7 +32,7 @@ const dependencies: Record<string, unknown> = {
   'react/jsx-runtime': jsxRuntime,
   'lucide-react': icons,
   'react-router': router,
-  '~/components/icons': { PostIcon },
+  '~/components/icons': { PostIcon, ServiceProductIcon },
   '~/lib/date': { getTimeAgo },
   '~/lib/outlet/outlet.types': { outletProductKey },
   '~/lib/paid-services/copy': { serviceCopy },

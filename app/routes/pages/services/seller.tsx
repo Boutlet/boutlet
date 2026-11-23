@@ -1,4 +1,4 @@
-import { Braces, Layers, Plus, Wallet } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -11,9 +11,11 @@ import { servicePageLoader } from '~/.server/services/paid-services/page-loaders
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
 import {
   privateServiceMeta,
+  serviceReadingColumnClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { LinkIcon, SellerCenterIcon, WalletIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Dialog,
@@ -55,8 +57,8 @@ export default function SellerServices() {
   const filter = query.get('status') || '';
   const copy = sellerWorkspaceCopy(language);
   const guide = [
-    { Icon: Wallet, title: copy.wallet, text: copy.walletHint },
-    { Icon: Braces, title: copy.api, text: copy.apiHint },
+    { Icon: WalletIcon, title: copy.wallet, text: copy.walletHint },
+    { Icon: LinkIcon, title: copy.api, text: copy.apiHint },
   ];
   const hasCursor = query.has('cursor');
   function pageLink(status: string, next?: string) {
@@ -66,8 +68,13 @@ export default function SellerServices() {
     return '/services/seller' + (params.size ? '?' + params : '');
   }
   return (
-    <ServiceShell fullWidthBody>
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <ServiceShell fullWidthBody columnClassName={serviceReadingColumnClassName}>
+      <header
+        className={
+          serviceReadingColumnClassName +
+          ' flex flex-wrap items-center justify-between gap-4'
+        }
+      >
         <div>
           <h1 className="text-2xl font-bold">{outletCopy(language).sellerCenter}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{copy.intro}</p>
@@ -156,7 +163,10 @@ export default function SellerServices() {
           </ul>
         ) : (
           <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-4 py-12 text-center">
-            <Layers aria-hidden="true" className="mb-1 size-7 text-muted-foreground" />
+            <SellerCenterIcon
+              aria-hidden="true"
+              className="mb-1 size-7 text-muted-foreground"
+            />
             <p className="font-semibold">
               {filter || hasCursor ? copy.noMatches : copy.first}
             </p>
@@ -193,4 +203,4 @@ export default function SellerServices() {
     </ServiceShell>
   );
 }
-export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
