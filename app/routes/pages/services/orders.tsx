@@ -11,7 +11,6 @@ import {
 import {
   privateServiceMeta,
   ServiceError,
-  serviceReadingColumnClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
@@ -56,7 +55,7 @@ function ServiceOrdersList({
     else byMonth.set(month, [order]);
   }
   return (
-    <ServiceShell title={buyer.orders} columnClassName={serviceReadingColumnClassName}>
+    <ServiceShell title={buyer.orders}>
       <p className="text-sm text-muted-foreground">{buyer.ordersIntro}</p>
       {[...byMonth].map(([month, orders], index) => (
         <section
@@ -144,4 +143,4 @@ export default function ServiceOrders() {
     />
   );
 }
-export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';

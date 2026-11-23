@@ -5,13 +5,15 @@ import {
   useLoaderData,
   useSearchParams,
 } from 'react-router';
+import { cn } from 'tailwind-variants';
 import { formatUnits } from 'viem';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
 import {
   privateServiceMeta,
-  serviceReadingColumnClassName,
+  serviceContentClassName,
+  serviceFullWidthClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
@@ -68,11 +70,10 @@ export default function SellerServices() {
     return '/services/seller' + (params.size ? '?' + params : '');
   }
   return (
-    <ServiceShell fullWidthBody columnClassName={serviceReadingColumnClassName}>
+    <ServiceShell fullWidthBody>
       <header
         className={
-          serviceReadingColumnClassName +
-          ' flex flex-wrap items-center justify-between gap-4'
+          serviceContentClassName + ' flex flex-wrap items-center justify-between gap-4'
         }
       >
         <div>
@@ -110,7 +111,12 @@ export default function SellerServices() {
           </Button>
         </div>
       </header>
-      <section className="@container min-w-0 space-y-4">
+      <section
+        className={cn(
+          serviceFullWidthClassName,
+          '@container min-w-0 space-y-4 border-t border-border-subtle pt-6',
+        )}
+      >
         <h2 className="text-lg font-semibold">{copy.services}</h2>
         <nav
           aria-label={serviceCopy(language).status}
@@ -203,4 +209,4 @@ export default function SellerServices() {
     </ServiceShell>
   );
 }
-export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';

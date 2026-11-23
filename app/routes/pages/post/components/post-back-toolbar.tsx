@@ -13,6 +13,7 @@ export function PostBackToolbar({
   fallbackLabel,
   scrollReveal = true,
   revealOnMobile = false,
+  contained = false,
   className,
   headerBack = false,
 }: {
@@ -22,6 +23,7 @@ export function PostBackToolbar({
   fallbackLabel?: string;
   scrollReveal?: boolean;
   revealOnMobile?: boolean;
+  contained?: boolean;
   className?: string;
   headerBack?: boolean;
 }) {
@@ -43,7 +45,10 @@ export function PostBackToolbar({
         inert={mode === 'hidden' || undefined}
         aria-hidden={mode === 'hidden' || undefined}
         className={cn(
-          '-mx-4 flex w-[calc(100%+2rem)] min-w-0 items-center px-5 py-2 t:mx-0 t:w-full t:px-3',
+          'flex min-w-0 items-center py-2',
+          contained
+            ? 'w-full px-3'
+            : '-mx-4 w-[calc(100%+2rem)] px-5 t:mx-0 t:w-full t:px-3',
           mode !== 'inline' &&
             'z-30 mx-0 w-full bg-background shadow-sm ring-1 ring-border-subtle/60 d:bg-surface/75 d:backdrop-blur-lg d:backdrop-saturate-100',
           animate &&
@@ -56,7 +61,7 @@ export function PostBackToolbar({
           label={label}
           fallbackTo={fallbackTo}
           fallbackLabel={fallbackLabel}
-          className="-ml-3 t:ml-0"
+          className={contained ? undefined : '-ml-3 t:ml-0'}
         />
       </div>
     </div>

@@ -14,7 +14,6 @@ import { FilteredServiceHistory } from '~/components/domain/paid-services/servic
 import {
   privateServiceMeta,
   ServiceError,
-  serviceReadingColumnClassName,
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
@@ -57,7 +56,7 @@ function HistoryList({
     return () => controller.abort();
   }, [attempt]);
   return (
-    <ServiceShell title={buyer.history} columnClassName={serviceReadingColumnClassName}>
+    <ServiceShell title={buyer.history}>
       <p className="text-sm text-muted-foreground">{buyer.historyIntro}</p>
       {runsUnavailable && (
         <div className="space-y-2">
@@ -165,4 +164,4 @@ export default function ServiceHistory() {
     />
   );
 }
-export { ServiceWorkspaceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';
+export { ServiceErrorBoundary as ErrorBoundary } from '~/components/domain/paid-services/service-ui';

@@ -10,7 +10,7 @@ import { serviceCopy } from '~/lib/paid-services/copy';
 import type { RunDto } from '~/lib/paid-services/types';
 
 import { BuyerTime, type ServicePage, useBuyerPages } from './buyer-history';
-import { ServiceError, serviceReadingColumnClassName, ServiceShell } from './service-ui';
+import { ServiceError, ServiceShell } from './service-ui';
 import { serviceText } from './service-widget';
 
 function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }) {
@@ -133,7 +133,7 @@ export function FilteredServiceHistory({
   const copy = serviceCopy(language);
   const serviceName = serviceText(list.items[0]?.serviceTitle ?? {}, language);
   return (
-    <ServiceShell title={buyer.history} columnClassName={serviceReadingColumnClassName}>
+    <ServiceShell title={buyer.history}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{serviceName || buyer.serviceHistory}</h2>
         <Link to="/services/results" className="text-sm font-medium text-brand-text">

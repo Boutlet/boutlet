@@ -1,4 +1,4 @@
-import { Archive, ArrowRight, FileText } from 'lucide-react';
+import { Archive, ArrowRight } from 'lucide-react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -15,6 +15,7 @@ import {
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { ServiceResultIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import { buyerCopy } from '~/lib/paid-services/buyer';
 import { serviceCopy } from '~/lib/paid-services/copy';
@@ -32,10 +33,10 @@ export default function ServiceResultPage() {
   const revalidator = useRevalidator();
   return (
     <ServiceShell>
-      <article className="mx-auto max-w-3xl rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8">
+      <article className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-8">
         <header className="mb-6 space-y-3 border-b border-border-subtle pb-5">
           <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-text">
-            <FileText className="size-4" aria-hidden="true" />
+            <ServiceResultIcon className="size-4" aria-hidden="true" />
             {result.source === 'TRIAL' ? buyer.trial : copy.results}
           </span>
           <h1 className="text-2xl font-bold">{result.title || copy.results}</h1>
