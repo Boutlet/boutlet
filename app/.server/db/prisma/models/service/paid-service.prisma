@@ -25,6 +25,7 @@ model ServiceProduct {
   favorites           ServiceFavorite[]
   entitlements        ServiceEntitlement[]
   runs                ServiceRun[]
+  reviewTests         ServiceReviewTest[]
   trialQuotas         ServiceTrialQuota[]
   auditEvents         ServiceAuditEvent[]
   accessPermissions   ServiceAccessPermission[]
@@ -78,6 +79,7 @@ model ServiceProviderBinding {
   providerIdentity      ServiceProviderIdentity @relation(fields: [providerIntegrationId], references: [id], onDelete: Restrict)
   versions              ServiceVersion[]
   runs                  ServiceRun[]
+  reviewTests           ServiceReviewTest[]
 
   @@unique([serviceId, revision], map: "service_provider_bindings_u0")
   @@map("service_provider_bindings")
@@ -111,11 +113,48 @@ model ServiceVersion {
   orders              ServiceOrder[]
   entitlements        ServiceEntitlement[]
   runs                ServiceRun[]
+  reviewTests         ServiceReviewTest[]
 
   @@unique([serviceId, version], map: "service_versions_u0")
   @@index([serviceId, publishedAt], map: "service_versions_i0")
   @@index([thumbnailFileId])
   @@map("service_versions")
+}
+
+model ServiceReviewTest {
+  id                      String                 @id @db.VarChar(32)
+  serviceId               String                 @db.VarChar(32)
+  service                 ServiceProduct         @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "service_review_tests_serviceId_fkey")
+  serviceVersionId        String                 @db.VarChar(32)
+  serviceVersion          ServiceVersion         @relation(fields: [serviceVersionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "service_review_tests_serviceVersionId_fkey")
+  providerBindingId       String                 @db.VarChar(32)
+  providerBinding         ServiceProviderBinding @relation(fields: [providerBindingId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "service_review_tests_providerBindingId_fkey")
+  requestedByUserId       String                 @db.VarChar(32)
+  idempotencyKey          String                 @db.VarChar(128)
+  admissionFingerprint    String                 @db.Char(64)
+  termsHash               String                 @db.Char(64)
+  bindingHash             String                 @db.Char(64)
+  inputHash               String                 @db.Char(64)
+  request                 Json?                  @db.JsonB
+  status                  String                 @default("QUEUED") @db.VarChar(16)
+  phase                   String                 @default("EXECUTE") @db.VarChar(16)
+  providerRevision        BigInt                 @default(0)
+  postSucceededResultHash String?
+  leaseToken              String?                @db.VarChar(32)
+  leaseUntil              DateTime?              @db.Timestamptz(6)
+  nextPollAt              DateTime?              @default(now()) @db.Timestamptz(6)
+  deadlineAt              DateTime               @db.Timestamptz(6)
+  result                  Json?                  @db.JsonB
+  failureCode             String?                @db.VarChar(80)
+  failureStage            String?                @db.VarChar(16)
+  retryAfterAt            DateTime?              @db.Timestamptz(6)
+  createdAt               DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime               @default(now()) @db.Timestamptz(6)
+  finishedAt              DateTime?              @db.Timestamptz(6)
+
+  @@unique([serviceVersionId, requestedByUserId, idempotencyKey], map: "service_review_tests_version_admin_key")
+  @@index([serviceVersionId, createdAt], map: "service_review_tests_version_created_idx")
+  @@map("service_review_tests")
 }
 
 model ServicePlan {
