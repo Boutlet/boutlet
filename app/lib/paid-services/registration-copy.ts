@@ -92,6 +92,10 @@ const en = {
       title: 'Return the status and result',
       body: 'Return HTTP 2xx with application/json. Use accepted or running while the job is in progress. For succeeded, include result with Markdown and usage. Include error for failed or cancelReason for canceled. Test retries and a completed response before requesting review.',
     },
+    {
+      title: 'Allow Boutlet review tests',
+      body: 'During review, accept tests on these same POST and GET endpoints. Verify the signed source claim REVIEW_TEST on both requests and its matching value in the POST body. Process the input and return the usual result, routing notifications and external writes to test destinations. Boutlet runs up to three tests per version each UTC day and retrieves each result by runId.',
+    },
   ],
   origin: 'HTTPS origin',
   execute: 'Execution path · POST',
@@ -232,6 +236,10 @@ const ko: Copy = {
       title: '상태와 결과 응답',
       body: 'HTTP 2xx와 application/json으로 응답하세요. 작업 중에는 accepted 또는 running을, 성공 시에는 succeeded와 Markdown 본문을 담은 result 및 usage를 반환하세요. failed에는 error를, canceled에는 cancelReason을 포함하세요. 검토를 요청하기 전에 재요청과 완료 응답을 확인하세요.',
     },
+    {
+      title: 'Boutlet 검토 테스트 허용',
+      body: '검토 기간에는 등록한 POST와 GET 경로에서 테스트를 허용해 주세요. 두 요청의 서명된 토큰에 source가 REVIEW_TEST인지, POST 본문의 source와도 일치하는지 확인하세요. 평소와 같은 형식으로 결과를 반환하고, 알림이나 외부 데이터 쓰기는 테스트 대상으로 연결하세요. Boutlet은 버전당 UTC 하루 최대 3회 실행하고, runId로 결과를 다시 조회해요.',
+    },
   ],
   origin: 'HTTPS 도메인',
   execute: '실행 요청 경로 · POST',
@@ -366,6 +374,10 @@ const ja: Copy = {
     {
       title: '状態と結果を返す',
       body: 'HTTP 2xxとapplication/jsonで返します。処理中はacceptedまたはrunning、成功時はsucceededとMarkdown本文を含むresultおよびusageを返します。failedにはerror、canceledにはcancelReasonを含めます。審査を申請する前に再送と完了時の応答を確認してください。',
+    },
+    {
+      title: 'Boutletの審査テストを許可する',
+      body: '審査中は、登録したPOSTとGETでテストを受け付けてください。両方の署名済みトークンのsourceがREVIEW_TESTで、POST本文の値とも一致することを確認します。通常と同じ形式で結果を返し、通知や外部への書き込みはテスト用の宛先に送ってください。BoutletはバージョンごとにUTCの1日あたり最大3回実行し、runIdで結果を再取得します。',
     },
   ],
   origin: 'HTTPSドメイン',

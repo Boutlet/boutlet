@@ -4,6 +4,7 @@ export class ServiceApiError extends Error {
     public status: number,
     public code: string,
     public payload: unknown,
+    public retryAfter: string | null = null,
   ) {
     super(code);
   }
@@ -38,6 +39,7 @@ export async function serviceRequest<T>(
       response.status,
       value?.error?.code ?? 'SERVICE_UNAVAILABLE',
       value,
+      response.headers.get('Retry-After'),
     );
   return value as T;
 }
