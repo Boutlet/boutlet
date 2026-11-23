@@ -1,0 +1,260 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+
+import { paywallReaderCopy } from '~/components/domain/post/paywall/paywall-reader-copy';
+import { toast } from '~/components/ui/primitives/toast';
+import { buyerCopy } from '~/lib/paid-services/buyer';
+import { ServiceApiError } from '~/lib/paid-services/client';
+import { serviceCopy } from '~/lib/paid-services/copy';
+import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
+import {
+  type DirectBody,
+  directFailed,
+  type DirectStatus,
+  hasSavedResult,
+  postDirect,
+  reconcileDirectRun,
+  type SignedDelivery,
+  verifyDirectQuote,
+} from '~/lib/paid-services/direct';
+import type { ServicePlanDto } from '~/lib/paid-services/types';
+import { WalletConnectionCancelled } from '~/lib/web3/external-wallet-controller';
+
+import { useServiceSigner } from './use-service-payment';
+import { isWalletRequestCancelled } from './utils/paywall-payment';
+
+type Pending = Pick<DirectStatus, 'orderId' | 'requestId'> & { planId: string };
+function loadPending(key: string): Pending | null {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+    return data &&
+      ['orderId', 'requestId', 'planId'].every(
+        (field) =>
+          typeof data[field] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(data[field]),
+      )
+      ? data
+      : null;
+  } catch {
+    return null;
+  }
+}
+function storePending(key: string, pending: Pending | null) {
+  try {
+    if (pending) sessionStorage.setItem(key, JSON.stringify(pending));
+    else sessionStorage.removeItem(key);
+  } catch {
+    /* The current page and the buyer’s order history can still track this request. */
+  }
+}
+
+export function useDirectServiceRun(
+  serviceId: string,
+  serviceVersionId: string,
+  viewerId: string | null,
+  language: string,
+) {
+  const signer = useServiceSigner();
+  const storageKey = `direct-service:${viewerId}:${serviceId}:${serviceVersionId}`;
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [phase, setPhase] = useState<'preparing' | 'signing' | 'delivering' | null>(null);
+  const [error, setError] = useState('');
+  const [initial, setInitial] = useState<DirectStatus | null>(null);
+  const busy = useRef(false);
+  const alive = useRef(true);
+  const unsigned = useRef<{ fingerprint: string; key: string } | null>(null);
+  const delivery = useRef<SignedDelivery | null>(null);
+  const toastId = useRef<string | null>(null);
+  const checkout = paywallReaderCopy(language);
+  const copy = serviceCopy(language);
+  const buyer = buyerCopy(language);
+  const text = serviceDetailCopy(language);
+
+  useEffect(() => {
+    alive.current = true;
+    setPending(viewerId ? loadPending(storageKey) : null);
+    setRestored(true);
+    return () => {
+      alive.current = false;
+      if (toastId.current) toast.close(toastId.current);
+      toastId.current = null;
+      delivery.current = null;
+    };
+  }, [storageKey, viewerId]);
+
+  const tracking = useQuery({
+    queryKey: ['direct-service-status', viewerId, pending?.requestId],
+    enabled: !!viewerId && !!pending && !phase,
+    queryFn: async ({ signal }) => {
+      const replay = delivery.current;
+      const result = await reconcileDirectRun(
+        serviceId,
+        pending!.requestId,
+        replay,
+        signal,
+      );
+      if (
+        result.status.paymentStatus !== 'payment_required' ||
+        (replay && Date.now() >= replay.expires)
+      )
+        delivery.current = null;
+      return result;
+    },
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
+    refetchInterval: ({ state: { data, error } }) => {
+      if (hasSavedResult(data?.status) || directFailed(data?.status)) return false;
+      if (error instanceof ServiceApiError && [401, 403, 404].includes(error.status))
+        return false;
+      return data?.retryMs ?? 4_000;
+    },
+  });
+  const status = tracking.data?.status ?? initial;
+  const saved = hasSavedResult(status);
+  const failed = directFailed(status);
+  const finished = saved || failed;
+  function progressLabel() {
+    if (phase === 'preparing') return text.preparing;
+    if (phase === 'signing') return checkout.signing;
+    if (saved) return text.saved;
+    if (failed) return status.paymentStatus === 'expired' ? buyer.expired : copy.failed;
+    if (!pending) return '';
+    if (tracking.isError) return text.reconnecting;
+    if (status?.paymentStatus !== 'funded') return buyer.paymentPending;
+    return status.runStatus === 'validating' || status.runStatus === 'succeeded'
+      ? text.saving
+      : text.running;
+  }
+  const progress = progressLabel();
+
+  useEffect(() => {
+    if (!progress) return;
+    if (!toastId.current) {
+      if (finished) return;
+      toastId.current = toast.add({ title: progress, type: 'loading', timeout: 0 });
+    } else {
+      toast.update(toastId.current, {
+        title: progress,
+        type: saved ? 'success' : failed ? 'error' : 'loading',
+        timeout: finished ? 4500 : 0,
+      });
+      if (finished) toastId.current = null;
+    }
+  }, [progress, saved, failed, finished]);
+
+  async function run(plan: ServicePlanDto, input: Record<string, unknown>) {
+    if (!viewerId || !restored || busy.current || pending) return;
+    busy.current = true;
+    setPhase('preparing');
+    setError('');
+    setInitial(null);
+    function remember(status: DirectStatus) {
+      const marker = {
+        requestId: status.requestId,
+        orderId: status.orderId,
+        planId: plan.id,
+      };
+      storePending(storageKey, marker);
+      setPending(marker);
+      setInitial(status);
+      unsigned.current = null;
+    }
+    try {
+      const wallet = await signer.ensureConnection();
+      signer.assertActive();
+      const body: DirectBody = {
+        serviceVersionId,
+        planId: plan.id,
+        locale: language,
+        input,
+        payerAddress: wallet.address,
+      };
+      const fingerprint = JSON.stringify(body);
+      if (unsigned.current?.fingerprint !== fingerprint)
+        unsigned.current = { fingerprint, key: crypto.randomUUID() };
+      const { key } = unsigned.current;
+      const quote = await postDirect(serviceId, body, key);
+      signer.assertActive();
+      if (quote.required === null) return remember(quote.status);
+      const verified = verifyDirectQuote(
+        quote.required,
+        quote.status,
+        serviceId,
+        viewerId,
+        body,
+        plan,
+      );
+      setPhase('signing');
+      const signature = await signer.sign(wallet, verified.order, verified.challenge);
+      signer.assertActive();
+      const header = verified.signatureHeader(signature);
+      // Persist only the lookup IDs before delivery. A lost response must never open a second wallet prompt.
+      remember(quote.status);
+      delivery.current = {
+        body,
+        key,
+        header,
+        requestId: quote.status.requestId,
+        expires: Date.parse(verified.challenge.expiresAt),
+      };
+      setPhase('delivering');
+      try {
+        const paid = await postDirect(serviceId, body, key, header);
+        if (alive.current && paid.status.requestId === quote.status.requestId) {
+          setInitial(paid.status);
+          if (paid.status.paymentStatus !== 'payment_required') delivery.current = null;
+        }
+      } catch {
+        /* Polling reconciles ambiguous delivery with the same request and authorization. */
+      }
+    } catch (cause) {
+      if (!alive.current) return;
+      const cancelled =
+        cause instanceof WalletConnectionCancelled || isWalletRequestCancelled(cause);
+      const expired = cause instanceof ServiceApiError && /EXPIRED/.test(cause.code);
+      if (expired) unsigned.current = null;
+      let message = copy.failed;
+      if (cancelled) message = checkout.cancelled;
+      else if (expired) message = buyer.expired;
+      else if (cause instanceof ServiceApiError) {
+        if (cause.status === 422) message = copy.checkInput;
+        else if (cause.code === 'RUN_ALREADY_ACTIVE')
+          message =
+            cause.retryAfter && /^\d{1,6}$/.test(cause.retryAfter)
+              ? text.busy(Number(cause.retryAfter))
+              : text.active;
+      }
+      setError(message);
+      if (toastId.current) {
+        toast.update(toastId.current, { title: message, type: 'error', timeout: 4500 });
+        toastId.current = null;
+      }
+    } finally {
+      busy.current = false;
+      if (alive.current) setPhase(null);
+    }
+  }
+  function newRun() {
+    if (!finished) return;
+    storePending(storageKey, null);
+    setPending(null);
+    setInitial(null);
+    setError('');
+    delivery.current = null;
+  }
+  return {
+    run,
+    newRun,
+    progress,
+    restored,
+    pending,
+    status,
+    saved,
+    failed,
+    error,
+    locked: !!phase || !!pending,
+    checking: tracking.isError,
+    refresh: tracking.refetch,
+  };
+}

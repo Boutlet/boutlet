@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Play } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -24,6 +24,7 @@ import {
 import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
+import { useDirectServiceRun } from '~/hooks/use-web3/use-direct-service-run';
 import {
   buyerCopy,
   runLabel,
@@ -85,42 +86,6 @@ function ServiceCover({ service, language }: { service: ServiceDto; language: st
 }
 
 type Source = RunDto['source'];
-function SourceChoice({
-  label,
-  detail,
-  checked,
-  disabled,
-  onChange,
-}: {
-  label: string;
-  detail: string;
-  checked: boolean;
-  disabled: boolean;
-  onChange: () => void;
-}) {
-  const id = useId();
-  return (
-    <label
-      htmlFor={id}
-      aria-label={label + ' · ' + detail}
-      className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-border-subtle px-3 py-2.5 has-checked:border-brand-border has-checked:bg-brand-soft has-disabled:cursor-default has-disabled:opacity-60"
-    >
-      <input
-        type="radio"
-        id={id}
-        name="service-run-source"
-        checked={checked}
-        disabled={disabled}
-        onChange={onChange}
-        className="size-4 shrink-0 accent-brand-text"
-      />
-      <span>
-        <span className="block text-sm font-semibold">{label}</span>
-        <span className="text-xs text-muted-foreground">{detail}</span>
-      </span>
-    </label>
-  );
-}
 function ServiceDetailContent() {
   const { payload, viewerId, features, language } = useLoaderData<typeof loader>();
   const service = payload as ServiceDto;
@@ -129,35 +94,43 @@ function ServiceDetailContent() {
   const buyer = buyerCopy(language);
   const [params] = useSearchParams();
   const originalPass = params.get('entitlementId');
-  const [preferredPass, preferPass] = useState(originalPass);
+  const [selectedPlan, setSelectedPlan] = useState(params.get('plan'));
+  const direct = useDirectServiceRun(service.id, service.versionId, viewerId, language);
+  const plans = service.plans.filter((plan) =>
+    direct.pending
+      ? plan.id === direct.pending.planId
+      : plan.enabled && !!plan.escrowAddress,
+  );
+  const plan =
+    plans.find((p) => p.id === (direct.pending?.planId ?? selectedPlan)) ?? plans[0];
+  const canBuy =
+    !!plan &&
+    !originalPass &&
+    features.checkout &&
+    service.directRunEnabled &&
+    service.currentVersionId === service.versionId;
   const trialEnabled =
     features.trial &&
     service.trial.enabled &&
     service.versionId === service.currentVersionId;
-  const [choice, choose] = useState<Source | null>(() => {
-    if (originalPass) return null;
-    if (trialEnabled && service.viewerUsage?.trialRemaining) return 'TRIAL';
-    return service.viewerUsage?.entitlementId ? 'PAID' : null;
-  });
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState<RunDto | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
   const submittingRef = useRef(false);
   const operation = useRef<{ fingerprint: string; key: string } | null>(null);
   const availability = useQuery({
-    queryKey: ['service-usage', viewerId, service.id, service.versionId, preferredPass],
+    queryKey: ['service-usage', viewerId, service.id, service.versionId, originalPass],
     queryFn: async ({ signal }) => {
       const query = new URLSearchParams({ versionId: service.versionId });
-      if (preferredPass) query.set('entitlementId', preferredPass);
+      if (originalPass) query.set('entitlementId', originalPass);
       const response = await serviceRequest<ServiceDto>(`services/${service.id}`, {
         query,
         signal,
       });
       return response.viewerUsage ?? null;
     },
-    initialData: originalPass === preferredPass ? service.viewerUsage : undefined,
+    initialData: service.viewerUsage,
     enabled: !!viewerId,
     staleTime: 10_000,
     gcTime: 0,
@@ -166,12 +139,6 @@ function ServiceDetailContent() {
   const usage = availability.data;
   const hasTrial = Boolean(trialEnabled && usage && usage.trialRemaining > 0);
   const hasPass = Boolean(usage?.entitlementId);
-  const selected =
-    (choice === 'TRIAL' && hasTrial) || (choice === 'PAID' && hasPass)
-      ? choice
-      : !choice && preferredPass && usage?.entitlementId === preferredPass
-        ? 'PAID'
-        : null;
   const tracking = useQuery({
     queryKey: ['service-detail-run', viewerId, submitted?.id],
     queryFn: ({ signal }) =>
@@ -199,7 +166,7 @@ function ServiceDetailContent() {
     schemaValid = false;
   }
 
-  async function execute() {
+  async function execute(selected: Source | 'DIRECT') {
     if (!viewerId) {
       openLoginDialog();
       return;
@@ -207,10 +174,16 @@ function ServiceDetailContent() {
     if (
       submittingRef.current ||
       processing ||
-      !selected ||
+      direct.locked ||
+      !direct.restored ||
       !schemaValid ||
-      !usage ||
-      availability.isError
+      (selected === 'DIRECT'
+        ? !canBuy
+        : !usage ||
+          availability.isError ||
+          (selected === 'PAID'
+            ? !hasPass || (originalPass && usage.entitlementId !== originalPass)
+            : !hasTrial))
     )
       return;
     setError('');
@@ -219,6 +192,15 @@ function ServiceDetailContent() {
       input = buildServiceInput(service.inputSchema, values);
     } catch {
       setError(copy.checkInput);
+      return;
+    }
+    if (selected === 'DIRECT') {
+      submittingRef.current = true;
+      try {
+        await direct.run(plan, input);
+      } finally {
+        submittingRef.current = false;
+      }
       return;
     }
     const request = {
@@ -262,59 +244,26 @@ function ServiceDetailContent() {
       setSubmitting(false);
     }
   }
-  function usePurchasedPass(id: string) {
-    preferPass(id);
-    choose(null);
-    setError('');
-    void refreshUsage();
-    const form = formRef.current;
-    form?.scrollIntoView({ block: 'start' });
-    (
-      form?.querySelector<HTMLElement>(
-        'fieldset[data-service-input] input:not(:disabled),fieldset[data-service-input] textarea:not(:disabled),fieldset[data-service-input] button:not(:disabled)',
-      ) ?? form
-    )?.focus({ preventScroll: true });
-  }
-  const locked = submitting || processing;
-  const needsPass = !!viewerId && !!usage && !hasTrial && !hasPass;
+  const locked = submitting || processing || direct.locked || !direct.restored;
+  const owned = hasPass && (!originalPass || usage.entitlementId === originalPass);
+  const showDirect = canBuy || direct.locked;
   return (
     <ServiceShell fullWidthBody>
       <ServiceCover service={service} language={language} />
       <div className={serviceContentClassName + ' space-y-8 pb-10'}>
-        <div className="grid items-start gap-5 md:grid-cols-[minmax(0,1.48fr)_minmax(0,1fr)]">
-          <form
-            ref={formRef}
-            tabIndex={-1}
-            className="min-w-0 scroll-mt-16 space-y-5 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void execute();
-            }}
-          >
+        <form
+          className="grid min-w-0 gap-6 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const source = (
+              (event.nativeEvent as SubmitEvent).submitter as HTMLElement | null
+            )?.dataset.source;
+            if (source === 'PAID' || source === 'TRIAL' || source === 'DIRECT')
+              void execute(source);
+          }}
+        >
+          <div className="min-w-0 space-y-4">
             <h2 className="text-xl font-bold">{text.use}</h2>
-            {viewerId && (
-              <fieldset disabled={locked} className="min-w-0">
-                <legend className="mb-2 text-sm font-semibold">{text.method}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {trialEnabled && (
-                    <SourceChoice
-                      label={text.trial}
-                      detail={usage ? text.left(usage.trialRemaining) : '—'}
-                      checked={selected === 'TRIAL'}
-                      disabled={!hasTrial}
-                      onChange={() => choose('TRIAL')}
-                    />
-                  )}
-                  <SourceChoice
-                    label={text.pass}
-                    detail={usage ? text.owned(usage.paidRemaining) : '—'}
-                    checked={selected === 'PAID'}
-                    disabled={!hasPass}
-                    onChange={() => choose('PAID')}
-                  />
-                </div>
-              </fieldset>
-            )}
             <p className="text-xs leading-relaxed text-muted-foreground">{copy.safety}</p>
             {schemaValid ? (
               <ServiceInput
@@ -327,6 +276,51 @@ function ServiceDetailContent() {
               <ServiceError message={copy.unavailable} />
             )}
             {error && <ServiceError message={error} />}
+          </div>
+          <div className="grid content-start gap-3 md:border-l md:border-border-subtle md:pl-6">
+            {showDirect && (
+              <ServicePurchaseCard
+                language={language}
+                plans={plans}
+                plan={plan}
+                onSelect={setSelectedPlan}
+                direct={direct}
+                disabled={submitting || processing || !schemaValid}
+                signedIn={!!viewerId}
+              />
+            )}
+            {!viewerId && !showDirect && (
+              <Button type="button" onClick={() => openLoginDialog()}>
+                {text.login}
+              </Button>
+            )}
+            {viewerId && !direct.pending && (
+              <>
+                {owned && (
+                  <Button
+                    type="submit"
+                    data-source="PAID"
+                    disabled={locked || !schemaValid || availability.isError}
+                    appearance={showDirect ? 'outline' : 'solid'}
+                  >
+                    {text.runPaid} · {text.owned(usage.paidRemaining)}
+                  </Button>
+                )}
+                {hasTrial && (
+                  <Button
+                    type="submit"
+                    data-source="TRIAL"
+                    disabled={locked || !schemaValid || availability.isError}
+                    appearance="outline"
+                  >
+                    {text.runFree} · {text.left(usage.trialRemaining)}
+                  </Button>
+                )}
+                {!showDirect && !owned && !hasTrial && (
+                  <p className="text-sm text-muted-foreground">{copy.unavailable}</p>
+                )}
+              </>
+            )}
             {availability.isError && (
               <Button
                 type="button"
@@ -334,43 +328,6 @@ function ServiceDetailContent() {
                 onClick={() => void refreshUsage()}
               >
                 {copy.retry}
-              </Button>
-            )}
-            {!viewerId ? (
-              <Button type="button" className="w-full" onClick={() => openLoginDialog()}>
-                {text.login}
-              </Button>
-            ) : needsPass &&
-              !locked &&
-              features.checkout &&
-              service.versionId === service.currentVersionId &&
-              service.plans.some((p) => p.enabled) ? (
-              <Button
-                appearance="outline"
-                nativeButton={false}
-                render={<a href="#service-purchase" aria-label={text.purchase} />}
-                className="w-full"
-              >
-                {text.purchase}
-              </Button>
-            ) : (
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={!selected || !schemaValid || locked || availability.isError}
-                loading={submitting}
-              >
-                <Play aria-hidden="true" />
-                {processing
-                  ? runLabel(run!.status, language)
-                  : selected === 'TRIAL'
-                    ? text.runFree
-                    : selected === 'PAID'
-                      ? text.runPaid
-                      : needsPass
-                        ? text.noCredit
-                        : text.select}
               </Button>
             )}
             {run && (
@@ -389,22 +346,19 @@ function ServiceDetailContent() {
                 </Link>
               </div>
             )}
-          </form>
-          <ServicePurchaseCard
-            service={service}
-            language={language}
-            viewerId={viewerId}
-            checkoutEnabled={features.checkout}
-            requestedPlan={params.get('plan') ?? undefined}
-            onFunded={() => void refreshUsage()}
-            onUsePass={usePurchasedPass}
-          />
-        </div>
+          </div>
+        </form>
         {viewerId && (
           <ServiceRecentHistory
             serviceId={service.id}
             language={language}
-            refreshKey={run ? `${run.id}:${run.status}` : undefined}
+            refreshKey={
+              direct.pending
+                ? `${direct.pending.requestId}:${direct.status?.runStatus}`
+                : run
+                  ? `${run.id}:${run.status}`
+                  : undefined
+            }
           />
         )}
       </div>

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
@@ -21,9 +22,16 @@ import {
   canRequestRefund,
   orderLabel,
   orderPrice,
+  runLabel,
 } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
+import {
+  directFailed,
+  getDirectStatus,
+  hasSavedResult,
+} from '~/lib/paid-services/direct';
 import type { OrderDto } from '~/lib/paid-services/types';
 import { WalletConnectionCancelled } from '~/lib/web3/external-wallet-controller';
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'order');
@@ -42,7 +50,22 @@ function ServiceOrderPageContent() {
   const [paymentCancelled, setPaymentCancelled] = useState(false);
   const [message, setMessage] = useState('');
   const payment = useServicePayment();
-  const confirmed = order.status === 'FUNDED' && !!order.entitlementId;
+  const direct = order.purpose === 'DIRECT_RUN';
+  const requestQuery = useQuery({
+    queryKey: ['direct-service-status', data.viewerId, order.requestId],
+    enabled: direct && !!order.requestId,
+    queryFn: ({ signal }) => getDirectStatus(order.requestId!, signal),
+    gcTime: 0,
+    retry: false,
+    refetchInterval: ({ state: { data, error } }) =>
+      error || directFailed(data?.status) || hasSavedResult(data?.status)
+        ? false
+        : (data?.retryMs ?? 4000),
+  });
+  const directStatus = requestQuery.data?.status;
+  const directResult = hasSavedResult(directStatus) ? directStatus.resultId : null;
+  const runId = directStatus?.runId ?? order.runId;
+  const confirmed = order.status === 'FUNDED' && (direct || !!order.entitlementId);
   const awaitingPass =
     order.status === 'PAYMENT_PENDING' || (order.status === 'FUNDED' && !confirmed);
   const startPaymentToast = useServicePaymentToast(
@@ -78,7 +101,7 @@ function ServiceOrderPageContent() {
     };
   }, [awaitingPass, order.id, order.status, paying]);
   async function pay() {
-    if (paying || !data.features.checkout || order.status !== 'OPEN') return;
+    if (direct || paying || !data.features.checkout || order.status !== 'OPEN') return;
     startPaymentToast('signing');
     setPaying(true);
     setPaymentCancelled(false);
@@ -127,7 +150,10 @@ function ServiceOrderPageContent() {
     <ServiceShell>
       <header>
         <p className="mb-2 text-sm text-muted-foreground">{copy.details}</p>
-        <h1 className="text-2xl font-bold">{serviceName}</h1>
+        <h1 className="text-2xl font-bold">
+          {serviceName}
+          {order.requestSymbol && ` · ${order.requestSymbol}`}
+        </h1>
       </header>
       {error && <ServiceError message={copy.failed} />}
       <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7">
@@ -181,7 +207,8 @@ function ServiceOrderPageContent() {
               {results.length === 1 ? buyer.readResult : result.title || buyer.readResult}
             </Button>
           ))}
-          {order.entitlementAvailable &&
+          {!direct &&
+            order.entitlementAvailable &&
             order.entitlementId &&
             order.status === 'FUNDED' && (
               <Button
@@ -196,7 +223,28 @@ function ServiceOrderPageContent() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             )}
-          {order.status === 'OPEN' && (
+          {directResult && !results.some((result) => result.id === directResult) && (
+            <Button
+              appearance="outline"
+              nativeButton={false}
+              render={<Link to={`/services/results/${directResult}`} />}
+            >
+              {buyer.readResult}
+            </Button>
+          )}
+          {direct && runId && !directResult && !results.length && (
+            <Button
+              appearance="outline"
+              nativeButton={false}
+              render={<Link to={`/services/runs/${runId}`} />}
+            >
+              {directStatus?.runStatus
+                ? runLabel(directStatus.runStatus.toUpperCase(), data.language) + ' · '
+                : ''}
+              {serviceDetailCopy(data.language).progress}
+            </Button>
+          )}
+          {!direct && order.status === 'OPEN' && (
             <Button
               disabled={!data.features.checkout || paying}
               onClick={() => void pay()}
@@ -208,7 +256,14 @@ function ServiceOrderPageContent() {
                 : copy.buy}
             </Button>
           )}
-          <Button appearance="outline" disabled={paying} onClick={() => void refresh()}>
+          <Button
+            appearance="outline"
+            disabled={paying}
+            onClick={() => {
+              void refresh();
+              if (direct && order.requestId) void requestQuery.refetch();
+            }}
+          >
             {copy.retry}
           </Button>
         </div>

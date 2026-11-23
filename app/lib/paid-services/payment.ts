@@ -50,8 +50,21 @@ export type ServiceChallenge = {
   expiresAt: string;
 };
 /** Build the fixed authorization locally; never sign arbitrary seller-provided types. */
+export type ServiceAuthorizationOrder = Pick<
+  OrderDto,
+  | 'id'
+  | 'chainId'
+  | 'tokenAddress'
+  | 'escrowAddress'
+  | 'priceAtomic'
+  | 'refundWindowSeconds'
+  | 'tokenName'
+  | 'tokenVersion'
+  | 'tokenSymbol'
+>;
+
 export function validatedServiceAuthorization(
-  order: OrderDto,
+  order: ServiceAuthorizationOrder,
   wallet: Address,
   challenge: ServiceChallenge,
   now = Date.now(),
@@ -88,10 +101,18 @@ export function validatedServiceAuthorization(
     domain.verifyingContract.toLowerCase() !== order.tokenAddress.toLowerCase()
   )
     invalid();
+  const types = challenge.typedData.types as typeof serviceAuthorizationTypes;
+  const fields = types?.ReceiveWithAuthorization;
   if (
     challenge.typedData.primaryType !== 'ReceiveWithAuthorization' ||
-    JSON.stringify(challenge.typedData.types) !==
-      JSON.stringify(serviceAuthorizationTypes)
+    !Array.isArray(fields) ||
+    Object.keys(types).length !== 1 ||
+    fields.length !== serviceAuthorizationTypes.ReceiveWithAuthorization.length ||
+    !fields.every(
+      (field, i) =>
+        field?.name === serviceAuthorizationTypes.ReceiveWithAuthorization[i].name &&
+        field.type === serviceAuthorizationTypes.ReceiveWithAuthorization[i].type,
+    )
   )
     invalid();
   if (

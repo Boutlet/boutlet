@@ -1,4 +1,13 @@
 const en = {
+  payAndRun: (price: string) => `Pay ${price} and run`,
+  busy: (seconds: number) =>
+    `Another request is active. Try again in ${seconds} seconds.`,
+  preparing: 'Preparing your request…',
+  running: 'Running your service…',
+  saving: 'Saving your result…',
+  saved: 'Your result is saved.',
+  reconnecting: 'Reconnecting to your request…',
+  again: 'Start another run',
   use: 'Run service',
   method: 'How to use',
   trial: 'Free trial',
@@ -16,6 +25,14 @@ const en = {
   active: 'A run is already in progress. You can open it in your recent activity.',
 };
 const ko: typeof en = {
+  payAndRun: (price) => `${price} 결제하고 실행`,
+  busy: (seconds) => `진행 중인 요청이 있어요. ${seconds}초 후에 다시 시도해 주세요.`,
+  preparing: '요청을 준비하고 있어요…',
+  running: '서비스를 실행하고 있어요…',
+  saving: '결과를 저장하고 있어요…',
+  saved: '실행 결과를 저장했어요.',
+  reconnecting: '요청 상태를 다시 확인하고 있어요…',
+  again: '새로 실행하기',
   use: '서비스 실행',
   method: '이용 방식',
   trial: '무료 체험',
@@ -34,6 +51,15 @@ const ko: typeof en = {
   active: '이미 진행 중인 실행이 있어요. 최근 이용 내역에서 상태를 확인해 주세요.',
 };
 const ja: typeof en = {
+  payAndRun: (price) => `${price}を支払って実行`,
+  busy: (seconds) =>
+    `進行中のリクエストがあります。${seconds}秒後にもう一度お試しください。`,
+  preparing: 'リクエストを準備しています…',
+  running: 'サービスを実行しています…',
+  saving: '結果を保存しています…',
+  saved: '実行結果を保存しました。',
+  reconnecting: 'リクエストの状況を再確認しています…',
+  again: '新しいリクエストを開始',
   use: 'サービスを実行',
   method: '利用方法',
   trial: '無料体験',

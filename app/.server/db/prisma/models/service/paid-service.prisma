@@ -2,6 +2,7 @@
 // Enum-like strings and accounting checks are enforced by the SQL migration.
 
 model ServiceProduct {
+  executionRequests   ServiceExecutionRequest[]
   id                  String                    @id @default(cuid()) @db.VarChar(32)
   sellerId            String                    @db.VarChar(32)
   seller              User                      @relation(fields: [sellerId], references: [id], onDelete: Restrict)
@@ -182,10 +183,14 @@ model ServicePlan {
 }
 
 model ServiceOrder {
+  purpose                   String                    @default("PASS_PURCHASE") @db.VarChar(20)
+  executionRequest          ServiceExecutionRequest?
   chainTransactions         ServiceChainTransaction[]
+  subjectId                 String                    @db.VarChar(96)
+  subject                   ServicePurchaseSubject    @relation(fields: [subjectId], references: [id])
   id                        String                    @id @default(cuid()) @db.VarChar(32)
-  userId                    String                    @db.VarChar(32)
-  user                      User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId                    String?                   @db.VarChar(32)
+  user                      User?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
   serviceId                 String                    @db.VarChar(32)
   service                   ServiceProduct            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   serviceVersionId          String                    @db.VarChar(32)
@@ -225,7 +230,7 @@ model ServiceOrder {
   disputes                  ServiceDisputeCase[]
   fundSlices                ServiceFundSlice[]
 
-  @@unique([userId, idempotencyKey], map: "service_orders_u0")
+  @@unique([userId, idempotencyKey, purpose], map: "service_orders_u0")
   @@unique([chainId, escrowAddress, orderId32], map: "service_orders_u1")
   @@index([userId, createdAt], map: "service_orders_i0")
   @@index([status, createdAt], map: "service_orders_i1")
@@ -258,9 +263,11 @@ model ServicePaymentAttempt {
 }
 
 model ServiceEntitlement {
+  subjectId         String                    @db.VarChar(96)
+  subject           ServicePurchaseSubject    @relation(fields: [subjectId], references: [id])
   id                String                    @id @default(cuid()) @db.VarChar(32)
-  userId            String                    @db.VarChar(32)
-  user              User                      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId            String?                   @db.VarChar(32)
+  user              User?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
   serviceId         String                    @db.VarChar(32)
   service           ServiceProduct            @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   serviceVersionId  String                    @db.VarChar(32)
@@ -288,9 +295,13 @@ model ServiceEntitlement {
 }
 
 model ServiceRun {
+  directRequestId                       String?                      @unique @db.VarChar(32)
+  directRequest                         ServiceExecutionRequest?     @relation(fields: [directRequestId], references: [id])
+  subjectId                             String                       @db.VarChar(96)
+  subject                               ServicePurchaseSubject       @relation(fields: [subjectId], references: [id])
   id                                    String                       @id @default(cuid()) @db.VarChar(32)
-  userId                                String                       @db.VarChar(32)
-  user                                  User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId                                String?                      @db.VarChar(32)
+  user                                  User?                        @relation(fields: [userId], references: [id], onDelete: Restrict)
   serviceId                             String                       @db.VarChar(32)
   service                               ServiceProduct               @relation(fields: [serviceId], references: [id], onDelete: Restrict)
   serviceVersionId                      String                       @db.VarChar(32)
@@ -334,7 +345,7 @@ model ServiceRun {
   disputes                              ServiceDisputeCase[]         @relation("ServiceRunDisputes")
   fundSlices                            ServiceFundSlice[]
 
-  @@unique([userId, idempotencyKey], map: "service_runs_u0")
+  @@unique([userId, idempotencyKey], map: "service_runs_u0", where: raw("\"directRequestId\" IS NULL"))
   @@index([status, leaseUntil], map: "service_runs_i0")
   @@index([userId, createdAt], map: "service_runs_i1")
   @@index([serviceId, status], map: "service_runs_i2")
@@ -410,27 +421,29 @@ model ServiceTrialReservation {
 }
 
 model ServiceResult {
-  id                          String              @id @default(cuid()) @db.VarChar(32)
-  runId                       String              @db.VarChar(32)
-  run                         ServiceRun          @relation(fields: [runId], references: [id], onDelete: Restrict)
-  ownerUserId                 String              @db.VarChar(32)
-  owner                       User                @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
-  sourceMarkdownObjectKey     String              @db.VarChar(512)
-  normalizedDocumentObjectKey String              @db.VarChar(512)
-  markdownHash                String              @db.Char(64)
-  documentHash                String              @db.Char(64)
-  providerResultHash          String?             @db.Char(64)
-  rendererProfileVersion      String              @db.VarChar(80)
-  policySnapshot              Json                @default("{}") @db.JsonB
-  language                    String              @db.VarChar(16)
-  title                       String              @db.VarChar(300)
-  succeededAt                 DateTime            @db.Timestamptz(6)
-  accessUntil                 DateTime?           @db.Timestamptz(6)
-  retentionUntil              DateTime?           @db.Timestamptz(6)
-  holdCaseId                  String?             @db.VarChar(32)
-  holdCase                    ServiceDisputeCase? @relation(fields: [holdCaseId], references: [id], onDelete: Restrict)
-  deletedAt                   DateTime?           @db.Timestamptz(6)
-  createdAt                   DateTime            @default(now()) @db.Timestamptz(6)
+  subjectId                   String                 @db.VarChar(96)
+  subject                     ServicePurchaseSubject @relation(fields: [subjectId], references: [id])
+  id                          String                 @id @default(cuid()) @db.VarChar(32)
+  runId                       String                 @db.VarChar(32)
+  run                         ServiceRun             @relation(fields: [runId], references: [id], onDelete: Restrict)
+  ownerUserId                 String?                @db.VarChar(32)
+  owner                       User?                  @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
+  sourceMarkdownObjectKey     String                 @db.VarChar(512)
+  normalizedDocumentObjectKey String                 @db.VarChar(512)
+  markdownHash                String                 @db.Char(64)
+  documentHash                String                 @db.Char(64)
+  providerResultHash          String?                @db.Char(64)
+  rendererProfileVersion      String                 @db.VarChar(80)
+  policySnapshot              Json                   @default("{}") @db.JsonB
+  language                    String                 @db.VarChar(16)
+  title                       String                 @db.VarChar(300)
+  succeededAt                 DateTime               @db.Timestamptz(6)
+  accessUntil                 DateTime?              @db.Timestamptz(6)
+  retentionUntil              DateTime?              @db.Timestamptz(6)
+  holdCaseId                  String?                @db.VarChar(32)
+  holdCase                    ServiceDisputeCase?    @relation(fields: [holdCaseId], references: [id], onDelete: Restrict)
+  deletedAt                   DateTime?              @db.Timestamptz(6)
+  createdAt                   DateTime               @default(now()) @db.Timestamptz(6)
   artifacts                   ServiceArtifact[]
 
   @@unique([runId], map: "service_results_u0")
@@ -653,32 +666,35 @@ model ServiceResourceBudgetEntry {
 }
 
 model ServiceDisputeCase {
-  id                    String            @id @default(cuid()) @db.VarChar(32)
-  orderId               String?           @db.VarChar(32)
-  order                 ServiceOrder?     @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  runId                 String?           @db.VarChar(32)
-  run                   ServiceRun?       @relation("ServiceRunDisputes", fields: [runId], references: [id], onDelete: Restrict)
-  openedByUserId        String?           @db.VarChar(32)
-  openedBy              User?             @relation(fields: [openedByUserId], references: [id], onDelete: Restrict)
-  kind                  String            @default("RUN_TIMEOUT") @db.VarChar(64)
-  status                String            @default("OPEN") @db.VarChar(64)
-  resolution            String?           @db.VarChar(64)
-  reason                String            @db.Text
-  resolvedBy            String?           @db.VarChar(96)
-  resolvedAt            DateTime?         @db.Timestamptz(6)
-  createdAt             DateTime          @default(now()) @db.Timestamptz(6)
-  sliceId               String?           @db.VarChar(32)
-  slice                 ServiceFundSlice? @relation(fields: [sliceId], references: [id], onDelete: Restrict)
-  refundRequestedAtomic Decimal?          @db.Decimal(78, 0)
-  refundApprovedAtomic  Decimal?          @db.Decimal(78, 0)
-  receivedAt            DateTime          @default(now()) @db.Timestamptz(6)
-  holdConfirmedAt       DateTime?         @db.Timestamptz(6)
-  idempotencyKey        String?           @db.VarChar(128)
-  requestPayloadHash    String?           @db.Char(71)
-  compensationRuns      ServiceRun[]      @relation("ServiceRunCompensation")
+  subjectId             String?                 @db.VarChar(96)
+  subject               ServicePurchaseSubject? @relation(fields: [subjectId], references: [id])
+  id                    String                  @id @default(cuid()) @db.VarChar(32)
+  orderId               String?                 @db.VarChar(32)
+  order                 ServiceOrder?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  runId                 String?                 @db.VarChar(32)
+  run                   ServiceRun?             @relation("ServiceRunDisputes", fields: [runId], references: [id], onDelete: Restrict)
+  openedByUserId        String?                 @db.VarChar(32)
+  openedBy              User?                   @relation(fields: [openedByUserId], references: [id], onDelete: Restrict)
+  kind                  String                  @default("RUN_TIMEOUT") @db.VarChar(64)
+  status                String                  @default("OPEN") @db.VarChar(64)
+  resolution            String?                 @db.VarChar(64)
+  reason                String                  @db.Text
+  resolvedBy            String?                 @db.VarChar(96)
+  resolvedAt            DateTime?               @db.Timestamptz(6)
+  createdAt             DateTime                @default(now()) @db.Timestamptz(6)
+  sliceId               String?                 @db.VarChar(32)
+  slice                 ServiceFundSlice?       @relation(fields: [sliceId], references: [id], onDelete: Restrict)
+  refundRequestedAtomic Decimal?                @db.Decimal(78, 0)
+  refundApprovedAtomic  Decimal?                @db.Decimal(78, 0)
+  receivedAt            DateTime                @default(now()) @db.Timestamptz(6)
+  holdConfirmedAt       DateTime?               @db.Timestamptz(6)
+  idempotencyKey        String?                 @db.VarChar(128)
+  requestPayloadHash    String?                 @db.Char(71)
+  compensationRuns      ServiceRun[]            @relation("ServiceRunCompensation")
   heldResults           ServiceResult[]
 
   @@unique([openedByUserId, orderId, idempotencyKey], map: "service_dispute_cases_u0")
+  @@unique([subjectId, orderId, idempotencyKey], map: "service_dispute_wallet_key", where: raw("\"openedByUserId\" IS NULL"))
   @@index([status, createdAt], map: "service_dispute_cases_i0")
   @@map("service_dispute_cases")
 }
@@ -745,4 +761,66 @@ model ServiceWorkerCheckpoint {
   updatedAt DateTime @default(now()) @db.Timestamptz(6)
 
   @@map("service_worker_checkpoints")
+}
+
+model ServicePurchaseSubject {
+  id            String                    @id @db.VarChar(96)
+  userId        String?                   @unique @db.VarChar(32)
+  user          User?                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  chainId       Int?
+  walletAddress String?                   @db.VarChar(42)
+  orders        ServiceOrder[]
+  entitlements  ServiceEntitlement[]
+  runs          ServiceRun[]
+  results       ServiceResult[]
+  disputes      ServiceDisputeCase[]
+  requests      ServiceExecutionRequest[]
+
+  @@unique([chainId, walletAddress])
+  @@map("service_purchase_subjects")
+}
+
+model ServiceExecutionRequest {
+  id                   String                 @id @db.VarChar(32)
+  subjectId            String                 @db.VarChar(96)
+  subject              ServicePurchaseSubject @relation(fields: [subjectId], references: [id])
+  orderId              String                 @unique @db.VarChar(32)
+  order                ServiceOrder           @relation(fields: [orderId], references: [id])
+  runId                String                 @unique @db.VarChar(32)
+  admittedRun          ServiceRun?
+  entitlementId        String                 @unique @db.VarChar(32)
+  serviceId            String                 @db.VarChar(32)
+  service              ServiceProduct         @relation(fields: [serviceId], references: [id])
+  idempotencyKey       String                 @db.VarChar(128)
+  admissionFingerprint String                 @db.Char(64)
+  requestSymbol        String?                @db.VarChar(12)
+  inputHash            String                 @db.Char(64)
+  inputCiphertextRef   String                 @db.VarChar(512)
+  locale               String                 @db.VarChar(16)
+  requestSalt          String                 @db.Char(64)
+  resultKeyHash        String?                @db.Char(64)
+  initialKeyHash       String?                @db.Char(64)
+  expiresAt            DateTime               @db.Timestamptz(6)
+  inputPurgedAt        DateTime?              @db.Timestamptz(6)
+  budgetIds            String[]
+  budgetState          String                 @default("HELD") @db.VarChar(16)
+  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
+  proofs               ServiceRequestProof[]
+
+  @@unique([subjectId, idempotencyKey])
+  @@index([budgetState, expiresAt], map: "service_requests_budget_expiry")
+  @@index([serviceId, expiresAt], map: "service_requests_service")
+  @@map("service_execution_requests")
+}
+
+model ServiceRequestProof {
+  id         String                  @id @db.VarChar(32)
+  requestId  String                  @db.VarChar(32)
+  request    ServiceExecutionRequest @relation(fields: [requestId], references: [id])
+  action     String                  @db.VarChar(12)
+  bodyHash   String                  @db.Char(64)
+  expiresAt  DateTime                @db.Timestamptz(6)
+  consumedAt DateTime?               @db.Timestamptz(6)
+
+  @@map("service_request_proofs")
 }

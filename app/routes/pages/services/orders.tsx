@@ -89,6 +89,7 @@ function ServiceOrdersList({
                   <span className="min-w-0 flex-1">
                     <strong className="line-clamp-2">
                       {serviceText(order.serviceTitle ?? {}, language) || copy.service}
+                      {order.requestSymbol && ` · ${order.requestSymbol}`}
                     </strong>
                     <time
                       className="text-xs text-muted-foreground sm:hidden"
