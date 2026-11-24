@@ -62,7 +62,7 @@ export function PostPaywallRegion({
           <WalletIcon aria-hidden="true" />
         </PopoverTrigger>
         <PopoverContent
-          side="right"
+          side="left"
           align="start"
           arrow={null}
           positionerProps={{
