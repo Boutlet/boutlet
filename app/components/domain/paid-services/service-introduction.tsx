@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { cn } from 'tailwind-variants';
 
 import { PostDocumentRenderer } from '~/components/domain/post/renderer/post-document-renderer';
 import { Button } from '~/components/ui/primitives/button';
@@ -104,7 +105,7 @@ function IntroductionBody({ introduction, language, collapsible = false }: Props
           type="button"
           appearance="outline"
           tone="neutral"
-          className="mt-2 w-full"
+          className={cn('mt-4 w-full border-border/80', { 'mt-10': expanded })}
           aria-expanded={expanded}
           aria-controls={contentId}
           onClick={() => setExpanded((value) => !value)}

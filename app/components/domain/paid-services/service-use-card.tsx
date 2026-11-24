@@ -192,8 +192,9 @@ export function ServiceUseCard({
           )}
           {deliverables && (
             <div className="space-y-2 border-t border-border-subtle pt-4">
-              <h3 className="text-sm font-semibold">{text.deliverables}</h3>
-              <div className="max-h-32 overflow-y-auto text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
+              {/* NOTE: heading 불필요해보여 주석 처리 */}
+              {/* <h3 className="text-sm font-semibold">{text.deliverables}</h3> */}
+              <div className="max-h-37.5 overflow-y-auto text-sm leading-relaxed wrap-anywhere whitespace-pre-line text-muted-foreground">
                 {deliverables}
               </div>
             </div>
