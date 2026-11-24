@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Link,
   type LoaderFunctionArgs,
@@ -28,7 +28,7 @@ import {
   ServiceUseCard,
   type ServiceUseMode,
 } from '~/components/domain/paid-services/service-use-card';
-import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { PostTranslationNotice } from '~/components/domain/post/post-item/components/post-translation-notice';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import { useDirectServiceRun } from '~/hooks/use-web3/use-direct-service-run';
@@ -41,6 +41,7 @@ import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import { buildServiceInput, serviceInputFields } from '~/lib/paid-services/input';
+import { getServiceContent } from '~/lib/paid-services/localization';
 import type { RunDto, ServiceDto } from '~/lib/paid-services/types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
@@ -49,8 +50,17 @@ export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
 
-function ServiceCover({ service, language }: { service: ServiceDto; language: string }) {
-  const title = serviceText(service.title, language);
+function ServiceCover({
+  service,
+  title,
+  description,
+  translationNotice,
+}: {
+  service: ServiceDto;
+  title: string;
+  description: string;
+  translationNotice?: ReactNode;
+}) {
   return (
     <header
       className={
@@ -88,14 +98,12 @@ function ServiceCover({ service, language }: { service: ServiceDto; language: st
         >
           {title}
         </h1>
-        <p
-          className={
-            styles.summary +
-            ' max-w-prose leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/75'
-          }
-        >
-          {serviceText(service.description, language)}
-        </p>
+        <div className={styles.summary + ' space-y-2'}>
+          <p className="max-w-prose leading-relaxed wrap-anywhere whitespace-pre-line text-foreground/75">
+            {description}
+          </p>
+          {translationNotice}
+        </div>
         <ServiceThumbnailImage
           thumbnail={service.thumbnail}
           alt={title}
@@ -117,6 +125,9 @@ function ServiceDetailContent() {
   const buyer = buyerCopy(language);
   const [params] = useSearchParams();
   const originalPass = params.get('entitlementId');
+  const [originalForLanguage, setOriginalForLanguage] = useState<string | null>(null);
+  const showOriginal = originalForLanguage === language;
+  const content = getServiceContent(service, language, showOriginal);
   const [selectedMode, setSelectedMode] = useState<ServiceUseMode | null>(
     originalPass ? 'PAID' : null,
   );
@@ -277,11 +288,6 @@ function ServiceDetailContent() {
   const mode = direct.pending ? 'DIRECT' : selectedMode;
   const inProgress = direct.locked || submitting || !!run;
   const introduction = service.introduction;
-  const output = service.i18n?.deliverables;
-  const deliverables =
-    output?.[language] ??
-    (service.i18n?.sourceLocale && output?.[service.i18n.sourceLocale]) ??
-    serviceText(output ?? {}, language);
   function chooseMode(next: ServiceUseMode | null) {
     if (locked) return;
     setError('');
@@ -290,7 +296,20 @@ function ServiceDetailContent() {
   }
   return (
     <ServiceShell fullWidthBody>
-      <ServiceCover service={service} language={language} />
+      <ServiceCover
+        service={service}
+        title={content.title}
+        description={content.description}
+        translationNotice={
+          content.hasTranslation && (
+            <PostTranslationNotice
+              sourceLanguage={content.sourceLocale}
+              showOriginal={showOriginal}
+              onToggle={() => setOriginalForLanguage(showOriginal ? null : language)}
+            />
+          )
+        }
+      />
       <div
         className={serviceContentClassName + ' ' + styles.container + ' space-y-8 pb-10'}
       >
@@ -313,6 +332,7 @@ function ServiceDetailContent() {
               <ServiceIntroduction
                 introduction={introduction}
                 language={language}
+                showOriginal={showOriginal}
                 collapsible
               />
             </section>
@@ -320,7 +340,7 @@ function ServiceDetailContent() {
           <ServiceUseCard
             language={language}
             plan={plan}
-            deliverables={deliverables}
+            deliverables={content.deliverables}
             canBuy={Boolean(canBuy)}
             trialRemaining={hasTrial ? (usage?.trialRemaining ?? 0) : 0}
             passRemaining={owned ? usage?.paidRemaining : undefined}
@@ -343,6 +363,7 @@ function ServiceDetailContent() {
                 (schemaValid ? (
                   <ServiceInput
                     schema={service.inputSchema}
+                    translations={content.inputFields}
                     values={values}
                     onChange={setValues}
                     disabled={locked}

@@ -7,6 +7,7 @@ import {
   SERVICE_SINGLE_LINE_MAX_LENGTH,
   serviceInputFields,
 } from '~/lib/paid-services/input';
+import type { ServiceInputFieldTranslations } from '~/lib/paid-services/types';
 
 import { ServiceSelect } from './service-ui';
 
@@ -15,19 +16,23 @@ export function ServiceInput({
   values,
   onChange,
   disabled,
+  translations,
 }: {
   schema: Record<string, unknown>;
   values: Record<string, string | boolean>;
   onChange: (values: Record<string, string | boolean>) => void;
   disabled?: boolean;
+  translations?: ServiceInputFieldTranslations;
 }) {
   const formId = useId();
   return (
     <fieldset data-service-input disabled={disabled} className="grid gap-5">
       {serviceInputFields(schema).map(({ name, field, required }) => {
-        const title = `${field.title ?? name}${required ? ' *' : ''}`;
-        const description =
-          typeof field.description === 'string' && field.description.trim();
+        const translation = translations?.[name];
+        const label = translation?.title || (field.title ?? name);
+        const title = `${label}${required ? ' *' : ''}`;
+        const help = translation?.description || field.description;
+        const description = typeof help === 'string' && help.trim();
         const descriptionId = description ? `${formId}-${name}-description` : undefined;
         const set = (value: string | boolean) => onChange({ ...values, [name]: value });
         let control;

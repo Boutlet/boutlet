@@ -56,3 +56,31 @@ test('all buyer controls reference their own visible description, including acro
     assert.ok(html.includes(`>${properties[name].description}</p>`));
   }
 });
+
+test('translated buyer fields keep their original schema keys, limits and submitted values', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      symbol: { type: 'string', title: '종목', description: '예시 BTC', maxLength: 3 },
+      period: { type: 'string', title: '기간', enum: ['7d', '30d'] },
+    },
+    required: ['symbol'],
+  };
+  const html = renderToStaticMarkup(
+    <ServiceInput
+      schema={schema}
+      values={{ symbol: 'BTC', period: '7d' }}
+      onChange={() => {}}
+      translations={{
+        symbol: { title: 'Asset symbol', description: 'For example BTC.' },
+      }}
+    />,
+  );
+  assert.match(html, /Asset symbol \*/);
+  assert.match(html, /maxLength="3"/i);
+  assert.match(html, /value="BTC"/);
+  assert.match(html, /For example BTC\./);
+  assert.match(html, /기간/);
+  assert.match(html, /7d/);
+  assert.equal(schema.properties.symbol.title, '종목');
+});

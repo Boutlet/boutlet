@@ -87,30 +87,31 @@ model ServiceProviderBinding {
 }
 
 model ServiceVersion {
-  id                  String                  @id @default(cuid()) @db.VarChar(32)
-  serviceId           String                  @db.VarChar(32)
-  service             ServiceProduct          @relation("ServiceVersions", fields: [serviceId], references: [id], onDelete: Restrict)
-  version             Int                     @default(0)
-  providerBindingId   String                  @db.VarChar(32)
-  providerBinding     ServiceProviderBinding  @relation(fields: [providerBindingId], references: [id], onDelete: Restrict)
-  i18n                Json                    @default("{}") @db.JsonB
-  thumbnailFileId     String?                 @db.VarChar(32)
-  thumbnailFile       UserFile?               @relation("ServiceVersionThumbnail", fields: [thumbnailFileId], references: [id], onDelete: SetNull, onUpdate: Restrict)
-  inputSchema         Json                    @default("{}") @db.JsonB
-  outputProfile       String                  @db.VarChar(80)
-  executionPolicy     Json                    @default("{}") @db.JsonB
-  retentionPolicy     Json                    @default("{}") @db.JsonB
-  termsHash           String                  @db.Char(64)
-  publishedAt         DateTime?               @db.Timestamptz(6)
-  createdAt           DateTime                @default(now()) @db.Timestamptz(6)
-  approvedAt          DateTime?               @db.Timestamptz(6)
-  reviewStatus        String                  @default("DRAFT") @db.VarChar(64)
-  sellerAddress       String                  @db.VarChar(120)
-  revenueAnchorPostId String?                 @db.VarChar(32)
-  revenueAnchorPost   Post?                   @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
-  settlementPolicy    Json                    @default("{}") @db.JsonB
+  id                  String                      @id @default(cuid()) @db.VarChar(32)
+  serviceId           String                      @db.VarChar(32)
+  service             ServiceProduct              @relation("ServiceVersions", fields: [serviceId], references: [id], onDelete: Restrict)
+  version             Int                         @default(0)
+  providerBindingId   String                      @db.VarChar(32)
+  providerBinding     ServiceProviderBinding      @relation(fields: [providerBindingId], references: [id], onDelete: Restrict)
+  i18n                Json                        @default("{}") @db.JsonB
+  thumbnailFileId     String?                     @db.VarChar(32)
+  thumbnailFile       UserFile?                   @relation("ServiceVersionThumbnail", fields: [thumbnailFileId], references: [id], onDelete: SetNull, onUpdate: Restrict)
+  inputSchema         Json                        @default("{}") @db.JsonB
+  outputProfile       String                      @db.VarChar(80)
+  executionPolicy     Json                        @default("{}") @db.JsonB
+  retentionPolicy     Json                        @default("{}") @db.JsonB
+  termsHash           String                      @db.Char(64)
+  publishedAt         DateTime?                   @db.Timestamptz(6)
+  createdAt           DateTime                    @default(now()) @db.Timestamptz(6)
+  approvedAt          DateTime?                   @db.Timestamptz(6)
+  reviewStatus        String                      @default("DRAFT") @db.VarChar(64)
+  sellerAddress       String                      @db.VarChar(120)
+  revenueAnchorPostId String?                     @db.VarChar(32)
+  revenueAnchorPost   Post?                       @relation(fields: [revenueAnchorPostId], references: [id], onDelete: Restrict)
+  settlementPolicy    Json                        @default("{}") @db.JsonB
   introduction        ServiceVersionDocument?
-  currentForServices  ServiceProduct[]        @relation("ServiceCurrentVersion")
+  localization        ServiceVersionLocalization?
+  currentForServices  ServiceProduct[]            @relation("ServiceCurrentVersion")
   plans               ServicePlan[]
   orders              ServiceOrder[]
   entitlements        ServiceEntitlement[]
@@ -133,6 +134,23 @@ model ServiceVersionDocument {
   i18nByBlockId    Json?          @db.JsonB
 
   @@map("service_version_documents")
+}
+
+model ServiceVersionLocalization {
+  serviceVersionId String         @id @db.VarChar(32)
+  serviceVersion   ServiceVersion @relation(fields: [serviceVersionId], references: [id], onDelete: Cascade)
+  sourceHash       String         @db.VarChar(64)
+  status           String         @default("PENDING") @db.VarChar(16)
+  attempts         Int            @default(0)
+  nextAttemptAt    DateTime?      @db.Timestamptz(6)
+  leaseToken       String?        @db.VarChar(32)
+  leaseUntil       DateTime?      @db.Timestamptz(6)
+  result           Json?          @db.JsonB
+  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([status, nextAttemptAt], map: "service_version_localizations_due_idx")
+  @@map("service_version_localizations")
 }
 
 model ServiceReviewTest {

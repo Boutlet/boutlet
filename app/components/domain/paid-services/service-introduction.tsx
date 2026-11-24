@@ -14,6 +14,7 @@ type Props = {
   introduction: NonNullable<ServiceDto['introduction']>;
   language: string;
   collapsible?: boolean;
+  showOriginal?: boolean;
 };
 
 /** The version selected by the buyer, seller or reviewer owns both the document and its assets. */
@@ -23,7 +24,12 @@ export function ServiceIntroduction(props: Props) {
   );
 }
 
-function IntroductionBody({ introduction, language, collapsible = false }: Props) {
+function IntroductionBody({
+  introduction,
+  language,
+  collapsible = false,
+  showOriginal = false,
+}: Props) {
   const contentId = useId();
   const clip = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -78,7 +84,7 @@ function IntroductionBody({ introduction, language, collapsible = false }: Props
       children.disconnect();
       restore();
     };
-  }, [collapsible, expanded]);
+  }, [collapsible, expanded, showOriginal]);
   return (
     <div>
       <div
@@ -94,7 +100,7 @@ function IntroductionBody({ introduction, language, collapsible = false }: Props
           bodyRef={body}
           translation={{
             byBlockId: introduction.i18nByBlockId,
-            locale: normalizeLocale(language),
+            locale: showOriginal ? null : normalizeLocale(language),
             postLang: introduction.sourceLocale,
           }}
           presentation={{ variant: 'article' }}
