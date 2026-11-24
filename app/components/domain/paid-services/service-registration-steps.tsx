@@ -43,6 +43,7 @@ import {
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { useUiTranslation } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import {
   exampleSchema,
   isRegistrationPriceInput,
@@ -134,6 +135,8 @@ export function ProductStep({
   walletPath,
   lockedWallet,
   thumbnailField,
+  workspaceDelivery,
+  setWorkspaceDelivery,
 }: {
   locale: ServiceLocale;
   data: ProductFields;
@@ -142,6 +145,8 @@ export function ProductStep({
   walletPath: string;
   lockedWallet?: string;
   thumbnailField?: ReactNode;
+  workspaceDelivery?: boolean;
+  setWorkspaceDelivery?: (value: boolean) => void;
 }) {
   const copy = serviceCopy(locale),
     c = registrationCopy(locale);
@@ -210,6 +215,48 @@ export function ProductStep({
               value={data.deliverables}
               placeholder={c.deliverablesPlaceholder}
               onChange={(e) => set({ deliverables: e.target.value })}
+            />
+          </Field>
+          {setWorkspaceDelivery && (
+            <div className="grid gap-2">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={!!workspaceDelivery}
+                  onChange={(event) => setWorkspaceDelivery(event.target.checked)}
+                />
+                {deliveryText(locale)('v2')}
+              </label>
+              <p className={hint}>{deliveryText(locale)('v2Help')}</p>
+            </div>
+          )}
+          {workspaceDelivery && (
+            <Field title={deliveryText(locale)('deliveryMinutes')}>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={10080}
+                step={1}
+                value={
+                  data.deliveryDeadlineSeconds ? data.deliveryDeadlineSeconds / 60 : ''
+                }
+                onChange={(event) =>
+                  set({ deliveryDeadlineSeconds: Number(event.target.value) * 60 })
+                }
+              />
+              <p className={hint}>{deliveryText(locale)('deadlineHelp')}</p>
+            </Field>
+          )}
+          <Field title={deliveryText(locale)('policy')}>
+            <TextArea
+              rows={3}
+              maxLength={2000}
+              value={data.postCompletionRefundPolicy ?? ''}
+              placeholder={deliveryText(locale)('placeholder')}
+              onChange={(event) =>
+                set({ postCompletionRefundPolicy: event.target.value })
+              }
             />
           </Field>
           {thumbnailField}
@@ -769,29 +816,42 @@ export function ProviderStep({
         <code className="text-sm font-bold break-all">
           GET {fields.status || '/runs/{runId}'}
         </code>
-        <p className={hint}>{c.statusNote}</p>
+        <p className={hint}>
+          {fields.workspaceDelivery ? deliveryText(locale)('statusHelp') : c.statusNote}
+        </p>
         <section className="min-w-0 space-y-3 border-t border-border-subtle pt-4">
-          <h3 className="text-sm font-semibold">{c.resultExample}</h3>
+          <h3 className="text-sm font-semibold">
+            {fields.workspaceDelivery
+              ? deliveryText(locale)('draftExample')
+              : c.resultExample}
+          </h3>
           <pre dir="ltr" className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
             {JSON.stringify(
-              {
-                schemaVersion: '1.0',
-                runId: 'run_example',
-                serviceVersionId: 'version_example',
-                status: 'succeeded',
-                revision: 2,
-                updatedAt: '2026-11-20T09:00:00Z',
-                result: {
-                  profile: 'boutlet-service-result/v1',
-                  resultVersion: 1,
-                  title: c.exampleName,
-                  language: locale,
-                  markdown: '# ' + c.exampleName,
-                  artifacts: [],
-                  generatedAt: '2026-11-20T09:00:00Z',
-                },
-                usage: { unit: 'run', quantity: 1 },
-              },
+              fields.workspaceDelivery
+                ? {
+                    title: c.exampleName,
+                    language: locale,
+                    markdown: '# ' + c.exampleName,
+                    artifacts: [],
+                  }
+                : {
+                    schemaVersion: '1.0',
+                    runId: 'run_example',
+                    serviceVersionId: 'version_example',
+                    status: 'succeeded',
+                    revision: 2,
+                    updatedAt: '2026-11-20T09:00:00Z',
+                    result: {
+                      profile: 'boutlet-service-result/v1',
+                      resultVersion: 1,
+                      title: c.exampleName,
+                      language: locale,
+                      markdown: '# ' + c.exampleName,
+                      artifacts: [],
+                      generatedAt: '2026-11-20T09:00:00Z',
+                    },
+                    usage: { unit: 'run', quantity: 1 },
+                  },
               null,
               2,
             )}

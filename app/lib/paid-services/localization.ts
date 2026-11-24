@@ -15,6 +15,7 @@ export function getServiceContent(
   const introduction = service.introduction;
   const sourceLocale = service.i18n?.sourceLocale ?? introduction?.sourceLocale;
   const deliverables = service.i18n?.deliverables;
+  const policy = service.i18n?.postCompletionRefundPolicy;
   const inputFields = service.inputFieldTranslations?.[locale];
   const hasDetailsTranslation =
     !!sourceLocale &&
@@ -22,7 +23,8 @@ export function getServiceContent(
     (Boolean(
       service.title[locale]?.trim() ||
       service.description[locale]?.trim() ||
-      deliverables?.[locale]?.trim(),
+      deliverables?.[locale]?.trim() ||
+      policy?.[locale]?.trim(),
     ) ||
       Object.values(inputFields ?? {}).some((field) => field.title || field.description));
   const hasIntroductionTranslation = Boolean(
@@ -51,6 +53,7 @@ export function getServiceContent(
     title: text(service.title),
     description: text(service.description),
     deliverables: text(deliverables),
+    ...(policy && { postCompletionRefundPolicy: text(policy) }),
     inputFields: showOriginal || locale === sourceLocale ? undefined : inputFields,
   };
 }

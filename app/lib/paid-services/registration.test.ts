@@ -244,3 +244,38 @@ test('binding fields retain custom queries, runId mapping and optional cancel op
     'badOrigin',
   );
 });
+
+test('workspace versions explicitly enable delivery and can clear a prior refund policy', () => {
+  const fields = {
+    origin: 'https://api.example.com',
+    execute: '/start',
+    status: '/runs/{runId}',
+    audience: 'service:test',
+  };
+  assert.equal(
+    (buildProvider({ ...fields, workspaceDelivery: true }, {}).capabilities as any)
+      .workspaceDelivery,
+    true,
+  );
+  assert.equal(readProvider(buildProvider(fields, {})).workspaceDelivery, undefined);
+  const existing = {
+    title: { ko: '서비스' },
+    description: { ko: '설명' },
+    i18n: {
+      title: { ko: '서비스' },
+      description: { ko: '설명' },
+      sourceLocale: 'ko' as const,
+      postCompletionRefundPolicy: { ko: '다른 결과물', en: 'Different delivery' },
+    },
+  };
+  assert.deepEqual(
+    serviceRegistrationText('서비스', '설명', 'ko', existing, '제공', '다른 결과물')
+      .postCompletionRefundPolicy,
+    existing.i18n.postCompletionRefundPolicy,
+  );
+  assert.equal(
+    serviceRegistrationText('서비스', '설명', 'ko', existing, '제공', ' ')
+      .postCompletionRefundPolicy,
+    null,
+  );
+});

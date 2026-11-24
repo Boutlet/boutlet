@@ -1,15 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDown, ArrowRight } from 'lucide-react';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import {
   Link,
   type LoaderFunctionArgs,
   useLoaderData,
+  useLocation,
   useSearchParams,
 } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { DeliveryProgress } from '~/components/domain/paid-services/service-delivery-progress';
 import styles from '~/components/domain/paid-services/service-detail.module.css';
 import { ServiceInput } from '~/components/domain/paid-services/service-input';
 import { ServiceIntroduction } from '~/components/domain/paid-services/service-introduction';
@@ -31,6 +40,7 @@ import {
 import { PostTranslationNotice } from '~/components/domain/post/post-item/components/post-translation-notice';
 import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
+import { useServiceDeliveryEvents } from '~/hooks/use-service-delivery-events';
 import { useDirectServiceRun } from '~/hooks/use-web3/use-direct-service-run';
 import {
   buyerCopy,
@@ -125,6 +135,7 @@ function ServiceDetailContent() {
   const buyer = buyerCopy(language);
   const [params] = useSearchParams();
   const originalPass = params.get('entitlementId');
+  const restartFrom: unknown = useLocation().state?.restartFrom;
   const [originalForLanguage, setOriginalForLanguage] = useState<string | null>(null);
   const showOriginal = originalForLanguage === language;
   const content = getServiceContent(service, language, showOriginal);
@@ -153,6 +164,11 @@ function ServiceDetailContent() {
   const [values, setValues] = useState<Record<string, string | boolean>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const markerKey = 'service-work:' + viewerId + ':' + service.versionId;
+  const [restoredRun, setRestoredRun] = useState<{
+    id: string;
+    source: 'TRIAL' | 'PAID';
+  } | null>(null);
   const [submitted, setSubmitted] = useState<RunDto | null>(null);
   const submittingRef = useRef(false);
   const operation = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -178,11 +194,41 @@ function ServiceDetailContent() {
     !originalPass && trialEnabled && usage && usage.trialRemaining > 0,
   );
   const hasPass = Boolean(usage?.entitlementId);
+  useEffect(() => {
+    if (!viewerId) return;
+    try {
+      const mark = JSON.parse(sessionStorage.getItem(markerKey) ?? 'null');
+      if (
+        mark &&
+        /^[A-Za-z0-9_-]{1,64}$/.test(mark.id) &&
+        ['TRIAL', 'PAID'].includes(mark.source)
+      ) {
+        setRestoredRun(mark);
+        setSelectedMode(mark.source);
+      }
+    } catch {
+      /* Tracking is also available in buyer history. */
+    }
+  }, [markerKey, viewerId]);
+  const trackRun = useCallback(
+    (run: RunDto | null) => {
+      const marker = run ? { id: run.id, source: run.source } : null;
+      setSubmitted(run);
+      setRestoredRun(marker);
+      try {
+        if (marker) sessionStorage.setItem(markerKey, JSON.stringify(marker));
+        else sessionStorage.removeItem(markerKey);
+      } catch {
+        /* The run remains accessible in buyer history. */
+      }
+    },
+    [markerKey],
+  );
+  const runId = submitted?.id ?? restoredRun?.id;
   const tracking = useQuery({
-    queryKey: ['service-detail-run', viewerId, submitted?.id],
-    queryFn: ({ signal }) =>
-      serviceRequest<RunDto>(`service-runs/${submitted!.id}`, { signal }),
-    enabled: !!submitted && !terminalServiceRunStatuses.has(submitted.status),
+    queryKey: ['service-detail-run', viewerId, runId],
+    queryFn: ({ signal }) => serviceRequest<RunDto>(`service-runs/${runId}`, { signal }),
+    enabled: !!runId,
     initialData: submitted ?? undefined,
     gcTime: 0,
     staleTime: 3000,
@@ -191,8 +237,30 @@ function ServiceDetailContent() {
       state.data && terminalServiceRunStatuses.has(state.data.status) ? false : 4000,
   });
   const run = tracking.data ?? submitted;
+  useServiceDeliveryEvents(
+    run?.workspace && !terminalServiceRunStatuses.has(run.status)
+      ? 'service-workspaces/' + run.id + '/events'
+      : null,
+    tracking.refetch,
+  );
+  useEffect(() => {
+    if (
+      restoredRun &&
+      tracking.error instanceof ServiceApiError &&
+      [403, 404].includes(tracking.error.status)
+    )
+      trackRun(null);
+  }, [tracking.error, restoredRun, trackRun]);
   const processing = Boolean(run && !terminalServiceRunStatuses.has(run.status));
   const terminalId = run && !processing ? run.id : null;
+  const { newRun, saved, failed, status: directStatus } = direct;
+  useEffect(() => {
+    if (!restartFrom) return;
+    if (terminalId === restartFrom) trackRun(null);
+    else if (directStatus?.runId === restartFrom && (saved || failed)) newRun();
+    else return;
+    setSelectedMode(null);
+  }, [restartFrom, terminalId, trackRun, directStatus?.runId, saved, failed, newRun]);
   const { refetch: refreshUsage } = availability;
   useEffect(() => {
     if (terminalId) void refreshUsage();
@@ -260,7 +328,7 @@ function ServiceDetailContent() {
         body: { ...request, idempotencyKey: operation.current.key },
       });
       operation.current = null;
-      setSubmitted(created);
+      trackRun(created);
       void refreshUsage();
     } catch (e) {
       if (e instanceof ServiceApiError && e.code === 'RUN_ALREADY_ACTIVE')
@@ -286,7 +354,27 @@ function ServiceDetailContent() {
   const locked = submitting || processing || direct.locked || !direct.restored;
   const owned = hasPass && (!originalPass || usage.entitlementId === originalPass);
   const mode = direct.pending ? 'DIRECT' : selectedMode;
-  const inProgress = direct.locked || submitting || !!run;
+  const inProgress = direct.locked || submitting || !!run || !!restoredRun;
+  const hasSeenUnfunded = useRef(false);
+  const [showPaidStep, setShowPaidStep] = useState(false);
+  useLayoutEffect(() => {
+    if (!direct.locked) {
+      hasSeenUnfunded.current = false;
+      setShowPaidStep(false);
+      return;
+    }
+    if (!direct.funded) {
+      hasSeenUnfunded.current = true;
+      return;
+    }
+    if (!hasSeenUnfunded.current) return;
+    hasSeenUnfunded.current = false;
+    setShowPaidStep(true);
+    const timer = setTimeout(() => setShowPaidStep(false), 450);
+    return () => clearTimeout(timer);
+  }, [direct.locked, direct.funded]);
+  const showPayment = direct.locked && (!direct.funded || showPaidStep);
+  const stage = inProgress ? (showPayment ? 3 : 4) : null;
   const introduction = service.introduction;
   function chooseMode(next: ServiceUseMode | null) {
     if (locked) return;
@@ -349,7 +437,10 @@ function ServiceDetailContent() {
             usageError={availability.isError}
             onRefresh={() => void refreshUsage()}
             mode={mode}
-            progress={inProgress}
+            progress={stage}
+            stats={service.deliveryStats}
+            deliveryDeadlineSeconds={service.deliveryDeadlineSeconds}
+            refundPolicy={content.postCompletionRefundPolicy}
             onChoose={chooseMode}
           >
             <form
@@ -384,6 +475,8 @@ function ServiceDetailContent() {
                     plan={plan}
                     onSelect={setSelectedPlan}
                     direct={direct}
+                    stats={service.deliveryStats}
+                    showPayment={showPayment}
                     disabled={submitting || processing || !schemaValid || !canBuy}
                     signedIn={!!viewerId}
                     onNewRun={() => {
@@ -423,12 +516,28 @@ function ServiceDetailContent() {
                   )}
                 </div>
               )}
-              {mode !== 'DIRECT' && submitting && (
+              {mode !== 'DIRECT' && (submitting || (restoredRun && !run)) && (
                 <p role="status" className="text-sm font-semibold text-brand-text">
                   {text.preparing}
                 </p>
               )}
-              {run && (
+              {run?.workspace && (
+                <DeliveryProgress
+                  language={language}
+                  mode={run.source}
+                  workspace={run.workspace}
+                  stats={service.deliveryStats}
+                  onAgain={
+                    processing
+                      ? undefined
+                      : () => {
+                          trackRun(null);
+                          setSelectedMode(null);
+                        }
+                  }
+                />
+              )}
+              {run && !run.workspace && (
                 <div className="grid gap-3" aria-live="polite">
                   <p className="text-sm font-semibold">
                     {runLabel(run.status, language)}
@@ -453,7 +562,7 @@ function ServiceDetailContent() {
                       type="button"
                       appearance="outline"
                       onClick={() => {
-                        setSubmitted(null);
+                        trackRun(null);
                         setSelectedMode(null);
                       }}
                     >

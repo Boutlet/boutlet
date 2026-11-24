@@ -3,7 +3,7 @@ import { type Address, type Hex, keccak256, sha256, stringToHex } from 'viem';
 import { ServiceApiError } from './client';
 import { serviceResourcePath } from './paths';
 import { type ServiceChallenge, validatedServiceAuthorization } from './payment';
-import type { ServicePlanDto } from './types';
+import type { ServicePlanDto, ServiceWorkspace } from './types';
 
 const scheme = 'boutlet-service-escrow-v1';
 const identifier = /^[A-Za-z0-9_-]{1,64}$/;
@@ -19,6 +19,17 @@ export type DirectStatus = {
   orderId: string;
   statusUrl: string;
   resultUrl: string | null;
+  workspace?: ServiceWorkspace | null;
+  paymentPhase?:
+    | 'awaiting_signature'
+    | 'signed'
+    | 'submitted'
+    | 'mined'
+    | 'confirmed'
+    | 'expired'
+    | 'failed';
+  depositTxHash?: string | null;
+  refundStatus?: string | null;
   paymentStatus:
     | 'payment_required'
     | 'payment_confirming'
@@ -89,10 +100,21 @@ export function hasSavedResult(status?: DirectStatus | null) {
   );
 }
 
+export function waitingForRefund(status?: DirectStatus | null) {
+  return (
+    !!status?.workspace &&
+    ['FAILED', 'EXPIRED'].includes(status.workspace.status) &&
+    status.refundStatus !== 'refunded' &&
+    status.paymentStatus === 'funded'
+  );
+}
+
 export function directFailed(status?: DirectStatus | null) {
   return !!(
     status &&
     (['expired', 'failed'].includes(status.paymentStatus) ||
+      status.workspace?.status === 'EXPIRED' ||
+      status.workspace?.status === 'FAILED' ||
       ['failed', 'failed_final', 'canceled', 'cancelled'].includes(status.runStatus))
   );
 }
@@ -169,7 +191,7 @@ export async function getDirectStatus(requestId: string, signal?: AbortSignal) {
     status: readStatus(await response.json(), requestId),
     retryMs: Math.min(
       60_000,
-      Math.max(3_000, (Number(response.headers.get('Retry-After')) || 3) * 1000),
+      Math.max(1_000, (Number(response.headers.get('Retry-After')) || 3) * 1000),
     ),
   };
 }

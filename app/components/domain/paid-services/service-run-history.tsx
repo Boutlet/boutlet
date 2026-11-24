@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText, runLocation } from '~/lib/paid-services/delivery';
 import type { RunDto } from '~/lib/paid-services/types';
 
 import { BuyerTime, type ServicePage, useBuyerPages } from './buyer-history';
@@ -28,11 +29,7 @@ function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }
         return (
           <li key={run.id}>
             <Link
-              to={
-                run.resultId
-                  ? `/services/results/${run.resultId}`
-                  : `/services/runs/${run.id}`
-              }
+              to={runLocation(run)}
               className="flex min-w-0 items-center gap-3 rounded-md py-3 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-brand-ring"
             >
               <span className="rounded-md bg-muted p-2 text-muted-foreground">
@@ -46,7 +43,9 @@ function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }
                 </span>
               </span>
               <span className="text-xs text-muted-foreground">
-                {runLabel(run.status, language)}
+                {run.workspace
+                  ? deliveryText(language)(run.workspace.status)
+                  : runLabel(run.status, language)}
               </span>
               <ChevronRight
                 className="size-4 shrink-0 text-muted-foreground"

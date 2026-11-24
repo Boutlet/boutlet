@@ -15,12 +15,14 @@ import {
   PopoverTrigger,
 } from '~/components/ui/primitives/popover';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import { purchaseCopy } from '~/lib/paid-services/purchase-copy';
-import type { ServicePlanDto } from '~/lib/paid-services/types';
+import type { DeliveryStats, ServicePlanDto } from '~/lib/paid-services/types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
+import { DeliveryFacts } from './service-delivery-progress';
 import styles from './service-detail.module.css';
 
 export type ServiceUseMode = 'DIRECT' | 'TRIAL' | 'PAID';
@@ -38,7 +40,10 @@ type Props = {
   usageError: boolean;
   onRefresh: () => void;
   mode: ServiceUseMode | null;
-  progress: boolean;
+  progress: 3 | 4 | null;
+  deliveryDeadlineSeconds?: number | null;
+  stats?: DeliveryStats;
+  refundPolicy?: string;
   onChoose: (mode: ServiceUseMode | null) => void;
   children: ReactNode;
 };
@@ -88,6 +93,9 @@ export function ServiceUseCard({
   onRefresh,
   mode,
   progress,
+  deliveryDeadlineSeconds,
+  stats,
+  refundPolicy,
   onChoose,
   children,
 }: Props) {
@@ -99,7 +107,9 @@ export function ServiceUseCard({
   const entryRef = useRef<HTMLElement | null>(null);
   const userSwitched = useRef(false);
   const previouslyProcessing = useRef(false);
-  const stage = progress ? 'progress' : mode ? 'input' : 'overview';
+  const stage =
+    progress === 3 ? 'payment' : progress === 4 ? 'work' : mode ? 'input' : 'overview';
+  const delivery = deliveryText(language);
   const titles = { DIRECT: text.paidEntry, TRIAL: text.trialEntry, PAID: text.passEntry };
 
   useLayoutEffect(() => {
@@ -131,7 +141,7 @@ export function ServiceUseCard({
   useLayoutEffect(() => {
     const resuming =
       previouslyProcessing.current && document.activeElement === document.body;
-    previouslyProcessing.current = stage === 'progress';
+    previouslyProcessing.current = stage === 'payment' || stage === 'work';
     if (!userSwitched.current && !resuming) return;
     userSwitched.current = false;
     if (stage === 'input') {
@@ -174,7 +184,7 @@ export function ServiceUseCard({
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex-1 text-lg font-bold">{text.options}</h2>
-            <span className="text-xs text-muted-foreground">1 / 2</span>
+            <span className="text-xs text-muted-foreground">1 / 4</span>
             {canBuy && <PaymentHelp language={language} />}
           </div>
           {plan && canBuy && (
@@ -199,6 +209,11 @@ export function ServiceUseCard({
               </div>
             </div>
           )}
+          <DeliveryFacts
+            language={language}
+            seconds={deliveryDeadlineSeconds}
+            stats={deliveryDeadlineSeconds ? stats : undefined}
+          />
           <div className="grid gap-2">
             {canBuy && (
               <Button
@@ -271,11 +286,16 @@ export function ServiceUseCard({
                 </Button>
               )}
               <h2 className="flex-1 text-lg font-bold">
-                {progress ? text.use : mode && titles[mode]}
+                {progress
+                  ? delivery(progress === 3 ? 'payment' : 'work')
+                  : mode && titles[mode]}
               </h2>
-              {!progress && <span className="text-xs text-muted-foreground">2 / 2</span>}
+              <span className="text-xs text-muted-foreground">{progress ?? 2} / 4</span>
               {!progress && mode === 'DIRECT' && <PaymentHelp language={language} />}
             </div>
+            {!progress && (
+              <DeliveryFacts language={language} seconds={deliveryDeadlineSeconds} />
+            )}
             {children}
           </div>
         )}
@@ -284,9 +304,16 @@ export function ServiceUseCard({
         <div className="space-y-1 px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
           <h3 className="font-medium text-foreground">{purchaseCopy(language).terms}</h3>
           <p>
+            {deliveryDeadlineSeconds && <>{delivery('refundNote')} </>}
             {copy.escrow} {copy.refundWindow(escrowPlan.refundWindowSeconds / 86400)}
           </p>
         </div>
+      )}
+      {refundPolicy && (
+        <section className="space-y-1 px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
+          <h3 className="font-medium text-foreground">{delivery('policy')}</h3>
+          <p className="wrap-anywhere whitespace-pre-line">{refundPolicy}</p>
+        </section>
       )}
     </aside>
   );

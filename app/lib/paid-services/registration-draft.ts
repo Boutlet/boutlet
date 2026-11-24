@@ -108,6 +108,12 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
       title,
       description,
       deliverables: typeof deliverables === 'string' ? deliverables : '',
+      ...(typeof product.deliveryDeadlineSeconds === 'number' && {
+        deliveryDeadlineSeconds: product.deliveryDeadlineSeconds,
+      }),
+      ...(typeof product.postCompletionRefundPolicy === 'string' && {
+        postCompletionRefundPolicy: product.postCompletionRefundPolicy,
+      }),
       prices,
       wallet,
       visibility,
@@ -119,6 +125,7 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
     provider: restoredBinding
       ? readProvider(restoredBinding)
       : {
+          ...(provider.workspaceDelivery === true && { workspaceDelivery: true }),
           origin: provider.origin,
           execute: provider.execute,
           status: provider.status,

@@ -1,21 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { paywallReaderCopy } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { toast } from '~/components/ui/primitives/toast';
+import { useServiceDeliveryEvents } from '~/hooks/use-service-delivery-events';
 import { buyerCopy } from '~/lib/paid-services/buyer';
 import { ServiceApiError } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import {
   type DirectBody,
   directFailed,
   type DirectStatus,
+  getDirectStatus,
   hasSavedResult,
   postDirect,
   reconcileDirectRun,
   type SignedDelivery,
   verifyDirectQuote,
+  waitingForRefund,
 } from '~/lib/paid-services/direct';
 import type { ServicePlanDto } from '~/lib/paid-services/types';
 import { WalletConnectionCancelled } from '~/lib/web3/external-wallet-controller';
@@ -84,8 +88,9 @@ export function useDirectServiceRun(
 
   const tracking = useQuery({
     queryKey: ['direct-service-status', viewerId, pending?.requestId],
-    enabled: !!viewerId && !!pending && !phase,
+    enabled: !!viewerId && !!pending,
     queryFn: async ({ signal }) => {
+      if (phase === 'delivering') return getDirectStatus(pending!.requestId, signal);
       const replay = delivery.current;
       const result = await reconcileDirectRun(
         serviceId,
@@ -104,16 +109,37 @@ export function useDirectServiceRun(
     staleTime: 0,
     retry: false,
     refetchInterval: ({ state: { data, error } }) => {
-      if (hasSavedResult(data?.status) || directFailed(data?.status)) return false;
+      if (
+        data?.status &&
+        (hasSavedResult(data.status) ||
+          (directFailed(data.status) && !waitingForRefund(data.status)))
+      )
+        return false;
       if (error instanceof ServiceApiError && [401, 403, 404].includes(error.status))
         return false;
       return data?.retryMs ?? 4_000;
     },
   });
-  const status = tracking.data?.status ?? initial;
+  useServiceDeliveryEvents(
+    pending &&
+      !hasSavedResult(tracking.data?.status) &&
+      !(directFailed(tracking.data?.status) && !waitingForRefund(tracking.data?.status))
+      ? 'x402/service-requests/' + pending.requestId + '/events'
+      : null,
+    tracking.refetch,
+  );
+  // A confirmed POST may arrive before the next subscription/poll response.
+  const status =
+    initial?.paymentStatus === 'funded' &&
+    tracking.data?.status.paymentStatus !== 'funded'
+      ? initial
+      : (tracking.data?.status ?? initial);
   const saved = hasSavedResult(status);
   const failed = directFailed(status);
   const finished = saved || failed;
+  const funded = status?.paymentStatus === 'funded';
+  const paymentText = deliveryText(language);
+  const paidTitle = paymentText('paid');
   function progressLabel() {
     if (phase === 'preparing') return text.preparing;
     if (phase === 'signing') return checkout.signing;
@@ -121,7 +147,10 @@ export function useDirectServiceRun(
     if (failed) return status.paymentStatus === 'expired' ? buyer.expired : copy.failed;
     if (!pending) return '';
     if (tracking.isError) return text.reconnecting;
-    if (status?.paymentStatus !== 'funded') return buyer.paymentPending;
+    if (status?.paymentStatus !== 'funded')
+      return status?.paymentPhase === 'mined'
+        ? paymentText('mined')
+        : buyer.paymentPending;
     return status.runStatus === 'validating' || status.runStatus === 'succeeded'
       ? text.saving
       : text.running;
@@ -130,6 +159,16 @@ export function useDirectServiceRun(
 
   useEffect(() => {
     if (!progress) return;
+    if (funded) {
+      if (toastId.current)
+        toast.update(toastId.current, {
+          title: paidTitle,
+          type: 'success',
+          timeout: 4500,
+        });
+      toastId.current = null;
+      return;
+    }
     if (!toastId.current) {
       if (finished) return;
       toastId.current = toast.add({ title: progress, type: 'loading', timeout: 0 });
@@ -141,7 +180,7 @@ export function useDirectServiceRun(
       });
       if (finished) toastId.current = null;
     }
-  }, [progress, saved, failed, finished]);
+  }, [progress, saved, failed, finished, funded, paidTitle]);
 
   async function run(plan: ServicePlanDto, input: Record<string, unknown>) {
     if (!viewerId || !restored || busy.current || pending) return;
@@ -235,14 +274,14 @@ export function useDirectServiceRun(
       if (alive.current) setPhase(null);
     }
   }
-  function newRun() {
+  const newRun = useCallback(() => {
     if (!finished) return;
     storePending(storageKey, null);
     setPending(null);
     setInitial(null);
     setError('');
     delivery.current = null;
-  }
+  }, [finished, storageKey]);
   return {
     run,
     newRun,
@@ -251,6 +290,8 @@ export function useDirectServiceRun(
     pending,
     status,
     saved,
+    phase,
+    funded,
     failed,
     error,
     clearError: () => setError(''),

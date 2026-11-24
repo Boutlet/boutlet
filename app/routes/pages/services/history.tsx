@@ -22,6 +22,7 @@ import { Button } from '~/components/ui/primitives/button';
 import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText, runLocation } from '~/lib/paid-services/delivery';
 import type { ResultDto, RunDto } from '~/lib/paid-services/types';
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'history');
 export const headers = () => SERVICE_PRIVATE_HEADERS;
@@ -74,7 +75,7 @@ function HistoryList({
           {runs.map((run) => (
             <Link
               key={run.id}
-              to={`/services/runs/${run.id}`}
+              to={runLocation(run)}
               className="hover:bg-surface-hover flex items-center gap-3 rounded-xl border border-border-subtle bg-surface p-4"
             >
               <ActivityIcon
@@ -86,8 +87,10 @@ function HistoryList({
                   {serviceText(run.serviceTitle ?? {}, language) || copy.service}
                 </strong>
                 <span className="text-xs text-muted-foreground">
-                  {runLabel(run.status, language)} ·{' '}
-                  {run.source === 'TRIAL' ? buyer.trial : buyer.paid}
+                  {run.workspace
+                    ? deliveryText(language)(run.workspace.status)
+                    : runLabel(run.status, language)}{' '}
+                  · {run.source === 'TRIAL' ? buyer.trial : buyer.paid}
                 </span>
               </span>
               <ChevronRight
@@ -111,7 +114,11 @@ function HistoryList({
           {list.items.map((result) => (
             <Link
               key={result.id}
-              to={`/services/results/${result.id}`}
+              to={
+                result.workspaceId
+                  ? `/services/workspaces/${result.workspaceId}`
+                  : `/services/results/${result.id}`
+              }
               className="hover:bg-surface-hover flex min-w-0 flex-col items-start gap-3 rounded-2xl border border-border-subtle bg-surface p-5"
             >
               <span className="inline-flex items-center gap-2 text-xs font-medium text-brand-text">

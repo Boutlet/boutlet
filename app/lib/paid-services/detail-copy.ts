@@ -1,5 +1,5 @@
 const en = {
-  payAndRun: (price: string) => `Pay ${price} and run`,
+  payAndRun: (price: string) => `Pay ${price} and request`,
   busy: (seconds: number) =>
     `Another request is active. Try again in ${seconds} seconds.`,
   preparing: 'Preparing your request…',
@@ -28,8 +28,8 @@ const en = {
   pass: 'Purchased pass',
   left: (n: number) => `${n} remaining`,
   owned: (n: string) => `${n} available`,
-  runFree: 'Run with free trial',
-  runPaid: 'Use one pass',
+  runFree: 'Request with free trial',
+  runPaid: 'Request with one pass',
   select: 'Select how to run',
   purchase: 'Get a pass',
   login: 'Sign in',
@@ -39,7 +39,7 @@ const en = {
   active: 'A run is already in progress. You can open it in your recent activity.',
 };
 const ko: typeof en = {
-  payAndRun: (price) => `${price} 결제하고 실행`,
+  payAndRun: (price) => `${price} 결제하고 요청하기`,
   busy: (seconds) => `진행 중인 요청이 있어요. ${seconds}초 후에 다시 시도해 주세요.`,
   preparing: '요청을 준비하고 있어요…',
   running: '서비스를 실행하고 있어요…',
@@ -67,8 +67,8 @@ const ko: typeof en = {
   pass: '보유 이용권',
   left: (n) => `${n}회 남음`,
   owned: (n) => `${n}회 보유`,
-  runFree: '무료 체험으로 실행',
-  runPaid: '이용권 1회로 실행',
+  runFree: '무료 체험으로 요청하기',
+  runPaid: '이용권으로 요청하기',
   select: '이용 방식을 선택하세요',
   purchase: '이용권 구매하기',
   login: '로그인',
@@ -79,7 +79,7 @@ const ko: typeof en = {
   active: '이미 진행 중인 실행이 있어요. 최근 이용 내역에서 상태를 확인해 주세요.',
 };
 const ja: typeof en = {
-  payAndRun: (price) => `${price}を支払って実行`,
+  payAndRun: (price) => `${price}を支払って依頼`,
   busy: (seconds) =>
     `進行中のリクエストがあります。${seconds}秒後にもう一度お試しください。`,
   preparing: 'リクエストを準備しています…',
@@ -108,8 +108,8 @@ const ja: typeof en = {
   pass: '保有チケット',
   left: (n) => `残り${n}回`,
   owned: (n) => `${n}回分保有`,
-  runFree: '無料体験で実行',
-  runPaid: 'チケット1回分で実行',
+  runFree: '無料体験で依頼',
+  runPaid: 'チケットで依頼',
   select: '利用方法を選択してください',
   purchase: 'チケットを購入',
   login: 'ログイン',

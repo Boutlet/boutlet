@@ -7,10 +7,12 @@ import { Button } from '~/components/ui/primitives/button';
 import type { useDirectServiceRun } from '~/hooks/use-web3/use-direct-service-run';
 import { buyerCopy } from '~/lib/paid-services/buyer';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
-import type { ServicePlanDto } from '~/lib/paid-services/types';
+import type { DeliveryStats, ServicePlanDto } from '~/lib/paid-services/types';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
 
+import { DeliveryProgress, PaymentProgress } from './service-delivery-progress';
 import { ServiceError } from './service-ui';
 import { servicePrice } from './service-widget';
 
@@ -23,6 +25,8 @@ export function ServicePurchaseCard({
   disabled,
   signedIn,
   onNewRun,
+  stats,
+  showPayment,
 }: {
   language: string;
   plans: ServicePlanDto[];
@@ -32,6 +36,8 @@ export function ServicePurchaseCard({
   disabled: boolean;
   signedIn: boolean;
   onNewRun: () => void;
+  stats?: DeliveryStats;
+  showPayment: boolean;
 }) {
   const copy = serviceCopy(language);
   const text = serviceDetailCopy(language);
@@ -42,6 +48,35 @@ export function ServicePurchaseCard({
     priceDisplay: formatUnits(BigInt(p.priceAtomic), p.tokenDecimals),
     network: p.networkName ?? `Chain ${p.chainId}`,
   }));
+  const t = deliveryText(language);
+  const workspace = direct.status?.workspace;
+  if (!showPayment && workspace && direct.locked)
+    return (
+      <DeliveryProgress
+        language={language}
+        mode="DIRECT"
+        workspace={workspace}
+        stats={stats}
+        refundStatus={direct.status?.refundStatus}
+        onAgain={direct.failed || direct.saved ? onNewRun : undefined}
+      >
+        <Link
+          className="text-sm text-brand-text"
+          to={'/services/orders/' + direct.status!.orderId}
+        >
+          {copy.details}
+        </Link>
+      </DeliveryProgress>
+    );
+  const paymentStep = direct.funded
+    ? 4
+    : direct.status?.paymentPhase === 'mined'
+      ? 2
+      : direct.status?.paymentPhase === 'submitted' ||
+          direct.phase === 'delivering' ||
+          direct.pending
+        ? 1
+        : 0;
   return (
     <div className="grid min-w-0 gap-3">
       {plan && !direct.locked && (
@@ -53,7 +88,17 @@ export function ServicePurchaseCard({
           />
         </fieldset>
       )}
-      {direct.progress && (
+      {direct.locked && showPayment && (
+        <PaymentProgress
+          language={language}
+          stage={paymentStep}
+          price={plan ? servicePrice(plan) : undefined}
+          network={plan?.networkName ?? (plan && 'Chain ' + plan.chainId)}
+          message={direct.funded ? t('paid') : direct.progress}
+          failed={direct.failed}
+        />
+      )}
+      {direct.progress && !showPayment && (
         <p role="status" className="text-sm font-semibold text-brand-text">
           {direct.progress}
         </p>

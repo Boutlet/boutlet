@@ -6,6 +6,7 @@ import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
 import { BuyerTime } from '~/components/domain/paid-services/buyer-history';
+import { DeliveryProgress } from '~/components/domain/paid-services/service-delivery-progress';
 import {
   privateServiceMeta,
   ServiceError,
@@ -14,6 +15,7 @@ import {
 import { serviceText } from '~/components/domain/paid-services/service-widget';
 import { Button } from '~/components/ui/primitives/button';
 import { TextArea } from '~/components/ui/primitives/text-area';
+import { useServiceDeliveryEvents } from '~/hooks/use-service-delivery-events';
 import { useServicePayment } from '~/hooks/use-web3/use-service-payment';
 import { useServicePaymentToast } from '~/hooks/use-web3/use-service-payment-toast';
 import { isWalletRequestCancelled } from '~/hooks/use-web3/utils/paywall-payment';
@@ -26,11 +28,13 @@ import {
 } from '~/lib/paid-services/buyer';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import {
   directFailed,
   getDirectStatus,
   hasSavedResult,
+  waitingForRefund,
 } from '~/lib/paid-services/direct';
 import type { OrderDto } from '~/lib/paid-services/types';
 import { WalletConnectionCancelled } from '~/lib/web3/external-wallet-controller';
@@ -57,12 +61,23 @@ function ServiceOrderPageContent() {
     queryFn: ({ signal }) => getDirectStatus(order.requestId!, signal),
     gcTime: 0,
     retry: false,
-    refetchInterval: ({ state: { data, error } }) =>
-      error || directFailed(data?.status) || hasSavedResult(data?.status)
+    refetchInterval: ({ state: { data } }) =>
+      (directFailed(data?.status) && !waitingForRefund(data?.status)) ||
+      hasSavedResult(data?.status)
         ? false
         : (data?.retryMs ?? 4000),
   });
   const directStatus = requestQuery.data?.status;
+  const workspace = directStatus?.workspace ?? order.workspace;
+  useServiceDeliveryEvents(
+    direct &&
+      order.requestId &&
+      !hasSavedResult(directStatus) &&
+      !(directFailed(directStatus) && !waitingForRefund(directStatus))
+      ? 'x402/service-requests/' + order.requestId + '/events'
+      : null,
+    requestQuery.refetch,
+  );
   const directResult = hasSavedResult(directStatus) ? directStatus.resultId : null;
   const runId = directStatus?.runId ?? order.runId;
   const confirmed = order.status === 'FUNDED' && (direct || !!order.entitlementId);
@@ -158,7 +173,9 @@ function ServiceOrderPageContent() {
       {error && <ServiceError message={copy.failed} />}
       <section className="rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7">
         <p className="text-sm font-semibold text-brand-text">
-          {orderLabel(order, data.language)}
+          {directStatus?.paymentStatus === 'funded' && order.status === 'PAYMENT_PENDING'
+            ? deliveryText(data.language)('paid')
+            : orderLabel(order, data.language)}
         </p>
         <p className="mt-2 text-3xl font-bold tabular-nums">{orderPrice(order)}</p>
         <dl className="my-5 grid gap-3 border-y border-border-subtle py-5 text-sm [&_dd]:break-all [&_dt]:text-muted-foreground [&>div]:flex [&>div]:flex-wrap [&>div]:justify-between [&>div]:gap-x-4">
@@ -192,21 +209,34 @@ function ServiceOrderPageContent() {
         {order.status === 'OPEN' && (
           <p className="mb-3 text-sm text-muted-foreground">{copy.escrow}</p>
         )}
-        {awaitingPass && (
+        {awaitingPass && directStatus?.paymentStatus !== 'funded' && (
           <p className="mb-3 text-sm text-muted-foreground">{copy.pending}</p>
         )}
+        {direct && workspace && (
+          <div className="mb-4 max-w-md">
+            <DeliveryProgress
+              workspace={workspace}
+              language={data.language}
+              mode="DIRECT"
+              refundStatus={directStatus?.refundStatus}
+            />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          {results.map((result) => (
-            <Button
-              key={result.id}
-              appearance="outline"
-              nativeButton={false}
-              render={<Link to={`/services/results/${result.id}`} />}
-            >
-              <FileText className="size-4" aria-hidden="true" />
-              {results.length === 1 ? buyer.readResult : result.title || buyer.readResult}
-            </Button>
-          ))}
+          {!workspace &&
+            results.map((result) => (
+              <Button
+                key={result.id}
+                appearance="outline"
+                nativeButton={false}
+                render={<Link to={`/services/results/${result.id}`} />}
+              >
+                <FileText className="size-4" aria-hidden="true" />
+                {results.length === 1
+                  ? buyer.readResult
+                  : result.title || buyer.readResult}
+              </Button>
+            ))}
           {!direct &&
             order.entitlementAvailable &&
             order.entitlementId &&
@@ -223,16 +253,18 @@ function ServiceOrderPageContent() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             )}
-          {directResult && !results.some((result) => result.id === directResult) && (
-            <Button
-              appearance="outline"
-              nativeButton={false}
-              render={<Link to={`/services/results/${directResult}`} />}
-            >
-              {buyer.readResult}
-            </Button>
-          )}
-          {direct && runId && !directResult && !results.length && (
+          {!workspace &&
+            directResult &&
+            !results.some((result) => result.id === directResult) && (
+              <Button
+                appearance="outline"
+                nativeButton={false}
+                render={<Link to={`/services/results/${directResult}`} />}
+              >
+                {buyer.readResult}
+              </Button>
+            )}
+          {!workspace && direct && runId && !directResult && !results.length && (
             <Button
               appearance="outline"
               nativeButton={false}

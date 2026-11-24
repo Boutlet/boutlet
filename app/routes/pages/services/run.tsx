@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
+import { Link, type LoaderFunctionArgs, Navigate, useLoaderData } from 'react-router';
 
 import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
@@ -74,6 +74,7 @@ function ServiceRunPageContent() {
       setBusy(false);
     }
   }
+  if (run.workspace) return <Navigate replace to={'/services/workspaces/' + run.id} />;
   return (
     <ServiceShell>
       <h1 className="text-2xl font-semibold">

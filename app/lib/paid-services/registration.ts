@@ -43,6 +43,7 @@ export function initialRegistrationPrices(
   return assets.length ? [{ assetId: registrationAssetId(assets[0]), amount: '1' }] : [];
 }
 export type ProviderFields = {
+  workspaceDelivery?: boolean;
   origin: string;
   execute: string;
   status: string;
@@ -53,6 +54,8 @@ export type SellerConfiguration = {
   providerBinding?: Record<string, unknown>;
 };
 export type ProductFields = {
+  deliveryDeadlineSeconds?: number;
+  postCompletionRefundPolicy?: string;
   title: string;
   description: string;
   deliverables: string;
@@ -107,6 +110,7 @@ export function serviceRegistrationText(
   locale: ServiceLocale,
   existing?: ExistingServiceText,
   deliverablesInput?: string,
+  refundPolicyInput?: string,
 ): ServiceTextI18n {
   const title = titleInput.trim();
   const description = descriptionInput.trim();
@@ -121,6 +125,15 @@ export function serviceRegistrationText(
   const originalDeliverables = existing?.i18n?.deliverables;
   return {
     sourceLocale,
+    ...(refundPolicyInput !== undefined && {
+      postCompletionRefundPolicy:
+        existing?.i18n?.postCompletionRefundPolicy?.[sourceLocale] ===
+          refundPolicyInput.trim() && sourceLocale === original.sourceLocale
+          ? existing.i18n.postCompletionRefundPolicy
+          : refundPolicyInput.trim()
+            ? { [sourceLocale]: refundPolicyInput.trim() }
+            : null,
+    }),
     ...(deliverables !== undefined && {
       deliverables:
         originalDeliverables &&
@@ -288,6 +301,9 @@ export function readProvider(
 ): ProviderFields {
   const ops = record(binding?.operations);
   return {
+    ...(record(binding?.capabilities).workspaceDelivery === true && {
+      workspaceDelivery: true,
+    }),
     origin: String(binding?.origin ?? ''),
     execute: String(record(ops.execute).pathTemplate ?? (defaultPaths ? '/runs' : '')),
     status: String(
@@ -325,6 +341,7 @@ export function buildProvider(
     },
     auth: { mode: 'boutlet-signed-execution-token', audience: fields.audience.trim() },
     capabilities: {
+      ...(fields.workspaceDelivery && { workspaceDelivery: true }),
       durableIdempotency: true,
       statusByRunId: true,
       resultReplay: true,

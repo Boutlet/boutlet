@@ -26,6 +26,7 @@ import { ButtonSpinner } from '~/components/ui/primitives/button/button';
 import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import {
   buildProvider,
   buildRegistrationPaymentOptions,
@@ -121,6 +122,12 @@ export function ServiceRegistration({
           product?.deliverables ??
           existing?.i18n?.deliverables?.[source.sourceLocale] ??
           '',
+        deliveryDeadlineSeconds:
+          product?.deliveryDeadlineSeconds ?? existing?.deliveryDeadlineSeconds ?? 86400,
+        postCompletionRefundPolicy:
+          product?.postCompletionRefundPolicy ??
+          existing?.i18n?.postCompletionRefundPolicy?.[source.sourceLocale] ??
+          '',
         prices:
           product?.prices ?? initialRegistrationPrices(choices.paymentAssets, existing),
         wallet:
@@ -139,7 +146,10 @@ export function ServiceRegistration({
       thumbnail: restored
         ? restored.thumbnail
         : parseServiceThumbnail(existing?.thumbnail),
-      provider: restored?.provider ?? readProvider(base),
+      provider: restored?.provider ?? {
+        ...(!existing && { workspaceDelivery: true }),
+        ...readProvider(base),
+      },
       schema:
         restored?.schema ??
         (existing
@@ -351,7 +361,21 @@ export function ServiceRegistration({
     setStep(index);
     setError(message);
   }
+  function validDeliveryDeadline() {
+    if (
+      provider.workspaceDelivery &&
+      (!Number.isInteger(data.deliveryDeadlineSeconds) ||
+        data.deliveryDeadlineSeconds! < 60 ||
+        data.deliveryDeadlineSeconds! > 604800 ||
+        data.deliveryDeadlineSeconds! % 60 !== 0)
+    ) {
+      showFieldError(0, deliveryText(locale)('deadlineHelp'));
+      return false;
+    }
+    return true;
+  }
   function next() {
+    if (step === 0 && !validDeliveryDeadline()) return;
     if (uploadPending) return;
     if (step === 1) {
       const message = introductionIssue(introduction, !!existing?.introduction, locale);
@@ -388,6 +412,7 @@ export function ServiceRegistration({
       setReview({ title: serviceText(savedDraft.title, locale), service: savedDraft });
       return;
     }
+    if (!validDeliveryDeadline()) return;
     const productIssue = validateProduct(data, choices);
     if (productIssue) {
       showFieldError(0, c[productIssue]);
@@ -426,7 +451,11 @@ export function ServiceRegistration({
           sourceLocale,
           existing,
           data.deliverables,
+          data.postCompletionRefundPolicy,
         ),
+        ...(provider.workspaceDelivery && {
+          deliveryDeadlineSeconds: data.deliveryDeadlineSeconds,
+        }),
         ...(initial.baseVersionId && { baseVersionId: initial.baseVersionId }),
         ...(introduction !== null && { introduction }),
         visibility: data.visibility,
@@ -596,6 +625,10 @@ export function ServiceRegistration({
             {step === 0 && (
               <ProductStep
                 locale={locale}
+                workspaceDelivery={provider.workspaceDelivery === true}
+                setWorkspaceDelivery={(workspaceDelivery) =>
+                  setProvider((p) => ({ ...p, workspaceDelivery }))
+                }
                 data={data}
                 set={(v) => {
                   clearFeedback();
