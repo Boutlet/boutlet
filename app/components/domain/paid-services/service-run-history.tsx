@@ -93,7 +93,7 @@ export function ServiceRecentHistory({
   return (
     <section aria-label={buyer.recentHistory} className="space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{buyer.recentHistory}</h2>
+        <h2 className="text-lg font-bold">{buyer.recentHistory}</h2>
         <Link
           to={`/services/results?${new URLSearchParams({ serviceId })}`}
           className="inline-flex items-center gap-1 text-sm font-semibold text-brand-text"

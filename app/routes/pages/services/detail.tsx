@@ -68,7 +68,7 @@ function ServiceCover({ service, language }: { service: ServiceDto; language: st
           <p
             className={
               styles.seller +
-              ' flex items-center gap-2 text-sm font-semibold text-brand-text'
+              ' flex items-center gap-2 text-sm font-semibold text-foreground/80'
             }
           >
             <Avatar
@@ -298,7 +298,7 @@ function ServiceDetailContent() {
           {introduction && introduction.structure.blocks.length > 0 && (
             <section className={styles.intro} aria-label={text.introduction}>
               <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
-                <h2 className="text-xl font-bold">{text.introduction}</h2>
+                <h2 className="text-lg font-bold">{text.introduction}</h2>
                 <a
                   className={
                     styles.jump +
