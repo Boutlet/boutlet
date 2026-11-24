@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import {
   type ReactNode,
   useCallback,
@@ -9,7 +9,6 @@ import {
   useState,
 } from 'react';
 import {
-  Link,
   type LoaderFunctionArgs,
   useLoaderData,
   useLocation,
@@ -42,11 +41,7 @@ import { Avatar } from '~/components/ui/primitives/avatar';
 import { Button } from '~/components/ui/primitives/button';
 import { useServiceDeliveryEvents } from '~/hooks/use-service-delivery-events';
 import { useDirectServiceRun } from '~/hooks/use-web3/use-direct-service-run';
-import {
-  buyerCopy,
-  runLabel,
-  terminalServiceRunStatuses,
-} from '~/lib/paid-services/buyer';
+import { terminalServiceRunStatuses } from '~/lib/paid-services/buyer';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
@@ -132,7 +127,6 @@ function ServiceDetailContent() {
   const service = payload as ServiceDto;
   const copy = serviceCopy(language);
   const text = serviceDetailCopy(language);
-  const buyer = buyerCopy(language);
   const [params] = useSearchParams();
   const originalPass = params.get('entitlementId');
   const restartFrom: unknown = useLocation().state?.restartFrom;
@@ -253,14 +247,14 @@ function ServiceDetailContent() {
   }, [tracking.error, restoredRun, trackRun]);
   const processing = Boolean(run && !terminalServiceRunStatuses.has(run.status));
   const terminalId = run && !processing ? run.id : null;
-  const { newRun, saved, failed, status: directStatus } = direct;
+  const { newRun, finished, status: directStatus } = direct;
   useEffect(() => {
     if (!restartFrom) return;
     if (terminalId === restartFrom) trackRun(null);
-    else if (directStatus?.runId === restartFrom && (saved || failed)) newRun();
+    else if (directStatus?.runId === restartFrom && finished) newRun();
     else return;
     setSelectedMode(null);
-  }, [restartFrom, terminalId, trackRun, directStatus?.runId, saved, failed, newRun]);
+  }, [restartFrom, terminalId, trackRun, directStatus?.runId, finished, newRun]);
   const { refetch: refreshUsage } = availability;
   useEffect(() => {
     if (terminalId) void refreshUsage();
@@ -404,7 +398,7 @@ function ServiceDetailContent() {
         <div className={styles.layout}>
           {introduction && introduction.structure.blocks.length > 0 && (
             <section className={styles.intro} aria-label={text.introduction}>
-              <div className="mb-4 flex items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="mb-8 flex items-center justify-between gap-3 border-b border-border pb-3">
                 <h2 className="text-lg font-bold">{text.introduction}</h2>
                 <a
                   className={
@@ -516,60 +510,34 @@ function ServiceDetailContent() {
                   )}
                 </div>
               )}
-              {mode !== 'DIRECT' && (submitting || (restoredRun && !run)) && (
-                <p role="status" className="text-sm font-semibold text-brand-text">
-                  {text.preparing}
-                </p>
-              )}
-              {run?.workspace && (
+              {mode && mode !== 'DIRECT' && stage === 4 && (
                 <DeliveryProgress
                   language={language}
-                  mode={run.source}
-                  workspace={run.workspace}
+                  mode={run?.source ?? mode}
+                  workspace={run?.workspace}
+                  runStatus={run?.status}
+                  runId={runId}
+                  resultId={run?.resultId}
                   stats={service.deliveryStats}
                   onAgain={
-                    processing
-                      ? undefined
-                      : () => {
+                    terminalId
+                      ? () => {
                           trackRun(null);
                           setSelectedMode(null);
                         }
+                      : undefined
                   }
-                />
-              )}
-              {run && !run.workspace && (
-                <div className="grid gap-3" aria-live="polite">
-                  <p className="text-sm font-semibold">
-                    {runLabel(run.status, language)}
-                  </p>
-                  <Button
-                    nativeButton={false}
-                    render={
-                      <Link
-                        to={
-                          run.resultId
-                            ? `/services/results/${run.resultId}`
-                            : `/services/runs/${run.id}`
-                        }
-                      />
-                    }
-                  >
-                    {run.resultId ? buyer.readResult : text.progress}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Button>
-                  {!processing && (
+                >
+                  {tracking.isError && (
                     <Button
                       type="button"
                       appearance="outline"
-                      onClick={() => {
-                        trackRun(null);
-                        setSelectedMode(null);
-                      }}
+                      onClick={() => void tracking.refetch()}
                     >
-                      {text.again}
+                      {copy.retry}
                     </Button>
                   )}
-                </div>
+                </DeliveryProgress>
               )}
             </form>
           </ServiceUseCard>

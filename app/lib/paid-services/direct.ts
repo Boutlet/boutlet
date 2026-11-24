@@ -91,6 +91,13 @@ function validId(value: unknown) {
   return typeof value === 'string' && identifier.test(value);
 }
 
+export function directPublished(status?: DirectStatus | null) {
+  return (
+    status?.paymentStatus === 'funded' &&
+    (status.workspace?.status === 'PUBLISHED' || status.runStatus === 'succeeded')
+  );
+}
+
 export function hasSavedResult(status?: DirectStatus | null) {
   return !!(
     status?.paymentStatus === 'funded' &&

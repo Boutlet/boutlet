@@ -12,6 +12,7 @@ import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import {
   type DirectBody,
   directFailed,
+  directPublished,
   type DirectStatus,
   getDirectStatus,
   hasSavedResult,
@@ -111,7 +112,7 @@ export function useDirectServiceRun(
     refetchInterval: ({ state: { data, error } }) => {
       if (
         data?.status &&
-        (hasSavedResult(data.status) ||
+        (directPublished(data.status) ||
           (directFailed(data.status) && !waitingForRefund(data.status)))
       )
         return false;
@@ -122,7 +123,7 @@ export function useDirectServiceRun(
   });
   useServiceDeliveryEvents(
     pending &&
-      !hasSavedResult(tracking.data?.status) &&
+      !directPublished(tracking.data?.status) &&
       !(directFailed(tracking.data?.status) && !waitingForRefund(tracking.data?.status))
       ? 'x402/service-requests/' + pending.requestId + '/events'
       : null,
@@ -136,7 +137,7 @@ export function useDirectServiceRun(
       : (tracking.data?.status ?? initial);
   const saved = hasSavedResult(status);
   const failed = directFailed(status);
-  const finished = saved || failed;
+  const finished = directPublished(status) || failed;
   const funded = status?.paymentStatus === 'funded';
   const paymentText = deliveryText(language);
   const paidTitle = paymentText('paid');
@@ -290,6 +291,7 @@ export function useDirectServiceRun(
     pending,
     status,
     saved,
+    finished,
     phase,
     funded,
     failed,
