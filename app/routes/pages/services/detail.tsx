@@ -122,6 +122,29 @@ function ServiceCover({
   );
 }
 
+type ServiceRunMarker = Pick<RunDto, 'id' | 'source'>;
+
+function storeRunMarker(
+  key: string,
+  marker: ServiceRunMarker | null,
+  expectedId?: string,
+) {
+  try {
+    if (marker) sessionStorage.setItem(key, JSON.stringify(marker));
+    else if (
+      expectedId &&
+      JSON.parse(sessionStorage.getItem(key) ?? 'null')?.id === expectedId
+    )
+      sessionStorage.removeItem(key);
+  } catch {
+    /* The run remains accessible in buyer history. */
+  }
+}
+
+function runPublished(run: RunDto) {
+  return run.status === 'SUCCEEDED' || run.workspace?.status === 'PUBLISHED';
+}
+
 function ServiceDetailContent() {
   const { payload, viewerId, features, language } = useLoaderData<typeof loader>();
   const service = payload as ServiceDto;
@@ -159,11 +182,8 @@ function ServiceDetailContent() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const markerKey = 'service-work:' + viewerId + ':' + service.versionId;
-  const [restoredRun, setRestoredRun] = useState<{
-    id: string;
-    source: 'TRIAL' | 'PAID';
-  } | null>(null);
-  const [submitted, setSubmitted] = useState<RunDto | null>(null);
+  const [restoredRun, setRestoredRun] = useState<ServiceRunMarker | null>(null);
+  const [trackedRun, setTrackedRun] = useState<RunDto | null>(null);
   const submittingRef = useRef(false);
   const operation = useRef<{ fingerprint: string; key: string } | null>(null);
   const availability = useQuery({
@@ -198,59 +218,77 @@ function ServiceDetailContent() {
         ['TRIAL', 'PAID'].includes(mark.source)
       ) {
         setRestoredRun(mark);
-        setSelectedMode(mark.source);
       }
     } catch {
       /* Tracking is also available in buyer history. */
     }
   }, [markerKey, viewerId]);
   const trackRun = useCallback(
-    (run: RunDto | null) => {
-      const marker = run ? { id: run.id, source: run.source } : null;
-      setSubmitted(run);
-      setRestoredRun(marker);
-      try {
-        if (marker) sessionStorage.setItem(markerKey, JSON.stringify(marker));
-        else sessionStorage.removeItem(markerKey);
-      } catch {
-        /* The run remains accessible in buyer history. */
-      }
+    (run: RunDto | null, previousId?: string) => {
+      setTrackedRun(run);
+      setRestoredRun(null);
+      storeRunMarker(
+        markerKey,
+        run && !runPublished(run) ? { id: run.id, source: run.source } : null,
+        previousId ?? run?.id,
+      );
     },
     [markerKey],
   );
-  const runId = submitted?.id ?? restoredRun?.id;
+  const runId = trackedRun?.id ?? restoredRun?.id;
   const tracking = useQuery({
     queryKey: ['service-detail-run', viewerId, runId],
     queryFn: ({ signal }) => serviceRequest<RunDto>(`service-runs/${runId}`, { signal }),
     enabled: !!runId,
-    initialData: submitted ?? undefined,
+    initialData: trackedRun ?? undefined,
     gcTime: 0,
-    staleTime: 3000,
+    staleTime: restoredRun ? 0 : 3000,
     retry: false,
     refetchInterval: ({ state }) =>
       state.data && terminalServiceRunStatuses.has(state.data.status) ? false : 4000,
   });
-  const run = tracking.data ?? submitted;
+  const run = trackedRun && (tracking.data ?? trackedRun);
+  const restoringWork = !!restoredRun && !tracking.isError;
+  useEffect(() => {
+    if (!restoredRun || !tracking.isFetchedAfterMount) return;
+    if (tracking.isSuccess) {
+      setRestoredRun(null);
+      if (runPublished(tracking.data)) storeRunMarker(markerKey, null, restoredRun.id);
+      // Keep an in-progress run visible for this visit, even when it later completes.
+      else setTrackedRun(tracking.data);
+    } else if (
+      tracking.error instanceof ServiceApiError &&
+      [403, 404].includes(tracking.error.status)
+    ) {
+      trackRun(null, restoredRun.id);
+    }
+  }, [
+    markerKey,
+    restoredRun,
+    trackRun,
+    tracking.data,
+    tracking.error,
+    tracking.isFetchedAfterMount,
+    tracking.isSuccess,
+  ]);
+
+  const publishedId = run && runPublished(run) ? run.id : undefined;
+  useEffect(() => {
+    if (publishedId) storeRunMarker(markerKey, null, publishedId);
+  }, [markerKey, publishedId]);
+
   useServiceDeliveryEvents(
     run?.workspace && !terminalServiceRunStatuses.has(run.status)
       ? 'service-workspaces/' + run.id + '/events'
       : null,
     tracking.refetch,
   );
-  useEffect(() => {
-    if (
-      restoredRun &&
-      tracking.error instanceof ServiceApiError &&
-      [403, 404].includes(tracking.error.status)
-    )
-      trackRun(null);
-  }, [tracking.error, restoredRun, trackRun]);
   const processing = Boolean(run && !terminalServiceRunStatuses.has(run.status));
   const terminalId = run && !processing ? run.id : null;
   const { newRun, finished, status: directStatus } = direct;
   useEffect(() => {
     if (!restartFrom) return;
-    if (terminalId === restartFrom) trackRun(null);
+    if (terminalId === restartFrom) trackRun(null, terminalId);
     else if (directStatus?.runId === restartFrom && finished) newRun();
     else return;
     setSelectedMode(null);
@@ -275,6 +313,7 @@ function ServiceDetailContent() {
     if (
       submittingRef.current ||
       processing ||
+      restoringWork ||
       direct.locked ||
       !direct.restored ||
       !schemaValid ||
@@ -345,14 +384,18 @@ function ServiceDetailContent() {
       setSubmitting(false);
     }
   }
-  const locked = submitting || processing || direct.locked || !direct.restored;
+  const locked =
+    submitting || processing || restoringWork || direct.locked || !direct.restored;
   const owned = hasPass && (!originalPass || usage.entitlementId === originalPass);
-  const mode = direct.pending ? 'DIRECT' : selectedMode;
-  const inProgress = direct.locked || submitting || !!run || !!restoredRun;
+  const recoveringWork = tracking.isError ? restoredRun : null;
+  const mode = direct.pending
+    ? 'DIRECT'
+    : (run?.source ?? recoveringWork?.source ?? selectedMode);
+  const inProgress = direct.locked || submitting || !!run || !!recoveringWork;
   const hasSeenUnfunded = useRef(false);
   const [showPaidStep, setShowPaidStep] = useState(false);
   useLayoutEffect(() => {
-    if (!direct.locked) {
+    if (!direct.locked || !direct.restored) {
       hasSeenUnfunded.current = false;
       setShowPaidStep(false);
       return;
@@ -366,7 +409,7 @@ function ServiceDetailContent() {
     setShowPaidStep(true);
     const timer = setTimeout(() => setShowPaidStep(false), 450);
     return () => clearTimeout(timer);
-  }, [direct.locked, direct.funded]);
+  }, [direct.locked, direct.funded, direct.restored]);
   const showPayment = direct.locked && (!direct.funded || showPaidStep);
   const stage = inProgress ? (showPayment ? 3 : 4) : null;
   const introduction = service.introduction;
@@ -522,7 +565,7 @@ function ServiceDetailContent() {
                   onAgain={
                     terminalId
                       ? () => {
-                          trackRun(null);
+                          trackRun(null, terminalId);
                           setSelectedMode(null);
                         }
                       : undefined

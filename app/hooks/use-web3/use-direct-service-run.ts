@@ -43,10 +43,11 @@ function loadPending(key: string): Pending | null {
     return null;
   }
 }
-function storePending(key: string, pending: Pending | null) {
+function storePending(key: string, pending: Pending | null, expectedId?: string) {
   try {
     if (pending) sessionStorage.setItem(key, JSON.stringify(pending));
-    else sessionStorage.removeItem(key);
+    else if (expectedId && loadPending(key)?.requestId === expectedId)
+      sessionStorage.removeItem(key);
   } catch {
     /* The current page and the buyer’s order history can still track this request. */
   }
@@ -69,7 +70,12 @@ export function useDirectServiceRun(
   const alive = useRef(true);
   const unsigned = useRef<{ fingerprint: string; key: string } | null>(null);
   const delivery = useRef<SignedDelivery | null>(null);
-  const toastId = useRef<string | null>(null);
+  const initiatedHere = useRef(false);
+  const checkoutToast = useRef<{ id: string; settled: boolean } | null>(null);
+  const dismissCheckoutToast = useCallback(() => {
+    if (checkoutToast.current) toast.close(checkoutToast.current.id);
+    checkoutToast.current = null;
+  }, []);
   const checkout = paywallReaderCopy(language);
   const copy = serviceCopy(language);
   const buyer = buyerCopy(language);
@@ -77,15 +83,15 @@ export function useDirectServiceRun(
 
   useEffect(() => {
     alive.current = true;
-    setPending(viewerId ? loadPending(storageKey) : null);
-    setRestored(true);
+    const marker = viewerId ? loadPending(storageKey) : null;
+    setPending(marker);
+    setRestored(!marker);
     return () => {
       alive.current = false;
-      if (toastId.current) toast.close(toastId.current);
-      toastId.current = null;
+      dismissCheckoutToast();
       delivery.current = null;
     };
-  }, [storageKey, viewerId]);
+  }, [dismissCheckoutToast, storageKey, viewerId]);
 
   const tracking = useQuery({
     queryKey: ['direct-service-status', viewerId, pending?.requestId],
@@ -122,7 +128,8 @@ export function useDirectServiceRun(
     },
   });
   useServiceDeliveryEvents(
-    pending &&
+    restored &&
+      pending &&
       !directPublished(tracking.data?.status) &&
       !(directFailed(tracking.data?.status) && !waitingForRefund(tracking.data?.status))
       ? 'x402/service-requests/' + pending.requestId + '/events'
@@ -130,11 +137,33 @@ export function useDirectServiceRun(
     tracking.refetch,
   );
   // A confirmed POST may arrive before the next subscription/poll response.
-  const status =
+  const latestStatus =
     initial?.paymentStatus === 'funded' &&
     tracking.data?.status.paymentStatus !== 'funded'
       ? initial
       : (tracking.data?.status ?? initial);
+  const published = directPublished(latestStatus);
+  // Keep a result reached during this visit visible, but stop restoring it on later visits.
+  useEffect(() => {
+    if (!pending || (!restored && !(tracking.isFetchedAfterMount && tracking.isSuccess)))
+      return;
+    if (published) storePending(storageKey, null, pending.requestId);
+    if (!restored) {
+      if (published) setPending(null);
+      setRestored(true);
+    }
+  }, [
+    pending,
+    published,
+    restored,
+    storageKey,
+    tracking.isFetchedAfterMount,
+    tracking.isSuccess,
+  ]);
+
+  const restoreError = tracking.isFetchedAfterMount && tracking.isError;
+  const activePending = restored || restoreError ? pending : null;
+  const status = restored ? latestStatus : null;
   const saved = hasSavedResult(status);
   const failed = directFailed(status);
   const finished = directPublished(status) || failed;
@@ -146,7 +175,7 @@ export function useDirectServiceRun(
     if (phase === 'signing') return checkout.signing;
     if (saved) return text.saved;
     if (failed) return status.paymentStatus === 'expired' ? buyer.expired : copy.failed;
-    if (!pending) return '';
+    if (!activePending) return '';
     if (tracking.isError) return text.reconnecting;
     if (status?.paymentStatus !== 'funded')
       return status?.paymentPhase === 'mined'
@@ -159,33 +188,33 @@ export function useDirectServiceRun(
   const progress = progressLabel();
 
   useEffect(() => {
-    if (!progress) return;
-    if (funded) {
-      if (toastId.current)
-        toast.update(toastId.current, {
-          title: paidTitle,
-          type: 'success',
+    if (!progress || !initiatedHere.current) return;
+    const current = checkoutToast.current;
+    if (funded || failed) {
+      if (current && !current.settled) {
+        toast.update(current.id, {
+          title: funded ? paidTitle : progress,
+          type: funded ? 'success' : 'error',
           timeout: 4500,
         });
-      toastId.current = null;
-      return;
+        current.settled = true;
+      }
+    } else if (current && !current.settled) {
+      toast.update(current.id, { title: progress, type: 'loading', timeout: 0 });
+    } else if (!finished) {
+      dismissCheckoutToast();
+      checkoutToast.current = {
+        id: toast.add({ title: progress, type: 'loading', timeout: 0 }),
+        settled: false,
+      };
     }
-    if (!toastId.current) {
-      if (finished) return;
-      toastId.current = toast.add({ title: progress, type: 'loading', timeout: 0 });
-    } else {
-      toast.update(toastId.current, {
-        title: progress,
-        type: saved ? 'success' : failed ? 'error' : 'loading',
-        timeout: finished ? 4500 : 0,
-      });
-      if (finished) toastId.current = null;
-    }
-  }, [progress, saved, failed, finished, funded, paidTitle]);
+  }, [progress, failed, finished, funded, paidTitle, dismissCheckoutToast]);
 
   async function run(plan: ServicePlanDto, input: Record<string, unknown>) {
     if (!viewerId || !restored || busy.current || pending) return;
     busy.current = true;
+    initiatedHere.current = true;
+    dismissCheckoutToast();
     setPhase('preparing');
     setError('');
     setInitial(null);
@@ -266,9 +295,10 @@ export function useDirectServiceRun(
               : text.active;
       }
       setError(message);
-      if (toastId.current) {
-        toast.update(toastId.current, { title: message, type: 'error', timeout: 4500 });
-        toastId.current = null;
+      const current = checkoutToast.current;
+      if (current && !current.settled) {
+        toast.update(current.id, { title: message, type: 'error', timeout: 4500 });
+        current.settled = true;
       }
     } finally {
       busy.current = false;
@@ -277,18 +307,20 @@ export function useDirectServiceRun(
   }
   const newRun = useCallback(() => {
     if (!finished) return;
-    storePending(storageKey, null);
+    storePending(storageKey, null, pending?.requestId);
     setPending(null);
     setInitial(null);
     setError('');
+    initiatedHere.current = false;
+    dismissCheckoutToast();
     delivery.current = null;
-  }, [finished, storageKey]);
+  }, [dismissCheckoutToast, finished, pending?.requestId, storageKey]);
   return {
     run,
     newRun,
     progress,
     restored,
-    pending,
+    pending: activePending,
     status,
     saved,
     finished,
@@ -297,7 +329,7 @@ export function useDirectServiceRun(
     failed,
     error,
     clearError: () => setError(''),
-    locked: !!phase || !!pending,
+    locked: !!phase || !!activePending,
     checking: tracking.isError,
     refresh: tracking.refetch,
   };
