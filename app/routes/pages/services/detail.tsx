@@ -445,7 +445,7 @@ function ServiceDetailContent() {
     setSelectedMode(next);
   }
   return (
-    <ServiceShell fullWidthBody>
+    <ServiceShell fullWidthBody compactHeader>
       <ServiceCover
         service={service}
         title={content.title}

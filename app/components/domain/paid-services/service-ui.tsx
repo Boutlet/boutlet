@@ -29,16 +29,23 @@ export function ServiceShell({
   children,
   title,
   fullWidthBody = false,
+  compactHeader = false,
 }: {
   children: ReactNode;
   title?: string;
   fullWidthBody?: boolean;
+  compactHeader?: boolean;
 }) {
   const servicePage = useMatch('/services/*');
   const language = useUiLanguage();
   const ui = useUiTranslation();
   return (
-    <section className="flex w-full min-w-0 flex-1 flex-col gap-6">
+    <section
+      className={cn(
+        'flex w-full min-w-0 flex-1 flex-col',
+        compactHeader ? 'gap-3' : 'gap-6',
+      )}
+    >
       {servicePage ? (
         <header className={serviceContentClassName}>
           <PostBackToolbar

@@ -222,7 +222,7 @@ export function ServiceUseCard({
                 disabled={disabled}
                 onClick={(e) => choose('DIRECT', e.currentTarget)}
               >
-                {text.paidEntry}
+                {text.paidEntryButton}
               </Button>
             )}
             {trialRemaining > 0 && (
@@ -293,9 +293,6 @@ export function ServiceUseCard({
               <span className="text-xs text-muted-foreground">{progress ?? 2} / 4</span>
               {!progress && mode === 'DIRECT' && <PaymentHelp language={language} />}
             </div>
-            {!progress && (
-              <DeliveryFacts language={language} seconds={deliveryDeadlineSeconds} />
-            )}
             {children}
           </div>
         )}

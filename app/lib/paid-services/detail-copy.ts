@@ -1,5 +1,5 @@
 const en = {
-  payAndRun: (price: string) => `Pay ${price} and request`,
+  payAndRun: 'Pay and request',
   busy: (seconds: number) =>
     `Another request is active. Try again in ${seconds} seconds.`,
   preparing: 'Preparing your request…',
@@ -16,6 +16,7 @@ const en = {
   jump: 'View options',
   deliverables: 'What you’ll receive',
   paidEntry: 'Use with payment',
+  paidEntryButton: 'Use with payment',
   paymentHelp: 'About payment',
   paymentDescription:
     'Pay once to run this service with your input. Your completed result will be saved to My results.',
@@ -39,7 +40,7 @@ const en = {
   active: 'A run is already in progress. You can open it in your recent activity.',
 };
 const ko: typeof en = {
-  payAndRun: (price) => `${price} 결제하고 요청하기`,
+  payAndRun: '결제하고 요청하기',
   busy: (seconds) => `진행 중인 요청이 있어요. ${seconds}초 후에 다시 시도해 주세요.`,
   preparing: '요청을 준비하고 있어요…',
   running: '서비스를 실행하고 있어요…',
@@ -54,7 +55,8 @@ const ko: typeof en = {
   options: '이용 옵션',
   jump: '이용 옵션 보기',
   deliverables: '받을 수 있는 결과물',
-  paidEntry: '유료로 이용하기',
+  paidEntry: '유료 서비스 결제',
+  paidEntryButton: '결제하고 이용하기',
   paymentHelp: '서비스 결제 안내',
   paymentDescription:
     '1회 결제하면 입력한 내용으로 서비스가 실행돼요. 완성된 결과는 내 실행 결과에 저장돼요.',
@@ -79,7 +81,7 @@ const ko: typeof en = {
   active: '이미 진행 중인 실행이 있어요. 최근 이용 내역에서 상태를 확인해 주세요.',
 };
 const ja: typeof en = {
-  payAndRun: (price) => `${price}を支払って依頼`,
+  payAndRun: '支払って依頼',
   busy: (seconds) =>
     `進行中のリクエストがあります。${seconds}秒後にもう一度お試しください。`,
   preparing: 'リクエストを準備しています…',
@@ -96,6 +98,7 @@ const ja: typeof en = {
   jump: '利用オプションを見る',
   deliverables: '受け取る内容',
   paidEntry: '有料で利用する',
+  paidEntryButton: '有料で利用する',
   paymentHelp: 'サービスのお支払いについて',
   paymentDescription:
     '1回のお支払いで入力した内容に基づいてサービスを実行します。完成した結果はマイ実行結果に保存されます。',

@@ -116,7 +116,7 @@ export function ServicePurchaseCard({
           disabled={disabled || !direct.restored}
         >
           <Wallet aria-hidden="true" />
-          {signedIn ? text.payAndRun(servicePrice(plan)) : text.login}
+          {signedIn ? text.payAndRun : text.login}
         </Button>
       )}
       {direct.pending && !direct.funded && orderActions}
