@@ -26,7 +26,11 @@ import { ButtonSpinner } from '~/components/ui/primitives/button/button';
 import { uiLanguage, useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
-import { deliveryText } from '~/lib/paid-services/delivery';
+import {
+  deliveryDeadlineUnits,
+  deliveryText,
+  isValidDeliveryDeadline,
+} from '~/lib/paid-services/delivery';
 import {
   buildProvider,
   buildRegistrationPaymentOptions,
@@ -123,7 +127,10 @@ export function ServiceRegistration({
           existing?.i18n?.deliverables?.[source.sourceLocale] ??
           '',
         deliveryDeadlineSeconds:
-          product?.deliveryDeadlineSeconds ?? existing?.deliveryDeadlineSeconds ?? 86400,
+          product?.deliveryDeadlineSeconds ??
+          existing?.deliveryDeadlineSeconds ??
+          deliveryDeadlineUnits.day,
+        deliveryDeadlineUnit: product?.deliveryDeadlineUnit,
         postCompletionRefundPolicy:
           product?.postCompletionRefundPolicy ??
           existing?.i18n?.postCompletionRefundPolicy?.[source.sourceLocale] ??
@@ -146,9 +153,9 @@ export function ServiceRegistration({
       thumbnail: restored
         ? restored.thumbnail
         : parseServiceThumbnail(existing?.thumbnail),
-      provider: restored?.provider ?? {
-        ...(!existing && { workspaceDelivery: true }),
-        ...readProvider(base),
+      provider: {
+        ...(restored?.provider ?? readProvider(base)),
+        workspaceDelivery: true,
       },
       schema:
         restored?.schema ??
@@ -288,10 +295,10 @@ export function ServiceRegistration({
         if (!restored) continue;
         legacyKey.current = key;
         setSourceLocale(restored.sourceLocale);
-        setData(restored.product);
+        setData({ ...initial.product, ...restored.product });
         setIntroduction(restored.introduction);
         setThumbnail(restored.thumbnail);
-        setProvider(restored.provider);
+        setProvider({ ...restored.provider, workspaceDelivery: true });
         setSchema(restored.schema);
         setBase(restored.base);
         setAdvanced(restored.advanced);
@@ -362,14 +369,8 @@ export function ServiceRegistration({
     setError(message);
   }
   function validDeliveryDeadline() {
-    if (
-      provider.workspaceDelivery &&
-      (!Number.isInteger(data.deliveryDeadlineSeconds) ||
-        data.deliveryDeadlineSeconds! < 60 ||
-        data.deliveryDeadlineSeconds! > 604800 ||
-        data.deliveryDeadlineSeconds! % 60 !== 0)
-    ) {
-      showFieldError(0, deliveryText(locale)('deadlineHelp'));
+    if (!isValidDeliveryDeadline(data.deliveryDeadlineSeconds ?? 0)) {
+      showFieldError(0, deliveryText(locale)('invalidDeadline'));
       return false;
     }
     return true;
@@ -453,9 +454,7 @@ export function ServiceRegistration({
           data.deliverables,
           data.postCompletionRefundPolicy,
         ),
-        ...(provider.workspaceDelivery && {
-          deliveryDeadlineSeconds: data.deliveryDeadlineSeconds,
-        }),
+        deliveryDeadlineSeconds: data.deliveryDeadlineSeconds,
         ...(initial.baseVersionId && { baseVersionId: initial.baseVersionId }),
         ...(introduction !== null && { introduction }),
         visibility: data.visibility,
@@ -518,7 +517,11 @@ export function ServiceRegistration({
       finish(service, 'review');
     } catch (err) {
       if (service) {
-        setError(c.reviewFailed);
+        setError(
+          err instanceof ServiceApiError && err.code === 'WORKSPACE_DELIVERY_REQUIRED'
+            ? deliveryText(locale)('legacyDraft')
+            : c.reviewFailed,
+        );
       } else if (
         err instanceof ServiceApiError &&
         err.code === 'SERVICE_DRAFT_CONFLICT'
@@ -531,6 +534,16 @@ export function ServiceRegistration({
         setError(c.draftSaveFailed);
       } else if (err instanceof ServiceApiError) {
         if (err.code === 'SERVICE_POOL_WALLET_LOCKED') showFieldError(0, c.lockedWallet);
+        else if (err.code === 'INVALID_DELIVERY_DEADLINE')
+          showFieldError(0, deliveryText(locale)('invalidDeadline'));
+        else if (err.code === 'SERVICE_DESCRIPTION_TOO_LONG')
+          showFieldError(0, c.descriptionTooLong);
+        else if (err.code === 'SERVICE_DELIVERABLES_TOO_LONG')
+          showFieldError(0, c.deliverablesTooLong);
+        else if (err.code === 'SERVICE_REFUND_POLICY_TOO_LONG')
+          showFieldError(0, c.refundPolicyTooLong);
+        else if (err.code === 'WORKSPACE_DELIVERY_REQUIRED')
+          showFieldError(3, c.badBinding);
         else if (err.code === 'VERIFIED_SELLER_WALLET_REQUIRED')
           showFieldError(0, c.missingPayout);
         else if (err.code === 'INVALID_SERVICE_THUMBNAIL') {
@@ -625,10 +638,6 @@ export function ServiceRegistration({
             {step === 0 && (
               <ProductStep
                 locale={locale}
-                workspaceDelivery={provider.workspaceDelivery === true}
-                setWorkspaceDelivery={(workspaceDelivery) =>
-                  setProvider((p) => ({ ...p, workspaceDelivery }))
-                }
                 data={data}
                 set={(v) => {
                   clearFeedback();

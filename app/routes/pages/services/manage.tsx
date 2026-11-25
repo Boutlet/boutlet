@@ -23,8 +23,9 @@ import CopyCheck from '~/components/icons/animated/copy-check';
 import { Button } from '~/components/ui/primitives/button';
 import useClipboard from '~/hooks/use-clipboard';
 import { uiLanguage, useUiTranslation } from '~/lib/i18n';
-import { serviceRequest } from '~/lib/paid-services/client';
+import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
+import { deliveryText } from '~/lib/paid-services/delivery';
 import { serviceInputFields } from '~/lib/paid-services/input';
 import { readProvider } from '~/lib/paid-services/registration';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
@@ -162,7 +163,7 @@ function ManageServiceContent({
   const location = useLocation();
   const revalidator = useRevalidator();
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [submittedId, setSubmittedId] = useState('');
   const saved = location.state?.savedVersionId === latest?.id && latest;
   const reviewSent =
@@ -171,15 +172,19 @@ function ManageServiceContent({
   async function submit() {
     if (!canSubmit || submitting) return;
     setSubmitting(true);
-    setError(false);
+    setError('');
     try {
       await serviceRequest('seller/services/' + service.id + '/submit', {
         body: { versionId: latest.id },
       });
       setSubmittedId(latest.id);
       void revalidator.revalidate();
-    } catch {
-      setError(true);
+    } catch (cause) {
+      setError(
+        cause instanceof ServiceApiError && cause.code === 'WORKSPACE_DELIVERY_REQUIRED'
+          ? deliveryText(language)('legacyDraft')
+          : copy.failed,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -225,7 +230,7 @@ function ManageServiceContent({
           {canSubmit ? labels.edit : copy.newVersion}
         </Button>
       </header>
-      {error && <ServiceError message={copy.failed} />}
+      {error && <ServiceError message={error} />}
       {(reviewSent || saved) && (
         <p role="status" className="text-sm text-brand-text">
           {reviewSent ? labels.submitted : copy.saved}

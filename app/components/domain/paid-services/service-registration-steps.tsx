@@ -43,7 +43,15 @@ import {
 import { TextArea } from '~/components/ui/primitives/text-area';
 import { useUiTranslation } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
-import { deliveryText } from '~/lib/paid-services/delivery';
+import {
+  deliveryDeadlineDuration,
+  deliveryDeadlineUnits,
+  deliveryText,
+  inferDeliveryDeadlineUnit,
+  isDeliveryDeadlineUnit,
+  isValidDeliveryDeadline,
+  maxDeliveryDeadlineSeconds,
+} from '~/lib/paid-services/delivery';
 import {
   exampleSchema,
   isRegistrationPriceInput,
@@ -52,6 +60,7 @@ import {
   type ProviderFields,
   registrationAssetId,
   type RegistrationChoices,
+  registrationTextLimits,
 } from '~/lib/paid-services/registration';
 import { registrationCopy } from '~/lib/paid-services/registration-copy';
 import type { SellerExecutionAuth, ServiceLocale } from '~/lib/paid-services/types';
@@ -127,6 +136,51 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+function CountedTextField({
+  title,
+  value,
+  rows,
+  maxLength,
+  placeholder,
+  onChange,
+}: {
+  title: string;
+  value: string;
+  rows: number;
+  maxLength: number;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  const countId = id + '-count';
+  const tooLong = value.length > maxLength;
+  return (
+    <div className="grid min-w-0 gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={id} className="text-sm font-medium">
+          {title}
+        </label>
+        <span
+          id={countId}
+          className={`shrink-0 text-right text-xs tabular-nums ${tooLong ? 'text-danger-text' : 'text-muted-foreground'}`}
+        >
+          ({value.length}/{maxLength})
+        </span>
+      </div>
+      <TextArea
+        id={id}
+        rows={rows}
+        maxLength={maxLength}
+        value={value}
+        placeholder={placeholder}
+        aria-describedby={countId}
+        aria-invalid={tooLong || undefined}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
 export function ProductStep({
   locale,
   data,
@@ -135,8 +189,6 @@ export function ProductStep({
   walletPath,
   lockedWallet,
   thumbnailField,
-  workspaceDelivery,
-  setWorkspaceDelivery,
 }: {
   locale: ServiceLocale;
   data: ProductFields;
@@ -145,11 +197,14 @@ export function ProductStep({
   walletPath: string;
   lockedWallet?: string;
   thumbnailField?: ReactNode;
-  workspaceDelivery?: boolean;
-  setWorkspaceDelivery?: (value: boolean) => void;
 }) {
   const copy = serviceCopy(locale),
     c = registrationCopy(locale);
+  const delivery = deliveryText(locale);
+  const deadlineSeconds = data.deliveryDeadlineSeconds ?? 0;
+  const deadlineUnit =
+    data.deliveryDeadlineUnit ?? inferDeliveryDeadlineUnit(deadlineSeconds);
+  const deadlineScale = deliveryDeadlineUnits[deadlineUnit];
   const id = useId();
   const ui = useUiTranslation();
   const walletOptions = choices.wallets.map(({ value, label, isPrimary }) => {
@@ -199,66 +254,94 @@ export function ProductStep({
               onChange={(e) => set({ title: e.target.value })}
             />
           </Field>
-          <Field title={c.shortDescription}>
-            <TextArea
-              rows={3}
-              maxLength={2000}
-              value={data.description}
-              placeholder={c.descriptionPlaceholder}
-              onChange={(e) => set({ description: e.target.value })}
-            />
-          </Field>
-          <Field title={c.deliverables}>
-            <TextArea
-              rows={4}
-              maxLength={2000}
-              value={data.deliverables}
-              placeholder={c.deliverablesPlaceholder}
-              onChange={(e) => set({ deliverables: e.target.value })}
-            />
-          </Field>
-          {setWorkspaceDelivery && (
-            <div className="grid gap-2">
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={!!workspaceDelivery}
-                  onChange={(event) => setWorkspaceDelivery(event.target.checked)}
-                />
-                {deliveryText(locale)('v2')}
-              </label>
-              <p className={hint}>{deliveryText(locale)('v2Help')}</p>
-            </div>
-          )}
-          {workspaceDelivery && (
-            <Field title={deliveryText(locale)('deliveryMinutes')}>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={10080}
-                step={1}
-                value={
-                  data.deliveryDeadlineSeconds ? data.deliveryDeadlineSeconds / 60 : ''
-                }
-                onChange={(event) =>
-                  set({ deliveryDeadlineSeconds: Number(event.target.value) * 60 })
-                }
+          <CountedTextField
+            title={c.shortDescription}
+            rows={3}
+            maxLength={registrationTextLimits.description}
+            value={data.description}
+            placeholder={c.descriptionPlaceholder}
+            onChange={(description) => set({ description })}
+          />
+          <CountedTextField
+            title={c.deliverablesField}
+            rows={4}
+            maxLength={registrationTextLimits.deliverables}
+            value={data.deliverables}
+            placeholder={c.deliverablesPlaceholder}
+            onChange={(deliverables) => set({ deliverables })}
+          />
+          <div role="group" aria-labelledby={id + '-deadline'} className="grid gap-2">
+            <p id={id + '-deadline'} className="text-sm font-medium">
+              {delivery('deadline')}
+            </p>
+            <div className="grid grid-cols-2 items-start gap-3">
+              <ServiceSelect
+                label={delivery('deadlineUnit')}
+                hideLabel
+                value={deadlineUnit}
+                options={Object.keys(deliveryDeadlineUnits)
+                  .filter(isDeliveryDeadlineUnit)
+                  .map((unit) => ({ value: unit, label: delivery(unit) }))}
+                onChange={(unit) => {
+                  if (!isDeliveryDeadlineUnit(unit)) return;
+                  set({
+                    deliveryDeadlineUnit: unit,
+                    deliveryDeadlineSeconds:
+                      deadlineSeconds % deliveryDeadlineUnits[unit] === 0
+                        ? deadlineSeconds
+                        : 0,
+                  });
+                }}
               />
-              <p className={hint}>{deliveryText(locale)('deadlineHelp')}</p>
-            </Field>
-          )}
-          <Field title={deliveryText(locale)('policy')}>
-            <TextArea
-              rows={3}
-              maxLength={2000}
-              value={data.postCompletionRefundPolicy ?? ''}
-              placeholder={deliveryText(locale)('placeholder')}
-              onChange={(event) =>
-                set({ postCompletionRefundPolicy: event.target.value })
-              }
-            />
-          </Field>
+              <div className="grid min-w-0 gap-2 text-sm font-medium">
+                <label htmlFor={id + '-deadline-amount'} className="sr-only">
+                  {delivery('deadlineAmount')}
+                </label>
+                <NumberField
+                  variant="plain"
+                  id={id + '-deadline-amount'}
+                  value={deadlineSeconds ? deadlineSeconds / deadlineScale : null}
+                  min={1}
+                  max={maxDeliveryDeadlineSeconds / deadlineScale}
+                  step={1}
+                  format={{ useGrouping: false, maximumFractionDigits: 0 }}
+                  onValueChange={(value) => {
+                    if (value === null || Number.isInteger(value))
+                      set({
+                        deliveryDeadlineUnit: deadlineUnit,
+                        deliveryDeadlineSeconds: (value ?? 0) * deadlineScale,
+                      });
+                  }}
+                >
+                  <NumberFieldGroup>
+                    <NumberFieldInput
+                      inputMode="numeric"
+                      aria-describedby={id + '-deadline-help'}
+                    />
+                  </NumberFieldGroup>
+                </NumberField>
+              </div>
+            </div>
+            {isValidDeliveryDeadline(deadlineSeconds) && (
+              <p className="text-sm font-medium">
+                {delivery('deadlinePreview').replace(
+                  '{duration}',
+                  deliveryDeadlineDuration(deadlineSeconds, locale),
+                )}
+              </p>
+            )}
+            <p id={id + '-deadline-help'} className="text-xs text-muted-foreground">
+              {delivery('deadlineHelp')}
+            </p>
+          </div>
+          <CountedTextField
+            title={c.refundPolicyField}
+            rows={3}
+            maxLength={registrationTextLimits.refundPolicy}
+            value={data.postCompletionRefundPolicy ?? ''}
+            placeholder={c.refundPolicyPlaceholder}
+            onChange={(postCompletionRefundPolicy) => set({ postCompletionRefundPolicy })}
+          />
           {thumbnailField}
         </section>
         <section className={panel} aria-labelledby={id + '-permissions'}>
@@ -430,7 +513,7 @@ export function ProductStep({
               </Button>
             </div>
           )}
-          <p className={hint}>{c.poolHint}</p>
+          <p className="text-xs text-muted-foreground">{c.poolHint}</p>
         </section>
         <section className={panel} aria-labelledby={id + '-trial'}>
           <SectionHeading id={id + '-trial'} title={c.trials}>
@@ -816,42 +899,19 @@ export function ProviderStep({
         <code className="text-sm font-bold break-all">
           GET {fields.status || '/runs/{runId}'}
         </code>
-        <p className={hint}>
-          {fields.workspaceDelivery ? deliveryText(locale)('statusHelp') : c.statusNote}
-        </p>
+        <p className={hint}>{deliveryText(locale)('statusHelp')}</p>
         <section className="min-w-0 space-y-3 border-t border-border-subtle pt-4">
           <h3 className="text-sm font-semibold">
-            {fields.workspaceDelivery
-              ? deliveryText(locale)('draftExample')
-              : c.resultExample}
+            {deliveryText(locale)('draftExample')}
           </h3>
           <pre dir="ltr" className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
             {JSON.stringify(
-              fields.workspaceDelivery
-                ? {
-                    title: c.exampleName,
-                    language: locale,
-                    markdown: '# ' + c.exampleName,
-                    artifacts: [],
-                  }
-                : {
-                    schemaVersion: '1.0',
-                    runId: 'run_example',
-                    serviceVersionId: 'version_example',
-                    status: 'succeeded',
-                    revision: 2,
-                    updatedAt: '2026-11-20T09:00:00Z',
-                    result: {
-                      profile: 'boutlet-service-result/v1',
-                      resultVersion: 1,
-                      title: c.exampleName,
-                      language: locale,
-                      markdown: '# ' + c.exampleName,
-                      artifacts: [],
-                      generatedAt: '2026-11-20T09:00:00Z',
-                    },
-                    usage: { unit: 'run', quantity: 1 },
-                  },
+              {
+                title: c.exampleName,
+                language: locale,
+                markdown: '# ' + c.exampleName,
+                artifacts: [],
+              },
               null,
               2,
             )}

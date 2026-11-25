@@ -1,4 +1,5 @@
 import { SERVICE_SINGLE_LINE_MAX_LENGTH } from './input';
+import { registrationTextLimits } from './registration';
 import type { ServiceLocale } from './types';
 
 const en = {
@@ -14,6 +15,13 @@ const en = {
   introduction: 'Service introduction',
   shortDescription: 'Short service description',
   deliverables: 'What buyers receive',
+  deliverablesField: 'Deliverables',
+  refundPolicyField: 'Seller refund criteria · optional',
+  refundPolicyPlaceholder:
+    'Explain when a refund is available after delivery. (Optional)',
+  descriptionTooLong: `Use at most ${registrationTextLimits.description} characters for the short service description.`,
+  deliverablesTooLong: `Use at most ${registrationTextLimits.deliverables} characters for the deliverables.`,
+  refundPolicyTooLong: `Use at most ${registrationTextLimits.refundPolicy} characters for the seller refund criteria.`,
   deliverablesPlaceholder:
     'Describe the format, quantity, and contents of one run.\nExample: One Markdown market report with three news summaries and a list of events to watch.',
   permissions: 'Permissions',
@@ -90,7 +98,8 @@ const en = {
     'This replaces your current input JSON Schema with the default example.',
   resetSchemaConfirm: 'Reset',
   apiHelp: 'Seller API guide',
-  apiIntro: 'Boutlet calls these endpoints to start the job and retrieve its result.',
+  apiIntro:
+    'Connect the endpoints Boutlet uses to start a job and check its status. Deliver the finished work to the workspace.',
   jwtAuth: 'JWT authentication',
   jwtIntro:
     'Use the Boutlet KID and public key to verify the EdDSA-signed Bearer JWT on execution and status requests.',
@@ -117,15 +126,15 @@ const en = {
     },
     {
       title: 'Start a job once and replay its status',
-      body: 'Read runId and input from the POST body. Store the job by runId and return the same job for retries. The GET request has no body and retrieves the latest status by runId. Keep completed results available for repeated retrieval.',
+      body: 'Read runId and input from the POST body. Store the job by runId and return the same job for retries. The GET request has no body. Return the current status by runId and use any renewed workspace grant with the existing job.',
     },
     {
-      title: 'Return the status and result',
-      body: 'Return HTTP 2xx with application/json. Use accepted or running while the job is in progress. For succeeded, include result with Markdown and usage. Include error for failed or cancelReason for canceled. Test retries and a completed response before requesting review.',
+      title: 'Publish to the workspace',
+      body: 'After saving the request, return accepted with HTTP 202. Update progress, save a Markdown draft, and publish the draft to the workspace before the deadline.',
     },
     {
       title: 'Allow Boutlet review tests',
-      body: 'During review, accept tests on these same POST and GET endpoints. Verify the signed source claim REVIEW_TEST on both requests and its matching value in the POST body. Process the input and return the usual result, routing notifications and external writes to test destinations. Boutlet runs up to three tests per version each UTC day and retrieves each result by runId.',
+      body: 'During review, accept tests on these same POST and GET endpoints. Verify the signed source claim REVIEW_TEST on both requests and its matching value in the POST body. For these requests, return the Markdown result and usage in the schemaVersion 1.0 status response. Keep notifications and external writes in test destinations. Boutlet runs up to three tests per version each UTC day and retrieves each result by runId.',
     },
   ],
   origin: 'HTTPS origin',
@@ -135,8 +144,6 @@ const en = {
   apiExample: 'Request and result contract',
   executeNote:
     'Read runId and input from the signed request. Accept the job once per runId.',
-  statusNote:
-    'Identify the job by runId. A completed job returns a result with Markdown content.',
   originHelp:
     'Enter the public HTTPS origin only, such as https://api.example.com. Add the endpoint paths in the fields below.',
   executeHelp:
@@ -174,7 +181,6 @@ const en = {
     'Your draft was saved. You can retry the review request or open the draft.',
   openDraft: 'Open saved draft',
   noWallet: 'Register and verify a wallet in your wallet settings to register a service.',
-  resultExample: 'Completed response · Result field',
   localHint: 'Saves unfinished work for this account until you close this tab.',
 };
 type Copy = typeof en;
@@ -191,6 +197,13 @@ const ko: Copy = {
   introduction: '서비스 소개',
   shortDescription: '서비스 간단 소개',
   deliverables: '구매자가 받을 결과물',
+  deliverablesField: '결과물 안내',
+  refundPolicyField: '판매자 환불 기준 · 선택',
+  refundPolicyPlaceholder:
+    '결과물 완성 후 어떤 경우에 환불할 수 있는지 설명해 주세요. (선택)',
+  descriptionTooLong: `서비스 간단 소개는 ${registrationTextLimits.description}자 이내로 작성해 주세요.`,
+  deliverablesTooLong: `결과물 안내는 ${registrationTextLimits.deliverables}자 이내로 작성해 주세요.`,
+  refundPolicyTooLong: `판매자 환불 기준은 ${registrationTextLimits.refundPolicy}자 이내로 작성해 주세요.`,
   deliverablesPlaceholder:
     '한 번 이용하면 받을 결과물의 형식, 수량, 포함 내용을 적어 주세요.\n예) 마크다운 시장 분석 리포트 1편. 주요 뉴스 3건 요약과 다음 주 관찰 포인트가 포함돼요.',
   permissions: '권한 설정',
@@ -265,7 +278,7 @@ const ko: Copy = {
   resetSchemaConfirm: '초기화',
   apiHelp: '판매자 API 연결 가이드',
   apiIntro:
-    'Boutlet이 작업을 요청하고 결과를 다시 조회할 수 있도록 판매자 API를 연결하세요.',
+    'Boutlet이 작업을 요청하고 상태를 확인할 판매자 API를 연결하세요. 완성본은 워크스페이스에 납품해요.',
   jwtAuth: 'JWT 인증',
   jwtIntro:
     'Boutlet의 KID와 공개 키로 실행·조회 요청에 담긴 EdDSA 서명 Bearer JWT를 검증하세요.',
@@ -292,15 +305,15 @@ const ko: Copy = {
     },
     {
       title: '한 번 실행하고 상태 다시 제공',
-      body: 'POST 본문에서 runId와 input을 읽으세요. runId를 기준으로 작업을 저장하고 같은 runId를 다시 받으면 기존 작업의 상태를 반환하세요. GET 요청은 본문 없이 runId로 최신 상태를 조회해요. 완료된 결과도 다시 조회할 수 있도록 보관하세요.',
+      body: 'POST 본문에서 runId와 input을 읽으세요. runId를 기준으로 작업을 저장하고 같은 runId를 다시 받으면 기존 작업의 상태를 반환하세요. GET 요청에서는 runId로 최신 상태를 돌려주고, 새 워크스페이스 권한 토큰이 오면 기존 작업에 적용하세요.',
     },
     {
-      title: '상태와 결과 응답',
-      body: 'HTTP 2xx와 application/json으로 응답하세요. 작업 중에는 accepted 또는 running을, 성공 시에는 succeeded와 Markdown 본문을 담은 result 및 usage를 반환하세요. failed에는 error를, canceled에는 cancelReason을 포함하세요. 검토를 요청하기 전에 재요청과 완료 응답을 확인하세요.',
+      title: '워크스페이스에 최종 게시',
+      body: '요청을 저장한 뒤 HTTP 202와 accepted 상태로 응답하세요. 기한 안에 워크스페이스에서 진행 상태를 업데이트하고 마크다운 초안을 저장한 뒤 최종 게시하세요.',
     },
     {
       title: 'Boutlet 검토 테스트 허용',
-      body: '검토 기간에는 등록한 POST와 GET 경로에서 테스트를 허용해 주세요. 두 요청의 서명된 토큰에 source가 REVIEW_TEST인지, POST 본문의 source와도 일치하는지 확인하세요. 평소와 같은 형식으로 결과를 반환하고, 알림이나 외부 데이터 쓰기는 테스트 대상으로 연결하세요. Boutlet은 버전당 UTC 하루 최대 3회 실행하고, runId로 결과를 다시 조회해요.',
+      body: '검토 기간에는 등록한 POST와 GET 경로에서 테스트를 허용해 주세요. 두 요청의 서명된 토큰에 source가 REVIEW_TEST인지, POST 본문의 source와도 일치하는지 확인하세요. 심사 테스트는 schemaVersion 1.0을 사용하므로 상태 응답에 마크다운 result와 usage를 포함하고, 알림과 외부 데이터 쓰기는 테스트 대상으로 연결하세요. Boutlet은 버전당 UTC 하루 최대 3회 실행하고, runId로 결과를 다시 조회해요.',
     },
   ],
   origin: 'HTTPS 도메인',
@@ -309,7 +322,6 @@ const ko: Copy = {
   audience: '토큰 대상 (audience)',
   apiExample: '요청·결과 규약',
   executeNote: '요청의 runId와 input을 읽고 같은 runId는 한 번만 실행하세요.',
-  statusNote: 'runId로 작업을 찾고 완료되면 Markdown 본문이 담긴 result를 반환하세요.',
   originHelp:
     'https://api.example.com처럼 외부에서 접속할 수 있는 HTTPS 도메인만 입력하세요. 엔드포인트 경로는 아래 필드에 따로 입력해요.',
   executeHelp:
@@ -345,7 +357,6 @@ const ko: Copy = {
     '초안은 저장했어요. 검토 요청을 다시 시도하거나 저장된 초안을 열어 주세요.',
   openDraft: '저장된 초안 열기',
   noWallet: '서비스를 등록하려면 지갑 관리에서 지갑을 등록하고 본인 인증을 마쳐 주세요.',
-  resultExample: '완료 응답 예시 · 결과 필드',
   localHint: '이 계정의 작성 내용을 탭을 닫을 때까지 저장해요.',
 };
 const ja: Copy = {
@@ -361,6 +372,13 @@ const ja: Copy = {
   introduction: 'サービス紹介',
   shortDescription: 'サービスの短い説明',
   deliverables: '購入者が受け取るもの',
+  deliverablesField: '納品物の案内',
+  refundPolicyField: '販売者の返金基準・任意',
+  refundPolicyPlaceholder:
+    '納品後、どのような場合に返金できるかを記入してください。（任意）',
+  descriptionTooLong: `サービスの短い説明は${registrationTextLimits.description}文字以内で入力してください。`,
+  deliverablesTooLong: `納品物の案内は${registrationTextLimits.deliverables}文字以内で入力してください。`,
+  refundPolicyTooLong: `販売者の返金基準は${registrationTextLimits.refundPolicy}文字以内で入力してください。`,
   deliverablesPlaceholder:
     '1回の利用で受け取れるものの形式、数量、内容を記入してください。\n例）Markdown形式の市場分析レポート1本。主なニュース3件の要約と来週の注目点を含みます。',
   permissions: '権限設定',
@@ -435,7 +453,8 @@ const ja: Copy = {
   resetSchemaDescription: '現在の入力JSON Schemaを既定の例に置き換えます。',
   resetSchemaConfirm: 'リセット',
   apiHelp: '販売者APIの接続ガイド',
-  apiIntro: 'Boutletがジョブの開始と結果の再取得に使うAPIを接続してください。',
+  apiIntro:
+    'Boutletがジョブを開始し、状態を確認するAPIを接続してください。完成版はワークスペースに納品します。',
   jwtAuth: 'JWT認証',
   jwtIntro:
     '実行・照会リクエストのBearer JWTを、BoutletのKIDと公開鍵で検証してください。署名アルゴリズムはEdDSAです。',
@@ -462,15 +481,15 @@ const ja: Copy = {
     },
     {
       title: '一度だけ実行して状態を再取得できるようにする',
-      body: 'POST本文からrunIdとinputを読み取ります。runIdでジョブを保存し、同じrunIdの再送時は既存ジョブの状態を返してください。GETは本文を持たず、runIdで最新の状態を取得します。完了した結果も再取得できるように保存してください。',
+      body: 'POST本文からrunIdとinputを読み取ります。runIdでジョブを保存し、同じrunIdの再送時は既存ジョブの状態を返してください。GETには本文がありません。runIdの最新状態を返し、更新されたワークスペースの権限トークンを既存のジョブで使ってください。',
     },
     {
-      title: '状態と結果を返す',
-      body: 'HTTP 2xxとapplication/jsonで返します。処理中はacceptedまたはrunning、成功時はsucceededとMarkdown本文を含むresultおよびusageを返します。failedにはerror、canceledにはcancelReasonを含めます。審査を申請する前に再送と完了時の応答を確認してください。',
+      title: 'ワークスペースに完成版を公開する',
+      body: '依頼を保存してから、HTTP 202とacceptedで応答します。期限までにワークスペースで進捗を更新し、Markdownの下書きを保存して完成版を公開してください。',
     },
     {
       title: 'Boutletの審査テストを許可する',
-      body: '審査中は、登録したPOSTとGETでテストを受け付けてください。両方の署名済みトークンのsourceがREVIEW_TESTで、POST本文の値とも一致することを確認します。通常と同じ形式で結果を返し、通知や外部への書き込みはテスト用の宛先に送ってください。BoutletはバージョンごとにUTCの1日あたり最大3回実行し、runIdで結果を再取得します。',
+      body: '審査中は、登録したPOSTとGETでテストを受け付けてください。両方の署名済みトークンのsourceがREVIEW_TESTで、POST本文の値とも一致することを確認します。審査テストではschemaVersion 1.0を使用し、状態レスポンスにMarkdownのresultとusageを含めます。通知や外部への書き込みはテスト先に送ってください。BoutletはバージョンごとにUTCの1日あたり最大3回実行し、runIdで結果を再取得します。',
     },
   ],
   origin: 'HTTPSドメイン',
@@ -479,7 +498,6 @@ const ja: Copy = {
   audience: 'トークンの対象 (audience)',
   apiExample: 'リクエストと結果の仕様',
   executeNote: 'リクエストのrunIdとinputを読み、同じrunIdにつき1回だけ実行します。',
-  statusNote: 'runIdでジョブを特定し、完了時にMarkdown本文を含むresultを返します。',
   originHelp:
     'https://api.example.comのように、外部からアクセスできるHTTPSドメインを入力します。各エンドポイントのパスは下の項目に入力します。',
   executeHelp:
@@ -517,7 +535,6 @@ const ja: Copy = {
   openDraft: '保存した下書きを開く',
   noWallet:
     'サービスを登録するには、ウォレット管理でウォレットを登録し、認証を完了してください。',
-  resultExample: '完了レスポンスの例 · 結果フィールド',
   localHint: '入力内容をこのアカウントのタブを閉じるまで保存します。',
 };
 export const registrationCopy = (locale: ServiceLocale) => ({ en, ko, ja })[locale];

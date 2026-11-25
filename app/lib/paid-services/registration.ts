@@ -1,5 +1,6 @@
 import { formatUnits, parseUnits } from 'viem';
 
+import type { DeliveryDeadlineUnit } from './delivery';
 import { serviceInputFields } from './input';
 import type {
   RegistrationPaymentAsset,
@@ -55,6 +56,7 @@ export type SellerConfiguration = {
 };
 export type ProductFields = {
   deliveryDeadlineSeconds?: number;
+  deliveryDeadlineUnit?: DeliveryDeadlineUnit;
   postCompletionRefundPolicy?: string;
   title: string;
   description: string;
@@ -341,7 +343,7 @@ export function buildProvider(
     },
     auth: { mode: 'boutlet-signed-execution-token', audience: fields.audience.trim() },
     capabilities: {
-      ...(fields.workspaceDelivery && { workspaceDelivery: true }),
+      workspaceDelivery: true,
       durableIdempotency: true,
       statusByRunId: true,
       resultReplay: true,
@@ -416,10 +418,21 @@ export function buildRegistrationPaymentOptions(
   return paymentOptions;
 }
 
+export const registrationTextLimits = {
+  description: 200,
+  deliverables: 500,
+  refundPolicy: 200,
+} as const;
+
 export function validateProduct(p: ProductFields, choices: RegistrationChoices) {
   if (!p.title.trim() || !p.description.trim()) return 'missingInfo';
-  if (!p.deliverables.trim() || p.deliverables.trim().length > 2000)
-    return 'missingDeliverables';
+  if (p.description.length > registrationTextLimits.description)
+    return 'descriptionTooLong';
+  if (!p.deliverables.trim()) return 'missingDeliverables';
+  if (p.deliverables.length > registrationTextLimits.deliverables)
+    return 'deliverablesTooLong';
+  if ((p.postCompletionRefundPolicy?.length ?? 0) > registrationTextLimits.refundPolicy)
+    return 'refundPolicyTooLong';
   if (!choices.paymentAssets.length) return 'noPaymentAssets';
   if (!buildRegistrationPaymentOptions(p.prices, choices.paymentAssets))
     return 'badPrice';

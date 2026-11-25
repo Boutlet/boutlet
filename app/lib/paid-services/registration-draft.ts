@@ -1,6 +1,7 @@
 import type { RenderFilesById } from '~/components/domain/post/renderer/types/post-renderer.types';
 
 import { ServiceApiError, serviceRequest } from './client';
+import { isDeliveryDeadlineUnit } from './delivery';
 import { type ProductFields, type ProviderFields, readProvider } from './registration';
 import {
   type IntroductionBlocks,
@@ -110,6 +111,9 @@ export function readRegistrationDraft(value: unknown): RegistrationDraftData | n
       deliverables: typeof deliverables === 'string' ? deliverables : '',
       ...(typeof product.deliveryDeadlineSeconds === 'number' && {
         deliveryDeadlineSeconds: product.deliveryDeadlineSeconds,
+      }),
+      ...(isDeliveryDeadlineUnit(product.deliveryDeadlineUnit) && {
+        deliveryDeadlineUnit: product.deliveryDeadlineUnit,
       }),
       ...(typeof product.postCompletionRefundPolicy === 'string' && {
         postCompletionRefundPolicy: product.postCompletionRefundPolicy,

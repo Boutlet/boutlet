@@ -19,7 +19,7 @@ const labels = {
   requested: ['요청', 'Request', '依頼'],
   accepted: ['접수', 'Accepted', '受付'],
   started: ['착수', 'Started', '着手'],
-  working: ['작성 중', 'In progress', '制作中'],
+  working: ['진행 중', 'In progress', '制作中'],
   published: ['완성', 'Delivered', '完成'],
   trial: ['무료 체험', 'Free trial', '無料体験'],
   pass: ['이용권 사용', 'Service pass', '利用券を使用'],
@@ -99,22 +99,30 @@ const labels = {
   refundReceipt: ['환불 거래 내역', 'Refund receipt', '返金取引の記録'],
   refunded: ['환불 완료', 'Payment refunded', '返金完了'],
   policy: ['완성 후 환불 정책', 'Refund policy after delivery', '納品後の返金ポリシー'],
-  placeholder: [
-    '완성 후 환불에 동의하는 경우를 설명해 주세요. 예: 요청과 다른 종목을 분석한 경우',
-    'Describe when you offer a refund after delivery. For example, the report covers the wrong asset.',
-    '納品後に返金する条件を記入してください。例：依頼と異なる銘柄のレポートを作成した場合',
+  deadlineUnit: ['단위', 'Unit', '単位'],
+  deadlineAmount: ['기간', 'Duration', '期間'],
+  minute: ['분', 'Minutes', '分'],
+  hour: ['시간', 'Hours', '時間'],
+  day: ['일', 'Days', '日'],
+  deadlinePreview: [
+    '결제 후 {duration} 이내',
+    'Within {duration} of payment',
+    '決済から{duration}以内',
   ],
-  deliveryMinutes: ['작업 기한 (분)', 'Delivery deadline (minutes)', '納品期限（分）'],
   deadlineHelp: [
-    '결제 후 최대 7일(10,080분)까지 설정할 수 있어요.',
-    'Allow up to 7 days (10,080 minutes) from payment.',
-    '決済から最大7日（10,080分）まで設定できます。',
+    '최대 7일까지 설정할 수 있어요. 기한 내에 결과물이 완성되지 않으면 결제 금액이 자동으로 환불돼요.',
+    'Set a deadline of up to 7 days. The payment is automatically refunded if the work is not completed by the deadline.',
+    '期限は最長7日まで設定できます。期限までに成果物が完成しなければ、決済金額は自動で返金されます。',
   ],
-  v2: ['워크스페이스에 결과물 납품', 'Deliver to a workspace', 'ワークスペースに納品'],
-  v2Help: [
-    '판매자 API가 요청을 영구 저장하고 워크스페이스에 초안과 완성본을 전송해요.',
-    'Your API must durably accept requests and send drafts and final results to the workspace.',
-    '販売者APIは依頼を永続化し、下書きと完成版をワークスペースに送信します。',
+  invalidDeadline: [
+    '작업 기한을 1분부터 7일까지 정수로 입력해 주세요.',
+    'Enter a whole number for a deadline between 1 minute and 7 days.',
+    '納品期限を1分以上7日以内の整数で入力してください。',
+  ],
+  legacyDraft: [
+    '이 초안은 기존 납품 방식으로 저장됐어요. 판매자 센터에서 워크스페이스 납품으로 새 버전을 만들어 주세요.',
+    'This draft uses the previous delivery method. Create a version with workspace delivery in the seller center.',
+    'この下書きは以前の納品方式で保存されています。販売者センターでワークスペースに納品するバージョンを作成してください。',
   ],
   paidResult: ['유료 서비스 결과물', 'Paid service delivery', '有料サービスの成果物'],
   trialResult: ['무료 체험 결과물', 'Free trial delivery', '無料体験の成果物'],
@@ -144,6 +152,38 @@ export function deliveryText(language: string) {
   const index = { ko: 0, en: 1, ja: 2 }[uiLanguage(language)];
   return (key: keyof typeof labels) => labels[key][index];
 }
+export const deliveryDeadlineUnits = { minute: 60, hour: 3600, day: 86400 } as const;
+export const maxDeliveryDeadlineSeconds = 7 * deliveryDeadlineUnits.day;
+export type DeliveryDeadlineUnit = keyof typeof deliveryDeadlineUnits;
+
+export function isValidDeliveryDeadline(seconds: number) {
+  return (
+    Number.isInteger(seconds) &&
+    seconds >= deliveryDeadlineUnits.minute &&
+    seconds <= maxDeliveryDeadlineSeconds &&
+    seconds % deliveryDeadlineUnits.minute === 0
+  );
+}
+
+export function isDeliveryDeadlineUnit(value: unknown): value is DeliveryDeadlineUnit {
+  return typeof value === 'string' && Object.hasOwn(deliveryDeadlineUnits, value);
+}
+
+export function inferDeliveryDeadlineUnit(seconds: number): DeliveryDeadlineUnit {
+  if (seconds > 0 && seconds % deliveryDeadlineUnits.day === 0) return 'day';
+  if (seconds > 0 && seconds % deliveryDeadlineUnits.hour === 0) return 'hour';
+  return 'minute';
+}
+
+export function deliveryDeadlineDuration(seconds: number, language: string) {
+  const unit = inferDeliveryDeadlineUnit(seconds);
+  return new Intl.NumberFormat(uiLanguage(language), {
+    style: 'unit',
+    unit,
+    unitDisplay: 'long',
+  }).format(seconds / deliveryDeadlineUnits[unit]);
+}
+
 export function deliveryDuration(seconds: number, language: string) {
   const locale = uiLanguage(language);
   const parts: string[] = [];

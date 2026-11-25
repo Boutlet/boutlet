@@ -163,6 +163,33 @@ test('price precision and matching trial quotas are validated before registering
   );
   assert.equal(validateProduct(product, { ...choices, wallets: [] }), 'missingPayout');
 });
+test('registration validates seller text limits from drafts without modifying their values', () => {
+  const atLimit = {
+    ...product,
+    description: '가'.repeat(200),
+    deliverables: '나'.repeat(500),
+    postCompletionRefundPolicy: '🙂'.repeat(100),
+  };
+  assert.equal(validateProduct(atLimit, choices), null);
+  assert.equal(
+    validateProduct({ ...atLimit, description: atLimit.description + ' ' }, choices),
+    'descriptionTooLong',
+  );
+  assert.equal(
+    validateProduct({ ...atLimit, deliverables: atLimit.deliverables + '\n' }, choices),
+    'deliverablesTooLong',
+  );
+  assert.equal(
+    validateProduct(
+      {
+        ...atLimit,
+        postCompletionRefundPolicy: atLimit.postCompletionRefundPolicy + '가',
+      },
+      choices,
+    ),
+    'refundPolicyTooLong',
+  );
+});
 test('registration defaults to the primary wallet and remembers an eligible payout on edit', () => {
   const wallets = [
     { label: 'Secondary', value: '0xABC', isPrimary: false },
@@ -229,7 +256,7 @@ test('binding fields retain custom queries, runId mapping and optional cancel op
     },
   };
   const binding = buildProvider(fields, extra);
-  assert.deepEqual(readProvider(binding), fields);
+  assert.deepEqual(readProvider(binding), { ...fields, workspaceDelivery: true });
   assert.equal(validateProvider(binding), null);
   assert.deepEqual(
     (binding.operations as Record<string, unknown>).cancel,
@@ -245,19 +272,19 @@ test('binding fields retain custom queries, runId mapping and optional cancel op
   );
 });
 
-test('workspace versions explicitly enable delivery and can clear a prior refund policy', () => {
+test('new versions require workspace delivery even when copied from a legacy binding', () => {
   const fields = {
     origin: 'https://api.example.com',
     execute: '/start',
     status: '/runs/{runId}',
     audience: 'service:test',
   };
+  assert.equal(buildProvider(fields).capabilities.workspaceDelivery, true);
   assert.equal(
-    (buildProvider({ ...fields, workspaceDelivery: true }, {}).capabilities as any)
-      .workspaceDelivery,
+    buildProvider({ ...fields, workspaceDelivery: false }).capabilities.workspaceDelivery,
     true,
   );
-  assert.equal(readProvider(buildProvider(fields, {})).workspaceDelivery, undefined);
+  assert.equal(readProvider({ capabilities: {} }).workspaceDelivery, undefined);
   const existing = {
     title: { ko: '서비스' },
     description: { ko: '설명' },

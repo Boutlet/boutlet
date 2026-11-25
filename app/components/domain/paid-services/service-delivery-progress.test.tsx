@@ -6,7 +6,11 @@ import { MemoryRouter } from 'react-router';
 
 import type { ServiceWorkspace } from '~/lib/paid-services/types';
 
-import { DeliveryProgress, PaymentProgress } from './service-delivery-progress';
+import {
+  DeliveryFacts,
+  DeliveryProgress,
+  PaymentProgress,
+} from './service-delivery-progress';
 
 const workspace: ServiceWorkspace = {
   id: 'sample-run',
@@ -24,11 +28,12 @@ function renderWork(
   status: ServiceWorkspace['status'],
   mode: 'DIRECT' | 'TRIAL' | 'PAID' = 'DIRECT',
   refundStatus?: string,
+  progressUpdatedAt?: string,
 ) {
   return renderToStaticMarkup(
     <MemoryRouter>
       <DeliveryProgress
-        workspace={{ ...workspace, status }}
+        workspace={{ ...workspace, status, progressUpdatedAt }}
         mode={mode}
         language="ko"
         refundStatus={refundStatus}
@@ -44,7 +49,24 @@ test('the payment checkpoint is independent of an accepted seller job', () => {
   );
   assert.match(html, /aria-current="step"/);
   assert.match(html, /입금 확인/);
+  assert.match(html, /animate-spin/);
   assert.doesNotMatch(html, /판매자가 요청을 접수/);
+});
+test('in-progress deliveries display the timeline without a trailing spinner', () => {
+  const legacy = renderToStaticMarkup(
+    <MemoryRouter>
+      <DeliveryProgress mode="DIRECT" language="ko" runStatus="RUNNING" />
+    </MemoryRouter>,
+  );
+  const progressUpdatedAt = '2026-11-25T03:00:00Z';
+  const workspace = renderWork('WORKING', 'DIRECT', undefined, progressUpdatedAt);
+
+  for (const html of [legacy, workspace]) {
+    assert.match(html, /진행 중/);
+    assert.doesNotMatch(html, /작성 중|animate-spin/);
+  }
+  assert.ok(workspace.includes(progressUpdatedAt));
+  assert.match(workspace, /최근 작업 업데이트/);
 });
 test('accepted work shows deadline and pending sample collection; completion opens the private workspace', () => {
   const accepted = renderWork('ACCEPTED');
@@ -61,4 +83,16 @@ test('a missed deadline displays the actual refund state only for direct payment
   assert.match(renderWork('EXPIRED', 'DIRECT', 'refunded'), /환불 완료/);
   assert.doesNotMatch(renderWork('EXPIRED', 'TRIAL'), /환불/);
   assert.doesNotMatch(renderWork('EXPIRED', 'PAID'), /자동 환불/);
+});
+
+test('delivery deadlines are shown in one exact unit', () => {
+  for (const [seconds, expected] of [
+    [30 * 60, '30분'],
+    [142 * 60, '142분'],
+    [2 * 3600, '2시간'],
+    [3 * 86400, '3일'],
+  ] as const) {
+    const html = renderToStaticMarkup(<DeliveryFacts language="ko" seconds={seconds} />);
+    assert.ok(html.includes(expected));
+  }
 });

@@ -77,6 +77,7 @@ export function ServiceShell({
 }
 export function ServiceSelect({
   label,
+  hideLabel,
   describedBy,
   value,
   options,
@@ -84,6 +85,7 @@ export function ServiceSelect({
   disabled,
 }: {
   label: string;
+  hideLabel?: boolean;
   describedBy?: string;
   value: string;
   options: Array<{
@@ -98,7 +100,9 @@ export function ServiceSelect({
   const triggerId = useId();
   return (
     <div className="grid min-w-0 gap-2 text-sm font-medium">
-      <label htmlFor={triggerId}>{label}</label>
+      <label htmlFor={triggerId} className={hideLabel ? 'sr-only' : undefined}>
+        {label}
+      </label>
       <Select
         value={value}
         onValueChange={(next) => next !== null && onChange(next)}

@@ -63,7 +63,10 @@ test('restoring an advanced draft fills the API fields and retains query and can
   const restored = readRegistrationDraft({
     ...fields,
     advanced: true,
-    advancedText: JSON.stringify(binding),
+    advancedText: JSON.stringify({
+      ...binding,
+      capabilities: { ...binding.capabilities, workspaceDelivery: false },
+    }),
   });
 
   assert.ok(restored);
@@ -75,6 +78,7 @@ test('restoring an advanced draft fills the API fields and retains query and can
     restored.base,
   );
   assert.equal(validateProvider(updated), null);
+  assert.equal(updated.capabilities.workspaceDelivery, true);
   assert.deepEqual(updated.operations, {
     ...binding.operations,
     execute: { ...binding.operations.execute, pathTemplate: '/start' },
@@ -241,11 +245,20 @@ test('existing three-step drafts restore by meaning and four-step drafts keep ri
     assert.equal(readRegistrationDraft({ ...legacy, step: oldStep })?.step, newStep);
   }
   const raw = [{ id: 'intro', type: 'paragraph', props: {}, content: [], children: [] }];
-  assert.deepEqual(
-    readRegistrationDraft({ ...fields, baseVersionId: 'v1', introduction: raw, step: 1 })
-      ?.introduction,
-    raw,
-  );
+  const product = {
+    ...fields.product,
+    deliveryDeadlineSeconds: 7200,
+    deliveryDeadlineUnit: 'minute',
+  };
+  const restored = readRegistrationDraft({
+    ...fields,
+    baseVersionId: 'v1',
+    introduction: raw,
+    product,
+    step: 1,
+  });
+  assert.deepEqual(restored?.introduction, raw);
+  assert.deepEqual(restored?.product, product);
   assert.equal(
     readRegistrationDraft({
       ...fields,

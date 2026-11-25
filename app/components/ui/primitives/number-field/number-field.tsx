@@ -1,6 +1,7 @@
 import { NumberField as BaseNumberField } from '@base-ui/react/number-field';
 import { MinusIcon, MoveHorizontalIcon, PlusIcon } from 'lucide-react';
 import type * as React from 'react';
+import { createContext, useContext } from 'react';
 import type { VariantProps } from 'tailwind-variants';
 
 import { inputVariants } from '~/components/ui/primitives/input';
@@ -11,32 +12,45 @@ import { numberFieldVariants } from './number-field.variants';
 
 const styles = numberFieldVariants();
 
-export type NumberFieldProps = React.ComponentProps<typeof BaseNumberField.Root>;
+type NumberFieldVariant = NonNullable<
+  VariantProps<typeof numberFieldVariants>['variant']
+>;
+const NumberFieldVariantContext = createContext<NumberFieldVariant>('stepper');
 
-export function NumberField({ className, ...props }: NumberFieldProps) {
+export type NumberFieldProps = React.ComponentProps<typeof BaseNumberField.Root> &
+  VariantProps<typeof numberFieldVariants>;
+
+export function NumberField({
+  className,
+  variant = 'stepper',
+  ...props
+}: NumberFieldProps) {
   const language = useUiLanguage();
   return (
-    <BaseNumberField.Root
-      locale={language}
-      {...props}
-      data-slot="number-field"
-      className={mergeStateClassName<BaseNumberField.Root.State>(
-        styles.root(),
-        className,
-      )}
-    />
+    <NumberFieldVariantContext.Provider value={variant}>
+      <BaseNumberField.Root
+        locale={language}
+        {...props}
+        data-slot="number-field"
+        className={mergeStateClassName<BaseNumberField.Root.State>(
+          styles.root(),
+          className,
+        )}
+      />
+    </NumberFieldVariantContext.Provider>
   );
 }
 
 export type NumberFieldGroupProps = React.ComponentProps<typeof BaseNumberField.Group>;
 
 export function NumberFieldGroup({ className, ...props }: NumberFieldGroupProps) {
+  const variant = useContext(NumberFieldVariantContext);
   return (
     <BaseNumberField.Group
       {...props}
       data-slot="number-field-group"
       className={mergeStateClassName<BaseNumberField.Group.State>(
-        styles.group(),
+        styles.group({ variant }),
         className,
       )}
     />
@@ -51,12 +65,13 @@ export function NumberFieldInput({
   controlSize,
   ...props
 }: NumberFieldInputProps) {
+  const variant = useContext(NumberFieldVariantContext);
   return (
     <BaseNumberField.Input
       {...props}
       data-slot="number-field-input"
       className={mergeStateClassName<BaseNumberField.Input.State>(
-        inputVariants({ controlSize, className: styles.input() }),
+        inputVariants({ controlSize, className: styles.input({ variant }) }),
         className,
       )}
     />
@@ -73,6 +88,8 @@ export function NumberFieldDecrement({
   ...props
 }: NumberFieldDecrementProps) {
   const ui = useUiTranslation();
+  const variant = useContext(NumberFieldVariantContext);
+  if (variant === 'plain') return null;
   return (
     <BaseNumberField.Decrement
       aria-label={ui('shared.decreaseValue')}
@@ -98,6 +115,8 @@ export function NumberFieldIncrement({
   ...props
 }: NumberFieldIncrementProps) {
   const ui = useUiTranslation();
+  const variant = useContext(NumberFieldVariantContext);
+  if (variant === 'plain') return null;
   return (
     <BaseNumberField.Increment
       aria-label={ui('shared.increaseValue')}

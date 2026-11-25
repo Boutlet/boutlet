@@ -203,6 +203,20 @@ function ServiceDetailContent() {
     gcTime: 0,
     retry: false,
   });
+  const { data: refreshedStats, refetch: refreshDeliveryStats } = useQuery({
+    queryKey: ['service-delivery-stats', viewerId, service.id, service.versionId],
+    queryFn: async ({ signal }) => {
+      const response = await serviceRequest<ServiceDto>(`services/${service.id}`, {
+        query: new URLSearchParams({ versionId: service.versionId }),
+        signal,
+      });
+      return response.deliveryStats ?? null;
+    },
+    enabled: false,
+    gcTime: 0,
+    retry: false,
+  });
+  const deliveryStats = refreshedStats ?? service.deliveryStats;
   const usage = availability.data;
   const hasTrial = Boolean(
     !originalPass && trialEnabled && usage && usage.trialRemaining > 0,
@@ -286,6 +300,17 @@ function ServiceDetailContent() {
   const processing = Boolean(run && !terminalServiceRunStatuses.has(run.status));
   const terminalId = run && !processing ? run.id : null;
   const { newRun, finished, status: directStatus } = direct;
+  const publishedPaidWorkspaceId =
+    direct.funded && directStatus?.workspace?.status === 'PUBLISHED'
+      ? directStatus.workspace.id
+      : run?.source === 'PAID' && run.workspace?.status === 'PUBLISHED'
+        ? run.workspace.id
+        : undefined;
+  useEffect(() => {
+    // The delivery aggregate is updated when a paid workspace is published.
+    if (publishedPaidWorkspaceId) void refreshDeliveryStats();
+  }, [publishedPaidWorkspaceId, refreshDeliveryStats]);
+
   useEffect(() => {
     if (!restartFrom) return;
     if (terminalId === restartFrom) trackRun(null, terminalId);
@@ -475,7 +500,7 @@ function ServiceDetailContent() {
             onRefresh={() => void refreshUsage()}
             mode={mode}
             progress={stage}
-            stats={service.deliveryStats}
+            stats={deliveryStats}
             deliveryDeadlineSeconds={service.deliveryDeadlineSeconds}
             refundPolicy={content.postCompletionRefundPolicy}
             onChoose={chooseMode}
@@ -512,7 +537,7 @@ function ServiceDetailContent() {
                     plan={plan}
                     onSelect={setSelectedPlan}
                     direct={direct}
-                    stats={service.deliveryStats}
+                    stats={deliveryStats}
                     showPayment={showPayment}
                     disabled={submitting || processing || !schemaValid || !canBuy}
                     signedIn={!!viewerId}
@@ -561,7 +586,7 @@ function ServiceDetailContent() {
                   runStatus={run?.status}
                   runId={runId}
                   resultId={run?.resultId}
-                  stats={service.deliveryStats}
+                  stats={deliveryStats}
                   onAgain={
                     terminalId
                       ? () => {

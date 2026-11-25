@@ -73,7 +73,7 @@ test('first step offers source text, asset pricing, the primary wallet and saved
     },
   ]);
   const html = renderToStaticMarkup(<RouterProvider router={router} />);
-  assert.equal((html.match(/role="combobox"/g) ?? []).length, 4);
+  assert.equal((html.match(/role="combobox"/g) ?? []).length, 5);
   assert.doesNotMatch(html, /role="tab"/);
   assert.match(html, /서비스 이름/);
   assert.match(html, /서비스 소개/);
@@ -93,7 +93,35 @@ test('first step offers source text, asset pricing, the primary wallet and saved
   )?.[0];
   assert.ok(serviceInfo);
   assert.match(serviceInfo, /서비스 간단 소개/);
-  assert.match(serviceInfo, /구매자가 받을 결과물/);
+  assert.match(serviceInfo, /결과물 안내/);
+  assert.match(serviceInfo, /판매자 환불 기준 · 선택/);
+  assert.match(
+    serviceInfo,
+    /결과물 완성 후 어떤 경우에 환불할 수 있는지 설명해 주세요. \(선택\)/,
+  );
+  assert.equal((serviceInfo.match(/<textarea[^>]*maxLength="200"/g) ?? []).length, 2);
+  assert.match(serviceInfo, /<textarea[^>]*maxLength="500"/);
+  assert.equal((serviceInfo.match(/\(0\/200\)/g) ?? []).length, 2);
+  assert.match(serviceInfo, /\(0\/500\)/);
+  assert.doesNotMatch(
+    serviceInfo,
+    /구매자가 받을 결과물|워크스페이스에 결과물 납품|판매자 API가 요청을 영구 저장/,
+  );
+  assert.doesNotMatch(serviceInfo, /type="checkbox"/);
+  assert.match(serviceInfo, /작업 기한/);
+  assert.doesNotMatch(serviceInfo, /미리보기 · 결제 후/);
+  assert.match(
+    serviceInfo,
+    /서비스 간단 소개<\/label><span[^>]*>\(0\/200\)<\/span><\/div><textarea/,
+  );
+  assert.match(serviceInfo, /<label[^>]*class="sr-only"[^>]*>단위<\/label>/);
+  assert.match(serviceInfo, /<label[^>]*class="sr-only"[^>]*>기간<\/label>/);
+  assert.match(serviceInfo, /결제 후 1일 이내.*?최대 7일.*?결제 금액이 자동으로 환불/s);
+  assert.match(
+    serviceInfo,
+    /data-slot="number-field-input"[^>]*value="1"|value="1"[^>]*data-slot="number-field-input"/,
+  );
+  assert.doesNotMatch(serviceInfo, /data-slot="number-field-(decrement|increment)"/);
   assert.match(
     serviceInfo,
     /placeholder="한 번 이용하면 받을 결과물[^"]*\n예\) 마크다운 시장 분석 리포트 1편/,
@@ -138,7 +166,7 @@ test('later versions show the original service pool wallet as read-only', () => 
     </UiLocaleProvider>,
   );
   assert.match(html, /0x57e31b…fd09b6/);
-  assert.equal((html.match(/role="combobox"/g) ?? []).length, 3);
+  assert.equal((html.match(/role="combobox"/g) ?? []).length, 4);
   assert.doesNotMatch(html, /Curation anchor post/);
 });
 test('restored fields display saved text and both trial limits share a section guide', () => {
@@ -157,6 +185,7 @@ test('restored fields display saved text and both trial limits share a section g
           description: '相場を調べる',
           trialUser: 2,
           trialDaily: 10,
+          deliveryDeadlineSeconds: 142 * 60,
           prices: [...product.prices],
         }}
         set={() => {}}
@@ -165,6 +194,12 @@ test('restored fields display saved text and both trial limits share a section g
   );
   assert.match(html, /value="市場レポート"/);
   assert.match(html, /相場を調べる/);
+  assert.match(html, /\(6\/200\)/);
+  assert.match(html, /결제 후 142분 이내/);
+  assert.match(
+    html,
+    /data-slot="number-field-input"[^>]*value="142"|value="142"[^>]*data-slot="number-field-input"/,
+  );
   assert.match(html, /무료 체험 설정<\/h2><button[^>]+aria-label="무료 체험 설정"/);
   assert.doesNotMatch(
     html,
@@ -290,8 +325,8 @@ test('seller API step provides editable endpoint fields, detailed help and a Mar
   assert.match(html, /상태·결과 조회 경로/);
   assert.doesNotMatch(html, /고급 연결 JSON|<details/);
   assert.doesNotMatch(html, /data-slot="accordion-trigger"/);
-  assert.match(html, /<h3[^>]*>완료 응답 예시 · 결과 필드<\/h3><pre/);
-  assert.match(html, /boutlet-service-result\/v1/);
+  assert.match(html, /<h3[^>]*>워크스페이스 초안 예시<\/h3><pre/);
+  assert.match(html, /&quot;markdown&quot;: &quot;#/);
   assert.match(html, /판매자 API[\s\S]*키 ID \(KID\)[\s\S]*test-execution-key/);
   assert.match(html, /-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----/);
   assert.match(html, /aria-label="KID 복사"/);

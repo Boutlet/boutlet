@@ -5,7 +5,11 @@ import { Link } from 'react-router';
 import { Button } from '~/components/ui/primitives/button';
 import { ButtonSpinner } from '~/components/ui/primitives/button/button';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
-import { deliveryDuration, deliveryText } from '~/lib/paid-services/delivery';
+import {
+  deliveryDeadlineDuration,
+  deliveryDuration,
+  deliveryText,
+} from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import type { DeliveryStats, ServiceWorkspace } from '~/lib/paid-services/types';
 
@@ -136,7 +140,7 @@ export function DeliveryFacts({
             {deadline ? (
               <BuyerTime value={deadline} language={language} precise />
             ) : seconds ? (
-              deliveryDuration(seconds, language)
+              deliveryDeadlineDuration(seconds, language)
             ) : (
               t('noDeadline')
             )}
@@ -223,29 +227,20 @@ function runProgress(status?: string | null, resultId?: string | null): RunProgr
   }
 }
 
-function ProgressUpdate({
-  value,
-  language,
-}: {
-  value?: string | null;
-  language: string;
-}) {
+function ProgressUpdate({ value, language }: { value: string; language: string }) {
   const { timeZone } = useClientDateTime(language);
-  if (!value || !Number.isFinite(Date.parse(value))) return null;
+  if (!Number.isFinite(Date.parse(value))) return null;
   return (
-    <p className="flex items-center gap-2 text-xs text-brand-text">
-      <ButtonSpinner className="size-4 animate-spin motion-reduce:animate-none" />
-      <span>
-        {deliveryText(language)('latestUpdate')} ·{' '}
-        <time dateTime={value}>
-          {new Intl.DateTimeFormat(language, {
-            hour: '2-digit',
-            minute: '2-digit',
-            hourCycle: 'h23',
-            timeZone,
-          }).format(new Date(value))}
-        </time>
-      </span>
+    <p className="text-xs text-brand-text">
+      {deliveryText(language)('latestUpdate')} ·{' '}
+      <time dateTime={value}>
+        {new Intl.DateTimeFormat(language, {
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+          timeZone,
+        }).format(new Date(value))}
+      </time>
     </p>
   );
 }
@@ -340,14 +335,7 @@ export function DeliveryProgress({
       {(!end || position >= 0) && (
         <Indicators delivery labels={labels} position={position} />
       )}
-      {!end &&
-        (lastUpdate ? (
-          <ProgressUpdate value={lastUpdate} language={language} />
-        ) : (
-          <div aria-hidden className="text-brand-text">
-            <ButtonSpinner className="size-4 animate-spin motion-reduce:animate-none" />
-          </div>
-        ))}
+      {!end && lastUpdate && <ProgressUpdate value={lastUpdate} language={language} />}
       <DeliveryFacts
         deadline={workspace?.deadlineAt}
         language={language}

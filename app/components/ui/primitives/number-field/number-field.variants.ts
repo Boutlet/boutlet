@@ -3,9 +3,9 @@ import { tv } from 'tailwind-variants';
 export const numberFieldVariants = tv({
   slots: {
     root: 'grid w-full min-w-0 gap-1.5',
-    group: ['relative w-full min-w-0', '[&>[data-slot=number-field-input]]:px-10'],
+    group: 'relative w-full min-w-0',
     input: [
-      'text-center tabular-nums',
+      'tabular-nums',
       '[appearance:textfield]',
       '[&::-webkit-inner-spin-button]:m-0 [&::-webkit-inner-spin-button]:appearance-none',
       '[&::-webkit-outer-spin-button]:m-0 [&::-webkit-outer-spin-button]:appearance-none',
@@ -38,4 +38,16 @@ export const numberFieldVariants = tv({
       '[&_svg]:size-3.5',
     ],
   },
+  variants: {
+    variant: {
+      stepper: {
+        group: '[&>[data-slot=number-field-input]]:px-10',
+        input: 'text-center',
+      },
+      plain: {
+        input: 'text-left',
+      },
+    },
+  },
+  defaultVariants: { variant: 'stepper' },
 });
