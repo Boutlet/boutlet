@@ -56,7 +56,7 @@ export function ServicePurchaseCard({
           {copy.retry}
         </Button>
       )}
-      <Link to={`/services/orders/${orderId}`}>{copy.details}</Link>
+      <Link to={`/outlet/purchases/services/${orderId}`}>{copy.details}</Link>
     </div>
   );
   if (direct.locked && !showPayment) {

@@ -19,14 +19,16 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '~/components/ui/primitives/menu';
-import { useUiTranslation } from '~/lib/i18n';
+import { useUiLanguage, useUiTranslation } from '~/lib/i18n';
 import { userProfilePath } from '~/lib/users/user-profile.types';
+import { outletCopy } from '~/routes/pages/outlet/outlet-copy';
 
 import { DeleteAccountDialog } from './delete-account-dialog';
 
 /** Only mounted for the signed-in user's own profile. */
 export function UserProfileMoreMenu({ user }: { user: { id: string; handle: string } }) {
   const ui = useUiTranslation();
+  const copy = outletCopy(useUiLanguage());
   const [menuOpen, setMenuOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,9 +63,9 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
               </MenuLinkItem>
               <MenuLinkItem
                 onClick={() => setMenuOpen(false)}
-                render={<Link to={`${userProfilePath(user.handle)}/purchases`} />}
+                render={<Link to="/outlet/purchases" />}
               >
-                <PostIcon /> {ui('profile.purchaseHistory')}
+                <PostIcon /> {copy.serviceOrders}
               </MenuLinkItem>
               <MenuLinkItem
                 onClick={() => setMenuOpen(false)}

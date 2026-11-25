@@ -224,20 +224,20 @@ test('enabled catalog shows localized service shortcuts between the banner and s
     data.scope = { language, viewerId: 'viewer', servicesEnabled: true };
     const copy = outletCopy(language);
     const html = render(data);
-    assert.ok(html.indexOf(copy.testnet) < html.indexOf('href="/services/orders"'));
+    assert.ok(html.indexOf(copy.testnet) < html.indexOf('href="/outlet/purchases"'));
     assert.ok(html.indexOf('href="/services/seller"') < html.indexOf('role="search"'));
     for (const [label, path] of [
-      [copy.serviceOrders, 'orders'],
-      [copy.myResults, 'results'],
-      [copy.sellerCenter, 'seller'],
+      [copy.serviceOrders, '/outlet/purchases'],
+      [copy.myResults, '/services/results'],
+      [copy.sellerCenter, '/services/seller'],
     ]) {
-      assert.ok(html.includes(label));
-      assert.ok(html.includes(`href="/services/${path}"`));
+      assert.ok(html.includes(label.replaceAll('&', '&amp;')));
+      assert.ok(html.includes(`href="${path}"`));
     }
     data.scope.viewerId = null;
     const guest = render(data);
-    assert.ok(guest.includes(copy.serviceOrders));
-    assert.doesNotMatch(guest, /href="\/services\//);
+    assert.ok(guest.includes(copy.serviceOrders.replaceAll('&', '&amp;')));
+    assert.doesNotMatch(guest, /href="(?:\/services\/|\/outlet\/purchases)/);
   }
   data.scope.servicesEnabled = false;
   assert.doesNotMatch(render(data), /href="\/services\/|サービスメニュー/);

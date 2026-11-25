@@ -29,7 +29,7 @@ function productHref(product: OutletProduct, language: string, library: boolean)
   if (product.kind === 'service') {
     const { available, id, planId, orderId } = product.service;
     if (orderId && (library || !available))
-      return `/services/orders/${encodeURIComponent(orderId)}`;
+      return `/outlet/purchases/services/${encodeURIComponent(orderId)}`;
     return available ? paidServicePath({ serviceId: id, planId }) : null;
   }
   if (!product.post || !product.section.key || product.section.status === 'unavailable')

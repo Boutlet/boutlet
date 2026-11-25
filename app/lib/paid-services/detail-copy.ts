@@ -19,7 +19,7 @@ const en = {
   paidEntryButton: 'Use with payment',
   paymentHelp: 'About payment',
   paymentDescription:
-    'Pay once to run this service with your input. Your completed result will be saved to My results.',
+    'Pay once to request this service with your input. Find your workspace and completed result in Service activity.',
   passEntry: 'Use a purchased pass',
   trialEntry: 'Try for free',
   oneRun: 'Per run',
@@ -59,7 +59,7 @@ const ko: typeof en = {
   paidEntryButton: '결제하고 이용하기',
   paymentHelp: '서비스 결제 안내',
   paymentDescription:
-    '1회 결제하면 입력한 내용으로 서비스가 실행돼요. 완성된 결과는 내 실행 결과에 저장돼요.',
+    '1회 결제하면 입력한 내용으로 서비스를 요청해요. 워크스페이스와 완성된 결과물은 서비스 이용 내역에서 확인할 수 있어요.',
   passEntry: '보유 이용권 사용',
   trialEntry: '무료 체험으로 이용',
   oneRun: '1회 실행',
@@ -101,7 +101,7 @@ const ja: typeof en = {
   paidEntryButton: '有料で利用する',
   paymentHelp: 'サービスのお支払いについて',
   paymentDescription:
-    '1回のお支払いで入力した内容に基づいてサービスを実行します。完成した結果はマイ実行結果に保存されます。',
+    '1回のお支払いで入力した内容に基づいてサービスを依頼します。ワークスペースと完成した成果物はサービス利用履歴で確認できます。',
   passEntry: '保有チケットを使う',
   trialEntry: '無料で試す',
   oneRun: '1回の実行',

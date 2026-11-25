@@ -27,7 +27,7 @@ export function ServiceWorkspaceNav({
     ...(includeOutlet
       ? [{ to: '/outlet', label: ui('shell.outlet'), Icon: ShoppingBag }]
       : []),
-    { to: '/services/orders', label: copy.serviceOrders, Icon: ServiceOrderIcon },
+    { to: '/outlet/purchases', label: copy.serviceOrders, Icon: ServiceOrderIcon },
     { to: '/services/results', label: copy.myResults, Icon: ServiceResultIcon },
     { to: '/services/seller', label: copy.sellerCenter, Icon: SellerCenterIcon },
   ];
@@ -40,8 +40,10 @@ export function ServiceWorkspaceNav({
         const canOpen = signedIn || to === '/outlet';
         const active =
           pathname === to ||
-          pathname.startsWith(to + '/') ||
-          (to === '/services/results' && pathname.startsWith('/services/runs/'));
+          (to !== '/outlet' && pathname.startsWith(to + '/')) ||
+          (to === '/services/results' &&
+            (pathname.startsWith('/services/runs/') ||
+              pathname.startsWith('/services/workspaces/')));
         return (
           <Button
             key={to}

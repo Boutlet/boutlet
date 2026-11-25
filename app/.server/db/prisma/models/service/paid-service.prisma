@@ -727,6 +727,7 @@ model ServiceDisputeCase {
   @@unique([openedByUserId, orderId, idempotencyKey], map: "service_dispute_cases_u0")
   @@unique([subjectId, orderId, idempotencyKey], map: "service_dispute_wallet_key", where: raw("\"openedByUserId\" IS NULL"))
   @@index([status, createdAt], map: "service_dispute_cases_i0")
+  @@index([orderId, status], map: "service_dispute_cases_order_status_idx")
   @@map("service_dispute_cases")
 }
 
@@ -751,6 +752,8 @@ model ServiceFundSlice {
   releasePreparedAt       DateTime?              @db.Timestamptz(6)
   disputeHold             Boolean                @default(false)
   chainStateNonce         Decimal                @default(0) @db.Decimal(78, 0)
+  escrowCheckedAt         DateTime?              @db.Timestamptz(6)
+  escrowCheckedBlock      BigInt?                @db.BigInt
   holdStatus              String                 @default("NONE") @db.VarChar(64)
   holdTxHash              String?                @db.VarChar(120)
   lockVersion             Int                    @default(0)
@@ -783,6 +786,7 @@ model ServiceChainTransaction {
 
   @@unique([chainId, walletAddress, nonce])
   @@index([state, createdAt])
+  @@index([orderId, stage, state], map: "service_chain_transactions_order_stage_state_idx")
   @@map("service_chain_transactions")
 }
 

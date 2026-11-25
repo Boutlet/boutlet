@@ -99,7 +99,7 @@ function ServiceRunPageContent() {
           <Button
             appearance="outline"
             nativeButton={false}
-            render={<Link to={`/services/orders/${run.orderId}`} />}
+            render={<Link to={`/outlet/purchases/services/${run.orderId}`} />}
           >
             {buyer.relatedOrder}
           </Button>

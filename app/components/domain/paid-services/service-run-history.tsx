@@ -10,7 +10,7 @@ import { serviceCopy } from '~/lib/paid-services/copy';
 import { deliveryText, runLocation } from '~/lib/paid-services/delivery';
 import type { RunDto } from '~/lib/paid-services/types';
 
-import { BuyerTime, type ServicePage, useBuyerPages } from './buyer-history';
+import { BuyerEmpty, BuyerTime, type ServicePage, useBuyerPages } from './buyer-history';
 import { ServiceError, ServiceShell } from './service-ui';
 import { serviceText } from './service-widget';
 
@@ -36,13 +36,15 @@ function ServiceRunRows({ runs, language }: { runs: RunDto[]; language: string }
                 <Icon className="size-4" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block truncate text-sm font-semibold">{title}</strong>
+                <strong className="block text-sm font-semibold wrap-anywhere">
+                  {title}
+                </strong>
                 <span className="text-xs text-muted-foreground">
                   <BuyerTime value={run.createdAt} language={language} precise /> ·{' '}
                   {run.source === 'TRIAL' ? buyer.trial : buyer.paid}
                 </span>
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="max-w-24 shrink-0 text-right text-xs text-muted-foreground sm:max-w-none">
                 {run.workspace
                   ? deliveryText(language)(run.workspace.status)
                   : runLabel(run.status, language)}
@@ -125,7 +127,7 @@ export function FilteredServiceHistory({
 }: {
   initial: ServicePage<RunDto>;
   language: string;
-  serviceId: string;
+  serviceId?: string;
 }) {
   const list = useBuyerPages('service-runs', initial, serviceId);
   const buyer = buyerCopy(language);
@@ -133,13 +135,25 @@ export function FilteredServiceHistory({
   const serviceName = serviceText(list.items[0]?.serviceTitle ?? {}, language);
   return (
     <ServiceShell title={buyer.history}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">{serviceName || buyer.serviceHistory}</h2>
-        <Link to="/services/results" className="text-sm font-medium text-brand-text">
-          {buyer.allServices}
-        </Link>
-      </div>
-      <ServiceRunRows runs={list.items} language={language} />
+      {serviceId ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">{serviceName || buyer.serviceHistory}</h2>
+          <Link to="/services/results" className="text-sm font-medium text-brand-text">
+            {buyer.allServices}
+          </Link>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">{buyer.historyIntro}</p>
+      )}
+      {!serviceId && !list.items.length ? (
+        <BuyerEmpty
+          icon={ServiceResultIcon}
+          message={buyer.noRuns}
+          linkLabel={buyer.browse}
+        />
+      ) : (
+        <ServiceRunRows runs={list.items} language={language} />
+      )}
       {list.error && <ServiceError message={copy.failed} />}
       {list.cursor && (
         <Button

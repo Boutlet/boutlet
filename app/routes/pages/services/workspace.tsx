@@ -171,7 +171,7 @@ export default function ServiceWorkspacePage() {
             {run.orderId && (
               <Link
                 className="text-sm text-brand-text"
-                to={'/services/orders/' + run.orderId}
+                to={'/outlet/purchases/services/' + run.orderId}
               >
                 {buyerCopy(language).relatedOrder}
               </Link>

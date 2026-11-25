@@ -8,8 +8,8 @@ import { serviceRequest } from '~/lib/paid-services/client';
 
 export type ServicePage<T> = { items: T[]; cursor: string | null };
 
-export function useBuyerPages<T extends { id: string }>(
-  path: 'service-orders' | 'service-results' | 'service-runs',
+export function useBuyerPages<T extends { id: string; kind?: string }>(
+  path: 'service-orders' | 'service-results' | 'service-runs' | 'outlet/purchases',
   initial: ServicePage<T>,
   serviceId?: string,
 ) {
@@ -37,11 +37,12 @@ export function useBuyerPages<T extends { id: string }>(
         signal: controller.signal,
       });
       if (!controller.signal.aborted) {
-        const seen = new Set(list.items.map((item) => item.id));
+        const key = (item: T) => `${item.kind ?? ''}:${item.id}`;
+        const seen = new Set(list.items.map(key));
         setLoaded({
           first: initial,
           list: {
-            items: [...list.items, ...next.items.filter((item) => !seen.has(item.id))],
+            items: [...list.items, ...next.items.filter((item) => !seen.has(key(item)))],
             cursor: next.cursor,
           },
         });

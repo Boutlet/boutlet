@@ -292,13 +292,13 @@ test('service card shows personal uses and compact sales and keeps private order
   product.service.canUse = false;
   assert.doesNotMatch(render(product), /Used 0|Purchased/);
   assert.doesNotMatch(html, /href="\/posts\/|Paid section|Original post/);
-  assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
+  assert.match(render(product, true), /href="\/outlet\/purchases\/services\/order-1"/);
   product.service.available = false;
   product.service.canUse = false;
   product.service.title = null;
   product.service.description = null;
   product.service.priceDisplay = null;
-  assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
+  assert.match(render(product, true), /href="\/outlet\/purchases\/services\/order-1"/);
   assert.doesNotMatch(
     render(product, true),
     /src="https:\/\/media\.test\/service-cover\.webp"|1\.2k sold|Free trial/,

@@ -70,7 +70,7 @@ export default function ServiceResultPage() {
                 size="sm"
                 appearance="outline"
                 nativeButton={false}
-                render={<Link to={`/services/orders/${result.orderId}`} />}
+                render={<Link to={`/outlet/purchases/services/${result.orderId}`} />}
               >
                 {buyer.relatedOrder}
                 <ArrowRight className="size-4" aria-hidden="true" />
