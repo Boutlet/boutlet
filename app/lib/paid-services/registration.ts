@@ -387,10 +387,7 @@ export function validateProvider(binding: Record<string, unknown>) {
   return null;
 }
 
-/** Accept edits to a human-readable amount without rounding or truncating text. */
-export function isRegistrationPriceInput(value: string) {
-  return /^\d{0,78}(?:\.\d{0,3})?$/.test(value);
-}
+export { isPriceInput as isRegistrationPriceInput } from '~/lib/numbers/price-input';
 
 export function buildRegistrationPaymentOptions(
   prices: RegistrationPrice[],

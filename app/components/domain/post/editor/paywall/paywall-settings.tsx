@@ -26,6 +26,7 @@ import {
 } from '~/components/ui/primitives/select';
 import { TextArea } from '~/components/ui/primitives/text-area';
 import type { PaywallCapabilities } from '~/lib/api/compose/paywall.api';
+import { isPriceInput, maxPriceFractionDigits } from '~/lib/numbers/price-input';
 
 import { usePaywallCopy } from './paywall-copy';
 import {
@@ -126,7 +127,11 @@ export function PaywallSettings({
     (currency) =>
       currency.network === Network.GIWA_SEPOLIA && currency.tokenSymbol === 'BOUT',
   );
-  const [options, setOptions] = useState<PaywallPaymentOption[]>(() => {
+  const priceDecimals = Math.min(
+    boutCurrency?.tokenDecimals ?? maxPriceFractionDigits,
+    maxPriceFractionDigits,
+  );
+  const [initialOptions] = useState<PaywallPaymentOption[]>(() => {
     if (initialValue) {
       try {
         return parsePaywallOptions(initialValue.optionsJson);
@@ -136,6 +141,7 @@ export function PaywallSettings({
     }
     return [createPaywallOption(boutCurrency ?? { network: '', tokenSymbol: '' })];
   });
+  const [options, setOptions] = useState(initialOptions);
   const [confirmUnwrap, setConfirmUnwrap] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -174,12 +180,18 @@ export function PaywallSettings({
         setError(copy.noCurrencies);
         return;
       }
+      // An unrelated edit may keep an existing price at its original token precision.
+      const unchangedPrice =
+        initialValue && values[0]?.price === initialOptions[0]?.price;
       if (
         values.length !== 1 ||
         currencyId(values[0]) !== boutCurrency.id ||
-        !validatePaywallPrice(values[0].price, boutCurrency.tokenDecimals)
+        !validatePaywallPrice(
+          values[0].price,
+          unchangedPrice ? boutCurrency.tokenDecimals : priceDecimals,
+        )
       ) {
-        setError(copy.invalidPrice);
+        setError(copy.invalidPrice.replace('{decimals}', String(priceDecimals)));
         return;
       }
     }
@@ -402,10 +414,16 @@ export function PaywallSettings({
                           value={option.price}
                           readOnly={paymentLocked}
                           disabled={settingsLocked}
-                          placeholder="0.00"
+                          placeholder="0.001"
                           className="pr-20 text-lg font-semibold tabular-nums"
                           onValueChange={(price) => {
-                            if (!paymentLocked) setOptions([{ ...option, price }]);
+                            if (paymentLocked) return;
+                            // Allow backspacing an older, more precise price.
+                            if (
+                              isPriceInput(price, priceDecimals) ||
+                              option.price.startsWith(price)
+                            )
+                              setOptions([{ ...option, price }]);
                           }}
                         />
                         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-muted-foreground">
@@ -416,10 +434,7 @@ export function PaywallSettings({
                   </div>
                   {currency && !preservePayment && (
                     <p className="text-xs text-muted-foreground">
-                      {copy.decimalHint.replace(
-                        '{decimals}',
-                        String(currency.tokenDecimals),
-                      )}
+                      {copy.decimalHint.replace('{decimals}', String(priceDecimals))}
                     </p>
                   )}
                   {values.length > 1 && option.isDefault === 'true' && (
