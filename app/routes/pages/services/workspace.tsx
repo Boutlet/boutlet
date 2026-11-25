@@ -1,4 +1,3 @@
-import { ArrowUpRight, Ellipsis, ReceiptText } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { Link, useLoaderData, useRevalidator } from 'react-router';
 
@@ -16,6 +15,7 @@ import { WorkspaceComposeButton } from '~/components/domain/paid-services/worksp
 import { WorkspaceHistoryDrawer } from '~/components/domain/paid-services/workspace-history-drawer';
 import { WorkspaceStatusBadge } from '~/components/domain/paid-services/workspace-status-badge';
 import { WorkspaceThumbnail } from '~/components/domain/paid-services/workspace-thumbnail';
+import { MoreIcon, OrderReceiptIcon, ServiceProductIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Menu,
@@ -117,9 +117,9 @@ export default function ServiceWorkspacePage() {
               <MenuTrigger
                 appearance="unstyled"
                 aria-label={t('moreActions')}
-                render={<Button appearance="outline" size="sm" iconOnly />}
+                render={<Button appearance="outline" tone="neutral" size="sm" iconOnly />}
               >
-                <Ellipsis aria-hidden className="size-4" />
+                <MoreIcon aria-hidden className="size-4" />
               </MenuTrigger>
               <MenuPortal>
                 <MenuPositioner align="end" sideOffset={5}>
@@ -128,12 +128,12 @@ export default function ServiceWorkspacePage() {
                       <MenuLinkItem
                         render={<Link to={'/outlet/purchases/services/' + run.orderId} />}
                       >
-                        <ReceiptText aria-hidden />
+                        <OrderReceiptIcon aria-hidden />
                         {t('orderHistory')}
                       </MenuLinkItem>
                     )}
                     <MenuLinkItem render={<Link to={'/services/' + run.serviceId} />}>
-                      <ArrowUpRight aria-hidden />
+                      <ServiceProductIcon aria-hidden />
                       {purchases.openService}
                     </MenuLinkItem>
                   </MenuPopup>

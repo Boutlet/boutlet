@@ -1,7 +1,7 @@
-import { SquarePen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { ComposeIcon } from '~/components/icons';
 import {
   AlertDialog,
   AlertDialogClose,
@@ -115,7 +115,7 @@ export function WorkspaceComposeButton({
         loading={busy && !draft}
         onClick={() => void openEditor(null)}
       >
-        <SquarePen aria-hidden className="size-4" />
+        <ComposeIcon aria-hidden className="size-4" />
         {t.write}
       </Button>
       {!draft && error && (

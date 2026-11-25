@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { History } from 'lucide-react';
 
+import { WorkHistoryIcon } from '~/components/icons';
 import { Button } from '~/components/ui/primitives/button';
 import {
   Drawer,
@@ -15,7 +15,7 @@ import {
 import { useMobileQuery } from '~/hooks/use-media-query';
 import { serviceRequest } from '~/lib/paid-services/client';
 import { serviceCopy } from '~/lib/paid-services/copy';
-import { deliveryText } from '~/lib/paid-services/delivery';
+import { deliveryText, workspaceWorkDuration } from '~/lib/paid-services/delivery';
 import type { WorkspaceDetail, WorkspaceEvent } from '~/lib/paid-services/workspace';
 
 import { BuyerTime } from './buyer-history';
@@ -111,11 +111,12 @@ export function WorkspaceHistoryDrawer({
 }) {
   const mobile = useMobileQuery();
   const t = deliveryText(language);
+  const duration = workspaceWorkDuration(work, language);
   const events = [...work.events].reverse();
   return (
     <Drawer swipeDirection={mobile ? 'down' : 'right'}>
-      <DrawerTrigger appearance="outline" size="sm">
-        <History className="size-4" aria-hidden />
+      <DrawerTrigger appearance="outline" tone="neutral" size="sm">
+        <WorkHistoryIcon className="size-4" aria-hidden />
         {t('history')}
       </DrawerTrigger>
       <DrawerPanel showGrip={mobile} className="t:data-[swipe-direction=right]:max-w-md">
@@ -153,8 +154,16 @@ export function WorkspaceHistoryDrawer({
               <EarlierEvents work={work} viewerId={viewerId} language={language} />
             )}
             <dl className="space-y-2 border-t border-border-subtle pt-4">
+              {duration !== null && (
+                <div>
+                  <dt className="text-xs text-muted-foreground">{t('workDuration')}</dt>
+                  <dd>{duration}</dd>
+                </div>
+              )}
               <div>
-                <dt className="text-xs text-muted-foreground">{t('deadline')}</dt>
+                <dt className="text-xs text-muted-foreground">
+                  {t('scheduledDeadline')}
+                </dt>
                 <dd>
                   <BuyerTime value={work.deadlineAt} language={language} precise />
                 </dd>

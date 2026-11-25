@@ -78,6 +78,9 @@ const labels = {
   workspace: ['내 워크스페이스', 'My workspace', 'マイワークスペース'],
   open: ['워크스페이스 열기', 'Open workspace', 'ワークスペースを開く'],
   again: ['새로 이용하기', 'Start a new request', '新たに利用する'],
+  workDuration: ['완료까지 걸린 시간', 'Work duration', '作業時間'],
+  scheduledDeadline: ['작업 기한', 'Scheduled deadline', '作業期限（予定）'],
+  underOneSecond: ['1초 미만', 'Less than 1 second', '1秒未満'],
   deadline: ['작업 기한', 'Delivery deadline', '納品期限'],
   average: ['평균 작업 시간', 'Average delivery time', '平均制作時間'],
   averagePending: [
@@ -189,7 +192,7 @@ export function deliveryDeadlineDuration(seconds: number, language: string) {
   }).format(seconds / deliveryDeadlineUnits[unit]);
 }
 
-export function deliveryDuration(seconds: number, language: string) {
+export function deliveryDuration(seconds: number, language: string, maxUnits = 2) {
   const locale = uiLanguage(language);
   const parts: string[] = [];
   let rest = Math.max(0, Math.round(seconds));
@@ -209,10 +212,23 @@ export function deliveryDuration(seconds: number, language: string) {
         }).format(n),
       );
     rest %= scale;
-    if (parts.length === 2) break;
+    if (parts.length === maxUnits) break;
   }
   return parts.join(' ');
 }
+
+export function workspaceWorkDuration(
+  work: Pick<ServiceWorkspace, 'status' | 'firstDispatchedAt' | 'publishedAt'>,
+  language: string,
+) {
+  if (work.status !== 'PUBLISHED' || !work.firstDispatchedAt || !work.publishedAt)
+    return null;
+  const elapsedMs = Date.parse(work.publishedAt) - Date.parse(work.firstDispatchedAt);
+  if (!Number.isFinite(elapsedMs) || elapsedMs < 0) return null;
+  if (elapsedMs < 1000) return deliveryText(language)('underOneSecond');
+  return deliveryDuration(Math.floor(elapsedMs / 1000), language, 4);
+}
+
 export const workspaceTerminal = (workspace?: ServiceWorkspace | null) =>
   !!workspace && ['PUBLISHED', 'EXPIRED', 'FAILED'].includes(workspace.status);
 export function runLocation(run: {
