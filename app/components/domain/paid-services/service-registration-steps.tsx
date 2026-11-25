@@ -2,6 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
+import { PostCodeBlock } from '~/components/domain/post/renderer/components/post-code-block';
 import { InfoIcon } from '~/components/icons';
 import {
   AlertDialog,
@@ -67,6 +68,7 @@ import type { SellerExecutionAuth, ServiceLocale } from '~/lib/paid-services/typ
 
 import { ServiceInput } from './service-input';
 import { ExecutionAuthCard } from './service-registration-execution-auth';
+import { ServiceSchemaEditor } from './service-schema-editor';
 import { ServiceSelect } from './service-ui';
 
 const panel =
@@ -708,16 +710,12 @@ export function SchemaStep({
           </h2>
           <p className={hint}>{c.schemaIntro}</p>
         </header>
-        <TextArea
-          aria-label={copy.inputSchema}
-          aria-invalid={issue ? true : undefined}
-          aria-describedby={issue ? errorId : undefined}
+        <ServiceSchemaEditor
+          label={copy.inputSchema}
+          errorId={issue ? errorId : undefined}
           value={text}
-          rows={14}
-          spellCheck={false}
-          className="font-mono text-xs"
-          onChange={(e) => {
-            set(e.target.value);
+          onChange={(value) => {
+            set(value);
             setValues({});
           }}
         />
@@ -904,18 +902,24 @@ export function ProviderStep({
           <h3 className="text-sm font-semibold">
             {deliveryText(locale)('draftExample')}
           </h3>
-          <pre dir="ltr" className="overflow-x-auto rounded-lg bg-muted p-3 text-xs">
-            {JSON.stringify(
-              {
-                title: c.exampleName,
-                language: locale,
-                markdown: '# ' + c.exampleName,
-                artifacts: [],
-              },
-              null,
-              2,
-            )}
-          </pre>
+          <PostCodeBlock
+            className="my-0 [&_pre]:min-w-0 [&_pre]:break-all [&_pre]:whitespace-pre-wrap"
+            block={{
+              id: 'workspace-draft-example',
+              type: 'code',
+              language: 'json',
+              code: JSON.stringify(
+                {
+                  title: c.exampleName,
+                  language: locale,
+                  markdown: c.draftExampleMarkdown,
+                  artifacts: [],
+                },
+                null,
+                2,
+              ),
+            }}
+          />
         </section>
       </aside>
     </div>

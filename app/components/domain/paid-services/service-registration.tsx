@@ -661,7 +661,15 @@ export function ServiceRegistration({
             )}
             {step === 1 && (
               <Suspense
-                fallback={<ButtonSpinner aria-label={ui('editor.loading_c7865')} />}
+                fallback={
+                  <div
+                    role="status"
+                    aria-label={ui('editor.loading_c7865')}
+                    className="grid min-h-48 place-items-center text-muted-foreground"
+                  >
+                    <ButtonSpinner className="size-6 animate-spin motion-reduce:animate-none" />
+                  </div>
+                }
               >
                 <ServiceIntroductionEditor
                   locale={locale}

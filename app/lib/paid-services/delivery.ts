@@ -132,9 +132,9 @@ const labels = {
     'ワークスペースの下書き例',
   ],
   statusHelp: [
-    '요청을 저장한 뒤 즉시 접수 응답을 보내세요. 작업 진행 상태, 마크다운 초안과 최종 게시는 요청에 포함된 워크스페이스 API로 전송하세요.',
-    'Persist the request before acknowledging it. Send progress, Markdown drafts and publication to the workspace API provided with the request.',
-    '依頼を永続化してから受付応答を返してください。進捗、Markdownの下書き、最終公開は依頼に含まれるワークスペースAPIに送信します。',
+    '저장된 작업 상태를 반환하고 새 워크스페이스 토큰이 오면 같은 작업에 적용하세요.',
+    'Return the saved job status. Apply any refreshed workspace token to the same job.',
+    '保存したジョブの状態を返し、新しいトークンを受け取った場合は同じジョブに適用してください。',
   ],
   history: ['작업 이력', 'Delivery history', '作業履歴'],
   resultUnavailable: [

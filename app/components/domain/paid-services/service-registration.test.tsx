@@ -322,18 +322,19 @@ test('seller API step provides editable endpoint fields, detailed help and a Mar
     /data-slot="dialog-trigger"[^>]*aria-label="판매자 API 연결 가이드"|aria-label="판매자 API 연결 가이드"[^>]*data-slot="dialog-trigger"/,
   );
   assert.doesNotMatch(html, /data-slot="popover-trigger"/);
-  assert.match(html, /상태·결과 조회 경로/);
+  assert.match(html, /상태 조회 경로/);
   assert.doesNotMatch(html, /고급 연결 JSON|<details/);
   assert.doesNotMatch(html, /data-slot="accordion-trigger"/);
-  assert.match(html, /<h3[^>]*>워크스페이스 초안 예시<\/h3><pre/);
-  assert.match(html, /&quot;markdown&quot;: &quot;#/);
+  assert.match(html, /<h3[^>]*>워크스페이스 초안 예시<\/h3><figure/);
+  assert.match(html, /&quot;markdown&quot;: &quot;# BTC 주간 마켓 브리프/);
+  assert.match(html, /## 한눈에 보기/);
   assert.match(html, /판매자 API[\s\S]*키 ID \(KID\)[\s\S]*test-execution-key/);
   assert.match(html, /-----BEGIN PUBLIC KEY-----\nfixture\n-----END PUBLIC KEY-----/);
-  assert.match(html, /aria-label="KID 복사"/);
-  assert.match(html, /aria-label="공개 키 복사"/);
+  assert.equal((html.match(/aria-label="코드 복사"/g) ?? []).length, 3);
+  assert.doesNotMatch(html, /aria-label="(?:KID|공개 키) 복사"/);
   assert.match(html, /data-slot="dialog-trigger"[^>]*>JWT 인증 구현 예시<\/button>/);
   const withoutAuth = render(null);
   assert.match(withoutAuth, /Boutlet KID와 공개 키를 불러오지 못했어요/);
   assert.match(withoutAuth, /JWT 인증 구현 예시/);
-  assert.doesNotMatch(withoutAuth, /aria-label="공개 키 복사"/);
+  assert.equal((withoutAuth.match(/aria-label="코드 복사"/g) ?? []).length, 1);
 });

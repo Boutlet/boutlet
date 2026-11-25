@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
 
+import { PostCodeBlock } from '~/components/domain/post/renderer/components/post-code-block';
 import CopyCheck from '~/components/icons/animated/copy-check';
 import { Button } from '~/components/ui/primitives/button';
 import {
@@ -28,22 +29,19 @@ function CopyValue({
   value,
   label,
   copiedLabel,
-  iconOnly = false,
 }: {
   value: string;
   label: string;
   copiedLabel: string;
-  iconOnly?: boolean;
 }) {
   const { copy, isCopied } = useClipboard(1500);
   return (
     <>
       <Button
         type="button"
-        appearance={iconOnly ? 'ghost' : 'outline'}
+        appearance="outline"
         tone="neutral"
-        size={iconOnly ? 'xs' : 'sm'}
-        iconOnly={iconOnly}
+        size="sm"
         title={label}
         aria-label={label}
         onClick={() => void copy(value)}
@@ -51,7 +49,7 @@ function CopyValue({
         <span aria-hidden="true">
           <CopyCheck isCopied={isCopied} />
         </span>
-        {!iconOnly && label}
+        {label}
       </Button>
       <span role="status" className="sr-only">
         {isCopied && copiedLabel}
@@ -88,18 +86,22 @@ function ExecutionExampleDialog({ locale }: { locale: ServiceLocale }) {
           <p className="text-sm text-muted-foreground">
             {c.jwtExampleInstall} <code dir="ltr">npm install jose</code>
           </p>
-          <ScrollArea size="sm" className="min-h-0 min-w-0 bg-muted">
+          <ScrollArea size="sm" className="min-h-0 min-w-0" dir="ltr">
             <ScrollAreaViewport role="region" aria-label={c.jwtExample} tabIndex={0}>
-              <ScrollAreaContent>
-                <pre dir="ltr" className="m-0 p-4 font-mono text-xs leading-relaxed">
-                  <code>{boutletExecutionExample}</code>
-                </pre>
+              <ScrollAreaContent className="w-full" style={{ minWidth: 0 }}>
+                <PostCodeBlock
+                  className="my-0"
+                  block={{
+                    id: 'boutlet-execution-example',
+                    type: 'code',
+                    filename: 'verify-boutlet-execution.mjs',
+                    language: 'javascript',
+                    code: boutletExecutionExample,
+                  }}
+                />
               </ScrollAreaContent>
             </ScrollAreaViewport>
             <ScrollAreaScrollbar orientation="vertical">
-              <ScrollAreaThumb />
-            </ScrollAreaScrollbar>
-            <ScrollAreaScrollbar orientation="horizontal">
               <ScrollAreaThumb />
             </ScrollAreaScrollbar>
           </ScrollArea>
@@ -138,27 +140,20 @@ export function ExecutionAuthCard({
       {executionAuth ? (
         <dl className="grid min-w-0 gap-3">
           {[
-            { label: c.jwtKid, copyLabel: c.jwtCopyKid, value: executionAuth.kid },
+            { id: 'execution-kid', label: c.jwtKid, value: executionAuth.kid },
             {
+              id: 'execution-public-key',
               label: c.jwtPublicKey,
-              copyLabel: c.jwtCopyPublicKey,
               value: executionAuth.publicKey,
             },
-          ].map(({ label, copyLabel, value }) => (
-            <div className="grid min-w-0 gap-1" key={label}>
-              <dt className="flex items-center gap-1 text-sm font-medium">
-                {label}
-                <CopyValue
-                  value={value}
-                  label={copyLabel}
-                  copiedLabel={c.jwtCopied}
-                  iconOnly
+          ].map(({ id, label, value }) => (
+            <div className="grid min-w-0 gap-1" key={id}>
+              <dt className="text-sm font-medium">{label}</dt>
+              <dd dir="ltr" className="min-w-0">
+                <PostCodeBlock
+                  className="my-0"
+                  block={{ id, type: 'code', language: 'text', code: value }}
                 />
-              </dt>
-              <dd className="rounded-lg bg-muted px-3 py-2 text-xs">
-                <code dir="ltr" className="block font-mono break-all whitespace-pre-wrap">
-                  {value.trimEnd()}
-                </code>
               </dd>
             </div>
           ))}

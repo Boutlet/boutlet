@@ -22,8 +22,9 @@ if (publicKey.asymmetricKeyType !== 'ed25519' ||
   throw new Error('Expected an Ed25519 SPKI public key');
 }
 
-// Populate binding from your server's saved registration. It contains
-// origin, audience, serviceId, serviceVersionId and bindingId.
+// This checks inbound execution and status requests from Boutlet.
+// The server uses a saved binding with origin, audience, serviceId,
+// serviceVersionId and bindingId to match those requests.
 // For Node handlers use req.method, req.url, req.headers.authorization and
 // req.headers['idempotency-key']. Pass the body Buffer captured before parsing.
 // GET uses an empty Buffer and routeRunId from the matched route.
@@ -83,8 +84,10 @@ export async function verifyBoutletExecution(request, binding) {
     throw new Error('Boutlet body does not match this binding');
   }
 
-  // Use runId to deduplicate POST. For GET, match the stored service/version,
-  // binding and review-test flag before returning the result.
+  // Use runId to deduplicate POST and validate the request body in the handler.
+  // Workspace execution uses schemaVersion "2.0". REVIEW_TEST uses "1.0".
+  // For GET, match the stored service/version, binding and review-test flag.
+  // Workspace callbacks use the separate X-Boutlet-Workspace-Token as Bearer.
   return { runId, body, isReviewTest };
 }
 `;

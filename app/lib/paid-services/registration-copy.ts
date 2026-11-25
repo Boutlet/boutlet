@@ -51,6 +51,8 @@ const en = {
   precision: 'Enter up to 3 decimal places.',
   noPaymentAssets: 'Payment options are currently unavailable.',
   exampleName: 'Weekly market brief',
+  draftExampleMarkdown:
+    '# BTC weekly market brief\n> Illustrative data for the past 7 days.\n\n## Summary\nBTC gained **2.4%**. Trading volume was 12% higher than the previous week.\n\n## What to watch\n- Volume cooled after the midweek high.\n- Check whether volume picks up when price retests that level.',
   namePlaceholder: 'Enter a service name',
   descriptionPlaceholder: 'Enter a description of your service',
   visibilityHelp:
@@ -109,37 +111,39 @@ const en = {
     'The Boutlet KID and public key are unavailable. Refresh this page to try again.',
   jwtExample: 'JWT authentication example',
   jwtExampleIntro:
-    'Set the KID and public key in your server environment. Pass the registered version’s API connection details to the verifier and call it from both handlers.',
+    'Set the KID and public key in your server environment. Pass the saved binding to the verifier and call it from the execution and status handlers. Use the separate workspace token to call back into Boutlet.',
   jwtExampleInstall: 'Install the JWT library on your Node.js server.',
-  jwtCopyKid: 'Copy KID',
-  jwtCopyPublicKey: 'Copy public key',
   jwtCopyExample: 'Copy example code',
   jwtCopied: 'Copied to clipboard.',
   apiGuide: [
     {
-      title: 'Prepare the endpoints',
-      body: 'Host both endpoints on the same public HTTPS origin. Enter the origin and each relative path separately, then set an audience that identifies this service.',
-    },
-    {
       title: 'Verify Boutlet requests',
-      body: 'Boutlet sends an EdDSA-signed JWT in Authorization: Bearer. Verify its signature with the Boutlet public key, match iss to boutlet and aud to the registered audience, and check its validity period and request claims.',
+      body: 'Verify the EdDSA Bearer JWT using Boutlet’s public key and KID. Check the issuer boutlet, registered audience, validity period, request method and URL, and run identity. Verify bodyHash against the raw POST body or empty GET body. Both requests carry runId in Idempotency-Key.',
     },
     {
-      title: 'Start a job once and replay its status',
-      body: 'Read runId and input from the POST body. Store the job by runId and return the same job for retries. The GET request has no body. Return the current status by runId and use any renewed workspace grant with the existing job.',
+      title: 'Accept the workspace job',
+      body: 'The execute request uses schemaVersion 2.0. Read input, workspaceId (the runId), and deliveryDeadlineAt. Persist the job by runId before replying 202 accepted. On replay, return the existing job status.',
     },
     {
-      title: 'Publish to the workspace',
-      body: 'After saving the request, return accepted with HTTP 202. Update progress, save a Markdown draft, and publish the draft to the workspace before the deadline.',
+      title: 'Return the current status',
+      body: 'Seller POST and GET responses use schemaVersion 1.0. Include runId, serviceVersionId, status, revision, and updatedAt. Return accepted on admission and running while work continues. Start revision at 1 and increment it when the status changes. Use any refreshed X-Boutlet-Workspace-Token with the existing job.',
     },
     {
-      title: 'Allow Boutlet review tests',
-      body: 'During review, accept tests on these same POST and GET endpoints. Verify the signed source claim REVIEW_TEST on both requests and its matching value in the POST body. For these requests, return the Markdown result and usage in the schemaVersion 1.0 status response. Keep notifications and external writes in test destinations. Boutlet runs up to three tests per version each UTC day and retrieves each result by runId.',
+      title: 'Save a draft and publish',
+      body: 'Match X-Boutlet-Workspace-Origin against your configured Boutlet HTTPS origin. Use X-Boutlet-Workspace-Token as the callback Bearer token. At /api/provider/service-workspaces/{runId}, send POST /progress with STARTED or WORKING, then PUT /draft with the Markdown draft. Send If-Match: "0" for the first draft or use the draftRevision from GET /draft for later writes. Before the deadline, POST /publish with {"revision": n} and If-Match: "n" to make the delivery available to the buyer.',
+    },
+    {
+      title: 'Retry a workspace write',
+      body: 'Include an Idempotency-Key on each write. Reuse the key on an identical retry. For HTTP 412, fetch the latest draft, reconcile changes, and retry with its revision and a new key.',
+    },
+    {
+      title: 'Support review tests',
+      body: 'Check the signed REVIEW_TEST source and match the POST body source. Review tests use schemaVersion 1.0 requests and responses. Include the Markdown result and usage in a successful GET response. Route external writes and notifications to test destinations. Each version allows up to 50 tests per UTC day.',
     },
   ],
   origin: 'HTTPS origin',
   execute: 'Execution path · POST',
-  status: 'Status and result path · GET',
+  status: 'Status path · GET',
   audience: 'Token audience',
   apiExample: 'Request and result contract',
   executeNote:
@@ -149,7 +153,7 @@ const en = {
   executeHelp:
     'Enter a relative path such as /runs. Boutlet sends a POST request with runId and the buyer’s input as JSON.',
   statusHelp:
-    'Enter a relative GET path such as /runs/{runId}. Boutlet substitutes the run ID and retrieves the latest status or result.',
+    'Enter a relative GET path such as /runs/{runId}. Boutlet substitutes the run ID, checks the current status, and can reissue a workspace token.',
   audienceHelp:
     'Use seller: followed by 1–80 letters, digits, hyphens or underscores, such as seller:market-brief. Verify the same value in the token’s aud claim.',
   legacyProviderNotice:
@@ -232,6 +236,8 @@ const ko: Copy = {
   precision: '소수점 3자리까지 입력할 수 있어요.',
   noPaymentAssets: '현재 선택할 수 있는 결제 자산이 없어요.',
   exampleName: '주간 마켓 브리프',
+  draftExampleMarkdown:
+    '# BTC 주간 마켓 브리프\n> 최근 7일을 가정한 예시 데이터입니다.\n\n## 한눈에 보기\nBTC는 한 주 동안 **2.4% 상승**했고 거래량은 전주 대비 12% 늘었어요.\n\n## 다음에 확인할 점\n- 주중 고점 이후 거래량이 줄었어요.\n- 같은 가격대를 다시 테스트할 때 거래량이 늘어나는지 확인해 보세요.',
   namePlaceholder: '서비스 이름을 입력해 주세요',
   descriptionPlaceholder: '서비스를 간단히 소개해 주세요',
   visibilityHelp:
@@ -288,37 +294,39 @@ const ko: Copy = {
     'Boutlet KID와 공개 키를 불러오지 못했어요. 페이지를 새로고침해 다시 시도해 주세요.',
   jwtExample: 'JWT 인증 구현 예시',
   jwtExampleIntro:
-    '판매자 서버의 환경변수에 KID와 공개 키를 설정하세요. 검증 함수에 등록한 버전의 API 연결 정보를 전달하고, 실행·조회 핸들러에서 각각 호출하세요.',
+    '판매자 서버의 환경변수에 KID와 공개 키를 설정하세요. 실행·조회 핸들러에서 등록한 연결 정보로 JWT를 검증하세요. 워크스페이스로 보내는 요청에는 별도의 쓰기 토큰을 사용해요.',
   jwtExampleInstall: 'Node.js 서버에 JWT 라이브러리를 설치하세요.',
-  jwtCopyKid: 'KID 복사',
-  jwtCopyPublicKey: '공개 키 복사',
   jwtCopyExample: '예시 코드 복사',
   jwtCopied: '클립보드에 복사했어요.',
   apiGuide: [
     {
-      title: '엔드포인트 준비',
-      body: '외부에서 접속할 수 있는 하나의 HTTPS 도메인에 실행과 조회 엔드포인트를 준비하세요. 도메인과 각 상대 경로를 나누어 입력하고, 이 서비스를 식별할 토큰 대상을 정하세요.',
-    },
-    {
       title: 'Boutlet 요청 검증',
-      body: 'Boutlet은 Authorization: Bearer 헤더에 EdDSA로 서명한 JWT를 보내요. Boutlet 공개 키로 서명을 검증하고, 발급자(iss)가 boutlet인지, 대상(aud)이 등록한 값과 같은지, 유효기간과 요청 정보가 일치하는지 확인하세요.',
+      body: 'EdDSA로 서명된 Bearer JWT를 Boutlet 공개 키와 KID로 검증하세요. 발급자 boutlet, 등록한 audience, 유효기간, 요청 메서드와 URL, 실행 ID를 확인하세요. bodyHash는 파싱 전 POST 본문 또는 빈 GET 본문으로 검증해요. 두 요청의 Idempotency-Key에는 runId가 들어와요.',
     },
     {
-      title: '한 번 실행하고 상태 다시 제공',
-      body: 'POST 본문에서 runId와 input을 읽으세요. runId를 기준으로 작업을 저장하고 같은 runId를 다시 받으면 기존 작업의 상태를 반환하세요. GET 요청에서는 runId로 최신 상태를 돌려주고, 새 워크스페이스 권한 토큰이 오면 기존 작업에 적용하세요.',
+      title: '워크스페이스 작업 접수',
+      body: '실행 요청은 schemaVersion 2.0이에요. input, workspaceId(runId와 동일), deliveryDeadlineAt을 확인하세요. runId로 작업을 저장한 뒤 HTTP 202와 accepted 상태를 반환하세요. 같은 요청이 다시 오면 기존 작업의 상태를 반환하세요.',
     },
     {
-      title: '워크스페이스에 최종 게시',
-      body: '요청을 저장한 뒤 HTTP 202와 accepted 상태로 응답하세요. 기한 안에 워크스페이스에서 진행 상태를 업데이트하고 마크다운 초안을 저장한 뒤 최종 게시하세요.',
+      title: '최신 작업 상태 반환',
+      body: '판매자의 POST·GET 응답은 schemaVersion 1.0이며 runId, serviceVersionId, status, revision, updatedAt을 포함해요. 접수 시 accepted, 작업 중에는 running을 반환하세요. revision은 1부터 시작하는 정수로 상태가 바뀔 때 올리세요. 상태 조회로 새 X-Boutlet-Workspace-Token을 받으면 같은 작업에 적용하세요.',
     },
     {
-      title: 'Boutlet 검토 테스트 허용',
-      body: '검토 기간에는 등록한 POST와 GET 경로에서 테스트를 허용해 주세요. 두 요청의 서명된 토큰에 source가 REVIEW_TEST인지, POST 본문의 source와도 일치하는지 확인하세요. 심사 테스트는 schemaVersion 1.0을 사용하므로 상태 응답에 마크다운 result와 usage를 포함하고, 알림과 외부 데이터 쓰기는 테스트 대상으로 연결하세요. Boutlet은 버전당 UTC 하루 최대 3회 실행하고, runId로 결과를 다시 조회해요.',
+      title: '초안 저장과 최종 게시',
+      body: 'X-Boutlet-Workspace-Origin이 미리 설정한 Boutlet HTTPS 원점과 일치하는지 확인하세요. 이 원점의 /api/provider/service-workspaces/{runId}로 콜백을 보내요. 콜백의 Bearer에는 X-Boutlet-Workspace-Token을 사용해요. POST /progress로 STARTED 또는 WORKING을 알리고 PUT /draft로 마크다운 초안을 저장하세요. 첫 초안에는 If-Match: "0", 이후에는 GET /draft의 최신 draftRevision을 사용하세요. 기한 전에 POST /publish에 {"revision": n}과 If-Match: "n"을 보내면 구매자에게 결과물이 공개돼요.',
+    },
+    {
+      title: '쓰기 요청 재시도',
+      body: '모든 쓰기 요청에 Idempotency-Key를 보내세요. 요청을 그대로 재시도할 때 같은 키를 사용하세요. 초안 리비전 충돌로 HTTP 412를 받으면 최신 초안을 조회해 변경 내용을 반영하고, 최신 리비전과 새 키로 다시 보내세요.',
+    },
+    {
+      title: 'Boutlet 검토 테스트 처리',
+      body: '서명된 토큰의 source가 REVIEW_TEST인지 확인하고 POST 본문의 source와 대조하세요. 검토 테스트 요청과 응답은 schemaVersion 1.0이에요. 작업이 끝나면 GET 응답에 마크다운 result와 usage를 담으세요. 알림과 외부 데이터 쓰기는 테스트 대상으로 연결하세요. 검토 테스트는 버전당 UTC 하루 최대 50회예요.',
     },
   ],
   origin: 'HTTPS 도메인',
   execute: '실행 요청 경로 · POST',
-  status: '상태·결과 조회 경로 · GET',
+  status: '상태 조회 경로 · GET',
   audience: '토큰 대상 (audience)',
   apiExample: '요청·결과 규약',
   executeNote: '요청의 runId와 input을 읽고 같은 runId는 한 번만 실행하세요.',
@@ -327,7 +335,7 @@ const ko: Copy = {
   executeHelp:
     '/runs처럼 슬래시로 시작하는 상대 경로를 입력하세요. Boutlet이 runId와 구매자의 입력값을 담은 JSON을 POST로 전송해요.',
   statusHelp:
-    '/runs/{runId}처럼 실행 ID가 들어갈 자리를 포함한 GET 상대 경로를 입력하세요. Boutlet이 실행 ID를 채워 최신 상태나 결과를 조회해요.',
+    '/runs/{runId}처럼 실행 ID가 들어갈 자리를 포함한 GET 상대 경로를 입력하세요. Boutlet이 실행 ID를 채워 상태를 조회하고 워크스페이스 권한 토큰을 갱신해요.',
   audienceHelp:
     'seller:market-brief처럼 seller: 뒤에 영문, 숫자, 하이픈, 밑줄을 1~80자로 입력하세요. 판매자 서버에서 토큰의 aud가 이 값과 같은지 확인하세요.',
   legacyProviderNotice:
@@ -408,6 +416,8 @@ const ja: Copy = {
   precision: '小数点以下3桁まで入力できます。',
   noPaymentAssets: '現在利用できる決済資産はありません。',
   exampleName: '週間マーケットレポート',
+  draftExampleMarkdown:
+    '# BTC週間マーケットレポート\n> 過去7日間を想定したサンプルデータです。\n\n## 概要\nBTCは週間で**2.4%上昇**し、取引量は前週比12%増加しました。\n\n## 確認するポイント\n- 週半ばの高値以降は取引量が減りました。\n- 同じ価格帯を再び試す際に取引量が増えるかを確認します。',
   namePlaceholder: 'サービス名を入力してください',
   descriptionPlaceholder: 'サービスの説明を入力してください',
   visibilityHelp:
@@ -464,37 +474,39 @@ const ja: Copy = {
     'BoutletのKIDと公開鍵を読み込めませんでした。ページを再読み込みして、もう一度お試しください。',
   jwtExample: 'JWT認証の実装例',
   jwtExampleIntro:
-    '販売者サーバーの環境変数にKIDと公開鍵を設定します。登録したバージョンのAPI接続情報を検証関数に渡し、実行と照会の各ハンドラーから呼び出してください。',
+    '販売者サーバーの環境変数にKIDと公開鍵を設定します。実行・照会ハンドラーで登録済みの接続情報を使ってJWTを検証します。ワークスペースへのリクエストには別の書き込みトークンを使用します。',
   jwtExampleInstall: 'Node.jsサーバーにJWTライブラリをインストールしてください。',
-  jwtCopyKid: 'KIDをコピー',
-  jwtCopyPublicKey: '公開鍵をコピー',
   jwtCopyExample: 'サンプルコードをコピー',
   jwtCopied: 'クリップボードにコピーしました。',
   apiGuide: [
     {
-      title: 'エンドポイントを用意する',
-      body: '外部からアクセスできる同じHTTPSドメインに実行と照会のエンドポイントを用意します。ドメインと各相対パスを分けて入力し、このサービスを識別するトークンの対象を設定します。',
-    },
-    {
       title: 'Boutletからのリクエストを検証する',
-      body: 'BoutletはAuthorization: BearerヘッダーでEdDSA署名付きJWTを送信します。Boutletの公開鍵で署名を検証し、発行者（iss）がboutletであること、対象（aud）が登録値と一致すること、有効期限とリクエスト情報を確認してください。',
+      body: 'EdDSA署名付きBearer JWTをBoutletの公開鍵とKIDで検証します。発行者boutlet、登録済みのaudience、有効期限、メソッド、URL、実行IDを確認してください。bodyHashは加工前のPOST本文、または空のGET本文で検証します。両方のIdempotency-KeyにrunIdが入ります。',
     },
     {
-      title: '一度だけ実行して状態を再取得できるようにする',
-      body: 'POST本文からrunIdとinputを読み取ります。runIdでジョブを保存し、同じrunIdの再送時は既存ジョブの状態を返してください。GETには本文がありません。runIdの最新状態を返し、更新されたワークスペースの権限トークンを既存のジョブで使ってください。',
+      title: 'ワークスペースの依頼を受け付ける',
+      body: '実行リクエストはschemaVersion 2.0です。input、workspaceId（runIdと同じ値）、deliveryDeadlineAtを確認してください。runIdでジョブを永続化してからHTTP 202とacceptedを返します。再送時は既存ジョブの状態を返してください。',
     },
     {
-      title: 'ワークスペースに完成版を公開する',
-      body: '依頼を保存してから、HTTP 202とacceptedで応答します。期限までにワークスペースで進捗を更新し、Markdownの下書きを保存して完成版を公開してください。',
+      title: '最新の状態を返す',
+      body: '販売者のPOST・GETレスポンスはschemaVersion 1.0で、runId、serviceVersionId、status、revision、updatedAtを含めます。受付時はaccepted、処理中はrunningを返してください。revisionは1から始め、状態が変わった際に増やします。照会で新しいX-Boutlet-Workspace-Tokenを受け取ったら同じジョブで使用します。',
     },
     {
-      title: 'Boutletの審査テストを許可する',
-      body: '審査中は、登録したPOSTとGETでテストを受け付けてください。両方の署名済みトークンのsourceがREVIEW_TESTで、POST本文の値とも一致することを確認します。審査テストではschemaVersion 1.0を使用し、状態レスポンスにMarkdownのresultとusageを含めます。通知や外部への書き込みはテスト先に送ってください。BoutletはバージョンごとにUTCの1日あたり最大3回実行し、runIdで結果を再取得します。',
+      title: '下書きを保存して公開する',
+      body: 'X-Boutlet-Workspace-Originが事前に設定したBoutletのHTTPSオリジンと一致することを確認し、その/api/provider/service-workspaces/{runId}にコールバックを送ります。コールバックのBearerにはX-Boutlet-Workspace-Tokenを指定します。POST /progressでSTARTEDまたはWORKINGを通知し、PUT /draftでMarkdownの下書きを保存します。最初はIf-Match: "0"、以降はGET /draftの最新draftRevisionを指定してください。期限までに{"revision": n}とIf-Match: "n"をPOST /publishに送ると、購入者が成果物を確認できます。',
+    },
+    {
+      title: '書き込みを再試行する',
+      body: '書き込みにはIdempotency-Keyを付けます。同じリクエストの再送時は同じキーを使用してください。リビジョンの競合でHTTP 412になった場合は、最新の下書きを取得し、変更を反映して最新のリビジョンと新しいキーで再送します。',
+    },
+    {
+      title: 'Boutletの審査テストに対応する',
+      body: '署名済みトークンのsourceがREVIEW_TESTであることを確認し、POST本文のsourceと照合します。審査テストのリクエストとレスポンスはschemaVersion 1.0です。完了時のGETレスポンスにMarkdownのresultとusageを含めます。通知や外部への書き込みはテスト先に送ってください。テストはバージョンごとにUTCで1日最大50回です。',
     },
   ],
   origin: 'HTTPSドメイン',
   execute: '実行パス · POST',
-  status: '状態・結果の取得パス · GET',
+  status: '状態の取得パス · GET',
   audience: 'トークンの対象 (audience)',
   apiExample: 'リクエストと結果の仕様',
   executeNote: 'リクエストのrunIdとinputを読み、同じrunIdにつき1回だけ実行します。',
@@ -503,7 +515,7 @@ const ja: Copy = {
   executeHelp:
     '/runsのようにスラッシュで始まる相対パスを入力します。BoutletはrunIdと購入者の入力値を含むJSONをPOSTで送信します。',
   statusHelp:
-    '/runs/{runId}のように、実行IDの位置を含むGETの相対パスを入力します。Boutletが実行IDを入れて最新の状態や結果を取得します。',
+    '/runs/{runId}のように、実行IDの位置を含むGETの相対パスを入力します。Boutletが実行IDを入れて状態を取得し、ワークスペースの権限トークンを更新します。',
   audienceHelp:
     'seller:market-briefのように、seller:の後に英数字、ハイフン、アンダースコアを1〜80文字で入力します。販売者サーバーでJWTのaudがこの値と一致することを確認してください。',
   legacyProviderNotice:
