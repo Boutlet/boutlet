@@ -30,13 +30,17 @@ export function assertEditorDocumentSupported(document: PostEditorInstance['docu
         throw new Error(uiText('editor.blocksOtherThanListsCanTBeIndentedYet_88efd'));
       if (
         block.type === 'numberedListItem' &&
-        block.props.start &&
-        Number(block.props.start) !== 1
+        block.props.start != null &&
+        (!Number.isSafeInteger(block.props.start) ||
+          Number(block.props.start) < 1 ||
+          (parentType === 'numberedListItem' && Number(block.props.start) !== 1))
       )
         throw new Error(uiText('editor.pleaseStartYourListAt1_41ea8'));
       if (
         block.type === 'table' &&
-        (block.content.headerRows || block.content.headerCols)
+        ((block.content.headerRows ?? 0) > 1 ||
+          (block.content.headerCols &&
+            !(block.content.headerRows === 1 && block.content.rows.length === 1)))
       )
         throw new Error(
           uiText('editor.tableHeadersCanTBeSavedYetPleaseChangeThem_58ec0'),

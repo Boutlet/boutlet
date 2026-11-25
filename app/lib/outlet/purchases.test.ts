@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   purchaseAmount,
   purchaseCopy,
+  type PurchaseDelivery,
   type PurchaseDto,
   purchaseGroups,
   purchasePath,
@@ -97,4 +98,36 @@ test('refund review and reconciliation use distinct disabled labels and polling'
   assert.equal(purchasePollInterval(settled), false);
   assert.equal(purchaseCopy('ja').transaction, 'トランザクション');
   assert.equal(purchaseCopy('ko').network, '네트워크');
+});
+
+test('delivery stays live independently of escrow until the result is available', () => {
+  const delivery: PurchaseDelivery = {
+    status: 'WORKING',
+    workspaceId: 'workspace',
+    resultId: null,
+    resultTitle: null,
+    deadlineAt: '2026-11-01T15:01:00.000Z',
+    progressUpdatedAt: null,
+    publishedAt: null,
+    finalizing: false,
+  };
+  const settled: PurchaseDto = {
+    ...receipt,
+    refundEligibility: { allowed: false, reason: 'SETTLED', deadline: null },
+    delivery,
+  };
+  assert.equal(purchasePollInterval(settled), 5000);
+  assert.equal(
+    purchasePollInterval({
+      ...settled,
+      delivery: { ...delivery, status: 'PUBLISHED', finalizing: true },
+    }),
+    5000,
+  );
+  for (const status of ['PUBLISHED', 'FAILED', 'EXPIRED', 'UNAVAILABLE'] as const) {
+    assert.equal(
+      purchasePollInterval({ ...settled, delivery: { ...delivery, status } }),
+      false,
+    );
+  }
 });

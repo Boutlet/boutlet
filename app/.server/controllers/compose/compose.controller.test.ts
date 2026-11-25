@@ -65,6 +65,8 @@ function setup({
         },
       },
     },
+    '~/common/utils/paywall-structure-preview': {},
+    './utils/atomic-amount-to-string': {},
     './utils/build-code-htmls': {},
     './utils/build-link-previews-by-id': {},
     './utils/collect-file-ids': {},
@@ -242,6 +244,8 @@ it('falls back only for a genuinely absent context-draft table, preserving other
         },
       },
     },
+    '~/common/utils/paywall-structure-preview': {},
+    './utils/atomic-amount-to-string': {},
     './utils/build-code-htmls': {},
     './utils/build-link-previews-by-id': {},
     './utils/collect-file-ids': {},
@@ -261,4 +265,13 @@ it('falls back only for a genuinely absent context-draft table, preserving other
   assert.deepEqual(queries[1].where.composeDraftSlot, { is: null });
   failure = { code: 'P2021', meta: { table: 'public.posts' } };
   await assert.rejects(findLatestPostDraft('viewer'), (error) => error === failure);
+});
+
+it('opens an imported draft by ID within the signed-in author’s ordinary drafts', async () => {
+  const fixture = setup();
+  await fixture.run('/compose?draftId=imported');
+  assert.equal(fixture.queries[0].where.id, 'imported');
+  assert.equal(fixture.queries[0].where.authorId, 'viewer');
+  assert.equal(fixture.queries[0].where.status, 'DRAFT');
+  assert.equal(fixture.queries[0].where.deletedAt, null);
 });

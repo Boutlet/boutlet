@@ -35,6 +35,7 @@ export function PostDocumentRenderer({
   clamp = false,
   className,
   bodyRef,
+  wrapBlock,
   onContentStateChange,
 }: PostDocumentRendererProps) {
   const ui = useUiTranslation();
@@ -93,6 +94,17 @@ export function PostDocumentRenderer({
     const plan = shouldClamp ? planMap.get(block.id) : undefined;
     if (plan?.mode === 'hidden') return null;
 
+    const content = (
+      <PostBlockRenderer
+        {...options}
+        translation={blockTranslation(block)}
+        block={block}
+        isFirstDocumentBlock={block.id === firstBlockId}
+        clip={plan?.mode === 'height' ? { maxHeight: plan.maxHeight } : undefined}
+        socialPreview={socialPreviewEnabled ? { onExpand: expand } : undefined}
+        onSocialPreviewStateChange={socialPreviews.callbacks.get(block.id)}
+      />
+    );
     return (
       <div
         key={block.id}
@@ -107,15 +119,7 @@ export function PostDocumentRenderer({
         }
         style={plan?.mode === 'lines' ? getLineClampStyle(plan.lines) : undefined}
       >
-        <PostBlockRenderer
-          {...options}
-          translation={blockTranslation(block)}
-          block={block}
-          isFirstDocumentBlock={block.id === firstBlockId}
-          clip={plan?.mode === 'height' ? { maxHeight: plan.maxHeight } : undefined}
-          socialPreview={socialPreviewEnabled ? { onExpand: expand } : undefined}
-          onSocialPreviewStateChange={socialPreviews.callbacks.get(block.id)}
-        />
+        {wrapBlock ? wrapBlock(block, content) : content}
       </div>
     );
   }

@@ -9,10 +9,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as router from 'react-router';
 import ts from 'typescript';
 
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import { buyerCopy, runLabel } from '~/lib/paid-services/buyer';
 import { serviceCopy } from '~/lib/paid-services/copy';
 import { deliveryText, runLocation } from '~/lib/paid-services/delivery';
 import type { RunDto } from '~/lib/paid-services/types';
+
+import { WorkspaceStatusBadge } from './workspace-status-badge';
 
 function render(runs: RunDto[], serviceId?: string) {
   const modules: Record<string, unknown> = {
@@ -31,6 +34,12 @@ function render(runs: RunDto[], serviceId?: string) {
     '~/lib/paid-services/client': {},
     '~/lib/paid-services/copy': { serviceCopy },
     '~/lib/paid-services/delivery': { deliveryText, runLocation },
+    '~/lib/date-time/client-date-time': { useClientDateTime },
+    './workspace-status-badge': { WorkspaceStatusBadge },
+    './workspace-thumbnail': {
+      WorkspaceThumbnail: ({ thumbnail }: any) =>
+        thumbnail ? <img src={thumbnail.url} alt="" /> : <span aria-hidden>icon</span>,
+    },
     './buyer-history': {
       useBuyerPages: (path: string, initial: unknown, filter?: string) => {
         assert.equal(path, 'service-runs');
@@ -85,8 +94,16 @@ test('service activity lists each paid or trial workspace once and prefers works
       source: 'PAID',
       status: 'SUCCEEDED',
       resultId: 'result-paid',
+      resultTitle: '시장 분석',
+      previewText: '시장 흐름을 비교했습니다.',
+      thumbnail: { fileId: 'cover', url: 'https://img.example/cover.jpg' },
+      latestNote: { message: '최종 검토', createdAt: '2026-11-25T00:03:00Z' },
       serviceTitle: { ko: '서비스 A' },
-      workspace: { status: 'PUBLISHED' },
+      workspace: {
+        status: 'PUBLISHED',
+        firstDispatchedAt: '2026-11-25T00:01:00Z',
+        publishedAt: '2026-11-26T00:05:00Z',
+      },
       createdAt: '2026-11-25T00:00:00Z',
     },
     {
@@ -102,6 +119,13 @@ test('service activity lists each paid or trial workspace once and prefers works
   const html = render(runs);
   assert.match(html, /서비스 이용 내역/);
   assert.equal(html.match(/<li>/g)?.length, 2);
+  assert.match(html, /<img src="https:\/\/img.example\/cover.jpg"/);
+  assert.match(html, /시장 흐름을 비교했습니다/);
+  assert.match(html, /최종 검토/);
+  assert.match(html, /dateTime="2026-11-25T00:01:00Z"/i);
+  assert.match(html, /dateTime="2026-11-26T00:05:00Z"/i);
+  assert.match(html, /최근 작업/);
+  assert.match(html, /진행 중/);
   assert.match(html, /href="\/services\/workspaces\/run-paid"/);
   assert.match(html, /href="\/services\/workspaces\/run-trial"/);
   assert.doesNotMatch(html, /href="\/services\/results\/result-paid"/);

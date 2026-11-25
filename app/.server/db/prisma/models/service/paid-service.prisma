@@ -468,6 +468,7 @@ model ServiceResult {
   policySnapshot              Json                   @default("{}") @db.JsonB
   language                    String                 @db.VarChar(16)
   title                       String                 @db.VarChar(300)
+  previewText                 String?                @db.VarChar(321)
   succeededAt                 DateTime               @db.Timestamptz(6)
   accessUntil                 DateTime?              @db.Timestamptz(6)
   retentionUntil              DateTime?              @db.Timestamptz(6)

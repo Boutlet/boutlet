@@ -5,6 +5,8 @@ import type { OrderDto } from './types';
 const en = {
   orders: 'Purchases & Orders',
   history: 'Service activity',
+  lastWork: 'Last update',
+  deadlineExpired: 'Deadline passed',
   ordersIntro: 'Review your service payments and refund deadlines.',
   historyIntro: 'Check your service activity and open each workspace.',
   orderNumber: 'Order number',
@@ -49,6 +51,8 @@ const en = {
 const ko: typeof en = {
   orders: '구매·주문 내역',
   history: '서비스 이용 내역',
+  lastWork: '최근 작업',
+  deadlineExpired: '기한 만료',
   ordersIntro: '주문한 서비스의 결제 상태와 환불 신청 기한을 확인하세요.',
   historyIntro: '이용한 서비스의 진행 상태를 확인하고 워크스페이스를 열어보세요.',
   orderNumber: '주문 번호',
@@ -93,6 +97,8 @@ const ko: typeof en = {
 const ja: typeof en = {
   orders: '購入・注文履歴',
   history: 'サービス利用履歴',
+  lastWork: '最終更新',
+  deadlineExpired: '納品期限切れ',
   ordersIntro: '注文したサービスの支払い状況と返金申請期限を確認できます。',
   historyIntro: '利用したサービスの進行状況を確認し、ワークスペースを開けます。',
   orderNumber: '注文番号',

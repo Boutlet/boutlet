@@ -25,6 +25,7 @@ export const composeLoader = withControllerErrorLog(
           ctx.getTheme() === 'light' ? 'light' : 'dark',
           // Invalid destinations fall back to personal drafts, never another channel.
           search.has('channelSlug') ? (channel?.id ?? null) : undefined,
+          search.get('draftId') || undefined,
         )
       : null;
     // Resume the latest draft's destination only on the initial visit. Later URL

@@ -202,7 +202,11 @@ function uniquifyBlockIds(
   });
 }
 
-function listItem(item: ListItem, kind: ListBlock['kind']): HydratedBlock {
+function listItem(
+  item: ListItem,
+  kind: ListBlock['kind'],
+  start?: number,
+): HydratedBlock {
   const content = toEditorInline(item.content);
   const children = (item.children ?? []).map((child) => listItem(child, kind));
   if (kind === 'check')
@@ -214,7 +218,13 @@ function listItem(item: ListItem, kind: ListBlock['kind']): HydratedBlock {
       children,
     };
   if (kind === 'ordered')
-    return { id: item.id, type: 'numberedListItem', content, children };
+    return {
+      id: item.id,
+      type: 'numberedListItem',
+      ...(start !== undefined && { props: { start } }),
+      content,
+      children,
+    };
   return { id: item.id, type: 'bulletListItem', content, children };
 }
 function unsupportedDetail(detail: string): never {
@@ -283,12 +293,14 @@ function convertBlock(
     case 'divider':
       return [{ id, type: 'divider' }];
     case 'list':
-      if (block.start && block.start !== 1)
-        unsupportedDetail(uiText('editor.listsWithCustomStartNumbers_ad924'));
-      return block.items.map((item) => listItem(item, block.kind));
-    case 'table':
-      if (block.headers?.length || block.caption?.length)
+      return block.items.map((item, index) =>
+        listItem(item, block.kind, index === 0 ? (block.start ?? 1) : undefined),
+      );
+    case 'table': {
+      if (block.caption?.length)
         unsupportedDetail(uiText('editor.tablesWithHeadersOrCaptions_d82e4'));
+      const hasHeaders = !!block.headers?.length;
+      const rows = hasHeaders ? [{ cells: block.headers! }, ...block.rows] : block.rows;
       return [
         {
           id,
@@ -297,7 +309,8 @@ function convertBlock(
           content: {
             type: 'tableContent',
             columnWidths: block.columnWidths?.map((width) => width ?? undefined),
-            rows: block.rows.map((row) => ({
+            ...(hasHeaders && { headerRows: 1 }),
+            rows: rows.map((row) => ({
               cells: row.cells.map((cell) => ({
                 type: 'tableCell',
                 content: toEditorInline(cell.content),
@@ -313,6 +326,7 @@ function convertBlock(
           },
         },
       ];
+    }
     case 'imageCarousel':
       return [
         {

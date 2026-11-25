@@ -32,6 +32,7 @@ import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
 import { paidServicePath } from '~/lib/paid-services/paths';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
+import { PurchaseDeliveryCard } from './purchase-delivery-card';
 import { PurchaseKindBadge } from './purchase-history';
 import { PurchaseCopyValue, PurchaseTransaction } from './purchase-transaction';
 
@@ -363,7 +364,12 @@ export function PurchaseDetail({
         )}
         {query.isError && <ServiceError message={copy.refreshFailed} />}
         {purchase.kind === 'services' && (
-          <PurchaseRequestDetails fields={initial.requestFields} language={language} />
+          <>
+            {purchase.delivery && (
+              <PurchaseDeliveryCard delivery={purchase.delivery} language={language} />
+            )}
+            <PurchaseRequestDetails fields={initial.requestFields} language={language} />
+          </>
         )}
       </div>
       <Dialog

@@ -136,6 +136,11 @@ const labels = {
     'Return the saved job status. Apply any refreshed workspace token to the same job.',
     '保存したジョブの状態を返し、新しいトークンを受け取った場合は同じジョブに適用してください。',
   ],
+  orderHistory: ['주문 내역', 'Order details', '注文履歴'],
+  moreActions: ['더보기', 'More actions', 'その他'],
+  completedAgo: ['{time} 완성', 'Completed {time}', '{time}に完成'],
+  updatedAgo: ['{time} 업데이트', 'Updated {time}', '{time}に更新'],
+  earlierHistory: ['이전 이력 보기', 'Show earlier activity', '以前の履歴を表示'],
   history: ['작업 이력', 'Delivery history', '作業履歴'],
   resultUnavailable: [
     '이 결과물의 열람 기간이 끝났어요.',

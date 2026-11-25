@@ -59,3 +59,41 @@ test('legacy Markdown fallback rejects raw HTML and remote tracking images', () 
   assert.match(markup, /Stored report/);
   assert.doesNotMatch(markup, /<script|<img|seller\.example/);
 });
+
+test('workspace first HTML contains the post blocks and one copy of the article title', () => {
+  const markup = renderToStaticMarkup(
+    <article>
+      <h1>Private report</h1>
+      <ServiceResultDocument
+        displayedTitle="Private report"
+        onRefresh={() => {}}
+        result={result({
+          version: 1,
+          blocks: [
+            {
+              id: 'heading',
+              type: 'heading',
+              level: 1,
+              content: [{ type: 'text', text: 'Private report' }],
+            },
+            {
+              id: 'subheading',
+              type: 'heading',
+              level: 2,
+              content: [{ type: 'text', text: 'Findings' }],
+            },
+            {
+              id: 'body',
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Visible before hydration' }],
+            },
+          ],
+        })}
+      />
+    </article>,
+  );
+  assert.equal(markup.match(/Private report/g)?.length, 1);
+  assert.equal(markup.match(/data-slot="post-document"/g)?.length, 1);
+  assert.match(markup, /Findings/);
+  assert.match(markup, /Visible before hydration/);
+});

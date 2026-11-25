@@ -1,11 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
-import { LockKeyhole } from 'lucide-react';
-import { Link, type LoaderFunctionArgs, useLoaderData } from 'react-router';
+import { ArrowUpRight, Ellipsis, ReceiptText } from 'lucide-react';
+import { useCallback, useEffect } from 'react';
+import { Link, useLoaderData, useRevalidator } from 'react-router';
 
-import { servicePageLoader } from '~/.server/services/paid-services/page-loaders.server';
 import { SERVICE_PRIVATE_HEADERS } from '~/.server/services/paid-services/service-api.server';
+import { workspacePageLoader } from '~/.server/services/paid-services/workspace-page.server';
 import { BuyerTime } from '~/components/domain/paid-services/buyer-history';
-import { DeliveryProgress } from '~/components/domain/paid-services/service-delivery-progress';
 import { ServiceResultDocument } from '~/components/domain/paid-services/service-result';
 import {
   privateServiceMeta,
@@ -13,183 +12,182 @@ import {
   ServiceShell,
 } from '~/components/domain/paid-services/service-ui';
 import { serviceText } from '~/components/domain/paid-services/service-widget';
+import { WorkspaceComposeButton } from '~/components/domain/paid-services/workspace-compose-button';
+import { WorkspaceHistoryDrawer } from '~/components/domain/paid-services/workspace-history-drawer';
+import { WorkspaceStatusBadge } from '~/components/domain/paid-services/workspace-status-badge';
+import { WorkspaceThumbnail } from '~/components/domain/paid-services/workspace-thumbnail';
 import { Button } from '~/components/ui/primitives/button';
+import {
+  Menu,
+  MenuLinkItem,
+  MenuPopup,
+  MenuPortal,
+  MenuPositioner,
+  MenuTrigger,
+} from '~/components/ui/primitives/menu';
+import useRootLoaderData from '~/hooks/use-root-loader-data';
 import { useServiceDeliveryEvents } from '~/hooks/use-service-delivery-events';
-import { buyerCopy } from '~/lib/paid-services/buyer';
-import { serviceRequest } from '~/lib/paid-services/client';
+import { getTimeAgo } from '~/lib/date';
+import { useClientDateTime } from '~/lib/date-time/client-date-time';
+import { purchaseCopy } from '~/lib/outlet/purchases';
 import { serviceCopy } from '~/lib/paid-services/copy';
-import { deliveryText, workspaceTerminal } from '~/lib/paid-services/delivery';
-import type { ResultDto, RunDto, ServiceWorkspace } from '~/lib/paid-services/types';
+import { deliveryText } from '~/lib/paid-services/delivery';
+import { observeWorkspace } from '~/lib/paid-services/workspace';
 
-export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'workspace');
+export const loader = workspacePageLoader;
 export const headers = () => SERVICE_PRIVATE_HEADERS;
 export const meta = privateServiceMeta;
 export const handle = { suppressAnalytics: true };
-type Detail = ServiceWorkspace & {
-  run: RunDto;
-  events: {
-    revision: number;
-    status: ServiceWorkspace['status'];
-    message: string | null;
-    createdAt: string;
-  }[];
-  usageMode: 'DIRECT' | 'PAID' | 'TRIAL';
-  sellerName?: string | null;
-};
-function shouldObserve(work: Detail) {
-  if (work.status === 'PUBLISHED')
-    return !work.run.resultId && work.run.status !== 'SUCCEEDED';
-  if (
-    work.usageMode === 'DIRECT' &&
-    (work.status === 'FAILED' || work.status === 'EXPIRED')
-  )
-    return work.refundStatus !== 'refunded';
-  return !workspaceTerminal(work);
-}
+
 export default function ServiceWorkspacePage() {
-  const { payload, viewerId, language } = useLoaderData<typeof loader>();
-  const initial = payload as Detail,
-    t = deliveryText(language),
-    copy = serviceCopy(language);
-  const path = 'service-workspaces/' + initial.id;
-  const query = useQuery({
-    queryKey: ['service-workspace', viewerId, initial.id],
-    queryFn: ({ signal }) => serviceRequest<Detail>(path, { signal }),
-    initialData: initial,
-    gcTime: 0,
-    retry: false,
-    refetchInterval: ({ state: { data } }) =>
-      !data || shouldObserve(data) ? 5000 : false,
-  });
-  const work = query.data,
-    run = work.run;
-  useServiceDeliveryEvents(shouldObserve(work) ? path + '/events' : null, query.refetch);
-  const result = useQuery({
-    queryKey: ['workspace-result', viewerId, run.resultId],
-    enabled: work.status === 'PUBLISHED' && !!run.resultId,
-    queryFn: ({ signal }) =>
-      serviceRequest<ResultDto>('service-results/' + run.resultId, { signal }),
-    retry: false,
-    gcTime: 0,
-  });
+  const { work, viewerId, language, result, resultError, codeHtmlsById } =
+    useLoaderData<typeof loader>();
+  const viewer = useRootLoaderData()?.user;
+  const dates = useClientDateTime(language);
+  const { state, revalidate } = useRevalidator();
+  const refresh = useCallback(() => {
+    if (state === 'idle') void revalidate();
+  }, [state, revalidate]);
+  const observing = viewer?.id === viewerId && observeWorkspace(work);
+  useServiceDeliveryEvents(
+    observing ? 'service-workspaces/' + work.runId + '/events' : null,
+    refresh,
+  );
+  useEffect(() => {
+    if (!observing) return;
+    const timer = window.setInterval(refresh, 5000);
+    return () => window.clearInterval(timer);
+  }, [observing, refresh]);
+
+  const copy = serviceCopy(language);
+  const t = deliveryText(language);
+  const purchases = purchaseCopy(language);
+  if (!viewer || viewer.id !== viewerId)
+    return (
+      <ServiceShell>
+        <ServiceError message={copy.signIn} />
+      </ServiceShell>
+    );
+  const { run } = work;
   const name = serviceText(run.serviceTitle ?? {}, language) || copy.service;
+  const title = result?.title || run.resultTitle || name;
+  const buyer = work.viewerRole === 'BUYER';
+  const stamp =
+    work.publishedAt ?? work.progressUpdatedAt ?? work.firstDispatchedAt ?? run.createdAt;
   return (
     <ServiceShell>
-      <article className="mx-auto w-full max-w-4xl space-y-6">
-        <header className="space-y-2 border-b border-border-subtle pb-5">
-          <div className="inline-flex items-center gap-2 text-sm font-semibold text-brand-text">
-            <LockKeyhole className="size-4" aria-hidden />
-            {t('workspace')}
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {result.data?.title || run.resultTitle || name}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {t(run.source === 'TRIAL' ? 'trialResult' : 'paidResult')} ·{' '}
-            <Link className="hover:underline" to={'/services/' + run.serviceId}>
-              {name}
-            </Link>
-            {work.sellerName && ' · ' + work.sellerName}
-          </p>
-        </header>
-        <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_minmax(11rem,0.4fr)]">
-          <section className="min-w-0">
-            {query.isError && <ServiceError message={copy.failed} />}
-            {work.status === 'PUBLISHED' ? (
-              !run.resultId && !shouldObserve(work) ? (
-                <p className="text-sm text-muted-foreground">{t('resultUnavailable')}</p>
-              ) : result.data ? (
-                <ServiceResultDocument
-                  result={result.data}
-                  onRefresh={() => void result.refetch()}
-                />
-              ) : result.isError ? (
-                <>
-                  <ServiceError message={copy.failed} />
-                  <Button onClick={() => void result.refetch()} appearance="outline">
-                    {copy.retry}
-                  </Button>
-                </>
-              ) : (
-                <p role="status">{copy.loading}</p>
-              )
-            ) : (
-              <DeliveryProgress
-                workspace={work}
-                language={language}
-                mode={work.usageMode}
-                link={false}
-              />
-            )}
-          </section>
-          <aside className="grid gap-3 rounded-xl border border-border-subtle p-4">
-            <h2 className="font-bold">{t('history')}</h2>
-            <ol className="grid gap-3 text-sm">
-              {work.events.map((event) => (
-                <li key={event.revision}>
-                  <strong className="block">{t(event.status)}</strong>
-                  {event.message && (
-                    <p className="wrap-anywhere whitespace-pre-line">{event.message}</p>
+      <article
+        key={viewer.id + ':' + work.runId}
+        className="mx-auto w-full max-w-3xl min-w-0"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <WorkspaceThumbnail
+              thumbnail={work.thumbnail}
+              className="size-11 shrink-0 rounded-xl"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold wrap-anywhere">{name}</p>
+              <p className="text-xs text-muted-foreground">
+                {work.sellerName && work.sellerName + ' · '}
+                <time
+                  dateTime={stamp}
+                  title={dates.format(stamp)}
+                  suppressHydrationWarning
+                >
+                  {t(work.publishedAt ? 'completedAgo' : 'updatedAgo').replace(
+                    '{time}',
+                    getTimeAgo(stamp, language),
                   )}
-                  <span className="text-xs text-muted-foreground">
-                    <BuyerTime value={event.createdAt} language={language} precise />
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <dl className="grid gap-3 text-sm">
-              {(
-                [
-                  ...(work.events.length
-                    ? []
-                    : ([
-                        ['requested', work.firstDispatchedAt],
-                        ['accepted', work.acceptedAt],
-                        ['started', work.startedAt],
-                        ['published', work.publishedAt],
-                      ] as const)),
-                  ['deadline', work.deadlineAt],
-                ] as const
-              ).map(
-                ([label, time]) =>
-                  time && (
-                    <div key={label}>
-                      <dt className="text-xs text-muted-foreground">{t(label)}</dt>
-                      <dd>
-                        <BuyerTime value={time} language={language} precise />
-                      </dd>
-                    </div>
-                  ),
-              )}
-            </dl>
-            {work.refundStatus === 'refunded' && work.refundTxHash && (
-              <div>
-                <p className="text-xs text-muted-foreground">{t('refundReceipt')}</p>
-                <code className="text-xs break-all select-all">{work.refundTxHash}</code>
-              </div>
+                </time>
+              </p>
+            </div>
+          </div>
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
+            <WorkspaceHistoryDrawer
+              work={work}
+              viewerId={viewer.id}
+              title={title}
+              language={language}
+            />
+            {buyer && result && (
+              <WorkspaceComposeButton workspaceId={work.runId} language={language} />
             )}
-            {run.orderId && (
-              <Link
-                className="text-sm text-brand-text"
-                to={'/outlet/purchases/services/' + run.orderId}
+            <Menu>
+              <MenuTrigger
+                appearance="unstyled"
+                aria-label={t('moreActions')}
+                render={<Button appearance="outline" size="sm" iconOnly />}
               >
-                {buyerCopy(language).relatedOrder}
-              </Link>
-            )}
-            <Button
-              appearance="outline"
-              nativeButton={false}
-              render={
-                <Link
-                  to={'/services/' + run.serviceId}
-                  state={workspaceTerminal(work) ? { restartFrom: run.id } : undefined}
-                />
-              }
-            >
-              {workspaceTerminal(work) ? t('again') : name}
+                <Ellipsis aria-hidden className="size-4" />
+              </MenuTrigger>
+              <MenuPortal>
+                <MenuPositioner align="end" sideOffset={5}>
+                  <MenuPopup>
+                    {buyer && run.source === 'PAID' && run.orderId && (
+                      <MenuLinkItem
+                        render={<Link to={'/outlet/purchases/services/' + run.orderId} />}
+                      >
+                        <ReceiptText aria-hidden />
+                        {t('orderHistory')}
+                      </MenuLinkItem>
+                    )}
+                    <MenuLinkItem render={<Link to={'/services/' + run.serviceId} />}>
+                      <ArrowUpRight aria-hidden />
+                      {purchases.openService}
+                    </MenuLinkItem>
+                  </MenuPopup>
+                </MenuPositioner>
+              </MenuPortal>
+            </Menu>
+          </div>
+        </header>
+        <h1 className="mt-6 mb-5 text-2xl leading-tight font-bold tracking-tight wrap-anywhere t:mt-8 t:text-3xl">
+          {title}
+        </h1>
+        {result ? (
+          <ServiceResultDocument
+            result={result}
+            displayedTitle={title}
+            codeHtmlsById={codeHtmlsById}
+            onRefresh={refresh}
+          />
+        ) : resultError ? (
+          <div className="space-y-3">
+            <ServiceError message={copy.failed} />
+            <Button appearance="outline" onClick={refresh}>
+              {copy.retry}
             </Button>
-          </aside>
-        </div>
+          </div>
+        ) : work.status === 'PUBLISHED' ? (
+          <p role="status" className="text-muted-foreground">
+            {observing ? purchases.delivery.finalizingDetail : copy.resultUnavailable}
+          </p>
+        ) : (
+          <section
+            aria-live="polite"
+            className="space-y-3 rounded-xl border border-border-subtle bg-surface p-5"
+          >
+            <WorkspaceStatusBadge run={run} status={work.status} language={language} />
+            <h2 className="font-semibold">{t(work.status)}</h2>
+            {work.progressMessage && (
+              <p className="wrap-anywhere whitespace-pre-wrap text-muted-foreground">
+                {work.progressMessage}
+              </p>
+            )}
+            <p className="text-sm text-muted-foreground">
+              {t('deadline')} ·{' '}
+              <BuyerTime value={work.deadlineAt} language={language} precise />
+            </p>
+            {buyer &&
+              work.usageMode === 'DIRECT' &&
+              (work.refundStatus || work.status === 'EXPIRED') && (
+                <p className="text-sm">
+                  {t(work.refundStatus === 'refunded' ? 'refunded' : 'refundPending')}
+                </p>
+              )}
+          </section>
+        )}
       </article>
     </ServiceShell>
   );

@@ -3,7 +3,7 @@ import { formatUnits } from 'viem';
 import { Network } from '~/common/network';
 import { formatPaywallAmount } from '~/components/domain/post/paywall/paywall-reader-copy';
 import { paywallTransactionHref } from '~/components/domain/post/renderer/components/paywall-access-model';
-import type { I18nText } from '~/lib/paid-services/types';
+import type { I18nText, ServiceWorkspace } from '~/lib/paid-services/types';
 
 export type PurchaseKind = 'sections' | 'services';
 export type PurchaseStatus =
@@ -25,6 +25,16 @@ export type RefundReason =
   | 'REFUND_PENDING'
   | 'SETTLEMENT_PENDING'
   | 'STATE_CHECK_REQUIRED';
+export interface PurchaseDelivery {
+  status: ServiceWorkspace['status'] | 'PAYMENT_PENDING' | 'UNAVAILABLE';
+  workspaceId: string | null;
+  resultId: string | null;
+  resultTitle: string | null;
+  deadlineAt: string | null;
+  progressUpdatedAt: string | null;
+  publishedAt: string | null;
+  finalizing: boolean;
+}
 export interface PurchaseDto {
   id: string;
   kind: PurchaseKind;
@@ -34,6 +44,7 @@ export interface PurchaseDto {
   sellerName: string | null;
   requestSymbol?: string | null;
   product?: { serviceId: string } | { postId: string; paywallKey: string } | null;
+  delivery?: PurchaseDelivery;
   requestFields?: Array<{
     key: string;
     label: string;
@@ -87,6 +98,20 @@ const en = {
   requestUnavailable: 'The original request is unavailable.',
   requestEmpty: 'No request fields were submitted.',
   emptyValue: 'Empty',
+  delivery: {
+    title: 'Workspace',
+    waiting: 'Awaiting acceptance',
+    awaitingPayment: 'Delivery starts once payment is confirmed.',
+    failed: 'Delivery failed',
+    expired: 'Deadline missed',
+    unavailable: 'Unavailable',
+    unavailableDetail: 'No delivery information is available for this payment.',
+    finalizing: 'Preparing result',
+    finalizingDetail: 'The completed result is being prepared for viewing.',
+    publishedAt: 'Completed on',
+    viewResult: 'View result',
+    openWorkspace: 'Go to workspace',
+  },
   transaction: 'Transaction',
   copyTransaction: 'Copy transaction hash',
   copied: 'Copied',
@@ -117,7 +142,7 @@ const en = {
   submit: 'Submit refund request',
   sending: 'Submitting…',
   refresh: 'Refresh status',
-  refreshFailed: 'Could not refresh the payment status. Please try again.',
+  refreshFailed: 'Could not load the latest status. Please try again.',
   failed: 'Could not complete the request. Please try again.',
   eligibilityChanged: 'The refund status has changed. Check the latest payment status.',
   more: 'Load more',
@@ -171,6 +196,20 @@ const ko: PurchaseCopy = {
   requestUnavailable: '요청 내용을 확인할 수 없어요.',
   requestEmpty: '입력한 요청 사항이 없어요.',
   emptyValue: '빈 값',
+  delivery: {
+    title: '워크스페이스',
+    waiting: '접수 대기',
+    awaitingPayment: '결제가 확인되면 제작 요청이 시작돼요.',
+    failed: '제작 실패',
+    expired: '기한 초과',
+    unavailable: '확인 불가',
+    unavailableDetail: '이 결제 건의 결과물 정보를 확인할 수 없어요.',
+    finalizing: '완성본 확인 중',
+    finalizingDetail: '완성된 결과물을 열 수 있도록 준비하고 있어요.',
+    publishedAt: '완성 일시',
+    viewResult: '결과물 보기',
+    openWorkspace: '워크스페이스 이동',
+  },
   transaction: '트랜잭션',
   copyTransaction: '트랜잭션 해시 복사',
   copied: '복사했어요',
@@ -201,7 +240,7 @@ const ko: PurchaseCopy = {
   submit: '환불 신청하기',
   sending: '신청 중…',
   refresh: '상태 새로고침',
-  refreshFailed: '결제 상태를 갱신하지 못했어요. 다시 시도해 주세요.',
+  refreshFailed: '최신 상태를 불러오지 못했어요. 다시 시도해 주세요.',
   failed: '요청을 처리하지 못했어요. 다시 시도해 주세요.',
   eligibilityChanged:
     '환불 신청 가능 상태가 변경되었어요. 최신 결제 상태를 확인해 주세요.',
@@ -254,6 +293,20 @@ const ja: PurchaseCopy = {
   requestUnavailable: '元の依頼内容を確認できません。',
   requestEmpty: '入力された依頼項目はありません。',
   emptyValue: '空欄',
+  delivery: {
+    title: 'ワークスペース',
+    waiting: '受付待ち',
+    awaitingPayment: '支払いが確認されると制作の依頼が始まります。',
+    failed: '制作失敗',
+    expired: '期限超過',
+    unavailable: '確認不可',
+    unavailableDetail: 'この支払いの成果物情報を確認できません。',
+    finalizing: '成果物を準備中',
+    finalizingDetail: '完成した成果物を閲覧できるよう準備しています。',
+    publishedAt: '完成日時',
+    viewResult: '成果物を見る',
+    openWorkspace: 'ワークスペースへ移動',
+  },
   transaction: 'トランザクション',
   copyTransaction: 'トランザクションハッシュをコピー',
   copied: 'コピーしました',
@@ -284,7 +337,7 @@ const ja: PurchaseCopy = {
   submit: '返金申請を送信',
   sending: '送信中…',
   refresh: '状況を更新',
-  refreshFailed: '支払い状況を更新できませんでした。もう一度お試しください。',
+  refreshFailed: '最新の状況を取得できませんでした。もう一度お試しください。',
   failed: 'リクエストを処理できませんでした。もう一度お試しください。',
   eligibilityChanged:
     '返金申請の可否が変更されました。最新の支払い状況を確認してください。',
@@ -374,9 +427,15 @@ export function refundButtonLabel(purchase: PurchaseDto, language: string) {
   }
 }
 export function purchasePollInterval(purchase: PurchaseDto) {
+  const delivery = purchase.kind === 'services' ? purchase.delivery : undefined;
   if (
     purchase.status === 'PAYMENT_PENDING' ||
     purchase.status === 'REFUND_PENDING' ||
+    delivery?.finalizing ||
+    (delivery &&
+      ['PAYMENT_PENDING', 'REQUESTED', 'ACCEPTED', 'STARTED', 'WORKING'].includes(
+        delivery.status,
+      )) ||
     ['STATE_CHECK_REQUIRED', 'SETTLEMENT_PENDING'].includes(
       purchase.refundEligibility?.reason ?? '',
     )

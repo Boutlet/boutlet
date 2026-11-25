@@ -25,10 +25,12 @@ export const findLatestPostDraft = async (
   authorId: string,
   theme: 'light' | 'dark' = 'dark',
   channelId?: string | null,
+  draftId?: string,
 ): Promise<LatestDraftBundleResult> => {
   const query = {
     where: {
       authorId,
+      ...(draftId && { id: draftId }),
       ...(channelId !== undefined && { channelId }),
       status: PostStatus.DRAFT,
       boutRoot: { is: null },
@@ -37,9 +39,7 @@ export const findLatestPostDraft = async (
       quoteDraftSlot: { is: null },
       deletedAt: null,
     },
-    orderBy: {
-      updatedAt: 'desc',
-    },
+    orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
     select: {
       id: true,
       title: true,

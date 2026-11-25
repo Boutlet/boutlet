@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 import type {
   InlineNode,
@@ -104,6 +104,8 @@ export interface PostBlockRendererProps extends PostRenderOptions {
 
 export interface PostDocumentRendererProps extends PostRenderOptions {
   document: PostDocumentV1;
+  /** Private documents can require approval before mounting external widgets. */
+  wrapBlock?: (block: PostBlock, content: ReactNode) => ReactNode;
   /** Actual visible body; excludes expansion controls and offscreen measurements. */
   bodyRef?: Ref<HTMLDivElement>;
   onContentStateChange?: (state: {
