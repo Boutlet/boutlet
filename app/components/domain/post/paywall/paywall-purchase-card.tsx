@@ -744,11 +744,15 @@ export function PaywallPurchaseCard({
                       )}
                       <span
                         className={cn(
-                          styles.progressSpinner,
+                          styles.progressIcon,
                           'flex size-10 items-center justify-center rounded-xl bg-brand-soft text-brand-text',
                         )}
                       >
-                        <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
+                        {stage === 'settle' ? (
+                          <ButtonSpinner className="size-5 animate-spin motion-reduce:animate-none" />
+                        ) : (
+                          <WalletIcon className="size-5" aria-hidden="true" />
+                        )}
                       </span>
                     </div>
                     <PaywallPrice option={option} />
