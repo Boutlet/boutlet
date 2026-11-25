@@ -1,4 +1,4 @@
-import { BookOpen, Check, LockKeyhole } from 'lucide-react';
+import { BookOpen, Check, LockKeyhole, ShoppingBag } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 
@@ -9,13 +9,13 @@ import {
 import { PaywallStructureArtwork } from '~/components/domain/post/paywall/paywall-structure-artwork';
 import { PostIcon, ServiceProductIcon } from '~/components/icons';
 import { getTimeAgo } from '~/lib/date';
+import { formatCount } from '~/lib/numbers/format-count';
 import {
   type OutletKind,
   type OutletProduct,
   outletProductKey,
   type OutletSection,
 } from '~/lib/outlet/outlet.types';
-import { serviceCopy } from '~/lib/paid-services/copy';
 import { paidServicePath } from '~/lib/paid-services/paths';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
@@ -89,11 +89,14 @@ function OutletCardView({
   href,
   language,
   offer,
+  trialLabel,
   category,
   statusLabel,
   artwork,
   priceState,
+  notice,
   children,
+  footer,
   actions,
 }: {
   id: string;
@@ -101,11 +104,14 @@ function OutletCardView({
   href: string | null;
   language: string;
   offer: CardOffer;
+  trialLabel?: string;
   category?: string;
   statusLabel?: string;
   artwork?: ReactNode;
   priceState?: ReactNode;
+  notice?: string;
   children?: ReactNode;
+  footer?: ReactNode;
   actions?: ReactNode;
 }) {
   const copy = outletCopy(language);
@@ -114,7 +120,6 @@ function OutletCardView({
   const TypeIcon = service ? ServiceProductIcon : LockKeyhole;
   const FallbackIcon = service ? ServiceProductIcon : BookOpen;
   const typeLabel = service ? copy.paidService : copy.paidSection;
-  const unit = service ? ` / ${serviceCopy(language).perRun}` : '';
   const price =
     offer.priceDisplay == null ? null : formatPaywallAmount(offer.priceDisplay);
   const content: ReactNode = (
@@ -137,10 +142,21 @@ function OutletCardView({
       </div>
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1 rounded-md bg-neutral-soft px-1.5 py-0.5">
+          <span
+            className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ${
+              service
+                ? 'bg-purple-100 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300'
+                : 'bg-brand-soft text-brand-text'
+            }`}
+          >
             <TypeIcon className="size-3" aria-hidden="true" />
             {typeLabel}
           </span>
+          {trialLabel && (
+            <span className="rounded-md bg-brand-soft px-1.5 py-0.5 whitespace-nowrap text-brand-text">
+              {trialLabel}
+            </span>
+          )}
           {category && <span>{category}</span>}
           {statusLabel && (
             <span className="rounded-md bg-neutral-soft px-1.5 py-0.5">
@@ -156,19 +172,21 @@ function OutletCardView({
             {offer.description}
           </p>
         )}
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          {price !== null && (
-            <p className="min-w-0 text-lg font-bold tracking-tight wrap-anywhere tabular-nums">
-              {price}{' '}
-              <span className="text-xs font-medium tracking-normal text-muted-foreground">
-                {offer.tokenSymbol}
-                {unit}
-              </span>
-            </p>
-          )}
-          {priceState}
+        <div className="mt-auto space-y-2 pt-1">
+          {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
+          <div className="flex min-h-7 items-center justify-between gap-2">
+            {price !== null && (
+              <p className="min-w-0 text-lg font-bold tracking-tight wrap-anywhere tabular-nums">
+                {price}{' '}
+                <span className="text-xs font-medium tracking-normal text-muted-foreground">
+                  {offer.tokenSymbol}
+                </span>
+              </p>
+            )}
+            {priceState}
+          </div>
+          {children}
         </div>
-        {children}
       </div>
     </>
   );
@@ -181,12 +199,17 @@ function OutletCardView({
         <Link
           to={href}
           className="flex flex-1 flex-col rounded-t-xl outline-offset-[-3px] focus-visible:outline-2 focus-visible:outline-brand-ring"
-          aria-label={`${typeLabel} · ${title}${price !== null ? ` · ${price} ${offer.tokenSymbol}${unit}` : ''}${statusLabel ? ` · ${statusLabel}` : ''}`}
+          aria-label={`${typeLabel} · ${title}${trialLabel ? ` · ${trialLabel}` : ''}${price !== null ? ` · ${price} ${offer.tokenSymbol}` : ''}${statusLabel ? ` · ${statusLabel}` : ''}`}
         >
           {content}
         </Link>
       ) : (
         <div className="flex flex-1 flex-col">{content}</div>
+      )}
+      {footer && (
+        <div className="mx-3 border-t border-border-subtle text-[11px] leading-4 text-muted-foreground">
+          {footer}
+        </div>
       )}
       {actions}
     </article>
@@ -208,20 +231,38 @@ export function OutletCard({
   const copy = outletCopy(language);
   const section = product.kind === 'service' ? null : product.section;
   const service = product.kind === 'service' ? product.service : null;
+  const trialLabel =
+    service?.available && service.freeTrialCount > 0
+      ? (viewerId ? copy.freeTrialRemaining : copy.freeTrialMaximum).replace(
+          '{count}',
+          String(service.freeTrialCount),
+        )
+      : undefined;
   const post = product.kind === 'service' ? null : product.post;
   const offer = product.kind === 'service' ? product.service : product.section;
   const unavailable = service ? !service.available : section?.status === 'unavailable';
   const href = productHref(product, language, library);
-  const sourceLabel = post?.title?.trim() || post?.previewText?.trim();
+  const sourceLabel =
+    post && (post.title?.trim() || post.previewText?.trim() || copy.original);
   const category = post?.categories
     .find((item) => ['crypto', 'finance', 'ai', 'society'].includes(item.toLowerCase()))
     ?.toLowerCase() as 'crypto' | 'finance' | 'ai' | 'society' | undefined;
+  const notice = unavailable
+    ? copy.unavailable
+    : section?.isPurchased && !section.canRead
+      ? copy.noAccess
+      : section?.status === 'ended'
+        ? copy.ended
+        : section?.status === 'public'
+          ? copy.public
+          : undefined;
   return (
     <OutletCardView
       id={product.id}
       kind={product.kind ?? 'section'}
       href={href}
       language={language}
+      trialLabel={trialLabel}
       offer={{
         title:
           offer.title ||
@@ -233,6 +274,7 @@ export function OutletCard({
         tokenSymbol: offer.tokenSymbol,
       }}
       category={category && copy[category]}
+      notice={notice}
       artwork={
         !unavailable && section?.preview?.items.length ? (
           <PaywallStructureArtwork preview={section.preview} />
@@ -241,45 +283,46 @@ export function OutletCard({
       priceState={
         section ? (
           <SectionState section={section} language={language} copy={copy} />
+        ) : service && service.viewerUsageCount > 0 ? (
+          <span className="text-xs whitespace-nowrap text-brand-text">
+            {copy.viewerServiceUses.replace('{count}', String(service.viewerUsageCount))}
+          </span>
         ) : service?.canUse ? (
           <span className="text-xs text-brand-text">{copy.serviceUsable}</span>
-        ) : service?.isPurchased ? (
-          <PurchasedBadge copy={copy} />
+        ) : null
+      }
+      footer={
+        service?.available && service.totalSalesCount !== null ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <ShoppingBag className="size-3.5 shrink-0" aria-hidden="true" />
+              {copy.serviceSales.replace(
+                '{count}',
+                formatCount(service.totalSalesCount, language),
+              )}
+            </span>
+          </div>
+        ) : href && sourceLabel ? (
+          <Link
+            to={href}
+            className="flex items-center gap-1.5 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-ring"
+            title={sourceLabel}
+          >
+            <PostIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="truncate">{sourceLabel}</span>
+          </Link>
         ) : null
       }
       actions={
-        <>
-          {viewerId !== undefined && (
-            <OutletFavoriteButton
-              product={product}
-              viewerId={viewerId}
-              language={language}
-            />
-          )}
-          {href && sourceLabel && (
-            <div className="mx-3 border-t border-border-subtle">
-              <Link
-                to={href}
-                className="flex items-center gap-1.5 py-2 text-[11px] leading-4 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-ring"
-                title={sourceLabel}
-              >
-                <PostIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">{sourceLabel}</span>
-              </Link>
-            </div>
-          )}
-        </>
+        viewerId !== undefined && (
+          <OutletFavoriteButton
+            product={product}
+            viewerId={viewerId}
+            language={language}
+          />
+        )
       }
     >
-      {unavailable ? (
-        <p className="text-xs text-muted-foreground">{copy.unavailable}</p>
-      ) : section?.isPurchased && !section.canRead ? (
-        <p className="text-xs text-muted-foreground">{copy.noAccess}</p>
-      ) : section?.status === 'ended' ? (
-        <p className="text-xs text-muted-foreground">{copy.ended}</p>
-      ) : section?.status === 'public' ? (
-        <p className="text-xs text-muted-foreground">{copy.public}</p>
-      ) : null}
       {product.author && (
         <div className="flex min-w-0 items-center gap-1.5 pt-1 text-[11px] text-muted-foreground">
           {product.author.avatarUrl ? (

@@ -10,7 +10,7 @@
 }
 
 .fold {
-  --intro-limit: 175px;
+  --intro-limit: 215px;
   position: relative;
 }
 
@@ -68,7 +68,7 @@
   }
 
   .fold {
-    --intro-limit: 340px;
+    --intro-limit: 380px;
   }
 }
 

@@ -71,7 +71,10 @@ export type OutletService = {
   available: boolean;
   isPurchased: boolean;
   canUse: boolean;
+  freeTrialCount: number;
   orderId: string | null;
+  viewerUsageCount: number;
+  totalSalesCount: number | null;
 };
 
 export type OutletServiceProduct = OutletProductBase & {

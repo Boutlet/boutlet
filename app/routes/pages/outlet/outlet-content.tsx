@@ -279,11 +279,8 @@ export function OutletResults({
     { value: 'sales', label: copy.sales, hint: copy.salesHint },
     { value: 'latest', label: copy.latest },
   ];
-  const hideOwnedLabels = {
-    all: copy.hideOwnedMixed,
-    section: copy.hideOwned,
-    service: copy.hideUsableServices,
-  };
+  const showHideOwned =
+    signedIn && (!data.scope.servicesEnabled || filters.type !== 'service');
   return (library || favorites) && !signedIn ? (
     <div className="space-y-4 rounded-2xl border border-border-subtle p-8 text-center">
       {favorites ? (
@@ -328,18 +325,14 @@ export function OutletResults({
               </Button>
             ))}
           </div>
-          {signedIn && (
+          {showHideOwned && (
             <label className="flex min-h-8 cursor-pointer items-center gap-2 text-xs text-muted-foreground">
               <Checkbox
                 checked={filters.hideOwned}
                 disabled={loading}
                 onCheckedChange={(hideOwned) => change({ hideOwned })}
               />
-              {
-                hideOwnedLabels[
-                  data.scope.servicesEnabled ? (filters.type ?? 'all') : 'section'
-                ]
-              }
+              {copy.hideOwned}
             </label>
           )}
         </div>

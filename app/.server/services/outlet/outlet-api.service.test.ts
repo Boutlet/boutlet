@@ -425,8 +425,11 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
     tokenSymbol: 'BOUT',
     available: true,
     canUse: false,
+    freeTrialCount: 2,
     isPurchased: true,
     orderId: 'order-1',
+    viewerUsageCount: 2,
+    totalSalesCount: 1240,
     providerUrl: 'PRIVATE',
   };
   const product = {
@@ -435,7 +438,12 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
     service,
     salesCount: 1,
     rankingCount: 1,
-    author: null,
+    author: {
+      id: 'author',
+      handle: 'seller',
+      name: 'Seller',
+      avatarUrl: 'https://media.test/avatar.webp',
+    },
   };
   const input = {
     viewerId: 'viewer',
@@ -466,6 +474,10 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
   assert.equal(listing.items[1].service.planId, 'plan');
   assert.equal(listing.items[1].service.thumbnailUrl, 'https://media.test/cover.webp');
   assert.equal(listing.items[1].service.canUse, false);
+  assert.equal(listing.items[1].service.freeTrialCount, 2);
+  assert.equal(listing.items[1].service.viewerUsageCount, 2);
+  assert.equal(listing.items[1].service.totalSalesCount, 1240);
+  assert.equal(listing.items[1].author?.avatarUrl, 'https://media.test/avatar.webp');
   assert.ok(!JSON.stringify(listing).includes('PRIVATE'));
   service.available = false;
   const hidden = parseOutletListing(input, 'viewer').items[1];
@@ -475,8 +487,44 @@ it('opts in to mixed pages and includes only public service metadata and viewer 
   assert.equal(hidden.service.priceDisplay, '1');
   assert.equal(hidden.service.tokenSymbol, 'BOUT');
   assert.equal(hidden.service.orderId, 'order-1');
+  assert.equal(hidden.service.viewerUsageCount, 2);
+  assert.equal(hidden.service.totalSalesCount, null);
+  assert.equal(hidden.service.freeTrialCount, 0);
+  assert.equal(hidden.author, null);
   assert.throws(() => parseOutletListing({ ...input, viewerId: null }, null));
+  assert.throws(
+    () =>
+      parseOutletListing(
+        {
+          viewerId: null,
+          items: [
+            {
+              ...product,
+              service: { ...service, isPurchased: false, orderId: null },
+            },
+          ],
+        },
+        null,
+      ),
+    /Invalid service usage counts/,
+  );
   service.available = true;
+  const publicService = {
+    ...service,
+    isPurchased: false,
+    orderId: null,
+    viewerUsageCount: 0,
+    freeTrialCount: 4,
+  };
+  const parsePublic = (value: typeof publicService) =>
+    parseOutletListing(
+      { ...input, viewerId: null, items: [{ ...product, service: value }] },
+      null,
+    ).items[0];
+  const guest = parsePublic(publicService);
+  assert.ok(guest.kind === 'service');
+  assert.equal(guest.service.freeTrialCount, 4);
+  assert.throws(() => parsePublic({ ...publicService, freeTrialCount: -1 }));
   service.thumbnail.url = 'javascript:alert(1)';
   const invalidThumbnail = parseOutletListing(input, 'viewer').items[1];
   assert.ok(invalidThumbnail.kind === 'service');

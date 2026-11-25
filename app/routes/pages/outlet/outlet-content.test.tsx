@@ -116,11 +116,28 @@ test('Outlet uses neutral BUI route tabs and one topic filter without a price-ra
   assert.doesNotMatch(html, /href="\/(?:en|ja|ko)\/outlet/);
   assert.match(html, /data-slot="checkbox"/);
   assert.match(html, /aria-checked="true"/);
+  assert.match(html, /구매한 유료 구간 제외/);
   assert.equal((html.match(/data-slot="popover-trigger"/g) ?? []).length, 1);
   assert.doesNotMatch(html, /data-slot="select-trigger"/);
   assert.doesNotMatch(html, /가격 범위|BOUT 이하|name="maxPrice"/);
   assert.match(html, /낮은 가격 순/);
   assert.match(html, /role="tabpanel"/);
+});
+
+test('the purchase filter appears only in catalogs that include paid sections', () => {
+  const data = fixture();
+  data.scope.servicesEnabled = true;
+  data.filters.category = 'all';
+  for (const type of ['all', 'section', 'service'] as const) {
+    data.filters.type = type;
+    const html = render(data);
+    if (type === 'service') {
+      assert.doesNotMatch(html, /data-slot="checkbox"|구매한 유료 구간 제외/);
+    } else {
+      assert.match(html, /data-slot="checkbox"/);
+      assert.match(html, /구매한 유료 구간 제외/);
+    }
+  }
 });
 
 test('favorites retain search and topic controls without catalog sorting or purchase filters', () => {

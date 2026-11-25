@@ -194,6 +194,23 @@ export function parseOutletListing(
       )
         throw new Error('Invalid service');
       const available = service.available;
+      const freeTrialCount = service.freeTrialCount ?? 0;
+      const viewerUsageCount = service.viewerUsageCount ?? 0;
+      const totalSalesCount = service.totalSalesCount ?? null;
+      if (
+        typeof freeTrialCount !== 'number' ||
+        !Number.isSafeInteger(freeTrialCount) ||
+        freeTrialCount < 0 ||
+        typeof viewerUsageCount !== 'number' ||
+        !Number.isSafeInteger(viewerUsageCount) ||
+        viewerUsageCount < 0 ||
+        (!viewerId && viewerUsageCount !== 0) ||
+        (totalSalesCount !== null &&
+          (typeof totalSalesCount !== 'number' ||
+            !Number.isSafeInteger(totalSalesCount) ||
+            totalSalesCount < 0))
+      )
+        throw new Error('Invalid service usage counts');
       const showPrice =
         available ||
         (viewerId !== null && service.isPurchased && service.orderId != null);
@@ -224,8 +241,11 @@ export function parseOutletListing(
           priceAtomic: atomic,
           tokenSymbol: showPrice ? text(service.tokenSymbol, 32) : null,
           canUse: service.canUse,
+          freeTrialCount: available ? freeTrialCount : 0,
           isPurchased: service.isPurchased,
           orderId: service.orderId == null ? null : id(service.orderId),
+          viewerUsageCount,
+          totalSalesCount: available ? totalSalesCount : null,
         },
       };
     }

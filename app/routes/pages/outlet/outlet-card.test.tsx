@@ -15,13 +15,13 @@ import {
 import { PostIcon } from '~/components/icons/post-icon';
 import { ServiceProductIcon } from '~/components/icons/service-product-icon';
 import { getTimeAgo } from '~/lib/date';
+import { formatCount } from '~/lib/numbers/format-count';
 import {
   type OutletProduct,
   outletProductKey,
   type OutletSectionProduct,
   type OutletServiceProduct,
 } from '~/lib/outlet/outlet.types';
-import { serviceCopy } from '~/lib/paid-services/copy';
 import { paidServicePath } from '~/lib/paid-services/paths';
 import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
@@ -34,8 +34,8 @@ const dependencies: Record<string, unknown> = {
   'react-router': router,
   '~/components/icons': { PostIcon, ServiceProductIcon },
   '~/lib/date': { getTimeAgo },
+  '~/lib/numbers/format-count': { formatCount },
   '~/lib/outlet/outlet.types': { outletProductKey },
-  '~/lib/paid-services/copy': { serviceCopy },
   '~/lib/paid-services/paths': { paidServicePath },
   '~/components/domain/post/paywall/paywall-structure-artwork': {
     PaywallStructureArtwork: () => <span data-public-geometry />,
@@ -224,15 +224,21 @@ test('a source post without a title uses its public preview without a redundant 
 
 test('type badge is above the title and outside the thumbnail, with the topic beside it', () => {
   const html = render(fixture());
+  assert.match(html, /bg-brand-soft text-brand-text[^>]*><svg[^>]*lucide-lock-keyhole/);
   assert.match(html, /Paid section<\/span><span>Crypto<\/span><\/div><h2/);
   assert.doesNotMatch(html, /absolute top-2.5 left-3/);
 });
 
-test('service card opens its displayed plan and keeps private order access for a retired service', () => {
+test('service card shows personal uses and compact sales and keeps private order access for a retired service', () => {
   const product: OutletServiceProduct = {
     id: 's1',
     kind: 'service',
-    author: null,
+    author: {
+      id: 'u1',
+      handle: 'seller',
+      name: 'Seller',
+      avatarUrl: 'https://media.test/seller.webp',
+    },
     publishedAt: null,
     salesCount: 2,
     rankingCount: 1,
@@ -249,16 +255,42 @@ test('service card opens its displayed plan and keeps private order access for a
       available: true,
       isPurchased: true,
       canUse: true,
+      freeTrialCount: 0,
       orderId: 'order-1',
+      viewerUsageCount: 3,
+      totalSalesCount: 1200,
     },
   };
   const html = render(product);
   assert.match(html, /data-list-item-id="service:s1"/);
   assert.match(html, /href="\/services\/s1\?plan=plan-a"/);
+  assert.match(
+    html,
+    /bg-purple-100 text-purple-700 dark:bg-purple-950\/60 dark:text-purple-300/,
+  );
   assert.match(html, /Paid service<\/span><\/div><h2/);
   assert.match(html, /src="https:\/\/media\.test\/service-cover\.webp"/);
-  assert.match(html, /BOUT \/ One use/);
-  assert.match(html, /Ready to use/);
+  assert.match(html, /src="https:\/\/media\.test\/seller\.webp"/);
+  assert.match(html, />Used 3×<\/span>/);
+  assert.match(html, /1\.2k sold/);
+  assert.doesNotMatch(html, /BOUT \/|Purchased|Ready to use/);
+  assert.doesNotMatch(html, /Free trial/);
+  product.service.freeTrialCount = 2;
+  assert.match(
+    render(product, false, 'ko', 'viewer'),
+    /유료 서비스<\/span><span[^>]*>무료 체험 2회<\/span>/,
+  );
+  assert.match(
+    render(product, false, 'ko', null),
+    /유료 서비스<\/span><span[^>]*>무료 체험 최대 2회<\/span>/,
+  );
+  const korean = render(product, false, 'ko');
+  assert.match(korean, /3회 이용/);
+  assert.match(korean, /판매 1\.2천회/);
+  product.service.viewerUsageCount = 0;
+  assert.match(render(product), /Ready to use/);
+  product.service.canUse = false;
+  assert.doesNotMatch(render(product), /Used 0|Purchased/);
   assert.doesNotMatch(html, /href="\/posts\/|Paid section|Original post/);
   assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
   product.service.available = false;
@@ -269,7 +301,7 @@ test('service card opens its displayed plan and keeps private order access for a
   assert.match(render(product, true), /href="\/services\/orders\/order-1"/);
   assert.doesNotMatch(
     render(product, true),
-    /src="https:\/\/media\.test\/service-cover\.webp"/,
+    /src="https:\/\/media\.test\/service-cover\.webp"|1\.2k sold|Free trial/,
   );
   product.service.orderId = null;
   assert.doesNotMatch(render(product, true), /href=/);
