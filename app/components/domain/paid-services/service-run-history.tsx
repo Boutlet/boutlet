@@ -200,7 +200,7 @@ export function ServiceRecentHistory({
   useEffect(() => {
     const controller = new AbortController();
     serviceRequest<ServicePage<RunDto>>('service-runs', {
-      query: new URLSearchParams({ serviceId, limit: '3' }),
+      query: new URLSearchParams({ serviceId, limit: '5' }),
       signal: controller.signal,
     })
       .then((page) => {
