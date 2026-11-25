@@ -393,6 +393,97 @@ it('a paywall-specific rich heading supplies its outline and translation notice 
   assert.doesNotMatch(html, /공개된 원문 제목/);
 });
 
+it('a private-only post enables detail translation controls and an outline that follows the original toggle', () => {
+  const heading = {
+    id: 'private-heading',
+    type: 'heading',
+    level: 2,
+    content: [{ type: 'text', text: '구매한 원문 제목' }],
+  };
+  const item = {
+    ...post,
+    title: null,
+    previewText: null,
+    i18n: null,
+    document: {
+      structure: { version: 1, blocks: [{ id: 'gate', type: 'paywall', key: 'paid' }] },
+      i18nByBlockId: {
+        'private-heading': { content: { en: 'Wrong public map' } },
+      },
+    },
+  } as unknown as SafePost;
+  const paidResources = {
+    ...resources,
+    paywallsByPostId: {
+      [item.id]: {
+        paid: {
+          id: 'paid',
+          key: 'paid',
+          scope: 'BLOCK',
+          options: [],
+          freeUnlockEnabled: false,
+          freeUnlockAt: null,
+          accesses: [
+            {
+              userId: 'buyer',
+              grantType: 'PURCHASE',
+              isActive: true,
+              expiresAt: null,
+              revokedAt: null,
+              purchase: null,
+            },
+          ],
+          structure: { version: 1, blocks: [heading] },
+          i18nByBlockId: {
+            'private-heading': {
+              content: {
+                en: 'Purchased English heading',
+                ja: '購入した日本語の見出し',
+              },
+            },
+          },
+        },
+      },
+    },
+  } as unknown as HomePostsResources;
+  for (const [language, text, sourceLanguage] of [
+    ['en', 'Purchased English heading', 'KO'],
+    ['ja', '購入した日本語の見出し', 'KO'],
+    ['en', 'Purchased English heading', 'UNKNOWN'],
+    ['ja', '購入した日本語の見出し', 'UNKNOWN'],
+  ]) {
+    const source = { ...item, lang: sourceLanguage } as SafePost;
+    const translated = render(source, language, 'article', paidResources, 'ko', {
+      showOriginal: false,
+      setShowOriginal: () => {},
+    });
+    // Static markup emits the outline while the lazy payment boundary suspends.
+    assert.equal(translated.split(text).length - 1, 1);
+    assert.match(translated, />원본 보기<\/button>/);
+    assert.doesNotMatch(translated, /구매한 원문 제목|Wrong public map/);
+    const original = render(source, language, 'article', paidResources, 'ko', {
+      showOriginal: true,
+      setShowOriginal: () => {},
+    });
+    assert.equal(original.split('구매한 원문 제목').length - 1, 1);
+    assert.doesNotMatch(
+      original,
+      /Purchased English heading|購入した日本語の見出し|Wrong public map/,
+    );
+  }
+  const missing = {
+    ...paidResources,
+    paywallsByPostId: {
+      [item.id]: {
+        paid: { ...paidResources.paywallsByPostId[item.id].paid, i18nByBlockId: null },
+      },
+    },
+  } as HomePostsResources;
+  const fallback = render(item, 'en', 'article', missing, 'ko');
+  assert.match(fallback, /구매한 원문 제목/);
+  assert.doesNotMatch(fallback, /Wrong public map|>원본 보기<\/button>/);
+});
+
 it('renders English URL content and outline while Korean header, dates and translation controls keep the UI locale', () => {
   const item = {
     ...post,

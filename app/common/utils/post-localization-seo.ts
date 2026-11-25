@@ -1,5 +1,7 @@
 import { sha256, toUtf8Bytes } from 'ethers';
 
+import { sanitizePaywallBodyI18n } from './paywall-body-localization';
+
 type ObjectValue = Record<string, unknown>;
 type PublicPaywall = {
   scope?: string;
@@ -8,6 +10,7 @@ type PublicPaywall = {
   freeUnlockAt?: string | Date | null;
   structure?: unknown;
   i18nByBlockId?: unknown;
+  contentHash?: string | null;
 };
 /** Structural input shared with Server/Web's PostLocalizationInput. */
 export type PostLocalizationSeoInput = {
@@ -212,7 +215,13 @@ function projection(
           const gate = paywalls[key];
           if (gate && publicPaywall(gate, now) && !visiting.has(key)) {
             visiting.add(key);
-            if (!visit(gate.structure, gate.i18nByBlockId ?? i18n)) return false;
+            if (
+              !visit(
+                gate.structure,
+                sanitizePaywallBodyI18n({ ...gate, sourceLanguage: post.lang }),
+              )
+            )
+              return false;
             visiting.delete(key);
           }
           break;

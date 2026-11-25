@@ -1,6 +1,7 @@
 import { sha256, toUtf8Bytes } from 'ethers';
 
 import { normalizeCryptoTickerIdentity } from './crypto-ticker';
+import { sanitizePaywallBodyI18n } from './paywall-body-localization';
 
 /** Shared verbatim with Server. UI languages and real post source languages differ. */
 export const POST_TRANSLATION_LOCALES = ['en', 'ja', 'ko'] as const;
@@ -22,6 +23,7 @@ export type PublicLocalizationPaywall = {
   freeUnlockAt?: string | Date | null;
   structure?: unknown;
   i18nByBlockId?: unknown;
+  contentHash?: string | null;
 };
 export type PostLocalization = {
   sourceLocale: string | null;
@@ -219,6 +221,7 @@ function fieldsForDocument(
   i18n: unknown,
   paywalls: Record<string, PublicLocalizationPaywall>,
   now: number,
+  sourceLanguage?: string | null,
   visiting = new Set<string>(),
 ): Field[] {
   const document = record(structure);
@@ -283,9 +286,10 @@ function fieldsForDocument(
           fields.push(
             ...fieldsForDocument(
               paywall.structure,
-              paywall.i18nByBlockId ?? i18n,
+              sanitizePaywallBodyI18n({ ...paywall, sourceLanguage }),
               paywalls,
               now,
+              sourceLanguage,
               visiting,
             ),
           );
@@ -451,6 +455,7 @@ export function getPostLocalization(
         post.document?.i18nByBlockId,
         paywallsByKey,
         now,
+        post.lang,
       )
     : [];
   const metadata = ['title', 'previewText'].filter((key) =>

@@ -625,7 +625,7 @@ test('unlisted posts retain noindex,follow even when omitted from the public sit
   assert.deepEqual(seo.alternateUrls, []);
 });
 
-test('publicly unlocked BLOCK content uses its own validated translation map with legacy document fallback', () => {
+test('publicly unlocked BLOCK content uses only its own validated translation map', () => {
   const publicBlock = paragraph('public', '공개 본문');
   const unlockedBlock = paragraph('unlocked', '이제 공개된 원문');
   const own = {
@@ -671,12 +671,14 @@ test('publicly unlocked BLOCK content uses its own validated translation map wit
   );
   assert.equal(work(seo)?.inLanguage, 'en');
   assert.doesNotMatch(JSON.stringify(seo.jsonLd), /이제 공개된 원문|Legacy English body/);
-  const legacy = build(item, {
+  const untranslated = build(item, {
     language: 'en',
     urlLanguage: 'en',
     paywallsByKey: { open: { ...gate, i18nByBlockId: null } } as never,
   });
-  assert.equal(work(legacy)?.articleBody, 'English public body\n\nLegacy English body');
+  assert.equal(untranslated.locale, 'ko');
+  assert.equal(work(untranslated)?.articleBody, '공개 본문\n\n이제 공개된 원문');
+  assert.doesNotMatch(JSON.stringify(untranslated.jsonLd), /Legacy English body/);
 });
 
 test('an untitled translated content URL keeps the same fallback metadata across UI languages', () => {

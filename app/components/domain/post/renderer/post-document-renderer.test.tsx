@@ -571,7 +571,7 @@ describe('Instagram feed rendering', () => {
   });
 });
 
-it('renders own-map rich paywall translations on the first SSR body render with legacy global fallback', () => {
+it('renders private-map rich paywall translations on the first SSR render and falls back to its own original', () => {
   // Keep the real body, translation hooks, and clamp logic. The transparent boundary
   // avoids loading the unrelated wallet/payment SVG bundle in the Node test runner.
   const { outputText } = ts.transpileModule(
@@ -624,38 +624,44 @@ it('renders own-map rich paywall translations on the first SSR body render with 
     },
   };
   for (const map of [own, null]) {
-    for (const clamp of [false, { lines: 4 }, { lines: 4, expanded: true }] as const) {
-      const markup = renderToStaticMarkup(
-        <UiLocaleProvider language="en">
-          <Renderer
-            document={{
-              version: 1,
-              blocks: [{ id: 'gate', type: 'paywall', key: 'open' }],
-            }}
-            clamp={clamp}
-            translation={{ byBlockId: global, postLang: 'KO', locale: 'en' }}
-            paywall={{
-              byKey: {
-                open: {
-                  key: 'open',
-                  options: [],
-                  scope: 'BLOCK',
-                  freeUnlockEnabled: true,
-                  freeUnlockAt: '2026-01-01T00:00:00Z',
-                  structure: {
-                    version: 1,
-                    blocks: [{ id: 'unlocked', type: 'paragraph', content: nodes }],
+    for (const locale of ['en', null] as const) {
+      for (const clamp of [false, { lines: 4 }, { lines: 4, expanded: true }] as const) {
+        const markup = renderToStaticMarkup(
+          <UiLocaleProvider language="en">
+            <Renderer
+              document={{
+                version: 1,
+                blocks: [{ id: 'gate', type: 'paywall', key: 'open' }],
+              }}
+              clamp={clamp}
+              translation={{ byBlockId: global, postLang: 'KO', locale }}
+              paywall={{
+                byKey: {
+                  open: {
+                    key: 'open',
+                    options: [],
+                    scope: 'BLOCK',
+                    freeUnlockEnabled: true,
+                    freeUnlockAt: '2026-01-01T00:00:00Z',
+                    structure: {
+                      version: 1,
+                      blocks: [{ id: 'unlocked', type: 'paragraph', content: nodes }],
+                    },
+                    i18nByBlockId: map,
                   },
-                  i18nByBlockId: map,
-                },
-              } as unknown as RenderPaywallsByKey,
-            }}
-          />
-        </UiLocaleProvider>,
-      );
-      assert.match(markup, map ? /Rich unlocked English body/ : /Legacy English body/);
-      assert.doesNotMatch(markup, /공개된 원문/);
-      if (map) assert.doesNotMatch(markup, /Legacy English body/);
+                } as unknown as RenderPaywallsByKey,
+              }}
+            />
+          </UiLocaleProvider>,
+        );
+        assert.match(
+          markup,
+          map && locale ? /Rich unlocked English body/ : /공개된 원문/,
+        );
+        assert.doesNotMatch(markup, /Legacy English body/);
+        if (map && locale) assert.doesNotMatch(markup, /공개된 원문/);
+        else assert.doesNotMatch(markup, /Rich unlocked English body/);
+      }
     }
   }
 });

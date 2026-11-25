@@ -1262,3 +1262,56 @@ test('v2 rich link translations can be complete but a stale rich payload cannot 
     { plainText: 'Body 자세히' },
   );
 });
+
+test('publicly unlocked paywalls use their own current map even when public block IDs collide', () => {
+  const now = Date.parse('2026-11-25T00:00:00Z');
+  const post = {
+    lang: 'KO',
+    accessMode: 'BLOCK_PAYWALL',
+    i18n: { localizationVersion: 2 },
+    document: {
+      structure: {
+        version: 1,
+        blocks: [
+          paragraph('shared', '공개 내용'),
+          { id: 'gate', type: 'paywall', key: 'paid' },
+        ],
+      },
+      i18nByBlockId: { shared: { content: { en: 'Public content' } } },
+    },
+  };
+  const paywall = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: true,
+    freeUnlockAt: new Date(0),
+    contentHash: 'current',
+    structure: { version: 1, blocks: [paragraph('shared', '공개된 유료 내용')] },
+  };
+  assert.deepEqual(
+    getPostLocalization(post, { now, paywallsByKey: { paid: paywall } }).availableLocales,
+    ['ko'],
+  );
+  const i18nByBlockId = {
+    shared: { content: { en: 'Released paid content' } },
+    __bodyLocalization: {
+      version: 1,
+      status: 'SUCCEEDED',
+      sourceLanguage: 'ko',
+      contentHash: 'current',
+    },
+  };
+  assert.deepEqual(
+    getPostLocalization(post, {
+      now,
+      paywallsByKey: { paid: { ...paywall, i18nByBlockId } },
+    }).availableLocales,
+    ['ko', 'en'],
+  );
+  assert.deepEqual(
+    getPostLocalization(post, {
+      now,
+      paywallsByKey: { paid: { ...paywall, contentHash: 'edited', i18nByBlockId } },
+    }).availableLocales,
+    ['ko'],
+  );
+});

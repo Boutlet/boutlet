@@ -115,6 +115,99 @@ test('legacy accessible rows without localization maps remain supported', () => 
   assert.deepEqual(bundle.legacy.structure, row.structure);
 });
 
+test('private body translations follow author and grant access while job metadata remains private', () => {
+  const row = paywall('paid', {
+    freeUnlockEnabled: false,
+    freeUnlockAt: null,
+    i18nByBlockId: {
+      ...mapFor('PRIVATE_TRANSLATED_BODY'),
+      __bodyLocalization: {
+        version: 1,
+        status: 'SUCCEEDED',
+        contentHash: 'hash-paid',
+        sourceLanguage: 'ko',
+        leaseToken: 'PRIVATE_WORKER_LEASE',
+      },
+      removed: { content: { en: 'REMOVED_PRIVATE_BLOCK' } },
+    },
+    accesses: [
+      {
+        userId: 'buyer',
+        isActive: true,
+        grantType: 'PURCHASE',
+        revokedAt: null,
+        expiresAt: null,
+        purchase: null,
+      },
+    ],
+  });
+  const post = { id: 'post', authorId: 'author', lang: 'KO', paywalls: [row] };
+  for (const viewer of ['author', 'buyer']) {
+    const accessible = filterAccessiblePaywallsForPost(post, viewer);
+    const bundle = buildPaywallsByKey(accessible);
+    assert.deepEqual(bundle.paid.i18nByBlockId, mapFor('PRIVATE_TRANSLATED_BODY'));
+    assert.doesNotMatch(
+      JSON.stringify(bundle),
+      /PRIVATE_WORKER_LEASE|__bodyLocalization|REMOVED_PRIVATE_BLOCK/,
+    );
+  }
+  for (const grant of [
+    { isActive: false },
+    { revokedAt: createdAt },
+    { expiresAt: createdAt },
+  ]) {
+    const restricted = {
+      ...post,
+      paywalls: [{ ...row, accesses: [{ ...row.accesses[0], ...grant }] }],
+    };
+    const accessible = filterAccessiblePaywallsForPost(restricted, 'buyer');
+    const response = {
+      paywalls: buildPaywallsByKey(accessible),
+      locked: buildLockedPaywallsByKey({
+        originalPost: restricted,
+        accessiblePost: accessible,
+      }),
+    };
+    assert.doesNotMatch(
+      JSON.stringify(response),
+      /PRIVATE_TRANSLATED_BODY|PRIVATE_WORKER_LEASE|REMOVED_PRIVATE_BLOCK/,
+    );
+  }
+  for (const viewer of [undefined, 'other']) {
+    const accessible = filterAccessiblePaywallsForPost(post, viewer);
+    assert.deepEqual(buildPaywallsByKey(accessible), {});
+    assert.doesNotMatch(
+      JSON.stringify(
+        buildLockedPaywallsByKey({ originalPost: post, accessiblePost: accessible }),
+      ),
+      /PRIVATE_TRANSLATED_BODY|PRIVATE_WORKER_LEASE|REMOVED_PRIVATE_BLOCK/,
+    );
+  }
+});
+
+test('an authorized body uses the original when its translation source or job state is stale', () => {
+  for (const metadata of [
+    { contentHash: 'old-hash', sourceLanguage: 'ko', status: 'SUCCEEDED' },
+    { contentHash: 'hash-paid', sourceLanguage: 'en', status: 'SUCCEEDED' },
+    { contentHash: 'hash-paid', sourceLanguage: 'ko', status: 'RUNNING' },
+  ]) {
+    const row = paywall('paid', {
+      i18nByBlockId: {
+        ...mapFor('STALE_PRIVATE_TRANSLATION'),
+        __bodyLocalization: { version: 1, ...metadata },
+      },
+    });
+    const post = { id: 'post', lang: 'KO', paywalls: [row] };
+    const bundle = buildPaywallsByKey(filterAccessiblePaywallsForPost(post));
+    assert.deepEqual(bundle.paid.structure, row.structure);
+    assert.equal(bundle.paid.i18nByBlockId, null);
+    assert.doesNotMatch(
+      JSON.stringify(bundle),
+      /STALE_PRIVATE_TRANSLATION|__bodyLocalization/,
+    );
+  }
+});
+
 test('reader paywall bundles project current public text and exclude translation job state and locked content', async () => {
   const original = fixture();
   original.lang = 'KO';

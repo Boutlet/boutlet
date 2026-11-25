@@ -297,6 +297,30 @@ test('failed or still-locked canonical detail does not undo confirmed access', a
   assert.equal(read(), before);
 });
 
+test('an unlock response cannot reuse private translations after source edits or replacement', async (t) => {
+  const translated = { paragraph: { content: { en: 'Private English' } } };
+  const { actions, read } = setup(t);
+  const current = () =>
+    read().pages[0].resources.paywallsByPostId[target.postId][target.key];
+  for (const replacement of [
+    { contentHash: 'new-source' },
+    {
+      structure: {
+        version: 1 as const,
+        blocks: [{ id: 'new', type: 'paragraph' as const, content: [] }],
+      },
+    },
+    { id: 'replacement' },
+  ]) {
+    await actions.merge(content({ contentHash: 'source', i18nByBlockId: translated }));
+    await actions.merge(content({ contentHash: 'source', ...replacement }));
+    assert.equal(current().i18nByBlockId, undefined);
+  }
+  await actions.merge(content({ i18nByBlockId: translated }));
+  await actions.merge(content({ i18nByBlockId: null }));
+  assert.equal(current().i18nByBlockId, null);
+});
+
 test('canonical response arriving after logout is discarded even after the same user logs back in', async (t) => {
   const { client, actions } = setup(t);
   const response = deferred<Response>();

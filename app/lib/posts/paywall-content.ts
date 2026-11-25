@@ -139,6 +139,10 @@ function createPaywallContentActionsInternal(
         const descriptionI18n =
           paywall.description === previousPublic?.description &&
           previousPublic?.publicI18n?.description;
+        const samePrivateSource =
+          previous?.id === paywall.id &&
+          previous.contentHash === paywall.contentHash &&
+          JSON.stringify(previous.structure) === JSON.stringify(paywall.structure);
         delete locked[target.key];
         return {
           ...page,
@@ -159,9 +163,10 @@ function createPaywallContentActionsInternal(
                 ...resources.paywallsByPostId[target.postId],
                 [target.key]: {
                   ...paywall,
-                  // Older payment bundles omit private translations. Keep any
-                  // canonical map already loaded until refresh obtains a new one.
+                  // Older payment bundles omit private translations. Preserve a
+                  // canonical map only while it still belongs to this exact body.
                   ...(paywall.i18nByBlockId === undefined &&
+                    samePrivateSource &&
                     previous?.i18nByBlockId !== undefined && {
                       i18nByBlockId: previous.i18nByBlockId,
                     }),

@@ -102,7 +102,7 @@ describe('post document normalization', () => {
   });
 });
 
-it('scopes paywall translation maps by block identity and preserves legacy document fallback', () => {
+it('scopes paywall translation maps by block identity without borrowing public text', () => {
   const root = text('same-id');
   const child = text('same-id');
   const global = { 'same-id': { content: { en: 'Public English' } } };
@@ -120,6 +120,6 @@ it('scopes paywall translation maps by block identity and preserves legacy docum
     });
     const maps = buildRenderBlockI18nMaps(units, global);
     assert.equal(maps.get(root), global);
-    assert.equal(maps.get(child), value ?? global);
+    assert.equal(maps.get(child), value);
   }
 });

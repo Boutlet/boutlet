@@ -70,7 +70,7 @@ import { ExecutionAuthCard } from './service-registration-execution-auth';
 import { ServiceSelect } from './service-ui';
 
 const panel =
-  'grid min-w-0 content-start gap-4 rounded-2xl border border-border-subtle bg-surface p-4 t:p-6';
+  'grid min-w-0 content-start gap-6 rounded-2xl border border-border-subtle bg-surface p-4 t:p-6';
 const columns = 'grid items-start gap-4 t:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]';
 const hint = 'text-sm leading-relaxed text-muted-foreground';
 const shortWalletAddress = (address: string) =>

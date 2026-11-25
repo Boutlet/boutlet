@@ -33,7 +33,7 @@ export function usePostTranslation(
         source.sources.some((field) => {
           const translated = resolveInlineI18nSync({
             ...field,
-            i18nByBlockId: field.i18nByBlockId ?? source.byBlockId,
+            i18nByBlockId: field.i18nByBlockId,
             locale: source.locale,
           });
           return translated.localizedNodes || translated.plainText;

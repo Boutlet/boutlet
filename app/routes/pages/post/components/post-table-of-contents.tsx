@@ -97,13 +97,12 @@ export function PostTableOfContents({
                 entry={entry}
                 translation={{
                   ...translation,
-                  byBlockId:
-                    (entry.paywallKey
-                      ? (paywallsByKey?.[entry.paywallKey]?.i18nByBlockId as
-                          | PostDocumentI18nByBlockId
-                          | null
-                          | undefined)
-                      : undefined) ?? translation.byBlockId,
+                  byBlockId: entry.paywallKey
+                    ? (paywallsByKey?.[entry.paywallKey]?.i18nByBlockId as
+                        | PostDocumentI18nByBlockId
+                        | null
+                        | undefined)
+                    : translation.byBlockId,
                 }}
               />
             </a>

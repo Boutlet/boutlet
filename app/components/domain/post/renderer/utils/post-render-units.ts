@@ -72,7 +72,7 @@ export function buildRenderBlockI18nMaps(
   for (const unit of units) {
     if (unit.kind === 'block') maps.set(unit.block, byBlockId);
     else {
-      const map = (unit.paywall.i18nByBlockId ?? byBlockId) as
+      const map = unit.paywall.i18nByBlockId as
         | PostDocumentI18nByBlockId
         | null
         | undefined;

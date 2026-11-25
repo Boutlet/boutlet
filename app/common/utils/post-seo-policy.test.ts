@@ -130,3 +130,43 @@ it('changes only the language whose visible translation changed and keeps source
   assert.equal(getPostSeoModifiedAt(next, 'ja', { now }), localized);
   assert.equal(getPostSeoModifiedAt(next, 'ko', { now }), edited);
 });
+
+it('released paid body SEO fingerprints never borrow a public map with a colliding block ID', () => {
+  const post = {
+    lang: 'KO',
+    accessMode: 'BLOCK_PAYWALL',
+    i18n: { localizationVersion: 2 },
+    document: {
+      structure: { version: 1, blocks: [{ id: 'gate', type: 'paywall', key: 'paid' }] },
+      i18nByBlockId: {},
+    },
+  };
+  const paid = {
+    scope: 'BLOCK',
+    freeUnlockEnabled: true,
+    freeUnlockAt: new Date(0),
+    structure: {
+      version: 1,
+      blocks: [
+        {
+          id: 'shared',
+          type: 'paragraph',
+          content: [{ type: 'text', text: '공개된 유료 내용' }],
+        },
+      ],
+    },
+  };
+  const build = (publicMap: unknown) =>
+    buildPostLocalizationSeoMetadata({
+      post,
+      nextI18n: post.i18n,
+      nextI18nByBlockId: publicMap,
+      generatedLocales: ['en'],
+      paywallsByKey: { paid },
+      now,
+    });
+  assert.deepEqual(
+    build({ shared: { content: { en: 'UNRELATED_PUBLIC_TRANSLATION' } } }),
+    build({}),
+  );
+});

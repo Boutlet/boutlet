@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 
 import type { PostDocumentV1 } from '~/common/types/post-blocks-v1.types';
+import { sanitizePaywallBodyI18n } from '~/common/utils/paywall-body-localization';
 import {
   type PaywallPublicI18n,
   projectPaywallPublicI18n,
@@ -126,6 +127,10 @@ export function filterAccessiblePaywallsForPost(
       const publicI18n = projectPaywallPublicI18n({ ...paywall, extra }, post.lang);
       return {
         ...paywall,
+        i18nByBlockId: sanitizePaywallBodyI18n({
+          ...paywall,
+          sourceLanguage: post.lang,
+        }),
         ...(publicI18n && { publicI18n }),
         preview: normalizePostPaywallPreview(paywall.preview),
       };
@@ -148,6 +153,7 @@ export function filterAccessiblePaywallsForPosts(
 
 function toDraftBundlePaywall(
   paywall: NonNullable<PostWithPaywalls['paywalls']>[number],
+  sourceLanguage?: string | null,
 ): DraftBundlePaywall {
   return {
     id: paywall.id,
@@ -160,7 +166,7 @@ function toDraftBundlePaywall(
     preview: normalizePostPaywallPreview(paywall.preview),
     thumbnailFileId: paywall.thumbnailFileId ?? null,
     structure: (paywall.structure as PostDocumentV1 | null) ?? null,
-    i18nByBlockId: (paywall.i18nByBlockId as DraftBundlePaywall['i18nByBlockId']) ?? null,
+    i18nByBlockId: sanitizePaywallBodyI18n({ ...paywall, sourceLanguage }),
     markdown: paywall.markdown ?? null,
     contentHash: paywall.contentHash ?? null,
     limitedSaleEnabled: paywall.limitedSaleEnabled,
@@ -292,7 +298,10 @@ export function buildPaywallsByKey(
   if (!post?.paywalls?.length) return {};
 
   return Object.fromEntries(
-    post.paywalls.map((paywall) => [paywall.key, toDraftBundlePaywall(paywall)]),
+    post.paywalls.map((paywall) => [
+      paywall.key,
+      toDraftBundlePaywall(paywall, post.lang),
+    ]),
   );
 }
 
