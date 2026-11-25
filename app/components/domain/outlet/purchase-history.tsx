@@ -101,7 +101,6 @@ export function PurchaseHistory({
                       {purchase.requestSymbol && ` · ${purchase.requestSymbol}`}
                     </strong>
                     <span className="text-xs text-muted-foreground">
-                      {purchase.sellerName && `${purchase.sellerName} · `}
                       {paywallNetworkLabel(purchaseNetwork(purchase), ui)}
                     </span>
                   </span>

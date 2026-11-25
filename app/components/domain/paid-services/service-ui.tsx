@@ -37,6 +37,8 @@ export function ServiceShell({
   compactHeader?: boolean;
 }) {
   const servicePage = useMatch('/services/*');
+  const purchasePage = useMatch('/outlet/purchases/*');
+  const purchaseDetail = useMatch('/outlet/purchases/:purchaseKind/:purchaseId');
   const language = useUiLanguage();
   const ui = useUiTranslation();
   return (
@@ -46,11 +48,11 @@ export function ServiceShell({
         compactHeader ? 'gap-3' : 'gap-6',
       )}
     >
-      {servicePage ? (
+      {servicePage || purchasePage ? (
         <header className={serviceContentClassName}>
           <PostBackToolbar
-            fallbackTo="/outlet"
-            fallbackLabel={ui('shell.outlet')}
+            fallbackTo={purchaseDetail ? '/outlet/purchases' : '/outlet'}
+            fallbackLabel={purchaseDetail ? undefined : ui('shell.outlet')}
             revealOnMobile
             contained
             className="mb-0 t:mb-0"

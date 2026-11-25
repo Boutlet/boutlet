@@ -15,7 +15,7 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { PurchaseReceipt } = await import('./purchase-detail');
+const { PurchaseReceipt, PurchaseRequestDetails } = await import('./purchase-detail');
 const receipt: PurchaseDto = {
   id: 'order-1',
   kind: 'services',
@@ -23,6 +23,8 @@ const receipt: PurchaseDto = {
   createdAt: '2026-11-25T05:31:00Z',
   title: { ko: '시장 분석' },
   sellerName: 'Nodiel',
+  requestSymbol: 'BTC',
+  product: { serviceId: 'market-insight' },
   status: 'PAID',
   priceAtomic: '1000000000000000',
   tokenSymbol: 'BOUT',
@@ -52,9 +54,15 @@ const render = (p: PurchaseDto) =>
       </UiLocaleProvider>
     </MemoryRouter>,
   );
-test('common receipt renders shortened explorer transaction and full-hash copy action', () => {
+test('receipt links to the service and displays copy actions for abbreviated wallet and transaction values', () => {
   const html = render(receipt);
+  assert.match(html, /<dt[^>]*>결제 아이디<\/dt>/);
   assert.match(html, /<dt[^>]*>네트워크<\/dt>/);
+  assert.match(html, /href="\/services\/market-insight"/);
+  assert.match(html, /서비스로 이동/);
+  assert.doesNotMatch(html, /시장 분석 · BTC/);
+  assert.match(html, /0x22222222…22222222/);
+  assert.match(html, /aria-label="지갑 주소 복사"/);
   assert.match(html, /<dt[^>]*>트랜잭션<\/dt>/);
   assert.match(html, /href="https:\/\/sepolia-explorer.giwa.io\/tx\/0x1{64}"/);
   assert.match(html, /target="_blank" rel="noopener noreferrer"/);
@@ -66,11 +74,30 @@ test('section receipt has no refund application or escrow area', () => {
   const html = render({
     ...receipt,
     kind: 'sections',
+    product: { postId: 'post-1', paywallKey: 'section-a' },
     escrow: null,
     refundEligibility: null,
   });
   assert.match(html, /유료 구간/);
+  assert.match(html, /href="\/posts\/post-1#paywall-section-a"/);
   assert.doesNotMatch(html, /환불 신청|결제금 보관 상태/);
+});
+
+test('request details preserve zero, false and the original value text', () => {
+  const html = renderToStaticMarkup(
+    <PurchaseRequestDetails
+      language="ko"
+      fields={[
+        { key: 'quantity', label: '수량', value: 0 },
+        { key: 'includeChart', label: '차트 포함', value: false },
+        { key: 'notes', label: '추가 요청', value: '첫 줄\n<두 번째 줄>' },
+      ]}
+    />,
+  );
+  assert.match(html, /요청 사항/);
+  assert.match(html, /<dt[^>]*>수량<\/dt><dd[^>]*>0<\/dd>/);
+  assert.match(html, /<dt[^>]*>차트 포함<\/dt><dd[^>]*>false<\/dd>/);
+  assert.match(html, /첫 줄\n&lt;두 번째 줄&gt;/);
 });
 test('settled and expired receipts cannot open a refund application', () => {
   const settled = render({

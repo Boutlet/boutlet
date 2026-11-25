@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
@@ -29,9 +29,11 @@ import {
   refundButtonLabel,
 } from '~/lib/outlet/purchases';
 import { ServiceApiError, serviceRequest } from '~/lib/paid-services/client';
+import { paidServicePath } from '~/lib/paid-services/paths';
+import { getPaywallPostPath } from '~/lib/posts/paywall-anchor';
 
 import { PurchaseKindBadge } from './purchase-history';
-import { PurchaseTransaction } from './purchase-transaction';
+import { PurchaseCopyValue, PurchaseTransaction } from './purchase-transaction';
 
 function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -55,6 +57,12 @@ export function PurchaseReceipt({
   const copy = purchaseCopy(language),
     ui = useUiTranslation(),
     eligibility = purchase.refundEligibility;
+  const product = purchase.product;
+  const productHref =
+    product &&
+    ('serviceId' in product
+      ? paidServicePath(product)
+      : getPaywallPostPath({ ...product, language }));
   const deadline = eligibility?.deadline ?? purchase.escrow?.refundRequestUntil;
   const elapsed = deadline && Date.parse(deadline) < Date.now();
   const reason = unavailable
@@ -89,12 +97,20 @@ export function PurchaseReceipt({
         <PurchaseKindBadge kind={purchase.kind} language={language} />
         <h2 className="text-xl font-semibold wrap-anywhere">
           {serviceText(purchase.title ?? {}, language) || copy.unavailableTitle}
-          {purchase.requestSymbol && ` · ${purchase.requestSymbol}`}
         </h2>
         {purchase.sellerName && (
           <p className="text-sm text-muted-foreground">
             {copy.seller} · {purchase.sellerName}
           </p>
+        )}
+        {productHref && (
+          <Link
+            to={productHref}
+            className="inline-flex items-center gap-1 text-sm font-medium text-brand-text underline-offset-4 hover:underline"
+          >
+            {purchase.kind === 'services' ? copy.openService : copy.openSection}
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
         )}
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-y border-border-subtle py-5">
@@ -123,7 +139,13 @@ export function PurchaseReceipt({
         <DetailRow label={copy.network}>
           {paywallNetworkLabel(purchaseNetwork(purchase), ui)}
         </DetailRow>
-        <DetailRow label={copy.wallet}>{purchase.payerAddress ?? '—'}</DetailRow>
+        <DetailRow label={copy.wallet}>
+          <PurchaseCopyValue
+            value={purchase.payerAddress}
+            copyLabel={copy.copyWallet}
+            copiedLabel={copy.copied}
+          />
+        </DetailRow>
         <DetailRow label={copy.transaction}>
           <PurchaseTransaction purchase={purchase} language={language} />
         </DetailRow>
@@ -181,6 +203,44 @@ export function PurchaseReceipt({
   );
 }
 
+export function PurchaseRequestDetails({
+  fields,
+  language,
+}: {
+  fields: PurchaseDto['requestFields'];
+  language: string;
+}) {
+  const copy = purchaseCopy(language);
+  return (
+    <section className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7">
+      <h2 className="text-lg font-semibold">{copy.requestDetails}</h2>
+      {fields?.length ? (
+        <dl className="divide-y divide-border-subtle text-sm">
+          {fields.map(({ key, label, value }) => (
+            <div
+              key={key}
+              className="grid min-w-0 gap-1.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4"
+            >
+              <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
+              <dd className="wrap-anywhere whitespace-pre-wrap sm:text-right">
+                {value === '' ? (
+                  <span className="text-muted-foreground">{copy.emptyValue}</span>
+                ) : (
+                  String(value)
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          {fields ? copy.requestEmpty : copy.requestUnavailable}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function PurchaseDetail({
   initial,
   language,
@@ -198,6 +258,10 @@ export function PurchaseDetail({
     queryFn: ({ signal }) =>
       serviceRequest<PurchaseDto>(`outlet/purchases/${initial.kind}/${initial.id}`, {
         signal,
+        query:
+          initial.kind === 'services'
+            ? new URLSearchParams({ includeRequest: 'false' })
+            : undefined,
       }),
     initialData: initial,
     gcTime: 0,
@@ -265,18 +329,21 @@ export function PurchaseDetail({
   return (
     <ServiceShell>
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <Button
-          nativeButton={false}
-          render={<Link to="/outlet/purchases" />}
-          appearance="ghost"
-          tone="neutral"
-          size="sm"
-          className="gap-2 px-0 font-normal text-muted-foreground"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {copy.title}
-        </Button>
-        <h1 className="text-2xl font-bold">{copy.details}</h1>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold">{copy.details}</h1>
+          {(query.isError || purchasePollInterval(purchase)) && (
+            <Button
+              appearance="outline"
+              tone="neutral"
+              size="sm"
+              className="shrink-0"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              {copy.refresh}
+            </Button>
+          )}
+        </div>
         <PurchaseReceipt
           purchase={purchase}
           language={language}
@@ -295,16 +362,8 @@ export function PurchaseDetail({
           </p>
         )}
         {query.isError && <ServiceError message={copy.refreshFailed} />}
-        {(query.isError || purchasePollInterval(purchase)) && (
-          <Button
-            appearance="outline"
-            tone="neutral"
-            size="sm"
-            disabled={query.isFetching}
-            onClick={() => void query.refetch()}
-          >
-            {copy.refresh}
-          </Button>
+        {purchase.kind === 'services' && (
+          <PurchaseRequestDetails fields={initial.requestFields} language={language} />
         )}
       </div>
       <Dialog
@@ -318,7 +377,6 @@ export function PurchaseDetail({
             <DialogTitle>{copy.refund}</DialogTitle>
             <DialogDescription>
               {serviceText(purchase.title ?? {}, language) || copy.unavailableTitle}
-              {purchase.requestSymbol && ` · ${purchase.requestSymbol}`}
             </DialogDescription>
           </DialogHeader>
           <DialogBody className="space-y-4">

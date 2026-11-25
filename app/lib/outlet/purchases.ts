@@ -33,6 +33,12 @@ export interface PurchaseDto {
   title: I18nText | null;
   sellerName: string | null;
   requestSymbol?: string | null;
+  product?: { serviceId: string } | { postId: string; paywallKey: string } | null;
+  requestFields?: Array<{
+    key: string;
+    label: string;
+    value: string | number | boolean;
+  }> | null;
   status: PurchaseStatus;
   priceAtomic: string;
   tokenSymbol: string;
@@ -74,6 +80,13 @@ const en = {
   requestedAt: 'Requested on',
   network: 'Network',
   wallet: 'Payment wallet',
+  copyWallet: 'Copy wallet address',
+  openService: 'View service',
+  openSection: 'View paid section',
+  requestDetails: 'Request details',
+  requestUnavailable: 'The original request is unavailable.',
+  requestEmpty: 'No request fields were submitted.',
+  emptyValue: 'Empty',
   transaction: 'Transaction',
   copyTransaction: 'Copy transaction hash',
   copied: 'Copied',
@@ -146,11 +159,18 @@ const ko: PurchaseCopy = {
   unavailableTitle: '확인할 수 없는 상품',
   seller: '판매자',
   amount: '결제 금액',
-  number: '결제 번호',
+  number: '결제 아이디',
   paidAt: '결제 일시',
   requestedAt: '요청 일시',
   network: '네트워크',
   wallet: '결제 지갑',
+  copyWallet: '지갑 주소 복사',
+  openService: '서비스로 이동',
+  openSection: '유료 구간으로 이동',
+  requestDetails: '요청 사항',
+  requestUnavailable: '요청 내용을 확인할 수 없어요.',
+  requestEmpty: '입력한 요청 사항이 없어요.',
+  emptyValue: '빈 값',
   transaction: '트랜잭션',
   copyTransaction: '트랜잭션 해시 복사',
   copied: '복사했어요',
@@ -222,11 +242,18 @@ const ja: PurchaseCopy = {
   unavailableTitle: '表示できない商品',
   seller: '販売者',
   amount: '支払金額',
-  number: '支払い番号',
+  number: '支払いID',
   paidAt: '支払い日時',
   requestedAt: '依頼日時',
   network: 'ネットワーク',
   wallet: '支払いウォレット',
+  copyWallet: 'ウォレットアドレスをコピー',
+  openService: 'サービスを見る',
+  openSection: '有料区間を見る',
+  requestDetails: '依頼内容',
+  requestUnavailable: '元の依頼内容を確認できません。',
+  requestEmpty: '入力された依頼項目はありません。',
+  emptyValue: '空欄',
   transaction: 'トランザクション',
   copyTransaction: 'トランザクションハッシュをコピー',
   copied: 'コピーしました',
