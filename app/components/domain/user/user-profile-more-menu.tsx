@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import {
   DeleteIcon,
   MoreIcon,
-  PostIcon,
+  ServiceOrderIcon,
   UserBlockIcon,
   WalletIcon,
 } from '~/components/icons';
@@ -65,7 +65,7 @@ export function UserProfileMoreMenu({ user }: { user: { id: string; handle: stri
                 onClick={() => setMenuOpen(false)}
                 render={<Link to="/outlet/purchases" />}
               >
-                <PostIcon /> {copy.serviceOrders}
+                <ServiceOrderIcon aria-hidden="true" /> {copy.serviceOrders}
               </MenuLinkItem>
               <MenuLinkItem
                 onClick={() => setMenuOpen(false)}

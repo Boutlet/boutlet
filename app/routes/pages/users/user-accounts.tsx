@@ -8,7 +8,6 @@ import {
 } from 'react-router';
 
 import { userAccountsLoader } from '~/.server/controllers/users/user-accounts.controller';
-import { UserCurationPositions } from '~/components/domain/user/wallets/user-curation-positions';
 import { UserWalletsList } from '~/components/domain/user/wallets/user-wallets-list';
 import { PageSeo, pageSeoRouteHandle } from '~/components/page-seo';
 import { Button } from '~/components/ui/primitives/button';
@@ -58,15 +57,12 @@ export default function UserAccountsPage({ loaderData }: Route.ComponentProps) {
         {ui('profile.myPage_f5c32')}
       </Button>
       {allowed ? (
-        <>
-          <UserWalletsList
-            key={`${viewer.id}:${loaderData.kind ?? 'all'}`}
-            viewerId={viewer.id}
-            kind={loaderData.kind}
-            initialPage={loaderData.accounts}
-          />
-          <UserCurationPositions key={viewer.id} viewerId={viewer.id} />
-        </>
+        <UserWalletsList
+          key={`${viewer.id}:${loaderData.kind ?? 'all'}`}
+          viewerId={viewer.id}
+          kind={loaderData.kind}
+          initialPage={loaderData.accounts}
+        />
       ) : (
         <div className="space-y-4 rounded-xl border border-border-subtle p-6 text-center">
           <h2 className="text-lg font-semibold">{ui('profile.walletManagement')}</h2>

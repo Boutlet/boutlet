@@ -182,21 +182,19 @@ export function ServiceUseCard({
           aria-hidden={stage !== 'overview' || undefined}
           inert={stage !== 'overview' || undefined}
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="flex-1 text-lg font-bold">{text.options}</h2>
-            <span className="text-xs text-muted-foreground">1 / 4</span>
-            {canBuy && <PaymentHelp language={language} />}
-          </div>
           {plan && canBuy && (
             <div>
-              <p className="flex flex-wrap items-baseline gap-x-2 font-bold wrap-anywhere tabular-nums">
-                <span className="text-3xl">
-                  {formatUnits(BigInt(plan.priceAtomic), plan.tokenDecimals)}
-                </span>
-                <span>{plan.tokenSymbol}</span>
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 font-bold wrap-anywhere tabular-nums">
+                  <span className="text-3xl">
+                    {formatUnits(BigInt(plan.priceAtomic), plan.tokenDecimals)}
+                  </span>
+                  <span>{plan.tokenSymbol}</span>
+                </p>
+                <PaymentHelp language={language} />
+              </div>
               <p className="text-xs text-muted-foreground">
-                {plan.networkName ?? `Chain ${plan.chainId}`} · {text.oneRun}
+                {plan.networkName ?? `Chain ${plan.chainId}`}
               </p>
             </div>
           )}
