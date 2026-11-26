@@ -51,6 +51,7 @@ import { cn } from 'tailwind-variants';
 
 import { LockIcon } from '~/components/icons/lock-icon';
 import { MarketIcon } from '~/components/icons/market-icon';
+import { ServiceProductIcon } from '~/components/icons/service-product-icon';
 import { TooltipProvider } from '~/components/ui/primitives/tooltip';
 import { browserUiLanguage, uiText } from '~/lib/i18n';
 import { serviceCopy } from '~/lib/paid-services/copy';
@@ -157,14 +158,6 @@ export function getBoutletSlashMenuItems<
       icon: <MarketIcon className="size-5" />,
       onItemClick: () => ticker.create(),
     });
-  if ('paidService' in editor.schema.blockSpecs && service?.enabled && !service.disabled)
-    defaults.push({
-      title: serviceCopy(browserUiLanguage()).service,
-      group: uiText('editor.paidContent_db984'),
-      aliases: ['service', '유료 서비스', '有料サービス'],
-      icon: <LockIcon className="size-5" />,
-      onItemClick: service.create,
-    });
   if (
     'paywall' in editor.schema.blockSpecs &&
     paywall?.enabled &&
@@ -173,11 +166,19 @@ export function getBoutletSlashMenuItems<
     paywall.create
   )
     defaults.push({
-      title: paywallCopy(browserUiLanguage()).create,
+      title: paywallCopy(browserUiLanguage()).section,
       aliases: ['paywall', 'paid', 'premium', '유료', '유료 구간', '有料'],
       group: uiText('editor.paidContent_db984'),
       icon: <LockIcon className="size-5" />,
       onItemClick: () => paywall.create?.(),
+    });
+  if ('paidService' in editor.schema.blockSpecs && service?.enabled && !service.disabled)
+    defaults.push({
+      title: serviceCopy(browserUiLanguage()).service,
+      group: uiText('editor.paidContent_db984'),
+      aliases: ['service', '유료 서비스', '有料サービス'],
+      icon: <ServiceProductIcon className="size-5" />,
+      onItemClick: service.create,
     });
   return defaults;
 }

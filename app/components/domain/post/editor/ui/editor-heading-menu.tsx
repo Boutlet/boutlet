@@ -1,5 +1,4 @@
 import {
-  ChevronDownIcon,
   Heading1Icon,
   Heading2Icon,
   Heading3Icon,
@@ -9,18 +8,11 @@ import {
   HeadingIcon,
 } from 'lucide-react';
 
-import { Button } from '~/components/ui/primitives/button';
-import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuPortal,
-  MenuPositioner,
-  MenuTrigger,
-} from '~/components/ui/primitives/menu';
+import { MenuItem } from '~/components/ui/primitives/menu';
 import { useUiTranslation } from '~/lib/i18n';
 
 import type { PostEditorInstance } from '../schema/post-editor-schema';
+import { EditorToolbarMenu } from './editor-toolbar-menu';
 
 const headings = [
   { level: 1, icon: Heading1Icon },
@@ -56,35 +48,23 @@ export function EditorHeadingMenu({
   };
 
   return (
-    <Menu modal={false}>
-      <MenuTrigger
-        appearance="unstyled"
-        disabled={disabled}
-        aria-label={ui('editor.insertHeading_88c16')}
-        render={<Button appearance="ghost" tone="neutral" size="sm" />}
-      >
-        <HeadingIcon className="size-4" />
-        {ui('editor.heading_078b3')}
-        <ChevronDownIcon className="size-3" />
-      </MenuTrigger>
-      <MenuPortal className="z-100">
-        <MenuPositioner align="start" sideOffset={6}>
-          <MenuPopup
-            finalFocus={() => {
-              editor.focus();
-              return false;
-            }}
-          >
-            {headings.map(({ level, icon: Icon }) => (
-              <MenuItem key={level} onClick={() => insertHeading(level)}>
-                <Icon />
-                {ui('editor.heading_078b3')} {level}
-                <span className="ml-auto text-xs text-muted-foreground">H{level}</span>
-              </MenuItem>
-            ))}
-          </MenuPopup>
-        </MenuPositioner>
-      </MenuPortal>
-    </Menu>
+    <EditorToolbarMenu
+      label={ui('editor.heading_078b3')}
+      accessibleLabel={ui('editor.insertHeading_88c16')}
+      icon={<HeadingIcon aria-hidden="true" className="size-4" />}
+      disabled={disabled}
+      finalFocus={() => {
+        editor.focus();
+        return false;
+      }}
+    >
+      {headings.map(({ level, icon: Icon }) => (
+        <MenuItem key={level} onClick={() => insertHeading(level)}>
+          <Icon />
+          {ui('editor.heading_078b3')} {level}
+          <span className="ml-auto text-xs text-muted-foreground">H{level}</span>
+        </MenuItem>
+      ))}
+    </EditorToolbarMenu>
   );
 }
