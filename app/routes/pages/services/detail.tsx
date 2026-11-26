@@ -48,7 +48,9 @@ import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import { buildServiceInput, serviceInputFields } from '~/lib/paid-services/input';
 import { getServiceContent } from '~/lib/paid-services/localization';
 import type { RunDto, ServiceDto } from '~/lib/paid-services/types';
+import { scrollToInstantNoRaf } from '~/lib/scroll';
 import { openLoginDialog } from '~/stores/use-login-dialog-store';
+import { useRootScrollStore } from '~/stores/use-root-scroll-store';
 
 export const loader = (args: LoaderFunctionArgs) => servicePageLoader(args, 'detail');
 export const headers = () => SERVICE_PRIVATE_HEADERS;
@@ -633,6 +635,12 @@ export default function ServiceDetail() {
   const { payload, viewerId } = useLoaderData<typeof loader>();
   const service = payload as ServiceDto;
   const [params] = useSearchParams();
+  const { pathname } = useLocation();
+  const scrollRoot = useRootScrollStore((state) => state.rootEl);
+  useLayoutEffect(() => {
+    if (scrollRoot && window.location.hash !== `#${serviceCheckoutId}`)
+      scrollToInstantNoRaf(scrollRoot, 0);
+  }, [scrollRoot, pathname]);
   return (
     <ServiceDetailContent
       key={JSON.stringify([
