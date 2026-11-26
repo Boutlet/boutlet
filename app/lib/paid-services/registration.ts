@@ -2,6 +2,7 @@ import { formatUnits, parseUnits } from 'viem';
 
 import type { DeliveryDeadlineUnit } from './delivery';
 import { serviceInputFields } from './input';
+import type { SellerServiceVersion } from './seller-workspace';
 import type {
   RegistrationPaymentAsset,
   ServiceDto,
@@ -50,10 +51,9 @@ export type ProviderFields = {
   status: string;
   audience: string;
 };
-export type SellerConfiguration = {
-  sellerAddress?: string;
-  providerBinding?: Record<string, unknown>;
-};
+export type SellerConfiguration = Partial<
+  Pick<SellerServiceVersion, 'sellerAddress' | 'providerBinding' | 'executionPolicy'>
+>;
 export type ProductFields = {
   deliveryDeadlineSeconds?: number;
   deliveryDeadlineUnit?: DeliveryDeadlineUnit;

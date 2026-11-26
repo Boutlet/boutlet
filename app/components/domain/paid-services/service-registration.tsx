@@ -114,6 +114,11 @@ export function ServiceRegistration({
     const source = serviceRegistrationSource(existing, locale);
     const base = configuration?.providerBinding ?? {};
     const product = restored?.product;
+    const policy = configuration?.executionPolicy;
+    const versionDeadline =
+      policy?.deliveryProtocol === 'workspace-v2'
+        ? policy.deliveryDeadlineSeconds
+        : undefined;
     return {
       formatVersion: 2,
       ...(existing && { baseVersionId: restored?.baseVersionId ?? existing.versionId }),
@@ -128,6 +133,7 @@ export function ServiceRegistration({
           '',
         deliveryDeadlineSeconds:
           product?.deliveryDeadlineSeconds ??
+          versionDeadline ??
           existing?.deliveryDeadlineSeconds ??
           deliveryDeadlineUnits.day,
         deliveryDeadlineUnit: product?.deliveryDeadlineUnit,

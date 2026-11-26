@@ -206,6 +206,53 @@ test('restored fields display saved text and both trial limits share a section g
     /aria-label="(?:계정당 무료 체험 횟수|일일 최대 무료 체험 횟수)"/,
   );
 });
+test('the seller form inherits the selected version deadline until the seller edits it', () => {
+  const render = (savedSeconds?: number) => {
+    const router = createMemoryRouter([
+      {
+        path: '/',
+        element: (
+          <UiLocaleProvider language="ko">
+            <ServiceRegistration
+              configuration={{
+                sellerAddress: wallet,
+                providerBinding: {},
+                executionPolicy: {
+                  deliveryProtocol: 'workspace-v2',
+                  deliveryDeadlineSeconds: 300,
+                },
+              }}
+              initialDraft={
+                savedSeconds === undefined
+                  ? undefined
+                  : {
+                      revision: 1,
+                      updatedAt: '2026-11-26T08:00:00.000Z',
+                      data: {
+                        sourceLocale: 'ko',
+                        product: { ...product, deliveryDeadlineSeconds: savedSeconds },
+                        provider: { origin: '', execute: '', status: '', audience: '' },
+                        schema: exampleSchema('ko'),
+                        base: {},
+                        advanced: false,
+                        advancedText: '',
+                        step: 0,
+                      },
+                    }
+              }
+              choices={{ wallets: [], paymentAssets: [bout] }}
+              walletPath="/@jin/accounts"
+              onSaved={() => assert.fail('Opening the form must not save a version')}
+            />
+          </UiLocaleProvider>
+        ),
+      },
+    ]);
+    return renderToStaticMarkup(<RouterProvider router={router} />);
+  };
+  assert.match(render(), /결제 후 5분 이내/);
+  assert.match(render(900), /결제 후 15분 이내/);
+});
 test('registration with no eligible wallet links to the seller’s wallet settings', () => {
   const html = renderToStaticMarkup(
     <MemoryRouter>

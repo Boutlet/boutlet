@@ -10,6 +10,7 @@ export interface SellerServiceVersion {
   reviewStatus: string;
   sellerAddress: string;
   providerBinding: Record<string, unknown>;
+  executionPolicy?: { deliveryProtocol?: string; deliveryDeadlineSeconds?: number };
   settlementPolicy?: Pick<ServiceDto, 'visibility' | 'embedPolicy'> & {
     trialPolicy?: ServiceDto['trial'];
   };

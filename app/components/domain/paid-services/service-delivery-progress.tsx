@@ -1,14 +1,16 @@
 import { ArrowUpRight, Check, CheckCircle2, Wallet } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback, useSyncExternalStore } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '~/components/ui/primitives/button';
 import { ButtonSpinner } from '~/components/ui/primitives/button/button';
+import { scheduleActivityTransition } from '~/lib/activity/activity-transition';
 import { useClientDateTime } from '~/lib/date-time/client-date-time';
 import {
   deliveryDeadlineDuration,
   deliveryDuration,
   deliveryText,
+  workspaceTerminal,
 } from '~/lib/paid-services/delivery';
 import { serviceDetailCopy } from '~/lib/paid-services/detail-copy';
 import type { DeliveryStats, ServiceWorkspace } from '~/lib/paid-services/types';
@@ -245,19 +247,7 @@ function ProgressUpdate({ value, language }: { value: string; language: string }
   );
 }
 
-export function DeliveryProgress({
-  workspace,
-  runStatus,
-  runId,
-  resultId,
-  language,
-  stats,
-  mode,
-  refundStatus,
-  onAgain,
-  link = true,
-  children,
-}: {
+type DeliveryProgressProps = {
   workspace?: ServiceWorkspace | null;
   runStatus?: string | null;
   runId?: string | null;
@@ -269,50 +259,104 @@ export function DeliveryProgress({
   onAgain?: () => void;
   link?: boolean;
   children?: ReactNode;
-}) {
+};
+
+export function DeliveryProgress(props: DeliveryProgressProps) {
+  const deadline =
+    props.workspace && !workspaceTerminal(props.workspace)
+      ? Date.parse(props.workspace.deadlineAt)
+      : NaN;
+  const subscribe = useCallback(
+    (notify: () => void) => {
+      if (!Number.isFinite(deadline) || Date.now() >= deadline) return () => {};
+      return scheduleActivityTransition(deadline, notify);
+    },
+    [deadline],
+  );
+  const deadlinePassed = useSyncExternalStore(
+    subscribe,
+    () => Date.now() >= deadline,
+    () => false,
+  );
+  return <DeliveryProgressContent {...props} deadlinePassed={deadlinePassed} />;
+}
+
+export function DeliveryProgressContent({
+  workspace,
+  runStatus,
+  runId,
+  resultId,
+  language,
+  stats,
+  mode,
+  refundStatus,
+  onAgain,
+  link = true,
+  children,
+  deadlinePassed,
+}: DeliveryProgressProps & { deadlinePassed: boolean }) {
   const t = deliveryText(language);
   const run = runProgress(runStatus, resultId);
-  const status = workspace?.status;
-  const title = status ?? run.title;
+  const workspaceDone = workspaceTerminal(workspace);
+  // A terminal run can arrive before the corresponding workspace update.
+  const status = run.terminal && !workspaceDone ? undefined : workspace?.status;
+  const end = workspaceDone || run.terminal;
+  const overdue = !!status && !end && deadlinePassed;
+  const checkingReceipt =
+    status === 'REQUESTED' && runStatus?.toUpperCase() === 'RECONCILING';
+  const title = overdue
+    ? 'EXPIRED'
+    : checkingReceipt
+      ? 'receiptCheck'
+      : (status ?? run.title);
   const finished = title === 'PUBLISHED';
-  const end = status
-    ? finished || status === 'EXPIRED' || status === 'FAILED'
-    : run.terminal;
   const refund = (refundStatus ?? workspace?.refundStatus ?? '').toLowerCase();
   const isRefunded = mode === 'DIRECT' && refund === 'refunded';
   const refundPending =
     mode === 'DIRECT' &&
-    (['pending', 'planned', 'submitted', 'unknown', 'reconciling'].includes(refund) ||
-      (status === 'EXPIRED' && !refund));
-  const detail =
-    status && status in workspaceDetails
-      ? workspaceDetails[status as keyof typeof workspaceDetails]
-      : !status
-        ? run.description
-        : undefined;
-  const description =
-    (!end && workspace?.progressMessage?.trim()) || (detail && t(detail));
-  const labels = (workspace ? stageLabels : runLabels).map(t);
-  const position = workspace
+    ['pending', 'planned', 'submitted', 'unknown', 'reconciling'].includes(refund);
+  let description: string | undefined;
+  if (overdue) {
+    if (!isRefunded && !refundPending) {
+      description = t(mode === 'DIRECT' ? 'deliveryRefundCheck' : 'deliveryCheck');
+    }
+  } else if (
+    workspace &&
+    mode === 'DIRECT' &&
+    !refund &&
+    (title === 'EXPIRED' || title === 'FAILED')
+  ) {
+    description = t('refundCheck');
+  } else if (!checkingReceipt) {
+    const detail =
+      status && status in workspaceDetails
+        ? workspaceDetails[status as keyof typeof workspaceDetails]
+        : !status
+          ? run.description
+          : undefined;
+    description = (!end && workspace?.progressMessage?.trim()) || (detail && t(detail));
+  }
+  const labels = (status ? stageLabels : runLabels).map(t);
+  const position = status
     ? finished
       ? labels.length
       : workspaceStages.findIndex((stage) => stage === status)
     : run.position;
   const workspaceLink =
-    workspace?.id && (finished || isRefunded)
+    workspace?.id && (workspace.status === 'PUBLISHED' || isRefunded)
       ? '/services/workspaces/' + workspace.id
       : null;
   const resultLink =
-    !workspace && finished && resultId ? '/services/results/' + resultId : null;
+    !status && finished && resultId ? '/services/results/' + resultId : null;
   const runLink =
-    !workspace && mode !== 'DIRECT' && runId ? '/services/runs/' + runId : null;
+    !status && mode !== 'DIRECT' && runId ? '/services/runs/' + runId : null;
   const destination = workspaceLink || resultLink || runLink;
   const actionLabel = workspaceLink
     ? t(finished ? 'open' : 'refundReceipt')
     : resultLink
       ? t('openResult')
       : serviceDetailCopy(language).progress;
-  const lastUpdate = workspace?.progressUpdatedAt;
+  const lastUpdate = !checkingReceipt && !overdue && workspace?.progressUpdatedAt;
   return (
     <div className="grid min-w-0 gap-4" aria-live="polite">
       <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-text">
@@ -332,7 +376,7 @@ export function DeliveryProgress({
           </p>
         )}
       </div>
-      {(!end || position >= 0) && (
+      {!overdue && (!end || position >= 0) && (
         <Indicators delivery labels={labels} position={position} />
       )}
       {!end && lastUpdate && <ProgressUpdate value={lastUpdate} language={language} />}
@@ -342,7 +386,7 @@ export function DeliveryProgress({
         stats={stats}
         showMissing
       />
-      {!end && workspace?.deadlineAt && mode !== 'PAID' && (
+      {!end && !overdue && workspace?.deadlineAt && mode !== 'PAID' && (
         <p className="text-xs leading-relaxed text-muted-foreground">
           {t(mode === 'DIRECT' ? 'refundNote' : 'trialNote')}
         </p>

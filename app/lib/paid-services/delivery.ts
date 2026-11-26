@@ -53,6 +53,26 @@ const labels = {
     'Your finished result has been saved.',
     '完成した成果物を保存しました。',
   ],
+  receiptCheck: [
+    '판매자 접수 여부를 확인하고 있어요',
+    'Checking whether the seller received your request',
+    '販売者が依頼を受け付けたか確認中です',
+  ],
+  refundCheck: [
+    '환불 상태를 확인하고 있어요.',
+    'Checking the refund status.',
+    '返金状況を確認しています。',
+  ],
+  deliveryRefundCheck: [
+    '결과물 완성 여부와 환불 상태를 확인하고 있어요.',
+    'Checking the delivery and refund status.',
+    '納品状況と返金状況を確認しています。',
+  ],
+  deliveryCheck: [
+    '결과물 완성 여부를 확인하고 있어요.',
+    'Checking the delivery status.',
+    '納品状況を確認しています。',
+  ],
   statusCheck: [
     '요청 상태를 확인하고 있어요',
     'Checking your request',
