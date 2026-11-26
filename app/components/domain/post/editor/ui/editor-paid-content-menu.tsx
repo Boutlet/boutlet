@@ -1,3 +1,5 @@
+import { ShoppingBag } from 'lucide-react';
+
 import { LockIcon } from '~/components/icons/lock-icon';
 import { ServiceProductIcon } from '~/components/icons/service-product-icon';
 import { MenuItem } from '~/components/ui/primitives/menu';
@@ -28,7 +30,7 @@ export function EditorPaidContentMenu({
   return (
     <EditorToolbarMenu
       label={ui('editor.paidContent_db984')}
-      icon={<LockIcon aria-hidden="true" className="size-4" />}
+      icon={<ShoppingBag aria-hidden="true" className="size-4" />}
       disabled={disabled}
     >
       {createSection && (
