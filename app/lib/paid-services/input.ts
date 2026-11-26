@@ -1,3 +1,4 @@
+export const SERVICE_INPUT_FIELD_ORDER = 'x-boutlet-field-order';
 export const SERVICE_SINGLE_LINE_MAX_LENGTH = 120;
 
 export type ServiceField = {
@@ -11,7 +12,10 @@ export type ServiceField = {
   minimum?: number;
   maximum?: number;
 };
-export function serviceInputFields(schema: Record<string, unknown>) {
+export function serviceInputFields(
+  schema: Record<string, unknown>,
+  source: 'stored' | 'authored' = 'stored',
+) {
   if (
     schema.type !== 'object' ||
     !schema.properties ||
@@ -19,9 +23,25 @@ export function serviceInputFields(schema: Record<string, unknown>) {
     Array.isArray(schema.properties)
   )
     throw new Error('Unsupported input schema');
-  const entries = Object.entries(schema.properties as Record<string, unknown>);
-  if (entries.length > 32) throw new Error('Too many fields');
-  return entries.map(([name, value]) => {
+  const properties = schema.properties as Record<string, unknown>;
+  const keys = Object.keys(properties);
+  if (keys.length > 32) throw new Error('Too many fields');
+  const isCompleteOrder = (value: unknown): value is string[] =>
+    Array.isArray(value) &&
+    value.length === keys.length &&
+    new Set(value).size === keys.length &&
+    value.every((name) => typeof name === 'string' && Object.hasOwn(properties, name));
+  let order = keys;
+  if (Object.hasOwn(schema, SERVICE_INPUT_FIELD_ORDER)) {
+    const explicit = schema[SERVICE_INPUT_FIELD_ORDER];
+    if (!isCompleteOrder(explicit)) throw new Error('Invalid input field order');
+    order = explicit;
+  } else if (source === 'stored' && isCompleteOrder(schema.required)) {
+    // Older JSONB versions lost property order. Only a complete array can restore it.
+    order = schema.required;
+  }
+  return order.map((name) => {
+    const value = properties[name];
     if (
       !/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ||
       !value ||

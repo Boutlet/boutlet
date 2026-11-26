@@ -35,6 +35,7 @@ import {
   buildProvider,
   buildRegistrationPaymentOptions,
   defaultRegistrationWallet,
+  editableServiceSchema,
   exampleSchema,
   initialRegistrationPrices,
   previewSchema,
@@ -165,9 +166,7 @@ export function ServiceRegistration({
       },
       schema:
         restored?.schema ??
-        (existing
-          ? JSON.stringify(existing.inputSchema, null, 2)
-          : exampleSchema(locale)),
+        (existing ? editableServiceSchema(existing.inputSchema) : exampleSchema(locale)),
       base: restored?.base ?? base,
       advanced: restored?.advanced ?? false,
       advancedText: restored?.advancedText ?? '',

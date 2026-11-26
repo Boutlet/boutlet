@@ -308,6 +308,27 @@ test('schema preview renders the same interactive buyer controls and reports inv
     }
   }
 });
+test('the seller preview uses the draft’s properties order even when required lists every key in reverse', () => {
+  const text = JSON.stringify({
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      symbol: { title: 'Asset', type: 'string', maxLength: 40 },
+      lang: { title: 'Language', type: 'string', maxLength: 40 },
+    },
+    required: ['lang', 'symbol'],
+  });
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="en">
+      <SchemaStep locale="en" text={text} set={() => {}} />
+    </UiLocaleProvider>,
+  );
+  assert.match(
+    html.slice(html.indexOf('data-service-input')),
+    />Asset \*<.*?>Language \*</s,
+  );
+});
+
 test('schema preview selects string controls by length unless explicitly configured', () => {
   const text = JSON.stringify({
     type: 'object',

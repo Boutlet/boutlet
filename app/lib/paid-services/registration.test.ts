@@ -5,6 +5,7 @@ import {
   buildProvider,
   buildRegistrationPaymentOptions,
   defaultRegistrationWallet,
+  editableServiceSchema,
   exampleSchema,
   initialRegistrationPrices,
   isRegistrationPriceInput,
@@ -127,6 +128,43 @@ test('all example schemas render and string properties obey server limits', () =
   delete s.properties.symbol.maxLength;
   assert.equal(previewSchema(JSON.stringify(s)).issue, 'schemaString');
 });
+test('a saved order restores editable properties, and the next submission uses the reordered JSON', () => {
+  const stored = {
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      lang: { type: 'string', maxLength: 40 },
+      symbol: { type: 'string', maxLength: 40 },
+    },
+    required: ['lang', 'symbol'],
+    'x-boutlet-field-order': ['symbol', 'lang'],
+  };
+  const editable = JSON.parse(editableServiceSchema(stored));
+  assert.deepEqual(Object.keys(editable.properties), ['symbol', 'lang']);
+  assert.equal(Object.hasOwn(editable, 'x-boutlet-field-order'), false);
+  assert.deepEqual(stored['x-boutlet-field-order'], ['symbol', 'lang']);
+  const reordered = {
+    ...editable,
+    properties: { lang: editable.properties.lang, symbol: editable.properties.symbol },
+  };
+  const submission = previewSchema(JSON.stringify(reordered)).schema!;
+  assert.deepEqual(Object.keys(submission.properties as object), ['lang', 'symbol']);
+  assert.equal(Object.hasOwn(submission, 'x-boutlet-field-order'), false);
+  for (const invalid of [
+    ['symbol'],
+    ['lang', 'lang'],
+    ['symbol', 'missing'],
+    'symbol',
+    null,
+  ]) {
+    assert.equal(
+      previewSchema(JSON.stringify({ ...stored, 'x-boutlet-field-order': invalid }))
+        .issue,
+      'schemaFields',
+    );
+  }
+});
+
 test('string input controls are accepted only for strings without choices', () => {
   const schema = JSON.parse(exampleSchema('en'));
   for (const control of ['input', 'textarea']) {

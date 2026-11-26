@@ -84,3 +84,33 @@ test('translated buyer fields keep their original schema keys, limits and submit
   assert.match(html, /7d/);
   assert.equal(schema.properties.symbol.title, '종목');
 });
+
+test('stored buyer, trial and admin forms keep field order after JSONB reorders properties', () => {
+  const properties = {
+    lang: { type: 'string', title: '언어', enum: ['한국어', 'English'] },
+    note: { type: 'string', title: '메모', maxLength: 100 },
+    symbol: { type: 'string', title: '종목', enum: ['BTC', 'ETH'] },
+  };
+  const form = (options: Record<string, unknown>) =>
+    renderToStaticMarkup(
+      <ServiceInput
+        schema={{ type: 'object', properties, ...options }}
+        values={{}}
+        onChange={() => {}}
+        translations={{
+          symbol: { title: 'Asset' },
+          lang: { title: 'Language' },
+          note: { title: 'Notes' },
+        }}
+      />,
+    );
+  const explicit = form({
+    required: ['lang', 'symbol'],
+    'x-boutlet-field-order': ['symbol', 'note', 'lang'],
+  });
+  assert.match(explicit, />Asset \*<.*?>Notes<.*?>Language \*</s);
+  const legacy = form({ required: ['symbol', 'note', 'lang'] });
+  assert.match(legacy, />Asset \*<.*?>Notes \*<.*?>Language \*</s);
+  const mixedLegacy = form({ required: ['symbol'] });
+  assert.match(mixedLegacy, />Language<.*?>Notes<.*?>Asset \*</s);
+});

@@ -1,7 +1,7 @@
 import { formatUnits, parseUnits } from 'viem';
 
 import type { DeliveryDeadlineUnit } from './delivery';
-import { serviceInputFields } from './input';
+import { SERVICE_INPUT_FIELD_ORDER, serviceInputFields } from './input';
 import type { SellerServiceVersion } from './seller-workspace';
 import type {
   RegistrationPaymentAsset,
@@ -210,6 +210,21 @@ export function exampleSchema(locale: ServiceLocale) {
   );
 }
 
+export function editableServiceSchema(schema: Record<string, unknown>): string {
+  try {
+    const fields = serviceInputFields(schema);
+    const editable = { ...schema };
+    delete editable[SERVICE_INPUT_FIELD_ORDER];
+    editable.properties = Object.fromEntries(
+      fields.map(({ name, field }) => [name, field]),
+    );
+    return JSON.stringify(editable, null, 2);
+  } catch {
+    // Keep unsupported stored schemas available for the seller to fix.
+    return JSON.stringify(schema, null, 2);
+  }
+}
+
 /** Accept the profile supported by both the registration API and the buyer form. */
 export function previewSchema(text: string): {
   schema?: Record<string, unknown>;
@@ -229,6 +244,7 @@ export function previewSchema(text: string): {
         'properties',
         'required',
         'additionalProperties',
+        SERVICE_INPUT_FIELD_ORDER,
         'title',
         'description',
       ].includes(k),

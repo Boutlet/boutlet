@@ -768,7 +768,12 @@ export function SchemaStep({
         {issue && <p className={hint}>{c.invalidSchemaPreview}</p>}
         {schema &&
           (Object.keys(schema.properties as object).length ? (
-            <ServiceInput schema={schema} values={values} onChange={setValues} />
+            <ServiceInput
+              schema={schema}
+              source="authored"
+              values={values}
+              onChange={setValues}
+            />
           ) : (
             <p>{c.noFields}</p>
           ))}

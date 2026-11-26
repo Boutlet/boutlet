@@ -13,12 +13,14 @@ import { ServiceSelect } from './service-ui';
 
 export function ServiceInput({
   schema,
+  source = 'stored',
   values,
   onChange,
   disabled,
   translations,
 }: {
   schema: Record<string, unknown>;
+  source?: 'stored' | 'authored';
   values: Record<string, string | boolean>;
   onChange: (values: Record<string, string | boolean>) => void;
   disabled?: boolean;
@@ -27,7 +29,7 @@ export function ServiceInput({
   const formId = useId();
   return (
     <fieldset data-service-input disabled={disabled} className="grid gap-5">
-      {serviceInputFields(schema).map(({ name, field, required }) => {
+      {serviceInputFields(schema, source).map(({ name, field, required }) => {
         const translation = translations?.[name];
         const label = translation?.title || (field.title ?? name);
         const title = `${label}${required ? ' *' : ''}`;
