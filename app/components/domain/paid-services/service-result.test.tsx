@@ -97,3 +97,37 @@ test('workspace first HTML contains the post blocks and one copy of the article 
   assert.match(markup, /Findings/);
   assert.match(markup, /Visible before hydration/);
 });
+
+test('review and buyer documents use the private file map for inline chart images', () => {
+  const fileId = 'service-artifact:price';
+  const markup = renderToStaticMarkup(
+    <ServiceResultDocument
+      onRefresh={() => {}}
+      result={{
+        id: 'test-run',
+        document: {
+          version: 1,
+          blocks: [
+            { id: 'chart', type: 'image', fileId, alt: 'ETH hourly close' },
+            {
+              id: 'caption',
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'Volume fell during the rebound.' }],
+            },
+          ],
+        },
+        filesById: {
+          [fileId]: {
+            id: fileId,
+            publicUrl: 'https://cdn.example/price.webp?signed=1',
+            mimeType: 'image/webp',
+            renderCache: null,
+          },
+        },
+      }}
+    />,
+  );
+  assert.match(markup, /<img[^>]+price\.webp/);
+  assert.match(markup, /ETH hourly close/);
+  assert.ok(markup.indexOf('<img') < markup.indexOf('Volume fell'));
+});

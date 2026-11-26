@@ -46,7 +46,7 @@ export function ServiceResultDocument({
   displayedTitle,
   codeHtmlsById,
 }: {
-  result: ResultDto;
+  result: Pick<ResultDto, 'id' | 'document' | 'markdown' | 'filesById'>;
   onRefresh: () => void;
   displayedTitle?: string;
   codeHtmlsById?: Record<string, string>;
