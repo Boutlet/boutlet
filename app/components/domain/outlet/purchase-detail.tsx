@@ -18,7 +18,7 @@ import {
   DialogTitle,
 } from '~/components/ui/primitives/dialog';
 import { TextArea } from '~/components/ui/primitives/text-area';
-import { useUiTranslation } from '~/lib/i18n';
+import { uiLanguage, useUiTranslation } from '~/lib/i18n';
 import {
   canRequestPurchaseRefund,
   purchaseAmount,
@@ -212,17 +212,20 @@ export function PurchaseRequestDetails({
   language: string;
 }) {
   const copy = purchaseCopy(language);
+  const locale = uiLanguage(language);
   return (
     <section className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-7">
       <h2 className="text-lg font-semibold">{copy.requestDetails}</h2>
       {fields?.length ? (
         <dl className="divide-y divide-border-subtle text-sm">
-          {fields.map(({ key, label, value }) => (
+          {fields.map(({ key, label, labelTranslations, value }) => (
             <div
               key={key}
               className="grid min-w-0 gap-1.5 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] sm:gap-4"
             >
-              <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
+              <dt className="wrap-anywhere text-muted-foreground">
+                {labelTranslations?.[locale] || label}
+              </dt>
               <dd className="wrap-anywhere whitespace-pre-wrap sm:text-right">
                 {value === '' ? (
                   <span className="text-muted-foreground">{copy.emptyValue}</span>
@@ -259,6 +262,7 @@ export function PurchaseDetail({
     queryFn: ({ signal }) =>
       serviceRequest<PurchaseDto>(`outlet/purchases/${initial.kind}/${initial.id}`, {
         signal,
+        locale: language,
         query:
           initial.kind === 'services'
             ? new URLSearchParams({ includeRequest: 'false' })

@@ -99,6 +99,26 @@ test('request details preserve zero, false and the original value text', () => {
   assert.match(html, /<dt[^>]*>차트 포함<\/dt><dd[^>]*>false<\/dd>/);
   assert.match(html, /첫 줄\n&lt;두 번째 줄&gt;/);
 });
+test('receipt field labels prefer the selected translation and preserve the submitted values', () => {
+  const html = renderToStaticMarkup(
+    <PurchaseRequestDetails
+      language="ja-JP"
+      fields={[
+        {
+          key: 'notes',
+          label: '추가 요청',
+          labelTranslations: { ja: '追加リクエスト' },
+          value: '한국어로 작성해 주세요.',
+        },
+        { key: 'symbol', label: '종목', value: 'ETH' },
+      ]}
+    />,
+  );
+  assert.match(html, /追加リクエスト/);
+  assert.match(html, /한국어로 작성해 주세요/);
+  assert.match(html, /종목/);
+  assert.doesNotMatch(html, /추가 요청/);
+});
 test('settled and expired receipts cannot open a refund application', () => {
   const settled = render({
     ...receipt,

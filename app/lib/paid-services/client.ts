@@ -1,3 +1,6 @@
+import { UI_LANGUAGE_HEADER } from '~/lib/i18n/request-language';
+import { uiLanguage } from '~/lib/i18n/translate';
+
 import { serviceResourcePath } from './paths';
 export class ServiceApiError extends Error {
   constructor(
@@ -17,15 +20,19 @@ export async function serviceRequest<T>(
     signal?: AbortSignal;
     key?: string;
     query?: URLSearchParams;
+    locale?: string;
   } = {},
 ): Promise<T> {
+  const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
   const headers: Record<string, string> = { Accept: 'application/json' };
+  if (method === 'GET' && options.locale)
+    headers[UI_LANGUAGE_HEADER] = uiLanguage(options.locale);
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.key) headers['Idempotency-Key'] = options.key;
   const response = await fetch(
     `${serviceResourcePath(path)}${options.query?.size ? `?${options.query}` : ''}`,
     {
-      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
+      method,
       credentials: 'same-origin',
       cache: 'no-store',
       headers,

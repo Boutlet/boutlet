@@ -48,10 +48,14 @@ const service: ServiceDto = {
 };
 const viewerUsage = { trialRemaining: 1, paidRemaining: '0', entitlementId: null };
 
-function render(mode: 'post' | 'preview', overrides: Partial<ServiceDto> = {}) {
+function render(
+  mode: 'post' | 'preview',
+  overrides: Partial<ServiceDto> = {},
+  language = 'ko-KR',
+) {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <UiLocaleProvider language="ko-KR">
+      <UiLocaleProvider language={language}>
         <PaidServiceBanner
           mode={mode}
           planId="basic"
@@ -71,6 +75,21 @@ test('one service link covers the localized banner, its image, and its CTA in a 
   );
   assert.match(html, /무료 체험 1회/);
 });
+test('the editor banner resolves generated title and description in the chosen language with a source-language fallback', () => {
+  const description = { ko: '서비스 소개', en: 'Market analysis' };
+  const localized = {
+    description,
+    i18n: { title: service.title, description, sourceLocale: 'ko' as const },
+  };
+  const english = render('preview', localized, 'en-US');
+  assert.match(english, /Crypto report/);
+  assert.match(english, /Market analysis/);
+  assert.doesNotMatch(english, /시장 리포트|서비스 소개/);
+  const japanese = render('preview', localized, 'ja');
+  assert.match(japanese, /시장 리포트/);
+  assert.match(japanese, /서비스 소개/);
+});
+
 test('editor previews are inert and use the service allowance, including for authors who used their trial', () => {
   const html = render('preview', { viewerUsage: { ...viewerUsage, trialRemaining: 0 } });
   assert.doesNotMatch(html, /<a\b|<button\b/);

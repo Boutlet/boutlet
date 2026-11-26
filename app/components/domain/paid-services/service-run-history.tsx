@@ -194,23 +194,26 @@ export function ServiceRecentHistory({
   const copy = serviceCopy(language);
   const [response, setResponse] = useState<{
     serviceId: string;
+    language: string;
     items: RunDto[] | null;
   }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     serviceRequest<ServicePage<RunDto>>('service-runs', {
+      locale: language,
       query: new URLSearchParams({ serviceId, limit: '5' }),
       signal: controller.signal,
     })
       .then((page) => {
-        if (!controller.signal.aborted) setResponse({ serviceId, items: page.items });
+        if (!controller.signal.aborted)
+          setResponse({ serviceId, language, items: page.items });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResponse({ serviceId, items: null });
+        if (!controller.signal.aborted) setResponse({ serviceId, language, items: null });
       });
     return () => controller.abort();
-  }, [serviceId, refreshKey, attempt]);
+  }, [serviceId, language, refreshKey, attempt]);
   return (
     <section aria-label={buyer.recentHistory} className="space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -222,7 +225,7 @@ export function ServiceRecentHistory({
           {buyer.viewAll} <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
-      {response?.serviceId !== serviceId ? (
+      {response?.serviceId !== serviceId || response.language !== language ? (
         <p role="status" className="text-sm text-muted-foreground">
           {copy.loading}
         </p>
@@ -249,7 +252,7 @@ export function FilteredServiceHistory({
   language: string;
   serviceId?: string;
 }) {
-  const list = useBuyerPages('service-runs', initial, serviceId);
+  const list = useBuyerPages('service-runs', initial, { language, serviceId });
   const buyer = buyerCopy(language);
   const copy = serviceCopy(language);
   const serviceName = serviceText(list.items[0]?.serviceTitle ?? {}, language);

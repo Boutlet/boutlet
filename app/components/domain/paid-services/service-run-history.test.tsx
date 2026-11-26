@@ -17,7 +17,7 @@ import type { RunDto } from '~/lib/paid-services/types';
 
 import { WorkspaceStatusBadge } from './workspace-status-badge';
 
-function render(runs: RunDto[], serviceId?: string) {
+function render(runs: RunDto[], serviceId?: string, language = 'ko') {
   const modules: Record<string, unknown> = {
     react,
     'react/jsx-runtime': jsx,
@@ -41,9 +41,13 @@ function render(runs: RunDto[], serviceId?: string) {
         thumbnail ? <img src={thumbnail.url} alt="" /> : <span aria-hidden>icon</span>,
     },
     './buyer-history': {
-      useBuyerPages: (path: string, initial: unknown, filter?: string) => {
+      useBuyerPages: (
+        path: string,
+        initial: unknown,
+        filter: { language: string; serviceId?: string },
+      ) => {
         assert.equal(path, 'service-runs');
-        assert.equal(filter, serviceId);
+        assert.deepEqual(filter, { language, serviceId });
         return initial;
       },
       BuyerTime: ({ value }: any) => <time>{value}</time>,
@@ -80,7 +84,7 @@ function render(runs: RunDto[], serviceId?: string) {
     <router.MemoryRouter>
       <Component
         initial={{ items: runs, cursor: null }}
-        language="ko"
+        language={language}
         serviceId={serviceId}
       />
     </router.MemoryRouter>,
@@ -98,7 +102,7 @@ test('service activity lists each paid or trial workspace once and prefers works
       previewText: '시장 흐름을 비교했습니다.',
       thumbnail: { fileId: 'cover', url: 'https://img.example/cover.jpg' },
       latestNote: { message: '최종 검토', createdAt: '2026-11-25T00:03:00Z' },
-      serviceTitle: { ko: '서비스 A' },
+      serviceTitle: { ko: '서비스 A', en: 'Market analysis service' },
       workspace: {
         status: 'PUBLISHED',
         firstDispatchedAt: '2026-11-25T00:01:00Z',
@@ -133,6 +137,10 @@ test('service activity lists each paid or trial workspace once and prefers works
   assert.match(html, /유료 이용/);
   assert.doesNotMatch(html, /전체 서비스 보기/);
   assert.match(render(runs, 'service-one'), /전체 서비스 보기/);
+  const english = render(runs, undefined, 'en');
+  assert.match(english, /Market analysis service/);
+  assert.match(english, /시장 분석/);
+  assert.match(english, /시장 흐름을 비교했습니다/);
 });
 
 test('empty service activity has its own empty message', () => {

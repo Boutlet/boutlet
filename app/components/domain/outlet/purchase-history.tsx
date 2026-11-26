@@ -48,7 +48,7 @@ export function PurchaseHistory({
 }) {
   const copy = purchaseCopy(language),
     ui = useUiTranslation();
-  const list = useBuyerPages('outlet/purchases', initial);
+  const list = useBuyerPages('outlet/purchases', initial, { language });
   const { timeZone } = useClientDateTime(language);
   const groups = purchaseGroups(list.items, language, timeZone);
   const dateFormat = new Intl.DateTimeFormat(language, {

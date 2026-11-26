@@ -48,6 +48,7 @@ export interface PurchaseDto {
   requestFields?: Array<{
     key: string;
     label: string;
+    labelTranslations?: I18nText;
     value: string | number | boolean;
   }> | null;
   status: PurchaseStatus;

@@ -11,7 +11,7 @@ export type ServicePage<T> = { items: T[]; cursor: string | null };
 export function useBuyerPages<T extends { id: string; kind?: string }>(
   path: 'service-orders' | 'service-results' | 'service-runs' | 'outlet/purchases',
   initial: ServicePage<T>,
-  serviceId?: string,
+  { language, serviceId }: { language: string; serviceId?: string },
 ) {
   const [loaded, setLoaded] = useState<{
     first: ServicePage<T>;
@@ -30,6 +30,7 @@ export function useBuyerPages<T extends { id: string; kind?: string }>(
     setError(false);
     try {
       const next = await serviceRequest<ServicePage<T>>(path, {
+        locale: language,
         query: new URLSearchParams({
           cursor: list.cursor,
           ...(serviceId && { serviceId }),
