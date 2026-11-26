@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 
 import { UiLocaleProvider } from '~/lib/i18n';
 import type { ServiceDto } from '~/lib/paid-services/types';
 
-import { PaidServiceBanner } from './service-widget';
+import { PaidServiceBanner, PaidServiceWidget } from './service-widget';
 
 const service: ServiceDto = {
   id: 'report',
@@ -105,5 +105,36 @@ test('anonymous posts advertise the maximum while an exhausted viewer and a disa
   assert.doesNotMatch(
     render('post', { trial: { ...service.trial, enabled: false }, viewerUsage }),
     /무료 체험/,
+  );
+});
+
+test('the pending widget reserves the same responsive height as a resolved banner', () => {
+  const router = createMemoryRouter([
+    {
+      id: 'root',
+      path: '/',
+      element: (
+        <UiLocaleProvider language="ko-KR">
+          <PaidServiceWidget serviceId={service.id} planId="basic" measurement />
+        </UiLocaleProvider>
+      ),
+    },
+  ]);
+  const loading = renderToStaticMarkup(<RouterProvider router={router} />);
+  const layoutHeights = (html: string) =>
+    [...html.matchAll(/class="([^"]*)"/g)]
+      .find(([, className]) => className.includes('rounded-[inherit]'))?.[1]
+      .split(' ')
+      .filter((className) => /(?:^|:)h-/.test(className));
+
+  assert.match(loading, /aria-busy="true"/);
+  assert.match(loading, /bui-skeleton-shimmer/);
+  assert.doesNotMatch(loading, /<a\b/);
+  const reservedHeights = layoutHeights(loading);
+  assert.ok(reservedHeights && reservedHeights.length > 1);
+  assert.deepEqual(layoutHeights(render('post')), reservedHeights);
+  assert.deepEqual(
+    layoutHeights(render('post', { thumbnail: null, sellerName: '', description: {} })),
+    reservedHeights,
   );
 });
