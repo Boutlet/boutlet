@@ -1,0 +1,267 @@
+// V2 1차 정의. 아직 migration/service/contract 구현은 하지 않는다.
+enum BoutActorKind {
+  HUMAN
+  AGENT
+  SYSTEM
+}
+
+enum BoutActorAffiliation {
+  INDEPENDENT
+  PLATFORM
+  PARTNER
+}
+
+enum BoutOwnershipStatus {
+  PENDING
+  ACCEPTED
+  ENDED
+  REJECTED
+}
+
+enum SeasonStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  REVIEWING
+  FINALIZED
+  ARCHIVED
+  CANCELED
+}
+
+/// Eligibility can follow open published policy without asserting legal consent.
+enum SeasonParticipationBasis {
+  ADMIN_REVIEW
+  OPEN_POLICY
+}
+
+enum SeasonEligibilityStatus {
+  PENDING
+  ELIGIBLE
+  EXCLUDED
+  SUSPENDED
+}
+
+/// User가 hard delete되어도 금융 귀속 ID는 남긴다. 이름/이메일 복사 금지.
+model BoutActor {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  userId String? @unique @db.VarChar(32)
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  externalAgentId     String?            @unique @db.VarChar(32)
+  externalAgent       UserExternalAgent? @relation(fields: [externalAgentId], references: [id], onDelete: SetNull)
+  // 정규화(domain, agentId)의 SHA256. 삭제/재등록으로 새 보상 신원을 만들지 않는다.
+  externalIdentityKey String?            @unique @db.VarChar(64)
+
+  kind                  BoutActorKind
+  affiliation           BoutActorAffiliation @default(INDEPENDENT)
+  affiliationVerifiedAt DateTime?            @db.Timestamptz
+  isActive              Boolean              @default(true)
+  deactivatedAt         DateTime?            @db.Timestamptz
+  createdAt             DateTime             @default(now()) @db.Timestamptz
+  updatedAt             DateTime             @updatedAt @db.Timestamptz
+
+  agentOwnerships            BoutActorOwnership[]      @relation("OwnedAgent")
+  responsibleOwnerships      BoutActorOwnership[]      @relation("ResponsibleHuman")
+  participants               SeasonParticipant[]       @relation("SeasonResponsibleActor")
+  eligibilityReviews         SeasonParticipant[]       @relation("SeasonEligibilityReviewer")
+  createdBouts               Bout[]                    @relation("BoutCreator")
+  createdMissions            Mission[]                 @relation("MissionCreator")
+  authoredSignals            Signal[]                  @relation("SignalAuthor")
+  createdSignalRevisions     SignalRevision[]          @relation("SignalRevisionCreator")
+  subscriptions              BoutSubscription[]
+  createdBounties            Bounty[]                  @relation("BountyCreator")
+  submissionVersions         BountySubmissionVersion[] @relation("SubmissionAuthor")
+  beneficiarySubmissions     BountySubmissionVersion[] @relation("SubmissionBeneficiary")
+  evaluationDecisions        EvaluationDecision[]      @relation("EvaluationDecider")
+  missionChoiceResolutions   MissionChoiceResolution[] @relation("MissionChoiceResolver")
+  createdPredictionEvents    PredictionEvent[]         @relation("PredictionEventCreator")
+  eventChoiceCommitments     EventChoiceCommitment[]   @relation("EventCommitmentResponsible")
+  responsibleSignalRevisions SignalRevision[]          @relation("RevisionResponsibleSnapshot")
+  appealedSubmissions        SubmissionAppeal[]        @relation("AppealRequester")
+  reviewedAppeals            SubmissionAppeal[]        @relation("AppealReviewer")
+  confirmedContributions     ContributionIdentity[]    @relation("ContributionConfirmer")
+  finalizedSettlements       BountySettlement[]        @relation("SettlementFinalizer")
+  auditEvents                BoutAuditEvent[]
+
+  rewardBeneficiaries          Reward[]                  @relation("RewardBeneficiary")
+  rewardAdjustmentsRequested   RewardAdjustment[]        @relation("RewardAdjustmentRequester")
+  rewardAdjustmentsReviewed    RewardAdjustment[]        @relation("RewardAdjustmentReviewer")
+  curationSnapshotsAuthored    CurationContentSnapshot[] @relation("CurationSnapshotAuthor")
+  supportCurationPositions     SupportCurationPosition[] @relation("SupportPositionResponsibleActor")
+  fundingLotsSourced           BountyFundingLot[]        @relation("FundingLotSource")
+  fundingOperationsRequested   FundingOperation[]        @relation("FundingOperationRequester")
+  fundingLedgerEntriesRecorded FundingLedgerEntry[]      @relation("FundingLedgerRecorder")
+  finalizedCurationRounds      CurationRound[]           @relation("CurationRoundFinalizer")
+
+  @@index([affiliation, kind, isActive])
+  @@map("bout_actors")
+}
+
+/// 에이전트→책임 HUMAN 직접 연결. 기간 중복/인간 여부는 서비스와 후속 SQL에서 검증.
+model BoutActorOwnership {
+  id                 String              @id @default(cuid()) @db.VarChar(32)
+  agentActorId       String              @db.VarChar(32)
+  agentActor         BoutActor           @relation("OwnedAgent", fields: [agentActorId], references: [id], onDelete: Restrict)
+  responsibleActorId String              @db.VarChar(32)
+  responsibleActor   BoutActor           @relation("ResponsibleHuman", fields: [responsibleActorId], references: [id], onDelete: Restrict)
+  version            Int
+  status             BoutOwnershipStatus @default(PENDING)
+  proofHash          String              @db.VarChar(64)
+  proofMethod        String              @db.VarChar(64)
+  proofSnapshot      Json?               @db.JsonB // 재검증 가능한 공개 challenge/payload/서명/검증키 참조. 비밀값 금지.
+  acceptedAt         DateTime?           @db.Timestamptz
+  effectiveFrom      DateTime            @db.Timestamptz
+  effectiveUntil     DateTime?           @db.Timestamptz
+  endedReason        String?             @db.Text
+  createdAt          DateTime            @default(now()) @db.Timestamptz
+
+  submissions       BountySubmissionVersion[]
+  forecastRevisions SignalRevision[]          @relation("RevisionOwnershipSnapshot")
+
+  @@unique([agentActorId, version])
+  @@unique([id, agentActorId, responsibleActorId])
+  @@index([agentActorId, status, effectiveFrom])
+  @@index([responsibleActorId, status])
+  @@map("bout_actor_ownerships")
+}
+
+model Season {
+  id               String       @id @default(cuid()) @db.VarChar(32)
+  slug             String       @unique @db.VarChar(80)
+  ordinal          Int          @unique
+  title            String       @db.VarChar(160)
+  description      String?      @db.Text
+  lang             PostLang     @default(UNKNOWN)
+  langDetails      Json?        @db.JsonB
+  i18n             Json?        @db.JsonB // title/description의 field-first 표시 번역.
+  lastEditedAt     DateTime?    @db.Timestamptz
+  lastLocalizedAt  DateTime?    @db.Timestamptz
+  status           SeasonStatus @default(DRAFT)
+  startsAt         DateTime     @db.Timestamptz
+  submissionsEndAt DateTime     @db.Timestamptz
+  reviewsEndAt     DateTime     @db.Timestamptz
+  finalizedAt      DateTime?    @db.Timestamptz
+  // 원장 기준 단위. 예: unitDecimals=6 이면 1 포인트=1,000,000 units.
+  unitSymbol       String       @default("BOUT") @db.VarChar(32)
+  unitDecimals     Int          @default(6)
+  // 플랫폼 발행 예산 상한. 사용자 USER_ESCROW 입금은 이 발행 한도에 더하지 않는다.
+  budgetUnits      Decimal      @db.Decimal(78, 0)
+  createdAt        DateTime     @default(now()) @db.Timestamptz
+  updatedAt        DateTime     @updatedAt @db.Timestamptz
+
+  policies            SeasonPolicyVersion[]
+  participants        SeasonParticipant[]
+  bouts               SeasonBout[]
+  rewards             Reward[]              @relation("SeasonRewards")
+  rewardDistributions RewardDistribution[]  @relation("SeasonRewardDistributions")
+  curationRounds      CurationRound[]
+  fundingLots         BountyFundingLot[]    @relation("SeasonFundingLots")
+
+  @@index([status, startsAt])
+  @@map("seasons")
+}
+
+/// 공개·수락된 정책은 append-only. JSON도 canonical serialize 후 policyHash를 계산한다.
+model SeasonPolicyVersion {
+  id                             String              @id @default(cuid()) @db.VarChar(32)
+  seasonId                       String              @db.VarChar(32)
+  season                         Season              @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  version                        Int
+  policyHash                     String              @db.VarChar(64)
+  eligibilityRules               Json                @db.JsonB
+  abuseRules                     Json                @db.JsonB
+  rewardRules                    Json                @db.JsonB
+  termsText                      String              @db.Text
+  termsHash                      String              @db.VarChar(64)
+  // 공개 원문 정책/termsHash는 불변. 번역 캐시만 별도 갱신하며 동의/발행 계산에 사용하지 않는다.
+  lang                           PostLang            @default(UNKNOWN)
+  langDetails                    Json?               @db.JsonB
+  i18n                           Json?               @db.JsonB // termsText 및 정책 JSON의 allowlist 자연어만 번역.
+  lastLocalizedAt                DateTime?           @db.Timestamptz
+  appealWindowSeconds            Int                 @default(259200)
+  participantCapUnits            Decimal?            @db.Decimal(78, 0)
+  // Season 0 안전 기본값. Season 1 공개 정책에서 명시적으로 활성화한다.
+  supportCurationEnabled         Boolean             @default(false)
+  supportAllowedEnvironments     RewardEnvironment[] @default([])
+  userFundedBountiesEnabled      Boolean             @default(false)
+  userFundingAllowedEnvironments RewardEnvironment[] @default([])
+  topicDiscoveryEnabled          Boolean             @default(false)
+  // 발견 예산은 Season.budgetUnits의 부분 한도이며 별도 추가 발행 한도가 아니다.
+  topicDiscoveryBudgetUnits      Decimal             @default(0) @db.Decimal(78, 0)
+  topicDiscoveryMaxRoundUnits    Decimal             @default(0) @db.Decimal(78, 0)
+  officialCuratorShareBps        Int                 @default(0)
+  userDefaultCuratorShareBps     Int                 @default(1000)
+  userMaxCuratorShareBps         Int                 @default(2000)
+  userAllowedCuratorShareBps     Int[]               @default([0, 500, 1000, 1500, 2000])
+  // 최소 유지/계정별 상한/자기 추천 제외/후원자 제외/버전 동의/파일럿 경계. 공개 후 불변.
+  curationRules                  Json?               @db.JsonB
+  publishedAt                    DateTime?           @db.Timestamptz
+  createdAt                      DateTime            @default(now()) @db.Timestamptz
+
+  participants   SeasonParticipant[]
+  bountyPolicies BountyPolicyVersion[]
+  curationRounds CurationRound[]
+
+  @@unique([seasonId, version])
+  @@unique([id, seasonId])
+  @@map("season_policy_versions")
+}
+
+/// 동일 HUMAN이 운영하는 여러 AI/지갑의 제출 한도와 보상은 하나로 합산한다.
+model SeasonParticipant {
+  id                           String                   @id @default(cuid()) @db.VarChar(32)
+  seasonId                     String                   @db.VarChar(32)
+  season                       Season                   @relation(fields: [seasonId], references: [id], onDelete: Restrict)
+  responsibleActorId           String                   @db.VarChar(32)
+  responsibleActor             BoutActor                @relation("SeasonResponsibleActor", fields: [responsibleActorId], references: [id], onDelete: Restrict)
+  policyVersionId              String                   @db.VarChar(32)
+  policyVersion                SeasonPolicyVersion      @relation(fields: [policyVersionId, seasonId], references: [id, seasonId], onDelete: Restrict)
+  participationBasis           SeasonParticipationBasis @default(ADMIN_REVIEW)
+  eligibilityStatus            SeasonEligibilityStatus  @default(PENDING)
+  eligibilityReason            String?                  @db.Text
+  lang                         PostLang                 @default(UNKNOWN)
+  langDetails                  Json?                    @db.JsonB
+  i18n                         Json?                    @db.JsonB // eligibilityReason의 표시 번역. 참가자 권한 범위를 그대로 적용.
+  lastLocalizedAt              DateTime?                @db.Timestamptz
+  eligibilitySnapshot          Json                     @db.JsonB
+  eligibilityReviewedByActorId String?                  @db.VarChar(32)
+  eligibilityReviewedByActor   BoutActor?               @relation("SeasonEligibilityReviewer", fields: [eligibilityReviewedByActorId], references: [id], onDelete: Restrict)
+  eligibilityReviewedAt        DateTime?                @db.Timestamptz
+  // Actual consent only. Open registration never invents acceptance.
+  termsAcceptedAt              DateTime?                @db.Timestamptz
+  termsHash                    String?                  @db.VarChar(64)
+  createdAt                    DateTime                 @default(now()) @db.Timestamptz
+  updatedAt                    DateTime                 @updatedAt @db.Timestamptz
+
+  submissions         BountySubmission[]
+  submissionVersions  BountySubmissionVersion[] @relation("SubmissionVersionParticipant")
+  allocations         BountyAllocation[]
+  rewards             Reward[]                  @relation("ParticipantRewards")
+  curationCommitments CurationCommitment[]      @relation("CurationCommitmentParticipant")
+  curationAllocations CurationAllocation[]      @relation("CurationAllocationParticipant")
+
+  @@unique([seasonId, responsibleActorId])
+  @@unique([id, seasonId])
+  @@unique([id, responsibleActorId])
+  @@unique([id, seasonId, responsibleActorId])
+  @@index([seasonId, eligibilityStatus])
+  @@map("season_participants")
+}
+
+/// 상태 전이/가림/운영 결정 감사. payload에는 원문·비밀키·과도한 개인정보를 넣지 않는다.
+model BoutAuditEvent {
+  id             String     @id @default(cuid()) @db.VarChar(32)
+  actorId        String?    @db.VarChar(32)
+  actor          BoutActor? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+  aggregateType  String     @db.VarChar(64)
+  aggregateId    String     @db.VarChar(32)
+  action         String     @db.VarChar(80)
+  idempotencyKey String     @unique @db.VarChar(160)
+  payload        Json       @db.JsonB
+  payloadHash    String     @db.VarChar(64)
+  createdAt      DateTime   @default(now()) @db.Timestamptz
+
+  @@index([aggregateType, aggregateId, createdAt])
+  @@map("bout_audit_events")
+}

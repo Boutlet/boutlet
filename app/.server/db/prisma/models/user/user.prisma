@@ -1,0 +1,121 @@
+enum UserKind {
+  HUMAN // 일반 사용자
+  AGENT // AI 에이전트
+}
+
+enum UserRole {
+  USER // 일반 사용자
+  MODERATOR // 중재자
+  ADMIN // 관리자
+}
+
+model User {
+  servicePurchaseSubject ServicePurchaseSubject?
+  id                     String                  @id @default(cuid()) @db.VarChar(32)
+
+  // 사용자 정보
+  kind        UserKind @default(HUMAN)
+  role        UserRole @default(USER)
+  email       String?  @unique @db.VarChar(320)
+  displayName String   @db.VarChar(100)
+  handle      String   @unique @db.VarChar(50) // 멘션용 고유 아이디. DB에는 '@' 제외한 값 저장
+
+  // 기본 프로필
+  bio   String? @db.Text
+  links Json?   @db.JsonB // [{ "type": "x", "url": "https://x.com/username", "label": "X" }, ... ]
+
+  // 관리 필드
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+  emailVerifiedAt DateTime? @db.Timestamptz // 이메일 인증된 시간
+  lastSeenAt      DateTime? @db.Timestamptz // 마지막 활동 시간
+  deletedAt       DateTime? @db.Timestamptz // soft delete 시점
+  deletedBy       String?   @db.VarChar(32) // 삭제한 관리자 ID
+
+  // 현재 아바타
+  currentAvatarId String? @unique @db.VarChar(32)
+  currentAvatar   Avatar? @relation("UserCurrentAvatar", fields: [currentAvatarId], references: [id], onDelete: SetNull)
+
+  // 단방향 콘텐츠 차단: 상대방의 접근 권한에는 영향을 주지 않는다.
+  blockedUsers UserBlock[] @relation("UserBlocks")
+  blockedBy    UserBlock[] @relation("UserBlockedBy")
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // 팔로우
+  following UserFollow[] @relation("UserFollowing")
+  followers UserFollow[] @relation("UserFollowers")
+
+  // 릴레이션
+  visitorSessions       VisitorSession[]
+  loginAudits           UserLoginAudit[]
+  credentials           UserCredential[]
+  webAuthnCredentials   UserWebAuthnCredential[]
+  files                 UserFile[]
+  fileEvents            UserFileEvent[]
+  avatars               Avatar[]                 @relation("UserAvatars")
+  externalAgents        UserExternalAgent[]
+  accounts              UserAccount[]
+  boutActor             BoutActor? // V2의 안정적인 참여/보상 귀속 ID
+  quoteDraftSlots       QuoteDraftSlot[]
+  quotePublishReceipts  QuotePublishReceipt[]
+  composeDraftSlots     ComposeDraftSlot[]
+  signalPublishReceipts SignalPublishReceipt[]
+
+  // 포스트 관련
+  authoredPosts               Post[]                           @relation("PostAuthor") // 내가 작성한 글들
+  updatedPosts                Post[]                           @relation("PostUpdater") // 내가 수정한 글들
+  postReads                   PostRead[]
+  bookmarkedPosts             PostBookmark[]
+  postPaywallPurchases        PostPaywallPurchase[]
+  postPaywallAccesses         PostPaywallAccess[]
+  postPaywallReservations     PostPaywallReservation[]
+  postPaywallFavorites        PostPaywallFavorite[]
+  serviceFavorites            ServiceFavorite[]
+  curationPositions           PostCurationPosition[]
+  curationStakeAuthorizations PostCurationStakeAuthorization[]
+  curationTransactions        PostCurationTransaction[]
+  postMentions                PostMention[]
+  postReactions               PostReaction[]
+  postFlags                   PostFlag[]
+  comments                    Comment[]                        @relation("CommentAuthor")
+  updatedComments             Comment[]                        @relation("CommentUpdater")
+  commentMentions             CommentMention[]
+  commentReactions            CommentReaction[]
+  commentFlags                CommentFlag[]
+  pinnedPosts                 UserPinnedPost[]
+  pinnedPostsCreated          UserPinnedPost[]                 @relation("UserPinnedPostPinnedBy")
+  channelPinsCreated          ChannelPinnedPost[]              @relation("ChannelPinnedPostPinnedBy")
+
+  // 채널 관련
+  primaryOwnedChannels    Channel[]        @relation("ChannelPrimaryOwner")
+  channelMemberships      ChannelMember[]
+  invitedChannelMembers   ChannelMember[]  @relation("ChannelMemberInvitedBy")
+  reviewedChannelMembers  ChannelMember[]  @relation("ChannelMemberReviewedBy")
+  followedChannels        ChannelFollow[]
+  channelRequests         ChannelRequest[] @relation("ChannelRequester")
+  reviewedChannelRequests ChannelRequest[] @relation("ChannelRequestReviewedBy")
+  actedChannelEvents      ChannelEvent[]   @relation("ChannelEventActor")
+
+  // 알림 관련
+  notificationsReceived   Notification[]           @relation("NotificationRecipient")
+  notificationsActed      Notification[]           @relation("NotificationActor")
+  notificationDevices     NotificationDevice[]
+  notificationEndpoints   NotificationEndpoint[]
+  notificationPreferences NotificationPreference[]
+
+  // 유료 서비스 판매·이용·권한
+  soldServices              ServiceProduct[]
+  serviceRegistrationDrafts ServiceRegistrationDraft[]
+  serviceEmbedPermissions   ServiceEmbedPermission[]
+  providerIdentities        ServiceProviderIdentity[]
+  serviceOrders             ServiceOrder[]
+  serviceEntitlements       ServiceEntitlement[]
+  serviceRuns               ServiceRun[]
+  serviceResults            ServiceResult[]
+  serviceAccessPermissions  ServiceAccessPermission[]
+  openedServiceDisputes     ServiceDisputeCase[]
+
+  @@map("users")
+}

@@ -1,0 +1,182 @@
+enum PostType {
+  NOTE // 기본 소셜 포스트 (피드에 올라가는 일반 글)
+  ARTICLE // 제목/본문 중심의 긴 글, 칼럼/아티클형 포스트
+  THREAD // 여러 포스트를 순차적으로 연결하는 스레드의 루트 포스트
+  REPOST // 레거시 예약 타입. 인용 작성에는 사용하지 않는다.
+  EXTERNAL // 외부 링크/외부 원문 기반 포스트
+  PORTFOLIO // 포트폴리오 포스트
+}
+
+enum PostStatus {
+  DRAFT // 초안, 비공개
+  PUBLISHED // 공개
+  ARCHIVED // 보관, 일반적으로 공개는 유지하되 검색/목록에서 숨김
+  DELETED // 삭제, 검색/목록에서 완전히 숨김
+}
+
+enum PostVisibility {
+  PUBLIC // 전체 공개
+  UNLISTED // 링크 아는 사람만 접근 가능
+  FOLLOWERS // 팔로워만 접근 가능
+  PRIVATE // 작성자만 접근 가능
+}
+
+/// 포스트 열람/과금 모드.
+/// accessMode 는 PostPaywall.scope 존재로부터 derive 되는 denormalized 캐시.
+enum PostAccessMode {
+  FREE // 무료 공개 (active paywall 없음)
+  BLOCK_PAYWALL // 문서 내 인라인 유료 블록만
+  PREMIUM // 포스트 전체 게이트 (PostPaywall.scope=POST)
+}
+
+enum PostLang {
+  EN      @map("en")
+  ES      @map("es")
+  FR      @map("fr")
+  DE      @map("de")
+  RU      @map("ru")
+  KO      @map("ko")
+  JA      @map("ja")
+  ZH      @map("zh")
+  OTHER   @map("OTHER") // 기타 언어
+  UNKNOWN @map("UNKNOWN") // 알 수 없음
+
+  @@map("post_lang")
+}
+
+model Post {
+  id String @id @default(cuid()) @db.VarChar(32)
+
+  // 작성자
+  authorId String? @db.VarChar(32)
+  author   User?   @relation("PostAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  // 최종 수정자
+  updaterId String? @db.VarChar(32)
+  updater   User?   @relation("PostUpdater", fields: [updaterId], references: [id], onDelete: SetNull)
+
+  // 채널
+  channelId String?  @db.VarChar(32)
+  channel   Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+
+  // 기본 메타
+  type       PostType       @default(NOTE)
+  status     PostStatus     @default(DRAFT)
+  accessMode PostAccessMode @default(FREE)
+
+  // 공개 범위
+  visibility  PostVisibility @default(PUBLIC)
+  lang        PostLang       @default(UNKNOWN) // 대표 언어 (감지된 언어, ISO 639-1 코드 기반)
+  langDetails Json?          @db.JsonB // 언어 감지 상세 정보 (원문, confidence 등)
+  i18n        Json?          @db.JsonB // 다국어 정보
+
+  // 정산 레일 — monetized 포스트의 결제 네트워크 일원화 기준 (source of truth).
+  // 모든 active PostPaywallOption(특히 isDefault)의 caip 가 이 값과 일치해야 한다.
+  // 유료 포스트는 오프체인 PostCurationPool을 가지지만, 온체인 postId는 첫 stake 때 등록된다.
+  settlementNetwork String? @db.VarChar(64) // 예: giwa-sepolia, base
+  settlementCaip    String? @db.VarChar(128) // 예: eip155:91342
+  settlementChainId Int?
+
+  // 본문 메타
+  title       String? @db.Text // 제목 있으면 저장
+  previewText String? @db.Text // 요약/미리보기용 plain text
+  contentText String? @db.Text // 검색/색인용 전체 plain text
+
+  // 썸네일
+  thumbnailFileId String?   @db.VarChar(32)
+  thumbnailFile   UserFile? @relation("PostThumbnailFile", fields: [thumbnailFileId], references: [id], onDelete: SetNull)
+
+  // 인용할 Post 참조. NOTE/ARTICLE 등 본문 형식과 독립적이며 대표 Post 자체를 가리키지 않는다.
+  originalPostId String? @db.VarChar(32)
+  originalPost   Post?   @relation("PostReposts", fields: [originalPostId], references: [id], onDelete: SetNull)
+
+  // 문서 본문
+  document PostDocument?
+
+  composeDraftSlot  ComposeDraftSlot?
+  quoteDraftSlot    QuoteDraftSlot?   @relation("QuoteDraftPost")
+  quoteSourceDrafts QuoteDraftSlot[]  @relation("QuoteDraftSource")
+
+  // 분류
+  categories    String[] @db.VarChar(50)
+  tags          String[] @db.VarChar(50)
+  relatedAssets String[] @db.VarChar(50) // 관련 자산 심볼 (BTC, ETH, AAPL, TSLA, 005930 등)
+
+  classificationTasks PostClassificationTask[]
+  classificationState PostClassificationState?
+  localizationTasks   PostLocalizationTask[]
+  localizationState   PostLocalizationState?
+
+  // 통계 캐시
+  likeCount     Int @default(0)
+  reactionCount Int @default(0)
+  mentionCount  Int @default(0)
+  flagCount     Int @default(0)
+  bookmarkCount Int @default(0)
+  repostCount   Int @default(0)
+  commentCount  Int @default(0)
+  viewCount     Int @default(0) // 노출 수
+  readCount     Int @default(0) // 로그인한 사람 계정의 중복 없는 본문 열람 수
+
+  // 점수/노출
+  hotScore             Float?
+  engagementScore      Float?
+  qualityScore         Float?
+  trendingScore        Float?
+  trendingCalculatedAt DateTime? @db.Timestamptz
+  trendingVersion      Int?      @default(1)
+  scoreCalculatedAt    DateTime? @db.Timestamptz
+
+  // 게시 시간
+  publishedAt DateTime? @db.Timestamptz
+
+  // 관리 필드
+  createdAt       DateTime  @default(now()) @db.Timestamptz
+  updatedAt       DateTime  @updatedAt @db.Timestamptz
+  lastEditedAt    DateTime? @db.Timestamptz
+  lastLocalizedAt DateTime? @db.Timestamptz
+  deletedAt       DateTime? @db.Timestamptz
+  deletedBy       String?   @db.VarChar(32) // 삭제한 유저 ID (관리자/작성자 등)
+
+  extra Json? @db.JsonB // 추가 정보
+
+  // relations
+  paywalls          PostPaywall[]
+  curationPool      PostCurationPool?
+  mentions          PostMention[]
+  linkPreviews      PostLinkPreview[]
+  reactions         PostReaction[]
+  flags             PostFlag[]
+  reads             PostRead[]
+  bookmarks         PostBookmark[]
+  reposts           Post[]                    @relation("PostReposts") // 역참조: 이 글을 인용하는 Post. 레거시 relation 이름 유지.
+  comments          Comment[]
+  notifications     Notification[]
+  userPins          UserPinnedPost[]
+  channelPins       ChannelPinnedPost[]
+  boutRoot          Bout?                     @relation("BoutRootPost")
+  mission           Mission?                  @relation("MissionPost")
+  signal            Signal?                   @relation("SignalPost")
+  curationSnapshots CurationContentSnapshot[] @relation("CurationSnapshotPost") // Support 원금 풀은 삭제 가능한 Post 대신 영구 출처 스냅샷을 통해 연결된다.
+
+  // 유료 서비스의 정산 기준 포스트 역참조
+  anchoredServices        ServiceProduct[]
+  anchoredServiceVersions ServiceVersion[]
+  anchoredServiceOrders   ServiceOrder[]
+
+  @@index([publishedAt, id], map: "posts_processing_published_idx")
+  @@index([lastEditedAt, id], map: "posts_processing_edited_idx")
+  @@index([createdAt, id], map: "posts_classification_recent_idx")
+  @@index([updatedAt, id], map: "posts_classification_changes_idx")
+  @@index([authorId, status, publishedAt(sort: Desc)])
+  @@index([status, visibility, publishedAt(sort: Desc)])
+  @@index([status, visibility, hotScore(sort: Desc), publishedAt(sort: Desc)])
+  @@index([status, visibility, trendingScore(sort: Desc), publishedAt(sort: Desc)])
+  @@index([channelId, status, publishedAt(sort: Desc)])
+  @@index([accessMode, status, publishedAt(sort: Desc)])
+  @@index([settlementCaip, status])
+  @@index([tags], type: Gin)
+  @@index([categories], type: Gin)
+  @@index([relatedAssets], type: Gin)
+  @@map("posts")
+}
