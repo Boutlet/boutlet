@@ -35,6 +35,14 @@
         "updatedAt": "2026-11-08T06:00:29.000Z"
       }
     },
+    "en/paid-services": {
+      "updatedAt": "2026-11-29T03:17:47.000Z",
+      "contentHash": "a1f83fadd682fa6063626ef224eb9cbf827757f4a875633e54ed74c3220d9f7c",
+      "editorialRevision": {
+        "id": "paid-services-outlet-link-20261129",
+        "updatedAt": "2026-11-29T03:17:47.000Z"
+      }
+    },
     "en/season-0": {
       "updatedAt": "2026-10-17T01:08:31.000Z",
       "contentHash": "69d9774a9ff1d6bc1b78526250ea133c6740d1b3a199cccd0a8746f912e1284e",
@@ -84,6 +92,14 @@
         "updatedAt": "2026-11-08T06:00:29.000Z"
       }
     },
+    "ja/paid-services": {
+      "updatedAt": "2026-11-29T03:17:47.000Z",
+      "contentHash": "3a774fcb17a278ce403d8cef83e86a7ece71c58c0d9a28655a6d814d5dd791a3",
+      "editorialRevision": {
+        "id": "paid-services-outlet-link-20261129",
+        "updatedAt": "2026-11-29T03:17:47.000Z"
+      }
+    },
     "ja/season-0": {
       "updatedAt": "2026-10-17T01:08:31.000Z",
       "contentHash": "d1edd999b74cfc7df1f8c3acb00255d1b822f443423c7e4b3614daca89ffb8cd",
@@ -131,6 +147,14 @@
       "editorialRevision": {
         "id": "paid-sections-payment-guide-20261108",
         "updatedAt": "2026-11-08T06:00:29.000Z"
+      }
+    },
+    "ko/paid-services": {
+      "updatedAt": "2026-11-29T03:17:47.000Z",
+      "contentHash": "a77372a2907ace2b93e13b33735f5383068c2c8586fbc8253fe0ccd082ee66cd",
+      "editorialRevision": {
+        "id": "paid-services-outlet-link-20261129",
+        "updatedAt": "2026-11-29T03:17:47.000Z"
       }
     },
     "ko/season-0": {
