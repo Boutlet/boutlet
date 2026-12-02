@@ -245,7 +245,7 @@ function projection(
         : '',
     ),
     preview: normalized(
-      post.previewText
+      publicDocument && post.previewText
         ? ((locale ? localeValue(post.i18n, 'previewText', locale) : undefined) ??
             post.previewText)
         : '',

@@ -17,7 +17,7 @@ const post = {
     content: { en: 'Private translated body' },
     document: { blocks: [{ text: 'Private translated document' }] },
   },
-  accessMode: 'PREMIUM',
+  accessMode: 'FREE',
   document: { markdown: 'Protected premium document' },
   author: { email: 'private@example.com' },
   paywalls: [{ structure: { text: 'Protected paywall' } }],
@@ -41,6 +41,16 @@ describe('market directory story DTO', () => {
     assert.equal(JSON.stringify(result).toLowerCase().includes('private'), false);
     assert.equal('document' in result, false);
     assert.equal('paywalls' in result, false);
+  });
+
+  it('discards whole-post paid excerpts and translations while retaining titles', () => {
+    const result = toMarketStorySummary({ ...post, accessMode: 'PREMIUM' });
+    assert.equal(result.title, 'Title');
+    assert.equal(result.previewText, null);
+    assert.deepEqual(result.i18n, {
+      title: { ko: '제목', en: 'Title' },
+      previewText: {},
+    });
   });
 
   it('keeps nullable public previews without substituting body content', () => {

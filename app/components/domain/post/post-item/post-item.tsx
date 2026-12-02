@@ -10,6 +10,7 @@ import { getPostBoutQuote } from '~/lib/posts/post-bout-presentation';
 import { getLocalizedPostPath } from '~/lib/posts/post-localized-path';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import type { RegisterPostExposure } from '~/lib/posts/views/use-post-views';
+import { isWholePostPaywallLocked } from '~/lib/posts/whole-post-paywall';
 
 import { PostBoutContextSection } from './components/post-bout-context';
 import { PostDetailThreadHeader } from './components/post-detail-thread-header';
@@ -58,6 +59,10 @@ export default function PostItem({
   const uiLanguage = useUiLanguage();
   const articleRef = usePostItemExposure(post, viewStore, registerExposure);
   const isFeed = presentation === 'feed';
+  const wholePostLocked = isWholePostPaywallLocked(
+    post,
+    resources.paywallsByPostId[post.id],
+  );
   const isThreadDetail = !isFeed && (!!post.boutContext || !!getPostBoutQuote(post));
   const composeTarget = isFeed ? null : getSignalComposeTarget(post);
   const postPath = getLocalizedPostPath(post, isFeed ? uiLanguage : language, {
@@ -100,7 +105,7 @@ export default function PostItem({
     >
       {isFeed && (
         <Link to={navigation.to} data-post-detail-link className="sr-only">
-          {post.title
+          {post.title && !wholePostLocked
             ? ui('posts.valueViewPost_f3236', { p0: post.title })
             : ui('posts.viewPost_40a36')}
         </Link>

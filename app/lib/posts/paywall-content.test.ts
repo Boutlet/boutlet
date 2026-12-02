@@ -444,3 +444,50 @@ test('guest publication arriving after login cannot write into the next session'
   assert.equal(client.getQueryData(guestKey), undefined);
   assert.equal(client.getQueryData(cacheKey), buyerData);
 });
+
+test('whole-post access restores the body from an authorized canonical response only', async (t) => {
+  const { client, actions, read } = setup(t);
+  const initial = initialData();
+  Object.assign(initial.pages[0].items[0], { accessMode: 'PREMIUM', document: null });
+  client.setQueryData(cacheKey, initial);
+  const otherKey = postDetailKey({ ...scope, viewerId: 'another' }, target.postId);
+  client.setQueryData(otherKey, initial);
+
+  const premiumBundle = content({ scope: 'POST', structure: null });
+  const document = { structure: { version: 1, blocks: [{ id: 'protected' }] } };
+  const responses = [
+    Response.json({
+      ...premiumBundle,
+      post: { id: target.postId, accessMode: 'PREMIUM', document: null },
+    }),
+    Response.json({
+      ...premiumBundle,
+      post: {
+        id: target.postId,
+        accessMode: 'PREMIUM',
+        document,
+        reactionCount: 1,
+        previewText: 'Authorized preview',
+      },
+    }),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => responses.shift()!);
+  assert.equal(await actions.merge(premiumBundle), false);
+  await assert.rejects(actions.refresh(), PaywallContentUnavailableError);
+  assert.ok(read().pages[0].resources.lockedPaywallsByPostId[target.postId][target.key]);
+  assert.equal(read().pages[0].items[0].document, null);
+
+  assert.equal(await actions.refresh(), true);
+  assert.deepEqual(read().pages[0].items[0].document, document);
+  assert.equal(read().pages[0].items[0].reactionCount, 3);
+  assert.equal(read().pages[0].items[0].previewText, 'Authorized preview');
+  assert.equal(
+    read().pages[0].resources.lockedPaywallsByPostId[target.postId][target.key],
+    undefined,
+  );
+  assert.equal(
+    read().pages[0].resources.paywallsByPostId[target.postId][target.key].scope,
+    'POST',
+  );
+  assert.equal(client.getQueryData<Data>(otherKey)?.pages[0].items[0].document, null);
+});

@@ -17,6 +17,7 @@ const post = (id: string, minutesAgo: number, relatedAssets: string[]): Fixture 
   id,
   title: id,
   previewText: 'Public preview',
+  accessMode: 'FREE',
   lang: 'KO',
   i18n: { title: { en: id }, content: { en: 'Private document' } },
   relatedAssets,
@@ -36,6 +37,7 @@ function createReader(rows: Fixture[]) {
       const requested = (symbols.relatedAssets as { hasSome: string[] }).hasSome;
       assert.deepEqual(args.orderBy, [{ publishedAt: 'desc' }, { id: 'asc' }]);
       assert.deepEqual(Object.keys(args.select).sort(), [
+        'accessMode',
         'i18n',
         'id',
         'lang',

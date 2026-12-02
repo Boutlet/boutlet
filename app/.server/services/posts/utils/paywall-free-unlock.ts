@@ -1,3 +1,6 @@
+import type { PostLocalizationInput } from '~/common/utils/post-localization';
+import { projectPostPreviewI18n } from '~/common/utils/post-preview-i18n';
+
 export type PaywallFreeUnlockFields = {
   freeUnlockEnabled?: boolean;
   freeUnlockDelaySec?: number | null;
@@ -90,7 +93,10 @@ export function isPaywallContentAccessible(params: {
   });
 }
 
-type PostWithPremiumDocument = {
+type PostWithPremiumDocument = Pick<
+  PostLocalizationInput,
+  'i18n' | 'title' | 'previewText' | 'lang' | 'lastEditedAt' | 'lastLocalizedAt'
+> & {
   accessMode?: string | null;
   authorId?: string | null;
   document?: unknown | null;
@@ -117,9 +123,16 @@ export function maskPremiumPostDocumentIfLocked<T extends PostWithPremiumDocumen
     return post;
   }
 
+  // The main document is private in its entirety, including its derived preview and cover.
   return {
     ...post,
     document: null,
+    paywalls: [],
+    previewText: null,
+    i18n: projectPostPreviewI18n(post, { includePreviewText: false }) ?? null,
+    thumbnailFileId: null,
+    thumbnailFile: null,
+    ...('contentText' in post && { contentText: null }),
   };
 }
 

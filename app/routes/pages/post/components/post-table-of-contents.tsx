@@ -20,6 +20,7 @@ import {
   getPostOutlineText,
   type PostOutlineEntry,
 } from '~/lib/posts/post-outline';
+import { isWholePostPaywallLocked } from '~/lib/posts/whole-post-paywall';
 import { usePostOriginal } from '~/stores/use-post-translation-view';
 
 import { usePostActiveHeading } from './use-post-active-heading';
@@ -30,13 +31,15 @@ export function PostTableOfContents({
   paywallsByKey,
   contentRef,
 }: {
-  post: Pick<SafePost, 'id' | 'document' | 'lang'>;
+  post: Pick<SafePost, 'id' | 'document' | 'lang' | 'accessMode'>;
   language: string;
   paywallsByKey?: RenderPaywallsByKey;
   contentRef: RefObject<HTMLDivElement | null>;
 }) {
   const ui = useUiTranslation();
-  const document = post.document?.structure as unknown as PostDocumentV1 | undefined;
+  const document = isWholePostPaywallLocked(post, paywallsByKey)
+    ? undefined
+    : (post.document?.structure as unknown as PostDocumentV1 | undefined);
   const entries = useMemo(
     () => buildPostOutline(document, paywallsByKey),
     [document, paywallsByKey],

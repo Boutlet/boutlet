@@ -7,8 +7,10 @@ import {
   buildLockedPaywallsByKey,
   buildLockedPaywallsByPostIdFromPaywalls,
   buildPaywallsByKey,
+  collectAllFileIdsFromPost,
   filterAccessiblePaywallsForPost,
 } from './build-post-paywall-bundle';
+import { maskPremiumPostDocumentIfLocked } from './paywall-free-unlock';
 
 type Post = NonNullable<Parameters<typeof filterAccessiblePaywallsForPost>[0]>;
 type Paywall = NonNullable<Post['paywalls']>[number];
@@ -336,4 +338,67 @@ test('legacy preview caches are whitelisted before locked and accessible bundle 
   assert.deepEqual(draft.legacy.preview, locked.legacy.preview);
   assert.doesNotMatch(JSON.stringify(locked), /PRIVATE_|private\.invalid/);
   assert.doesNotMatch(JSON.stringify(draft.legacy.preview), /PRIVATE_|private\.invalid/);
+});
+
+test('locked whole-post payloads keep the authored purchase card and hide derived body and cover', () => {
+  const post = {
+    ...fixture(),
+    lang: 'en',
+    accessMode: 'PREMIUM',
+    title: 'Title',
+    previewText: 'PRIVATE_BODY_PREVIEW',
+    contentText: 'PRIVATE_CONTENT',
+    i18n: {
+      title: { ko: '공개 제목' },
+      previewText: { ko: 'PRIVATE_TRANSLATION' },
+    },
+    thumbnailFile: { renderCache: 'PRIVATE_COVER' },
+    thumbnailFileId: 'private-cover',
+    paywalls: [
+      // Fail closed for old mixed rows too. Access to a block doesn't unlock its parent.
+      paywall('other', { structure: structureFor('PRIVATE_MIXED_BLOCK') }),
+      paywall('whole', {
+        scope: 'POST',
+        description: 'Authored teaser',
+        thumbnailFileId: 'public-cover',
+        freeUnlockEnabled: false,
+        freeUnlockAt: null,
+        accesses: [
+          {
+            userId: 'buyer',
+            grantType: 'PURCHASE',
+            isActive: true,
+            expiresAt: null,
+            revokedAt: null,
+            purchase: null,
+          },
+        ],
+      }),
+    ],
+  };
+  for (const viewer of [undefined, 'non-buyer']) {
+    const unlocked = filterAccessiblePaywallsForPost(post, viewer);
+    const projected = maskPremiumPostDocumentIfLocked({
+      ...post,
+      paywalls: unlocked?.paywalls,
+    });
+    assert.equal(projected.document, null);
+    assert.equal(projected.previewText, null);
+    assert.equal(projected.contentText, null);
+    assert.equal(projected.thumbnailFile, null);
+    assert.deepEqual(projected.i18n, { title: { ko: '공개 제목' } });
+    assert.deepEqual(collectAllFileIdsFromPost(projected), []);
+    const card = buildLockedPaywallsByKey({
+      originalPost: post,
+      accessiblePost: projected,
+    }).whole;
+    assert.equal(card.description, 'Authored teaser');
+    assert.equal(card.thumbnailFileId, 'public-cover');
+    assert.doesNotMatch(JSON.stringify({ projected, card }), /PRIVATE_/);
+  }
+  for (const viewer of ['author', 'buyer']) {
+    const unlocked = filterAccessiblePaywallsForPost(post, viewer);
+    const visible = { ...post, paywalls: unlocked?.paywalls };
+    assert.equal(maskPremiumPostDocumentIfLocked(visible), visible);
+  }
 });

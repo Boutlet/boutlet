@@ -9,7 +9,9 @@ import { searchPrisma } from '../../db/prisma/search/search';
 import { sanitizeNotificationTemplateData } from './notification-privacy';
 
 /** Compile the real service with explicit mocks so no Prisma client/env/DB is loaded. */
-function fixture(options: { actorUserId?: string; cursor?: string } = {}) {
+function fixture(
+  options: { actorUserId?: string; premium?: boolean; cursor?: string } = {},
+) {
   const calls: string[] = [];
   const snapshotTime = new Date('2026-10-07T03:00:00.000Z');
   const rows = ['one', 'two', 'three'].map((id, index) => ({
@@ -19,9 +21,28 @@ function fixture(options: { actorUserId?: string; cursor?: string } = {}) {
     bundleVersion: 3,
     readVersion: 1,
     bundleWindowEndsAt: new Date(snapshotTime.getTime() + 300_000),
+    ...(options.premium && index === 0
+      ? {
+          title: 'A mention',
+          post: {
+            accessMode: 'PREMIUM',
+            title: 'Public title',
+            previewText: 'secret-premium excerpt',
+            thumbnailFile: { id: 'secret-premium cover' },
+          },
+          preview: 'secret-premium legacy preview',
+          content: 'secret-premium legacy body',
+          structure: { text: 'secret-premium legacy structure' },
+          i18n: { preview: { ja: 'secret-premium translation' } },
+          imageUrl: 'secret-premium legacy cover',
+        }
+      : { post: { accessMode: 'FREE', previewText: 'Free post preview' } }),
     templateData: {
       actor: { id: 'actor', email: 'private@example.test' },
       history: [{ actor: { email: 'other@example.test' } }],
+      ...(options.premium && index === 0
+        ? { post: { previewText: 'secret-premium template snapshot' } }
+        : {}),
     },
   }));
   let query: any;
@@ -172,4 +193,20 @@ it('empty recipients are rejected before any transaction or count access', async
   );
   await assert.rejects(f.api.countUnreadNotifications(''), /recipient is required/);
   assert.deepEqual(f.calls, []);
+});
+
+it('omits whole-post paid excerpts and media from related posts and legacy snapshots', async () => {
+  const f = fixture({ premium: true });
+  const result = await f.api.searchNotificationsList({ recipientId: 'viewer', limit: 2 });
+  const [premium, free] = result.items;
+  assert.equal(f.getQuery().select.post.select.accessMode, true);
+  assert.equal(premium.title, 'A mention');
+  assert.equal(premium.post?.title, 'Public title');
+  assert.deepEqual(premium.templateData, {
+    actor: { id: 'actor' },
+    history: [{ actor: {} }],
+    post: null,
+  });
+  assert.equal(JSON.stringify(premium).includes('secret-premium'), false);
+  assert.equal(free.post?.previewText, 'Free post preview');
 });

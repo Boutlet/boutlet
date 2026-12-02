@@ -104,7 +104,7 @@ it('keeps article cards usable without a thumbnail or text metadata', () => {
 
 it('shows six preview lines with the standard article heading and bottom author', () => {
   const html = render({ ...post, thumbnailFile: null, thumbnailFileId: null });
-  assert.match(html, /<h2[^>]*text-xl[^>]*>Article heading<\/h2>/);
+  assert.match(html, /<h2[^>]*text-\[21px\][^>]*>Article heading<\/h2>/);
   assert.match(html, /<p[^>]*line-clamp-6[^>]*>Preview description<\/p>/);
   assert.ok(
     html.indexOf('Preview description') < html.indexOf('data-slot="post-item-header"'),
@@ -361,4 +361,24 @@ it('article original-view preference changes its preview without changing transl
   assert.equal((html.match(/href="\/posts\/article-one\/en"/g) ?? []).length, 2);
   assert.match(html, /원문 제목<\/h2>/);
   assert.doesNotMatch(html, /Translated title<\/h2>|href="\/posts\/article-one"/);
+});
+
+it('uses one paywall for a locked whole-post article without the body preview or cover', () => {
+  const premium = { ...post, accessMode: 'PREMIUM' } as SafePost;
+  const resources = {
+    lockedPaywallsByPostId: {
+      [post.id]: {
+        __post__: { id: 'gate', key: '__post__', postId: post.id, scope: 'POST' },
+      },
+    },
+    paywallsByPostId: {},
+  } as unknown as NonNullable<PostArticleItemProps['resources']>;
+  const html = render(premium, resources);
+  assert.equal((html.match(/data-slot="post-whole-paywall"/g) ?? []).length, 1);
+  assert.match(html, /href="\/posts\/article-one"/);
+  assert.match(html, /More post options/);
+  assert.doesNotMatch(
+    html,
+    /\/cover.jpg|Article heading|Preview description|Full document/,
+  );
 });

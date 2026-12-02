@@ -249,11 +249,25 @@ export function buildPostSeoData({
       isPaywallPubliclyAccessible(paywall, evaluatedAt),
     ),
   );
-  // Purchases must not change the SEO content or reveal paid-only translations.
-  const publicPost =
-    post.accessMode === 'PREMIUM' && !access.isAccessibleForFree
-      ? ({ ...post, document: null } as unknown as SafePost)
-      : post;
+  // The public description and cover come from the authored purchase card, even
+  // when the viewer owns the post and the loader includes its private body.
+  const lockedPremium = post.accessMode === 'PREMIUM' && !access.isAccessibleForFree;
+  const premiumCard = lockedPremium
+    ? Object.values({ ...lockedPaywallsByKey, ...paywallsByKey }).find(
+        (paywall) =>
+          paywall.scope === 'POST' &&
+          !('status' in paywall && paywall.status === 'DELETED'),
+      )
+    : undefined;
+  const publicPost = lockedPremium
+    ? {
+        ...post,
+        document: null,
+        previewText: null,
+        thumbnailFile: null,
+        thumbnailFileId: premiumCard?.thumbnailFileId ?? null,
+      }
+    : post;
   const localization = getPostLocalization(publicPost, {
     paywallsByKey: publicPaywalls,
     now: evaluatedAt,
@@ -286,11 +300,16 @@ export function buildPostSeoData({
   const copy =
     contentLocale === originalLocale
       ? { title: null, description: null }
-      : translatedSeoCopy(post, contentLocale);
-  const originalTitle = post.title?.trim() ?? '';
+      : translatedSeoCopy(publicPost, contentLocale);
+  const originalTitle = publicPost.title?.trim() ?? '';
   const titleSource = copy.title || originalTitle;
-  const originalDescription = post.previewText?.trim() ?? '';
-  let descriptionSource = copy.description || originalDescription;
+  const originalDescription =
+    (lockedPremium ? premiumCard?.description : publicPost.previewText)?.trim() ?? '';
+  const translatedDescription =
+    lockedPremium && originalDescription && contentLocale !== originalLocale
+      ? localizedText(premiumCard?.publicI18n?.description, contentLocale)
+      : copy.description;
+  let descriptionSource = translatedDescription || originalDescription;
   if (titleSource && descriptionSource.startsWith(titleSource)) {
     const rest = descriptionSource.slice(titleSource.length);
     if (!rest || /^[\s:：–—-]/u.test(rest)) {
@@ -326,13 +345,13 @@ export function buildPostSeoData({
           .filter((locale) => locale !== contentLocale)
           .map((locale) => POST_OG_LOCALES[locale])
       : [];
-  const image = resolvePostSeoImage(post, filesById, title);
+  const image = resolvePostSeoImage(publicPost, filesById, title);
   const authorUrl =
     showAuthor && post.author?.handle
       ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
       : undefined;
   const publishedTime = cleanDate(post.publishedAt);
-  const modifiedTime = getPostSeoModifiedAt(post, routePolicy.contentLocale, {
+  const modifiedTime = getPostSeoModifiedAt(publicPost, routePolicy.contentLocale, {
     paywallsByKey: publicPaywalls,
     now: evaluatedAt,
   });
@@ -373,7 +392,7 @@ export function buildPostSeoData({
     if (lang) contentLanguages.add(lang);
   }
   if (descriptionSource) {
-    const lang = copy.description ? contentLocale : sourceLanguage;
+    const lang = translatedDescription ? contentLocale : sourceLanguage;
     if (lang) contentLanguages.add(lang);
   }
   const languages = [...contentLanguages];

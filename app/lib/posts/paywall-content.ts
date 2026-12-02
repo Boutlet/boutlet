@@ -67,10 +67,33 @@ function authorizedTarget(
   return paywall;
 }
 
+function restoreWholePostContent(
+  items: PostData['pages'][number]['items'],
+  post: SafePost,
+) {
+  const restore = (item: SafePost) =>
+    item.id === post.id && item.accessMode === 'PREMIUM'
+      ? {
+          ...item,
+          document: post.document,
+          previewText: post.previewText,
+          i18n: post.i18n,
+          thumbnailFileId: post.thumbnailFileId,
+          thumbnailFile: post.thumbnailFile,
+        }
+      : item;
+  return items.map((item) => {
+    if (!('kind' in item)) return restore(item);
+    if (item.kind !== 'post') return item;
+    const restored = restore(item.post);
+    return restored === item.post ? item : { ...item, post: restored };
+  });
+}
+
 /**
  * Capture this at the start of a purchase, before opening the wallet. A late wallet
  * response must never insert paid content into a new account's cache after logout.
- * Resource updates deliberately preserve post entities, page order and cursors.
+ * Resource updates preserve page order and cursors, including when restoring a whole post.
  */
 function createPaywallContentActionsInternal(
   client: QueryClient,
@@ -95,9 +118,17 @@ function createPaywallContentActionsInternal(
   const mergeBundle = async (
     content: ProtectedPaywallContentResponse,
     linkPreviewsById: HomePostsResources['linkPreviewsById'] = {},
+    canonicalPost?: SafePost,
   ) => {
     if (!isCurrent()) return false;
     const paywall = authorizedTarget(content, target);
+    // A whole-post purchase response grants access but doesn't include the protected
+    // PostDocument. Keep the card locked until the canonical GET provides both.
+    if (paywall.scope === 'POST') {
+      if (!canonicalPost) return false;
+      if (canonicalPost.accessMode !== 'PREMIUM' || !canonicalPost.document?.structure)
+        throw new PaywallContentUnavailableError();
+    }
     // Anonymous refresh accepts only a canonical server response for a scheduled
     // public section. The browser clock never grants access or unmasks content.
     if (
@@ -146,6 +177,10 @@ function createPaywallContentActionsInternal(
         delete locked[target.key];
         return {
           ...page,
+          ...(canonicalPost &&
+            paywall.scope === 'POST' && {
+              items: restoreWholePostContent(page.items, canonicalPost),
+            }),
           resources: {
             ...resources,
             filesById: { ...resources.filesById, ...content.filesById },
@@ -221,6 +256,7 @@ function createPaywallContentActionsInternal(
         codeHtmlsById: page.resources.codeHtmlsByPostId[target.postId] ?? {},
       },
       page.resources.linkPreviewsById,
+      page.items[0],
     );
   };
 

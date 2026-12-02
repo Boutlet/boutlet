@@ -458,8 +458,8 @@ export function getPostLocalization(
         post.lang,
       )
     : [];
-  const metadata = ['title', 'previewText'].filter((key) =>
-    translatableText(post[key as 'title' | 'previewText']),
+  const metadata = (['title', 'previewText'] as const).filter(
+    (key) => (key === 'title' || publicDocument) && translatableText(post[key]),
   );
   if (
     publicDocument &&
@@ -478,9 +478,7 @@ export function getPostLocalization(
       const original = sourceLocale ? fieldText(post.i18n, key, sourceLocale) : undefined;
       return (
         !!fieldText(post.i18n, key, locale) &&
-        (!original ||
-          normalizeText(original) ===
-            normalizeText(post[key as 'title' | 'previewText'] ?? ''))
+        (!original || normalizeText(original) === normalizeText(post[key] ?? ''))
       );
     });
     const documentComplete = fields.every((field) => {

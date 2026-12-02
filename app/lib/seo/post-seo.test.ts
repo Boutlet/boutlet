@@ -354,6 +354,48 @@ test('never serializes purchased premium content, private identity or payment re
     assert.equal(JSON.stringify(seo.jsonLd).includes(secret), false);
 });
 
+test('locked whole-post SEO uses the public card, independent of the viewer’s purchase', () => {
+  const item = documentPost([paragraph('paid', 'PRIVATE_BODY')], {
+    accessMode: 'PREMIUM',
+    previewText: 'PRIVATE_PREVIEW',
+    i18n: { title: { en: 'English title' }, previewText: { en: 'PRIVATE_TRANSLATION' } },
+    thumbnailFileId: 'private-cover',
+    thumbnailFile: {
+      renderCache: { original: { url: 'https://assets.example/private-cover' } },
+    },
+  });
+  const gate = {
+    scope: 'POST',
+    description: '공개 소개',
+    publicI18n: { description: { en: 'Public teaser' } },
+    thumbnailFileId: 'public-cover',
+    freeUnlockEnabled: false,
+  };
+  const options = {
+    urlLanguage: 'en',
+    filesById: { 'public-cover': { publicUrl: 'https://assets.example/public-cover' } },
+  };
+  const guest = build(
+    {
+      ...item,
+      document: null,
+      previewText: null,
+      thumbnailFile: null,
+      thumbnailFileId: null,
+    },
+    { ...options, lockedPaywallsByKey: { whole: gate } as never },
+  );
+  const buyer = build(item, { ...options, paywallsByKey: { whole: gate } as never });
+  assert.deepEqual(buyer, guest);
+  assert.equal(guest.locale, 'en');
+  assert.equal(guest.description, 'Public teaser');
+  assert.equal(guest.image.url, 'https://assets.example/public-cover');
+  assert.doesNotMatch(JSON.stringify(guest), /PRIVATE_|private-cover/);
+  const missingCard = build(item, options);
+  assert.equal(missingCard.image.url, DEFAULT_SEO_IMAGE_URL);
+  assert.doesNotMatch(JSON.stringify(missingCard), /PRIVATE_/);
+});
+
 test('marks only paid blocks and includes only publicly rendered text and translations', () => {
   const item = documentPost(
     [paragraph('public', '공개 문단'), { id: 'pay', type: 'paywall', key: 'paid' }],

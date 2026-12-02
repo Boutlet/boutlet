@@ -56,21 +56,21 @@ function render(item: SafePost, resources: Partial<HomePostsResources> = {}) {
     </UiLocaleProvider>,
   );
 }
-it('marks purchased premium body while keeping the locked public teaser outside its paid region', () => {
-  const purchased = render(post);
+it('marks purchased premium body and hides the parent preview while locked', () => {
+  const purchased = render(post, {
+    paywallsByPostId: { premium: { whole: { postId: post.id, scope: 'POST' } } },
+  } as unknown as HomePostsResources);
   assert.match(purchased, /class="post-paid-content">.*Subscriber body.*<\/section>/s);
-  const locked = render({ ...post, document: null });
-  assert.ok(
-    locked.indexOf('Public teaser') < locked.indexOf('class="post-paid-content"'),
-  );
-  assert.doesNotMatch(locked, /Subscriber body/);
-  assert.match(locked, /class="post-paid-content">.*Locked Content/s);
+  const locked = render(post);
+  assert.doesNotMatch(locked, /Subscriber body|Public teaser/);
+  assert.match(locked, /class="post-paid-content" data-slot="post-whole-paywall"/);
 });
 it('removes the premium marker at the same scheduled unlock snapshot as structured data', () => {
   const html = render(post, {
     paywallsByPostId: {
       premium: {
         whole: {
+          postId: post.id,
           scope: 'POST',
           freeUnlockEnabled: true,
           freeUnlockAt: new Date(snapshotAt).toISOString(),

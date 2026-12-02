@@ -540,3 +540,38 @@ it('post activity counts use the global UI locale even when the detail body is E
   assert.doesNotMatch(html, /10k/);
   assert.match(html, /aria-label="조회수 10,000회"/);
 });
+
+it('shows one whole-post paywall instead of the locked body, summary, translations, or outline', () => {
+  const premium = { ...post, accessMode: 'PREMIUM' } as SafePost;
+  const paywall = { id: 'gate', key: '__post__', postId: post.id, scope: 'POST' };
+  const lockedResources = {
+    ...resources,
+    lockedPaywallsByPostId: {
+      [post.id]: {
+        block: { ...paywall, id: 'block', key: 'block', scope: 'BLOCK' },
+        __post__: paywall,
+      },
+    },
+  } as unknown as HomePostsResources;
+  for (const presentation of ['article', 'feed'] as const) {
+    const html = render(premium, 'en', presentation, lockedResources);
+    assert.equal((html.match(/data-slot="post-whole-paywall"/g) ?? []).length, 1);
+    assert.match(html, /class="post-paid-content"/);
+    assert.doesNotMatch(
+      html,
+      /English (body|heading|preview)|원문 (제목|본문|미리보기)|stable-anchor|post-translation-notice/,
+    );
+  }
+  const missing = render(premium, 'ko');
+  assert.match(missing, /data-slot="post-whole-paywall"/);
+  assert.doesNotMatch(missing, /원문 (제목|본문|미리보기)|stable-anchor/);
+
+  const authorized = {
+    ...resources,
+    paywallsByPostId: { [post.id]: { __post__: paywall } },
+  } as unknown as HomePostsResources;
+  const unlocked = render(premium, 'en', 'article', authorized);
+  assert.match(unlocked, /English body/);
+  assert.match(unlocked, /href="#stable-anchor"/);
+  assert.doesNotMatch(unlocked, /data-slot="post-whole-paywall"/);
+});

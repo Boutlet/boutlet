@@ -1,4 +1,4 @@
-import { NotificationStatus } from '@prisma/client';
+import { NotificationStatus, type Prisma } from '@prisma/client';
 
 import { prisma } from '~/.server/db/prisma/prisma';
 import { parseCursor, toCursor } from '~/.server/db/prisma/search/cursor';
@@ -36,7 +36,7 @@ export const notificationDataSelect = {
     select: commentPreviewSelect,
   },
   post: {
-    select: postPreviewSelect,
+    select: { ...postPreviewSelect, accessMode: true },
   },
   channelEvent: {
     select: channelEventPreviewSelect,
@@ -90,7 +90,12 @@ export const searchNotificationsList = async ({
       if (fields.lastActivityAt === undefined && fields.createdAt !== undefined)
         normalizedCursor = toCursor({ lastActivityAt: fields.createdAt, id: fields.id });
     }
-    const result = await searchPrisma(tx.notification, {
+    const notificationRows = {
+      findMany: (
+        args: Pick<Prisma.NotificationFindManyArgs, 'where' | 'orderBy' | 'take'>,
+      ) => tx.notification.findMany({ ...args, select: notificationDataSelect }),
+    };
+    const result = await searchPrisma(notificationRows, {
       where: {
         recipientId,
         inAppVisible: true,
@@ -99,7 +104,6 @@ export const searchNotificationsList = async ({
           not: NotificationStatus.ARCHIVED,
         },
       },
-      select: notificationDataSelect,
       orderBy: [...orderByValue],
       limit,
       cursor: normalizedCursor,
@@ -112,10 +116,27 @@ export const searchNotificationsList = async ({
 
   const publicResult = {
     ...snapshot,
-    items: snapshot.items.map((notification) => ({
-      ...notification,
-      templateData: sanitizeNotificationTemplateData(notification.templateData),
-    })),
+    items: snapshot.items.map((notification) => {
+      const templateData = sanitizeNotificationTemplateData(notification.templateData);
+      const post = notification.post;
+      if (post?.accessMode !== 'PREMIUM') return { ...notification, templateData };
+
+      // Notification recipients do not inherit access to the referenced post.
+      // Old template snapshots can also contain the body excerpt and its cover.
+      return {
+        ...notification,
+        post: { ...post, previewText: null, thumbnailFile: null },
+        preview: null,
+        content: null,
+        structure: null,
+        i18n: null,
+        imageUrl: null,
+        templateData:
+          templateData && typeof templateData === 'object' && !Array.isArray(templateData)
+            ? { ...templateData, post: null }
+            : null,
+      };
+    }),
   };
 
   return sanitizeNsfwPayload(publicResult);

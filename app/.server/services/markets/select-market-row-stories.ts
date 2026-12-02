@@ -8,6 +8,7 @@ const storySelect = {
   id: true,
   title: true,
   previewText: true,
+  accessMode: true,
   lang: true,
   i18n: true,
   relatedAssets: true,
