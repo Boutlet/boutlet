@@ -346,6 +346,7 @@ export function buildPostSeoData({
           .map((locale) => POST_OG_LOCALES[locale])
       : [];
   const image = resolvePostSeoImage(publicPost, filesById, title);
+  const hasPublicImage = image.url !== DEFAULT_SEO_IMAGE_URL;
   const authorUrl =
     showAuthor && post.author?.handle
       ? `${BOUTLET_SITE_ORIGIN}${userProfilePath(post.author.handle)}`
@@ -375,14 +376,6 @@ export function buildPostSeoData({
     section,
     tags,
   };
-  const workType =
-    post.type === 'ARTICLE'
-      ? 'Article'
-      : post.type === 'NOTE'
-        ? showAuthor
-          ? 'SocialMediaPosting'
-          : 'CreativeWork'
-        : null;
   const workId = `${canonicalUrl}#post`;
   const sourceLanguage = languageNeutral ? undefined : postSourceLanguage(post.lang);
   const publicText = getPostPublicText(publicPost, contentLocale, publicPaywalls);
@@ -406,6 +399,16 @@ export function buildPostSeoData({
         name: authorName,
       }
     : undefined;
+  // Forum markup requires actual post content. A locked purchase card describes access.
+  const hasForumContent = !lockedPremium && (publicText.text || hasPublicImage);
+  const workType =
+    post.type === 'ARTICLE'
+      ? 'Article'
+      : post.type === 'NOTE'
+        ? author && hasForumContent
+          ? 'SocialMediaPosting'
+          : 'CreativeWork'
+        : null;
   // Related locales describe the translation relationship with a generic work reference.
   const workReference = (locale: string) => ({
     '@type': 'CreativeWork',
@@ -425,7 +428,7 @@ export function buildPostSeoData({
         // Meta title fallbacks are useful for browser tabs, not invented post headlines.
         ...(titleSource && { headline: titleSource.replace(/\s+/g, ' ').trim() }),
         description,
-        ...(image.url !== DEFAULT_SEO_IMAGE_URL && {
+        ...(hasPublicImage && {
           image: [
             {
               '@type': 'ImageObject',

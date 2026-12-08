@@ -313,6 +313,28 @@ test('links distinct page, post, author and publisher entities without inventing
   assert.equal(JSON.stringify(seo.jsonLd).includes('LikeAction'), false);
 });
 
+test('a note needs public post content to use forum markup', () => {
+  const note = documentPost([{ id: 'photo', type: 'image', fileId: 'photo' }], {
+    type: 'NOTE',
+    title: null,
+    previewText: null,
+    thumbnailFileId: 'photo',
+  });
+  const missingImage = build(note, { urlLanguage: undefined });
+  assert.equal(work(missingImage)?.['@type'], 'CreativeWork');
+  assert.equal(work(missingImage)?.image, undefined);
+  assert.equal(work(missingImage)?.text, undefined);
+  assert.equal(missingImage.robots, 'index,follow');
+
+  const imageUrl = 'https://assets.example/public-photo.jpg';
+  const publicImage = build(note, {
+    urlLanguage: undefined,
+    filesById: { photo: { publicUrl: imageUrl } },
+  });
+  assert.equal(work(publicImage)?.['@type'], 'SocialMediaPosting');
+  assert.deepEqual(work(publicImage)?.image, [{ '@type': 'ImageObject', url: imageUrl }]);
+});
+
 test('uses the full real headline and content-edit date, not shortened metadata or counter updates', () => {
   const title = 'A full article title '.repeat(6).trim();
   const seo = build({
@@ -354,9 +376,63 @@ test('never serializes purchased premium content, private identity or payment re
     assert.equal(JSON.stringify(seo.jsonLd).includes(secret), false);
 });
 
+test('a fully locked premium note keeps its Korean canonical and paid markup without a forum item', () => {
+  const note = documentPost([paragraph('paid', 'PRIVATE_BODY')], {
+    accessMode: 'PREMIUM',
+    type: 'NOTE',
+    lang: 'EN',
+    title: 'Original title',
+    previewText: 'PRIVATE_PREVIEW',
+    i18n: { title: { ko: '한국어 제목' } },
+  });
+  const gate = {
+    scope: 'POST',
+    freeUnlockEnabled: false,
+    description: 'Public teaser',
+    publicI18n: { description: { ko: '공개 소개' } },
+  };
+  const guest = build(
+    { ...note, document: null, previewText: null },
+    { lockedPaywallsByKey: { whole: gate } as never },
+  );
+  const buyer = build(note, { paywallsByKey: { whole: gate } as never });
+  assert.deepEqual(buyer, guest);
+  assert.equal(guest.canonicalUrl, 'https://www.boutlet.io/posts/post%2Fid/ko');
+  assert.equal(guest.robots, 'index,follow');
+  assert.equal(guest.description, '공개 소개');
+  assert.equal(work(guest)?.['@type'], 'CreativeWork');
+  assert.equal(work(guest)?.text, undefined);
+  assert.equal(work(guest)?.image, undefined);
+  assert.equal(work(guest)?.video, undefined);
+  assert.equal(work(guest)?.isAccessibleForFree, false);
+  assert.deepEqual(work(guest)?.hasPart, [
+    {
+      '@type': 'WebPageElement',
+      isAccessibleForFree: false,
+      cssSelector: '.post-paid-content',
+    },
+  ]);
+  assert.doesNotMatch(JSON.stringify(guest), /SocialMediaPosting|PRIVATE_/);
+
+  const unlocked = build(note, {
+    urlLanguage: undefined,
+    paywallsByKey: {
+      whole: {
+        ...gate,
+        freeUnlockEnabled: true,
+        freeUnlockAt: '2026-09-21T00:00:00Z',
+      },
+    } as never,
+  });
+  assert.equal(work(unlocked)?.['@type'], 'SocialMediaPosting');
+  assert.equal(work(unlocked)?.isAccessibleForFree, true);
+  assert.equal(work(unlocked)?.text, 'PRIVATE_BODY');
+});
+
 test('locked whole-post SEO uses the public card, independent of the viewer’s purchase', () => {
   const item = documentPost([paragraph('paid', 'PRIVATE_BODY')], {
     accessMode: 'PREMIUM',
+    type: 'NOTE',
     previewText: 'PRIVATE_PREVIEW',
     i18n: { title: { en: 'English title' }, previewText: { en: 'PRIVATE_TRANSLATION' } },
     thumbnailFileId: 'private-cover',
@@ -390,6 +466,7 @@ test('locked whole-post SEO uses the public card, independent of the viewer’s 
   assert.equal(guest.locale, 'en');
   assert.equal(guest.description, 'Public teaser');
   assert.equal(guest.image.url, 'https://assets.example/public-cover');
+  assert.equal(work(guest)?.['@type'], 'CreativeWork');
   assert.doesNotMatch(JSON.stringify(guest), /PRIVATE_|private-cover/);
   const missingCard = build(item, options);
   assert.equal(missingCard.image.url, DEFAULT_SEO_IMAGE_URL);
