@@ -14,6 +14,8 @@ const translations = {
     rank: 'Ranking',
     sales: 'Best selling',
     rankHint: 'Buyers who first purchased each product in the last 7 days',
+    mixedRankHint:
+      'Paid services appear first. Each product type is ranked by first-time buyers in the last 7 days.',
     salesHint: 'Total unique buyers',
     end: 'You have seen all products.',
     loadMore: 'Load more products',
@@ -106,6 +108,8 @@ const translations = {
     rank: '랭킹 순',
     sales: '판매량 순',
     rankHint: '최근 7일 동안 해당 상품을 처음 구매한 사용자 수 기준',
+    mixedRankHint:
+      '유료 서비스를 먼저 보여주고, 각 유형 안에서는 최근 7일간 첫 구매자가 많은 순으로 정렬해요.',
     salesHint: '누적 구매 사용자 수 기준',
     end: '마지막 상품까지 모두 확인했어요.',
     loadMore: '상품 더 보기',
@@ -197,6 +201,8 @@ const translations = {
     rank: 'ランキング',
     sales: '売上順',
     rankHint: '過去7日間にその商品を初めて購入したユーザー数順',
+    mixedRankHint:
+      '有料サービスを先に表示し、商品タイプごとに過去7日間の初回購入者数が多い順に並べます。',
     salesHint: '累計購入ユーザー数順',
     end: 'すべての商品を表示しました。',
     loadMore: '商品をもっと見る',

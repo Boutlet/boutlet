@@ -124,6 +124,27 @@ test('Outlet uses neutral BUI route tabs and one topic filter without a price-ra
   assert.match(html, /role="tabpanel"/);
 });
 
+test('ranking explains service priority only in mixed catalogs', () => {
+  for (const language of ['ko', 'en', 'ja']) {
+    const data = fixture();
+    data.scope = { viewerId: null, language, servicesEnabled: true };
+    const copy = outletCopy(language);
+    const singleTypeHint = `title="${copy.rankHint}"`;
+    assert.ok(render(data).includes(singleTypeHint));
+    data.filters.category = 'all';
+    const mixed = render(data);
+    assert.ok(mixed.includes(`title="${copy.mixedRankHint}"`));
+    assert.ok(mixed.includes(`title="${copy.salesHint}"`));
+    for (const type of ['section', 'service'] as const) {
+      data.filters.type = type;
+      assert.ok(render(data).includes(singleTypeHint));
+    }
+    data.filters.type = 'all';
+    data.scope.servicesEnabled = false;
+    assert.ok(render(data).includes(singleTypeHint));
+  }
+});
+
 test('the purchase filter appears only in catalogs that include paid sections', () => {
   const data = fixture();
   data.scope.servicesEnabled = true;

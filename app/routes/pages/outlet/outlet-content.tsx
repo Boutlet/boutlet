@@ -272,8 +272,16 @@ export function OutletResults({
   const signedIn = Boolean(data.scope.viewerId);
   const change = (patch: Partial<OutletFilters>) =>
     setParams(outletQueryParams({ ...filters, ...patch }), { preventScrollReset: true });
+  const mixedCatalog =
+    data.scope.servicesEnabled &&
+    (filters.type ?? 'all') === 'all' &&
+    filters.category === 'all';
   const sortOptions: { value: OutletFilters['sort']; label: string; hint?: string }[] = [
-    { value: 'rank', label: copy.rank, hint: copy.rankHint },
+    {
+      value: 'rank',
+      label: copy.rank,
+      hint: mixedCatalog ? copy.mixedRankHint : copy.rankHint,
+    },
     { value: 'price-asc', label: copy.priceAsc },
     { value: 'price-desc', label: copy.priceDesc },
     { value: 'sales', label: copy.sales, hint: copy.salesHint },
