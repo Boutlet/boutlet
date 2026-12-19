@@ -3,18 +3,19 @@ import type { HomePostsScope } from '~/lib/posts/home-posts.types';
 import type { PostViewStore } from '~/lib/posts/views/post-view-store';
 import { usePostViewCount } from '~/lib/posts/views/use-post-views';
 
-import PostItemActions, { type PostItemActionsSize } from './post-item-actions';
+import PostItemActions from './post-item-actions';
 import PostItemBookmark from './post-item-bookmark';
+import type { PostItemContentProps } from './post-item-content';
 import PostItemReactions from './post-item-reactions';
 
-/** Subscribe only the footer, so an impression does not rerender the rich document. */
+/** Both surfaces record impressions, but only the detail footer subscribes to counts. */
 export default function PostItemViewActions({
   post,
   language,
   store,
   scope,
   onCommentClick,
-  size = 'sm',
+  presentation = 'feed',
   className,
 }: {
   post: SafePost;
@@ -22,16 +23,21 @@ export default function PostItemViewActions({
   scope?: HomePostsScope;
   onCommentClick?: (trigger: HTMLButtonElement) => void;
   store?: PostViewStore;
-  size?: PostItemActionsSize;
+  presentation?: PostItemContentProps['presentation'];
   className?: string;
 }) {
-  const viewCount = usePostViewCount(store, post.id, post.viewCount);
+  const isDetail = presentation === 'article';
+  const viewCount = usePostViewCount(
+    isDetail ? store : undefined,
+    post.id,
+    post.viewCount,
+  );
   return (
     <PostItemActions
-      size={size}
+      size={isDetail ? 'lg' : 'sm'}
       post={post}
       language={language}
-      viewCount={viewCount}
+      viewCount={isDetail ? viewCount : undefined}
       onCommentClick={onCommentClick}
       bookmarkControl={scope ? <PostItemBookmark post={post} scope={scope} /> : undefined}
       reactionControl={

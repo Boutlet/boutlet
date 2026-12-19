@@ -5,8 +5,8 @@ export const LANGUAGES = ['en-US', 'ja-JP', 'ko-KR'] as const;
 export const DEFAULT_LANGUAGE = 'en-US'; // 기본 언어
 export enum Language {
   EN = 'en',
-  JA = 'ja',
   KO = 'ko',
+  JA = 'ja',
 }
 export const OG_LOCALES: Record<Language, string> = {
   [Language.EN]: 'en_US',
@@ -17,8 +17,8 @@ export const OG_LOCALES: Record<Language, string> = {
 // * 통화 설정
 export enum Currency {
   USD = 'USD',
-  JPY = 'JPY',
   KRW = 'KRW',
+  JPY = 'JPY',
 }
 export const DEFAULT_CURRENCY = Currency.USD; // 기본 통화
 

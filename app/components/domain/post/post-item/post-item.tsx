@@ -78,7 +78,7 @@ export default function PostItem({
   );
   const actions = (
     <PostItemViewActions
-      size={isFeed ? 'sm' : 'lg'}
+      presentation={presentation}
       scope={scope}
       post={post}
       language={uiLanguage}

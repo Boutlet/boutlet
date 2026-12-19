@@ -25,7 +25,6 @@ type PostItemActionsProps = {
     SafePost,
     | 'commentCount'
     | 'reactionCount'
-    | 'viewCount'
     | 'bookmarkCount'
     | 'reactions'
     | 'reactionSummary'
@@ -38,7 +37,7 @@ type PostItemActionsProps = {
   reactionControl?: ReactNode;
   bookmarkControl?: ReactNode;
   onCommentClick?: (trigger: HTMLButtonElement) => void;
-  /** Locally projected impressions, before the server confirms the batch. */
+  /** Only the detail page supplies its projected count, including zero. */
   viewCount?: number;
   className?: string;
 };
@@ -52,16 +51,13 @@ export default function PostItemActions({
   reactionControl,
   bookmarkControl,
   onCommentClick,
-  viewCount: projectedViewCount,
+  viewCount,
   className,
 }: PostItemActionsProps) {
   const ui = useUiTranslation();
   const curationUiEnabled = useContext(PostCurationUiContext);
-  const formatCount = getCountFormatter(language);
   const commentCount = normalizePostCount(post.commentCount);
-  const viewCount = normalizePostCount(projectedViewCount ?? post.viewCount);
   const bookmarkCount = normalizePostCount(post.bookmarkCount);
-  const viewLabel = ui('posts.viewsValue_e21da', { p0: viewCount.toLocaleString('en') });
 
   return (
     <div
@@ -85,22 +81,9 @@ export default function PostItemActions({
             onClick={onCommentClick}
           />
           {reactionControl ?? <PostReactionButton post={post} language={language} />}
-          <Button
-            type="button"
-            appearance="ghost"
-            tone="neutral"
-            size="sm"
-            className={actionClassName}
-            aria-label={viewLabel}
-            title={viewLabel}
-          >
-            <ViewIcon />
-            <AnimatedCount
-              value={viewCount}
-              formatValue={formatCount}
-              aria-hidden="true"
-            />
-          </Button>
+          {viewCount !== undefined && (
+            <PostViewCount count={viewCount} language={language} />
+          )}
         </div>
         <div
           data-slot="post-actions-trailing"
@@ -124,5 +107,29 @@ export default function PostItemActions({
         </div>
       </div>
     </div>
+  );
+}
+
+function PostViewCount({ count, language }: { count: number; language: string }) {
+  const ui = useUiTranslation();
+  const value = normalizePostCount(count);
+  const label = ui('posts.viewsValue_e21da', { p0: value.toLocaleString('en') });
+  return (
+    <Button
+      type="button"
+      appearance="ghost"
+      tone="neutral"
+      size="sm"
+      className={actionClassName}
+      aria-label={label}
+      title={label}
+    >
+      <ViewIcon />
+      <AnimatedCount
+        value={value}
+        formatValue={getCountFormatter(language)}
+        aria-hidden="true"
+      />
+    </Button>
   );
 }

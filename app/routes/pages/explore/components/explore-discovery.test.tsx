@@ -8,7 +8,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 import { EXPLORE_CATEGORIES } from '~/lib/explore/explore.types';
+import { UiLocaleProvider } from '~/lib/i18n';
 import { createUiTranslator } from '~/lib/i18n/translate';
+import { createPostCardFixture } from '~/routes/dev/boutlet-ui/stories/post/post-card-fixtures';
+
+import { ExploreIssueMeta } from './explore-issue-meta';
 
 const requirePackage = createRequire(import.meta.url);
 const koreanUi = createUiTranslator('ko');
@@ -287,6 +291,18 @@ function fixture({
       ),
   };
 }
+
+it('shows comments and reactions without a view count in issue lists', () => {
+  const issue = { ...createPostCardFixture('standard', 'NOTE'), viewCount: 4321 };
+  const html = renderToStaticMarkup(
+    <UiLocaleProvider language="ko">
+      <ExploreIssueMeta post={issue} language="ko" />
+    </UiLocaleProvider>,
+  );
+  assert.match(html, /댓글/);
+  assert.match(html, /반응/);
+  assert.doesNotMatch(html, /조회수|4,321|4\.3천/);
+});
 
 it('renders localized recruitment cards with public zero counts, badges, and pagination', () => {
   const test = fixture({ query: { hasNextPage: true } });

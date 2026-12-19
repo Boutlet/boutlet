@@ -43,7 +43,9 @@ it('shows the total of all reactions beside only the leading kinds and uses impr
     bookmarkCount: 3,
     reactions,
   };
-  const html = renderActions(<PostItemActions post={post} language="en" />);
+  const html = renderActions(
+    <PostItemActions post={post} language="en" viewCount={post.viewCount} />,
+  );
   assert.match(html, /aria-label="댓글 18개"/);
   assert.match(html, /aria-label="반응 14개"/);
   assert.match(html, /aria-label="조회수 2,400회"/);
@@ -59,10 +61,10 @@ it('keeps zero views visible and hides the other zero counts without unmounting 
   const html = renderActions(
     <PostItemActions
       language="en"
+      viewCount={0}
       post={{
         commentCount: 0,
         reactionCount: 0,
-        viewCount: 0,
         bookmarkCount: 0,
         reactions: [],
       }}
@@ -84,7 +86,9 @@ it('formats every count with the requested locale during SSR without cross-reque
     reactions: [],
   };
   for (const language of ['ko', 'en', 'ko', 'en']) {
-    const html = renderActions(<PostItemActions post={post} language={language} />);
+    const html = renderActions(
+      <PostItemActions post={post} language={language} viewCount={post.viewCount} />,
+    );
     const expected =
       language === 'ko'
         ? ['1.1천', '4.1만', '1.2억', '1.2조']

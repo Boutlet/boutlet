@@ -13,8 +13,9 @@ test('negotiates Japanese from the request Accept-Language header', () => {
   assert.equal(getAcceptLanguage(request), Language.JA);
 });
 
-test('currency options stay in USD, JPY, KRW order', () => {
-  assert.deepEqual(Object.values(Currency), [Currency.USD, Currency.JPY, Currency.KRW]);
+test('settings list Korean and KRW second after English and USD', () => {
+  assert.deepEqual(Object.values(Language), [Language.EN, Language.KO, Language.JA]);
+  assert.deepEqual(Object.values(Currency), [Currency.USD, Currency.KRW, Currency.JPY]);
 });
 
 test('maps a matching browser language to the initial currency', () => {

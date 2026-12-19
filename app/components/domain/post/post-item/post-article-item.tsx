@@ -231,7 +231,6 @@ export function PostArticleItem({
           post={post}
           language={uiLanguage}
           scope={scope}
-          store={viewStore}
           onCommentClick={onCommentClick}
         />
       </div>

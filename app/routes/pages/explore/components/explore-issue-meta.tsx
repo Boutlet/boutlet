@@ -17,15 +17,11 @@ export function ExploreIssueMeta({
     : post.author?.displayName || ui('explore.user_5c50d');
   const commentCount = normalizeCount(post.commentCount);
   const reactionCount = normalizeCount(post.reactionSummary?.total ?? post.reactionCount);
-  const viewCount = normalizeCount(post.viewCount);
   const commentLabel = ui('explore.commentsValue_bbfac', {
     p0: commentCount.toLocaleString(language),
   });
   const reactionLabel = ui('explore.reactionsValue_88bb7', {
     p0: reactionCount.toLocaleString(language),
-  });
-  const viewLabel = ui('explore.viewsValue_e21da', {
-    p0: viewCount.toLocaleString(language),
   });
 
   return (
@@ -42,9 +38,6 @@ export function ExploreIssueMeta({
         </span>
         <span title={reactionLabel}>
           {ui('explore.reactions_1110c')} {formatCount(reactionCount, language)}
-        </span>
-        <span title={viewLabel}>
-          {ui('explore.views_274b7')} {formatCount(viewCount, language)}
         </span>
       </span>
       {post.publishedAt && (

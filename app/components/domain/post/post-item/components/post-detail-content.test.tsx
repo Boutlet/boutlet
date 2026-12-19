@@ -43,6 +43,21 @@ function render(
   );
 }
 
+it('renders the view icon and count only on the detail page, even for an expanded feed card', () => {
+  for (const type of ['NOTE', 'ARTICLE'] as const) {
+    const post = { ...createPostCardFixture('standard', type), viewCount: 4321 };
+    const feed = render(post, 'ko', 'feed');
+    assert.doesNotMatch(feed, /조회수|>4\.3천</);
+    const detail = render(post);
+    const views = detail.match(
+      /<button[^>]*aria-label="조회수 4,321회"[^>]*>.*?<\/button>/s,
+    )?.[0];
+    assert.ok(views);
+    assert.match(views, /<svg/);
+    assert.match(views, />4\.3천</);
+  }
+});
+
 it('connects one source quote to the card-style badge before attribution and full content for every role and format', () => {
   for (const type of ['NOTE', 'ARTICLE'] as const)
     for (const role of ['bout', 'mission', 'signal'] as const) {

@@ -82,7 +82,7 @@ it('renders thumbnail, summary, author menu and reusable actions in order withou
   assert.match(html, /href="\/posts\/article-one"/);
   assert.match(html, /loading="lazy"/);
   assert.match(html, /aria-label="Comments: 4"/);
-  assert.match(html, /aria-label="Views: 640"/);
+  assert.doesNotMatch(html, /Views: 640|>640</);
   assert.doesNotMatch(html, /Full document is not a card preview|펼치기/);
   // The author uses the shared avatar header; its lazy primitive mounts the image client-side.
   assert.match(html, /@writer/);
