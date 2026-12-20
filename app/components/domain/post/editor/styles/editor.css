@@ -174,7 +174,7 @@
 }
 .boutlet-editor .bn-block-content[data-content-type='quote'] blockquote {
   border-left: 4px solid var(--bui-border-strong);
-  color: var(--bui-fg-muted);
+  color: var(--bui-neutral-text);
   margin: 0;
   padding-left: 1rem;
   line-height: 1.625;

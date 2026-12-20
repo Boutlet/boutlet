@@ -23,7 +23,7 @@ export function PostQuoteBlock({
   return (
     <blockquote
       className={cn(
-        'border-l-4 border-border-strong pl-4 leading-relaxed text-muted-foreground',
+        'border-l-4 border-border-strong pl-4 leading-relaxed text-neutral-text',
         getTextAlignClass(block.props),
         className,
       )}
