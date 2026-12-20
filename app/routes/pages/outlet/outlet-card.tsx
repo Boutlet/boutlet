@@ -304,7 +304,7 @@ export function OutletCard({
           </div>
         ) : href && sourceLabel ? (
           <Link
-            to={href}
+            to={href.split('#', 1)[0]}
             className="flex items-center gap-1.5 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-brand-ring"
             title={sourceLabel}
           >

@@ -121,11 +121,20 @@ function render(
   );
 }
 
-test('one product card links its entire body to the exact paid section and shows price before author', () => {
+function cardLinks(html: string) {
+  return html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) ?? [];
+}
+
+test('the card body opens the paid section while the footer icon and title open the post', () => {
   const html = render(fixture());
   assert.equal((html.match(/<article/g) || []).length, 1);
   assert.match(html, /data-list-item-id="section:s1"/);
-  assert.match(html, /href="\/posts\/p1#paywall-notes"/);
+  const [body, footer] = cardLinks(html);
+  assert.match(body, /href="\/posts\/p1#paywall-notes"/);
+  assert.match(body, /Public section title/);
+  assert.match(footer, /href="\/posts\/p1"/);
+  assert.match(footer, /<svg/);
+  assert.match(footer, />Public post title<\/span>/);
   assert.match(html, /12\.345678/);
   assert.ok(html.indexOf('12.345678') < html.indexOf('Writer'));
   assert.match(html, /<time dateTime="2026-11-11T00:00:00.000Z"/);
@@ -154,7 +163,7 @@ test('favorite controls are outside both card links and keep the exact paid-sect
     assert.equal((html.match(/<button\b/g) || []).length, 1);
     assert.match(html, /aria-pressed="true"/);
     assert.match(html, /href="\/posts\/p1#paywall-notes"/);
-    for (const link of html.match(/<a\b[^>]*>[\s\S]*?<\/a>/g) || []) {
+    for (const link of cardLinks(html)) {
       assert.doesNotMatch(link, /<button\b/);
     }
   }
@@ -202,13 +211,14 @@ test('source links choose a complete translation for current language and source
     lang: 'KO',
     localization: { sourceLocale: 'ko', availableLocales: ['ko', 'en'] },
   };
-  assert.match(render(product, false, 'en'), /href="\/posts\/p1\/en#paywall-notes"/);
+  const translated = render(product, false, 'en');
+  assert.match(translated, /href="\/posts\/p1\/en#paywall-notes"/);
+  assert.match(translated, /href="\/posts\/p1\/en"/);
   for (const language of ['ko', 'ja']) {
-    assert.match(render(product, false, language), /href="\/posts\/p1#paywall-notes"/);
-    assert.doesNotMatch(
-      render(product, false, language),
-      /href="\/posts\/p1\/(?:en|ja|ko)/,
-    );
+    const original = render(product, false, language);
+    assert.match(original, /href="\/posts\/p1#paywall-notes"/);
+    assert.match(original, /href="\/posts\/p1"/);
+    assert.doesNotMatch(original, /href="\/posts\/p1\/(?:en|ja|ko)/);
   }
 });
 
@@ -216,10 +226,16 @@ test('a source post without a title uses its public preview without a redundant 
   const product = fixture();
   product.post!.title = null;
   product.post!.previewText = 'Public source introduction';
-  const html = render(product);
-  assert.equal((html.match(/<a\b/g) || []).length, 2);
-  assert.match(html, /Public source introduction/);
-  assert.doesNotMatch(html, /Original post/);
+  product.section.isPurchased = true;
+  product.section.canRead = true;
+  for (const library of [false, true]) {
+    const html = render(product, library);
+    const [body, footer] = cardLinks(html);
+    assert.match(body, /href="\/posts\/p1#paywall-notes"/);
+    assert.match(footer, /href="\/posts\/p1"/);
+    assert.match(footer, />Public source introduction<\/span>/);
+    assert.doesNotMatch(html, /Original post/);
+  }
 });
 
 test('type badge is above the title and outside the thumbnail, with the topic beside it', () => {
