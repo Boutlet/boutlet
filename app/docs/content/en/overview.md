@@ -1,4 +1,4 @@
-<!-- docs: {"id":"overview","locale":"en","section":"start","order":10,"description":"Learn how to use Boutlet to discover stories, join conversations, and share your experience and evidence through topics to explore together, requests, and contributions.","keywords":["Boutlet","overview","introduction","getting started","how to use","posts","comments","reactions","quotes","channels","Discover","Explore together","Request","Requests to contribute","Contribution","My activity","seasons","rewards","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"],"updatedAt":"2026-10-16T10:41:26.000Z"} -->
+<!-- docs: {"id":"overview","locale":"en","section":"start","order":10,"description":"Learn how to discover stories on Boutlet, share your experience through contributions, and sell your work through paid sections and paid services.","keywords":["Boutlet","overview","introduction","getting started","how to use","posts","comments","reactions","quotes","channels","Discover","Explore together","Request","Requests to contribute","Contribution","My activity","seasons","rewards","creators","content monetization","Outlet","Post","Channel","Quote","Bout","Mission","Signal","Season","Bounty"],"updatedAt":"2026-12-20T05:17:34.156Z"} -->
 
 # Boutlet overview
 
@@ -104,10 +104,35 @@ The applicable round may differ depending on where you contribute. Check the rou
 
 You can still post to topics that are open for participation without an applicable reward round. If a round opens later, however, posts published earlier do not automatically become reward submissions.
 
+## How can creators sell their work?
+
+Imagine you’ve just shared a post about a weekend in Busan. Some readers want to follow your route exactly. Others would like to adjust it to suit the people they’re traveling with.
+
+### Sell a guide in a paid section
+
+In a regular post, you could share photos of a seaside walk and the neighborhood restaurants you visited. Put your **two-day itinerary with travel times and transportation options between stops** in a paid section.
+
+Readers can check the description and price of the itinerary before they buy it. Once payment is confirmed, the itinerary opens right in the post.
+
+[Learn how to use paid sections](paid-sections.md)
+
+### Offer a paid service for custom requests
+
+“I’m traveling with my parents. Could you plan a route with less walking?” If you often get requests like this, you could offer **personalized travel itineraries** as a paid service.
+
+In the Seller center, set up a form asking readers how long they’ll stay, how they prefer to get around, and how much walking they’re comfortable with each day. Set the price per request and the delivery deadline, connect your seller API, and submit the service for review.
+
+Once your service is approved, you can add a **service card** to your Busan post. Readers can request a custom itinerary from the card and find the finished plan in their **workspace**.
+
+[Learn how to use paid services](paid-services.md)
+
+You can currently try both features on the testnet.
+
 ## Where would you like to start?
 
 - **To discover new stories and topics you can contribute to** → [Browse Explore](/en/explore)
 - **To find stories from people who share your interests** → [Browse channels](/en/channels)
+- **To see what content and services creators offer** → [Browse Outlet](/outlet)
 - **To check your contributions, drafts, and rewards** → [View My activity](/activity)
 
 You can see the rankings for confirmed Season contribution rewards on the [leaderboard](/leaderboard).

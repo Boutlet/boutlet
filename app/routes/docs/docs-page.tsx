@@ -1,5 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
-import { lazy, Suspense, useRef } from 'react';
+import { lazy, memo, Suspense, useRef } from 'react';
 import {
   isRouteErrorResponse,
   Link,
@@ -33,6 +33,11 @@ export const meta: Route.MetaFunction = ({ loaderData, error }) => {
   if (error || !loaderData) return [];
   return jsonLdMeta(loaderData.jsonLd);
 };
+
+// Keep the heading nodes intact when the TOC changes or a fragment link is followed.
+const DocsProse = memo(function DocsProse({ html }: { html: string }) {
+  return <div className="docs-prose" dangerouslySetInnerHTML={{ __html: html }} />;
+});
 
 export default function DocsPage({ loaderData }: Route.ComponentProps) {
   const { document, canonicalUrl, alternateUrls, ogLocale, ogAlternateLocales } =
@@ -110,11 +115,7 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
           {document.content ? (
             document.content.map((part, index) =>
               part.kind === 'html' ? (
-                <div
-                  key={index}
-                  className="docs-prose"
-                  dangerouslySetInnerHTML={{ __html: part.html }}
-                />
+                <DocsProse key={index} html={part.html} />
               ) : (
                 <Suspense
                   key={part.example.id}
@@ -129,10 +130,7 @@ export default function DocsPage({ loaderData }: Route.ComponentProps) {
               ),
             )
           ) : (
-            <div
-              className="docs-prose"
-              dangerouslySetInnerHTML={{ __html: document.html }}
-            />
+            <DocsProse html={document.html} />
           )}
         </article>
         <p className="mt-8 text-xs text-muted-foreground">

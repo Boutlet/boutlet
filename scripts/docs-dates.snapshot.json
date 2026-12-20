@@ -23,9 +23,12 @@
       }
     },
     "en/overview": {
-      "updatedAt": "2026-10-16T10:41:26.000Z",
-      "contentHash": "3a5d80b1d43fdf441e751c189b2ff5ba261cbef5bb6df4ed81a8285a3f4da4b9",
-      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+      "updatedAt": "2026-12-20T05:17:34.156Z",
+      "contentHash": "5eb20e56b4532d90db10af9341b5001a87c3267c799209fdcdd60d17dd81fe53",
+      "editorialRevision": {
+        "id": "en-ja-overview-creator-travel-examples",
+        "updatedAt": "2026-12-20T05:17:34.156Z"
+      }
     },
     "en/paid-sections": {
       "updatedAt": "2026-11-08T06:00:29.000Z",
@@ -80,9 +83,12 @@
       }
     },
     "ja/overview": {
-      "updatedAt": "2026-10-16T10:41:26.000Z",
-      "contentHash": "473560bc9a6a968a134f25a5c2c1c70ed1dbbf5e0e18e1bf1b2a09adde2ff4c8",
-      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+      "updatedAt": "2026-12-20T05:17:34.156Z",
+      "contentHash": "91ec576eb47533232b4b2a8ab94a91a6141dcdf5aef7dc1ca121b94837b45cf1",
+      "editorialRevision": {
+        "id": "en-ja-overview-creator-travel-examples",
+        "updatedAt": "2026-12-20T05:17:34.156Z"
+      }
     },
     "ja/paid-sections": {
       "updatedAt": "2026-11-08T06:00:29.000Z",
@@ -137,9 +143,12 @@
       }
     },
     "ko/overview": {
-      "updatedAt": "2026-10-16T10:41:26.000Z",
-      "contentHash": "af367484a3bd0c40d7fc0a678b1b7eabc134d4db888cabbc4b6b2ad9dfbbf3f2",
-      "sourceCommit": "8a3df6224d61afe6c0ce1cecf7dcb160431420aa"
+      "updatedAt": "2026-12-20T04:51:19.837Z",
+      "contentHash": "07c7bbd3911162cd2cb89f0f31c20170b70a3dc7ca27ae274c8a30630084b2d6",
+      "editorialRevision": {
+        "id": "ko-overview-creator-travel-examples",
+        "updatedAt": "2026-12-20T04:51:19.837Z"
+      }
     },
     "ko/paid-sections": {
       "updatedAt": "2026-11-08T06:00:29.000Z",

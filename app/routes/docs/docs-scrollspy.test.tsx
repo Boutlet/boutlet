@@ -18,11 +18,11 @@ test('empty documents and invalid reading viewports have no active section', () 
   );
 });
 
-test('the opening introduction has no active section until the first heading reaches the reading line', () => {
+test('a heading becomes active within 16px of the reading line', () => {
   const viewport = { top: 100, bottom: 700, atEnd: false };
 
-  assert.equal(findActiveDocsHeading([{ id: 'first', top: 101.01 }], viewport), null);
-  assert.equal(findActiveDocsHeading([{ id: 'first', top: 101 }], viewport), 'first');
+  assert.equal(findActiveDocsHeading([{ id: 'first', top: 116.01 }], viewport), null);
+  assert.equal(findActiveDocsHeading([{ id: 'first', top: 116 }], viewport), 'first');
   assert.equal(findActiveDocsHeading([{ id: 'first', top: 100 }], viewport), 'first');
 });
 

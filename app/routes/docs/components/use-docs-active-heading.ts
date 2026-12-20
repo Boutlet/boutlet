@@ -4,6 +4,8 @@ import type { CompiledDoc } from '~/lib/docs/types';
 
 import { getDocsReadingTop } from './docs-scroll';
 
+const HEADING_PROXIMITY_PX = 16;
+
 export function findActiveDocsHeading(
   headings: { id: string; top: number }[],
   viewport: { top: number; bottom: number; atEnd: boolean },
@@ -11,11 +13,34 @@ export function findActiveDocsHeading(
   if (viewport.bottom <= viewport.top) return null;
   let activeId: string | null = null;
   for (const heading of headings) {
-    if (viewport.atEnd ? heading.top >= viewport.bottom : heading.top > viewport.top + 1)
-      break;
+    if (heading.top >= viewport.bottom) break;
+    if (!viewport.atEnd && heading.top > viewport.top + HEADING_PROXIMITY_PX) break;
     activeId = heading.id;
   }
   return activeId;
+}
+
+export function readActiveDocsHeading(
+  root: HTMLElement,
+  content: HTMLElement,
+  toc: CompiledDoc['toc'],
+) {
+  // HTML fragments may be replaced while the same TOC remains mounted.
+  const positions = toc.flatMap(({ id }) => {
+    const element = content.ownerDocument.getElementById(id);
+    if (!element || !content.contains(element)) return [];
+    const rect = element.getClientRects()[0];
+    return rect ? [{ id, element, top: rect.top }] : [];
+  });
+  if (!positions.length) return null;
+
+  return findActiveDocsHeading(positions, {
+    top: getDocsReadingTop(root, positions[0].element),
+    bottom: root.getBoundingClientRect().top + root.clientTop + root.clientHeight,
+    // Short final sections cannot always reach the normal reading line.
+    atEnd:
+      root.scrollTop > 0 && root.scrollTop + root.clientHeight >= root.scrollHeight - 2,
+  });
 }
 
 export function useDocsActiveHeading(
@@ -27,34 +52,12 @@ export function useDocsActiveHeading(
   useEffect(() => {
     const content = contentRef.current;
     const root = document.getElementById('root');
-    if (!content || !root) return;
-    const headings = toc.flatMap(({ id }) => {
-      const element = document.getElementById(id);
-      return element && content.contains(element) ? [{ id, element }] : [];
-    });
-    if (headings.length === 0) return;
+    if (!content || !root || !toc.length) return;
     const header = content.closest('[data-docs-workspace]')?.querySelector('header');
     let frame = 0;
     const update = () => {
       frame = 0;
-      const rootTop = root.getBoundingClientRect().top + root.clientTop;
-      const bottom = rootTop + root.clientHeight;
-      const top = getDocsReadingTop(root, headings[0].element);
-      const positions = headings.flatMap(({ id, element }) =>
-        element.getClientRects().length > 0
-          ? [{ id, top: element.getBoundingClientRect().top }]
-          : [],
-      );
-      setActiveId(
-        findActiveDocsHeading(positions, {
-          top,
-          bottom,
-          // Short final sections cannot always reach the normal reading line.
-          atEnd:
-            root.scrollTop > 0 &&
-            root.scrollTop + root.clientHeight >= root.scrollHeight - 2,
-        }),
-      );
+      setActiveId(readActiveDocsHeading(root, content, toc));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

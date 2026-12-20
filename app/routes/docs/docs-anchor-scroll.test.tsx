@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 
 import { getDocsReadingTop, scrollDocsToAnchor } from './components/docs-scroll';
+import { readActiveDocsHeading } from './components/use-docs-active-heading';
 
 function mockBrowser(t: TestContext, margin: string, reducedMotion = false) {
   const previousStyle = Object.getOwnPropertyDescriptor(globalThis, 'getComputedStyle');
@@ -79,6 +80,31 @@ test('anchor alignment uses the inner root border and document scroll margin', (
   assert.equal(getDocsReadingTop(root, anchor), 154);
   scrollDocsToAnchor(root, anchor, 'smooth');
   assert.deepEqual(calls, [{ top: 1000, behavior: 'smooth' }]);
+});
+
+test('the TOC follows the current heading nodes after the article HTML is replaced', (t) => {
+  mockBrowser(t, '112px');
+  const { root, anchor } = geometry({ headerBottom: 61 });
+  const toc = [
+    { id: 'intro', title: 'Intro', depth: 2 },
+    { id: 'details', title: 'Details', depth: 3 },
+  ];
+  const heading = (top: number) => ({ ...anchor, getClientRects: () => [{ top }] });
+  const nodes = new Map([
+    ['intro', heading(112)],
+    ['details', heading(450)],
+  ]);
+  const content = {
+    ownerDocument: { getElementById: (id: string) => nodes.get(id) },
+    contains: (node: ReturnType<typeof heading>) => [...nodes.values()].includes(node),
+  } as unknown as HTMLElement;
+
+  assert.equal(readActiveDocsHeading(root, content, toc), 'intro');
+  nodes.set('intro', heading(-210));
+  nodes.set('details', heading(119));
+  assert.equal(readActiveDocsHeading(root, content, toc), 'details');
+  nodes.set('details', heading(250));
+  assert.equal(readActiveDocsHeading(root, content, toc), 'intro');
 });
 
 test('a taller mobile header takes precedence over the document margin', (t) => {
